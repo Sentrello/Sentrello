@@ -212,8 +212,8 @@ fi
 
 # Rootless Podman does not number users the way Docker does.
 #
-# The app runs as the user who installed it, so that it can write ./data.
-# Under Docker "uid 1000 in the container" is uid 1000 on the host
+# The app runs as the user who installed it, so that it can write ./data and
+# ./bundles. Under Docker "uid 1000 in the container" is uid 1000 on the host
 # and that is the end of it. Rootless Podman puts the container in a user
 # namespace where the *host* user is root, and container uid 1000 is some
 # unrelated subordinate uid — so the app runs as a user that owns none of its
@@ -268,7 +268,9 @@ if [ "$(id -u)" -eq 0 ] || mkdir -p "$SENTRELLO_HOME" 2>/dev/null; then
 else
   SUDO=sudo
 fi
-${SUDO:-} mkdir -p "$SENTRELLO_HOME"/{secrets,data}
+# bundles/ is where a module written outside Sentrello goes: copy its
+# directory in and run `sentrello restart`.
+${SUDO:-} mkdir -p "$SENTRELLO_HOME"/{secrets,data,bundles}
 ${SUDO:-} chown -R "$(id -u):$(id -g)" "$SENTRELLO_HOME"
 chmod 700 "$SENTRELLO_HOME/secrets"
 
@@ -531,8 +533,12 @@ ${USERNS}
         condition: service_healthy
     env_file: [./secrets/.env]
     user: "$(id -u):$(id -g)"
+    environment:
+      SENTRELLO_BUNDLES_DIR: /bundles
     volumes:
       - ./data:/data${MOUNT_SUFFIX}
+      # modules you add yourself; the entrypoint links them to the platform
+      - ./bundles:/bundles${MOUNT_SUFFIX}
     ports:
       - "127.0.0.1:${HTTP_PORT}:3000"
     logging:

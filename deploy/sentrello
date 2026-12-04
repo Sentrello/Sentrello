@@ -264,8 +264,26 @@ heal_data_owner() {
   done
 }
 
+# The same for bundles/, which is mounted with the same `:Z`, and for the whole
+# tree: a module is a directory of source, and `sudo cp -r` leaves it owned by
+# root. One file the engine's user does not own fails the relabel and the
+# container is never created. Only when something under it is foreign, so an
+# ordinary start does not walk every file. `-h` so the links the entrypoint
+# makes into the image are changed themselves, not followed.
+heal_bundles_owner() {
+  [ -d bundles ] || return 0
+  local u g
+  u="$(stat -c %u bundles 2>/dev/null)" || return 0
+  g="$(stat -c %g bundles 2>/dev/null)" || return 0
+  [ -n "$(find bundles -mindepth 1 ! -uid "$u" -print -quit 2>/dev/null)" ] || return 0
+  chown -hR "$u:$g" bundles 2>/dev/null \
+    || sudo -n chown -hR "$u:$g" bundles 2>/dev/null \
+    || red "bundles/ holds files another user owns, and the engine may refuse to start because of it: sudo chown -R $u:$g $SENTRELLO_HOME/bundles"
+}
+
 compose_up() {
   heal_data_owner
+  heal_bundles_owner
   $COMPOSE up -d "$@"
 }
 

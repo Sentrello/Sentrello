@@ -170,7 +170,7 @@ The host looks for modules in one directory, named by `SENTRELLO_BUNDLES_DIR`
 inside the container. On an instance the installer set up, it is already set:
 on the server, it's the `bundles` directory in the Sentrello home
 (`/opt/sentrello/bundles` unless you chose another home). Copy your module's
-directory in there and restart.
+directory in there and run `sudo sentrello restart`.
 
 Every directory in there is loaded at startup. A bundle that names a Core
 version newer than the one running is skipped with that said out loud rather

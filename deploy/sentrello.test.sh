@@ -587,5 +587,33 @@ unowned="$(awk '
 ' "$CLI")"
 check "every file written into data/ is owned like data/" "$unowned" ""
 
+# A module copied into bundles/ with `sudo cp -r` is owned by root, and under a
+# rootless engine one foreign file fails the `:Z` relabel and the container is
+# never created. A start hands it back, and leaves a tidy tree alone. Fake
+# stat and chown, because neither half can run as root here.
+fake_owner() {
+  cat > "$HOME_DIR/bin/stat" <<EOF
+#!/bin/sh
+case "\$2" in %u) echo "\${OWNER_UID:-4242}" ;; *) echo 4343 ;; esac
+EOF
+  cat > "$HOME_DIR/bin/chown" <<EOF
+#!/bin/sh
+printf '%s\n' "\$*" >> "$HOME_DIR/chowned"
+EOF
+  : > "$HOME_DIR/chowned"
+  chmod +x "$HOME_DIR/bin/stat" "$HOME_DIR/bin/chown"
+}
+setup
+fake_owner
+mkdir -p "$HOME_DIR/bundles/my-module/src"
+touch "$HOME_DIR/bundles/my-module/src/index.ts"
+( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" bash "$CLI" start >/dev/null 2>&1 )
+contains "a start hands a foreign-owned module back" "$(cat "$HOME_DIR/chowned")" "-hR 4242:4343 bundles"
+: > "$HOME_DIR/chowned"
+( cd "$HOME_DIR" && OWNER_UID="$(id -u)" SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+  bash "$CLI" start >/dev/null 2>&1 )
+check "and leaves bundles alone when nothing in them is foreign" \
+  "$(grep -c bundles "$HOME_DIR/chowned")" "0"
+
 printf '%s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

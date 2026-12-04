@@ -144,6 +144,10 @@ check    "and so is compose's own .env"   "$(ls -l "$HOME_DIR/opt/.env" | cut -c
 contains "and it prints the setup token"  "$out" "Setup token:"
 # `free` is not on this host. The fallback was written for that and never ran.
 contains "a host without free(1) still installs" "$out" "database sized for"
+# The folder for modules somebody writes themselves: made, and mounted.
+check    "the bundles folder is made"     "$([ -d "$HOME_DIR/opt/bundles" ] && echo yes || echo no)" "yes"
+contains "and mounted into the app"       "$(cat "$HOME_DIR/opt/docker-compose.yml")" "./bundles:/bundles"
+contains "and named to the loader"        "$(cat "$HOME_DIR/opt/docker-compose.yml")" "SENTRELLO_BUNDLES_DIR: /bundles"
 
 # --- the second run ----------------------------------------------------------
 #
@@ -229,7 +233,7 @@ contains "no fixed /tmp path is used" \
 #
 # Sentrello is free software. Every module is in the image, so there is nothing
 # to unlock, nothing to download per module, and nobody to report to.
-for gone in 'licen[cs]e' 'telemetry' 'usage report' 'bundles' 'sentrello\.com'; do
+for gone in 'licen[cs]e' 'telemetry' 'usage report' 'sentrello\.com'; do
   if grep -qiE "$gone" "$INSTALL"; then
     bad "the installer no longer mentions $gone"
   else

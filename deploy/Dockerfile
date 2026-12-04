@@ -4,7 +4,8 @@
 #   docker build -f deploy/Dockerfile -t ghcr.io/sentrello/core:dev .
 #
 # One image for everybody. Every module ships in it and the platform loads them
-# all; there is nothing to download after install.
+# all; there is nothing to download after install. A module somebody writes
+# themselves goes in the bundles folder, mounted at /bundles.
 
 FROM ghcr.io/sentrello/bun:1.3.14-slim AS base
 WORKDIR /srv
@@ -55,7 +56,12 @@ RUN cd Sentrello && rm -rf node_modules \
 
 FROM base AS runtime
 ENV NODE_ENV=production
+ENV SENTRELLO_BUNDLES_DIR=/bundles
 COPY --from=pruned /srv/Sentrello /srv/Sentrello
+COPY deploy/docker-entrypoint.sh /usr/local/bin/sentrello-entrypoint
+RUN chmod +x /usr/local/bin/sentrello-entrypoint \
+ && mkdir -p /bundles \
+ && chown bun:bun /bundles
 
 # The image knows its own version, so /healthz can report it. Passed as a
 # build argument rather than read from a file, because the tag is decided when
@@ -66,4 +72,6 @@ ENV SENTRELLO_VERSION=${SENTRELLO_VERSION}
 USER bun
 EXPOSE 3000
 
+# Links the platform's packages into any module in /bundles, then runs CMD.
+ENTRYPOINT ["/usr/local/bin/sentrello-entrypoint"]
 CMD ["bun", "run", "/srv/Sentrello/apps/server/src/index.ts"]

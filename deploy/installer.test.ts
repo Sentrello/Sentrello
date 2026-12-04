@@ -83,11 +83,12 @@ test("no script asks for a licence or reaches a host that is gone", () => {
     const found = [
       /licen[cs]e/i,
       /telemetry/i,
-      /bundles/i,
-      /get\.sentrello\.com/,
-      /api\/distribution/,
-      /sync-requested/,
-    ].filter((pattern) => pattern.test(text));
+      "get.sentrello.com",
+      "api/distribution",
+      "sync-requested",
+    ].filter((pattern) =>
+      typeof pattern === "string" ? text.includes(pattern) : pattern.test(text),
+    );
     expect({ name, found }).toEqual({ name, found: [] });
   }
 });
@@ -212,6 +213,34 @@ test("the image builds the web app and every module's screens", () => {
   // The image the installer pulls is the one this file builds.
   expect(installer).toContain("ghcr.io/sentrello/core");
   expect(read("deploy/build-image.sh")).toContain("ghcr.io/sentrello/core");
+});
+
+/**
+ * A module somebody writes outside this repository loads from the bundles
+ * folder, which the licence's linking exception depends on. The image points
+ * the loader at it, the entrypoint links the platform's packages into each
+ * module there, and it links only packages that exist — a name that was
+ * removed would be a dangling link the module then fails to import.
+ */
+test("a module copied into bundles/ can reach the platform", () => {
+  const entrypoint = read("deploy/docker-entrypoint.sh");
+  expect(dockerfile).toContain("ENV SENTRELLO_BUNDLES_DIR=/bundles");
+  expect(dockerfile).toContain(
+    'ENTRYPOINT ["/usr/local/bin/sentrello-entrypoint"]',
+  );
+  expect(dockerfile).toContain("COPY deploy/docker-entrypoint.sh");
+  expect(installer).toContain("./bundles:/bundles${MOUNT_SUFFIX}");
+
+  const linked =
+    entrypoint
+      .match(/for p in ([^;]+); do/)?.[1]
+      ?.trim()
+      .split(/\s+/) ?? [];
+  expect(linked).toContain("module-sdk");
+  expect(linked.filter((p) => !existsSync(join(repo, "packages", p)))).toEqual(
+    [],
+  );
+  expect(entrypoint).not.toMatch(/licen[cs]e|entitle/i);
 });
 
 /**

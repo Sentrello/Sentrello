@@ -10,6 +10,7 @@ Settings, and the image they all run.
 | `sentrello` | The management command: status, update, rollback, backup, restore, logs. |
 | `update-agent.sh` | Runs `sentrello update` on the host when you press Update in Settings. |
 | `Dockerfile` | The image, `ghcr.io/sentrello/core`. Every module is in it. |
+| `docker-entrypoint.sh` | Links the platform's packages into any module you add to `bundles/`. |
 | `build-image.sh` | Builds that image, for one machine or for both architectures. |
 | `*.test.sh` | Tests for the three scripts. They fake the container engine and the network. |
 
@@ -21,6 +22,10 @@ curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/insta
 
 You'll be asked for a domain and an administrator email. That's all it needs.
 There's no key to enter and nothing to buy: every module is in the image.
+
+Wrote a module of your own? Copy its directory into `bundles/` in the
+instance's home (`/opt/sentrello/bundles` by default) and run
+`sudo sentrello restart`. The platform loads it at startup.
 
 ### With nobody at the keyboard
 
