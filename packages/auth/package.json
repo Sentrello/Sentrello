@@ -22,7 +22,7 @@
     "@sentrello/module-sdk": "*",
     "better-auth": "^1.6.0",
     "hono": "^4.13.5",
-    "zod": "4.4.3"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@better-auth/utils": "0.4.2",
