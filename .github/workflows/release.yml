@@ -109,8 +109,13 @@ jobs:
           cp "$BUNDLE" "dist-release/sentrello_${VERSION}.intoto.jsonl"
           notes="docs/releases/v$VERSION.md"
           [ -f "$notes" ] || { echo "write $notes before releasing" >&2; exit 1; }
+          # A version with a pre-release part is marked as one, so GitHub's
+          # "latest", which the installer and every instance's update check
+          # ask for, never points at a candidate.
+          pre=""
+          case "$VERSION" in *-*) pre="--prerelease" ;; esac
           gh release create "v$VERSION" dist-release/* \
-            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag $pre \
             --title "Sentrello $VERSION" --notes-file "$notes"
 
   # `latest` moves when a maintainer publishes the draft, never before: an

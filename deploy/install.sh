@@ -646,6 +646,13 @@ if ! $COMPOSE exec -T app bun run /srv/Sentrello/packages/db/src/migrate.ts </de
 fi
 rm -f "$MIGRATE_LOG"
 
+# The app booted before the schema above existed, and each module builds its
+# own tables at boot. Some of those reach into the core tables migrate.ts has
+# only just made, so a first install had three modules fail on a database that
+# was fine a second later. Started again, every module builds on what is there.
+info "starting the app on the new schema…"
+$COMPOSE restart app </dev/null >/dev/null
+
 # --- management CLI -----------------------------------------------------------
 # From the same release as the image, so the command and the app it manages
 # were built together. `latest` has no tag to name, so it takes the newest.
@@ -871,6 +878,14 @@ done
 echo "$ACTUAL" | grep -q '"status":"ok"' \
   || die "the app is not healthy on 127.0.0.1:${HTTP_PORT} — check: $COMPOSE logs app"
 REPORTED="$(echo "$ACTUAL" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
+# Healthy is not the same as whole: a module that couldn't build its tables is
+# left out and the rest run, so /healthz says ok. Say which, here, rather than
+# leave someone to find a missing screen.
+FAILED_MODULES="$(echo "$ACTUAL" | sed -n 's/.*"modules_failed":\[\([^]]*\)\].*/\1/p' | tr -d '"')"
+if [ -n "$FAILED_MODULES" ]; then
+  red "These modules did not load: ${FAILED_MODULES}"
+  info "Everything else is running. See why with: sentrello logs app"
+fi
 
 bold "Sentrello is running."
 info "version:   ${REPORTED:-$VERSION}"
