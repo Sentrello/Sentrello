@@ -149,7 +149,11 @@ test("a card payment is refused unless Stripe confirms it", async () => {
       .where(eq(schema.payments.invoiceId, myInvoiceId));
     expect(payments).toHaveLength(0);
   } finally {
-    process.env.STRIPE_SECRET_KEY = previous ?? "";
+    // Unset again when it was unset: an empty string is a value, and the
+    // next suite in this process would build its addresses from it.
+    if (previous === undefined)
+      Reflect.deleteProperty(process.env, "STRIPE_SECRET_KEY");
+    else process.env.STRIPE_SECRET_KEY = previous;
   }
 });
 

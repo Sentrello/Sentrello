@@ -70,7 +70,11 @@ beforeAll(async () => {
 
 afterAll(async () => {
   refusing.stop(true);
-  process.env.STRIPE_API_BASE = withoutAStandIn ?? "";
+  // Unset again when it was unset: an empty string is a value, and the
+  // next suite in this process would build its addresses from it.
+  if (withoutAStandIn === undefined)
+    Reflect.deleteProperty(process.env, "STRIPE_API_BASE");
+  else process.env.STRIPE_API_BASE = withoutAStandIn;
   await db
     .delete(schema.paymentAccounts)
     .where(eq(schema.paymentAccounts.organizationId, orgId));

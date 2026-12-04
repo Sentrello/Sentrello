@@ -8,11 +8,18 @@ GlobalRegistrator.register({ url: "http://localhost/" });
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { createRoot } from "react-dom/client";
+import { type Root, createRoot } from "react-dom/client";
 import { InvoiceForm } from "./invoice-form";
 
 afterAll(() => GlobalRegistrator.unregister());
+// Unmounted, not only removed from the page: a mounted form keeps its
+// queries and its picker's timers running, and the next file's React tree
+// shares this process with them.
+const roots: Root[] = [];
 afterEach(() => {
+  act(() => {
+    for (const root of roots.splice(0)) root.unmount();
+  });
   document.body.innerHTML = "";
 });
 
@@ -218,8 +225,10 @@ function mount(node: React.ReactNode): HTMLElement {
   });
   const point = document.createElement("div");
   document.body.append(point);
+  const root = createRoot(point);
+  roots.push(root);
   act(() => {
-    createRoot(point).render(
+    root.render(
       <QueryClientProvider client={client}>{node}</QueryClientProvider>,
     );
   });
