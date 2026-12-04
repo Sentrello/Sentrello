@@ -17,17 +17,17 @@ import proAccounting from "./index";
 /**
  * Bills, and the currency conversion and tenancy checks that ride on them.
  *
- * These ran beside the rest of the paid half before purchases moved into this
- * bundle; the order is kept because it is load-bearing — the standard chart
- * of accounts installed by the first test is what every later one posts
- * against, and the currency tests post real bills to prove the conversion
- * rather than calling the arithmetic directly.
+ * These ran beside the rest of the accounting package before purchases moved
+ * into this bundle; the order is kept because it is load-bearing — the
+ * standard chart of accounts installed by the first test is what every later
+ * one posts against, and the currency tests post real bills to prove the
+ * conversion rather than calling the arithmetic directly.
  *
- * `money` is still needed here, and no longer for currency's sake — that
- * moved into this bundle too and answers from `proAccounting` now, same as
- * the bills above it. What is still the Free
- * half's is `/api/accounts` and `/api/accounts/standard`, which the first
- * test in this file uses to set up the chart everything else posts against.
+ * `money` is still needed here, and no longer for currency's sake — that moved
+ * into this bundle too and answers from `proAccounting` now, same as the bills
+ * above it. What is still `money`'s is `/api/accounts` and
+ * `/api/accounts/standard`, which the first test in this file uses to set up
+ * the chart everything else posts against.
  */
 
 const suffix = crypto.randomUUID().slice(0, 8);
@@ -54,12 +54,11 @@ afterAll(async () => {
 });
 
 /**
- * The real Free half beside the bundle, the way an instance runs them.
+ * The real `money` module beside the bundle, the way an instance runs them.
  *
- * `money` is imported by path from the sibling checkout rather than
- * statically: a static import across the repository boundary pulls Core into
- * this build's project references, and `tsc -b` starts writing build output
- * into Core's source tree.
+ * `money` is imported by path rather than statically: a static import of
+ * another package's source pulls it into this build's project references, and
+ * `tsc -b` starts writing build output into that package's source tree.
  */
 const app = createModuleApp();
 
@@ -215,24 +214,6 @@ const accountId = async (code: string) => {
 // ---------------------------------------------------------------------------
 // The gate
 // ---------------------------------------------------------------------------
-
-test("none of purchases and payables exists without entitlement", async () => {
-  // The loader never registers a Pro bundle on a Free instance, so these
-  // paths do not exist there at all. This pins the second layer: a licence
-  // that lapses while the process runs takes the routes with it.
-  const lapsed = registerForTest(proAccounting, createModuleApp(), () => false);
-  for (const path of [
-    "/api/bills",
-    "/api/vendor-credits",
-    "/api/bank-payments",
-    "/api/payees",
-    "/api/contractors",
-    "/api/recurring-bills",
-  ]) {
-    const res = await lapsed.request(`http://localhost${path}`, { headers });
-    expect(res.status).toBe(404);
-  }
-});
 
 // ---------------------------------------------------------------------------
 // Bills
@@ -788,10 +769,10 @@ test("a line priced in fractions of a cent is refused", async () => {
 });
 
 /**
- * The scan of what the supplier actually sent, attached to the bill it
- * belongs to and read back the way `receipts.ts` proves for a transaction —
- * now against `purchases.ts`, the file that has owned `bills` since this
- * route moved out of the Free half.
+ * The scan of what the supplier actually sent, attached to the bill it belongs
+ * to and read back the way `receipts.ts` proves for a transaction — now
+ * against `purchases.ts`, the file that has owned `bills` since this route
+ * moved out of `money`.
  */
 test("a receipt can be attached to a bill and read back", async () => {
   const created = await post("/api/bills", {

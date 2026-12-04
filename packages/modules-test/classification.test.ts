@@ -13,7 +13,7 @@ import { isClassifiedTable, schemaTableNames } from "@sentrello/module-sdk";
  *
  * Nothing here asked the question at all until now, and that was not a missing
  * test. `addRetention` refuses a policy pointed at a table no repository has
- * placed, so on a licensed instance **seven bundles failed to start**: shop,
+ * placed, so on a full instance **seven bundles failed to start**: shop,
  * scheduling, documents, newsletter, seo, links and pro-core, each throwing
  * on the first policy it tried to register. A walk of that instance found
  * twelve modules loaded and seven dark.

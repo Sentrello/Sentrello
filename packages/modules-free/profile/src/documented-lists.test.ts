@@ -15,9 +15,9 @@ import { sourceFiles } from "@sentrello/module-sdk";
  * The fix is not to be more careful. It is that adding a list now fails here
  * until the page says so: `COLUMN_LISTS` names what each key is called in
  * prose, every `useColumns` key in this repository has to be in it, and every
- * name in it has to be in the page's Columns row. The same test lives in Pro
- * and Modules against this same page, because their lists are on it too and a
- * public page cannot read a private repository.
+ * name in it has to be in the page's Columns row. The same test lives in
+ * `packages/modules-test` against this same page, because the other modules'
+ * lists are on it too.
  */
 const PAGE = join(
   import.meta.dir,

@@ -5,7 +5,7 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import type { EmailMessage } from "@sentrello/email";
-import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
+import { registerForTest } from "@sentrello/module-sdk";
 import newsletter from "./index";
 import { newsletterSettings, subscribers, templates } from "./schema";
 import { deliverForTest } from "./transactional";
@@ -301,26 +301,6 @@ test("the settings responses carry no credential, only that one is set", async (
   expect(settings.bounceWebhookKey).toBeUndefined();
   expect(settings.transactionalKeySet).toBe(true);
   expect(settings.bounceWebhookKeySet).toBe(false);
-});
-
-test("a lapsed licence makes the route stop existing", async () => {
-  const lapsed = registerForTest(newsletter, createModuleApp(), () => false);
-  const res = await lapsed.request(
-    "http://localhost/api/newsletter/transactional",
-    {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        template: "Order shipped",
-        to: `pat-${suffix}@example.test`,
-      }),
-    },
-  );
-  expect(res.status).toBe(404);
-  expect(delivered).toHaveLength(0);
 });
 
 /** A platform API key carrying `{ newsletter: ["read", "update"] }`, made by this business's owner. */

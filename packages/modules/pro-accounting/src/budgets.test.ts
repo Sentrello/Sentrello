@@ -11,24 +11,23 @@ import proAccounting from "./index";
 /**
  * A figure per account, against what the ledger says actually happened.
  *
- * These ran beside the rest of the paid half before budgets moved into this
- * bundle; the fixture — the standard chart, and a February rent bill posted
- * and approved — is built here rather than inherited, the same way the
+ * These ran beside the rest of the accounting package before budgets moved
+ * into this bundle; the fixture — the standard chart, and a February rent bill
+ * posted and approved — is built here rather than inherited, the same way the
  * banking suite builds its own rather than depending on state left by tests
  * elsewhere in the file it used to share.
  */
 const suffix = crypto.randomUUID().slice(0, 8);
 
 /**
- * The real Free half beside the bundle, the way an instance runs them.
+ * The real `money` module beside the bundle, the way an instance runs them.
  *
- * `/api/accounts/standard` is the Free half's; `/api/bills` and its approval
- * route answer from `proAccounting` itself now that purchases have arrived
- * — both still register on one app, exactly as the host loads them. `money`
- * is imported by path from the sibling checkout rather than
- * statically: a static import across the repository boundary pulls Core
- * into this build's project references, and `tsc -b` starts writing build
- * output into Core's source tree.
+ * `/api/accounts/standard` is `money`'s; `/api/bills` and its approval route
+ * answer from `proAccounting` itself now that purchases have arrived — both
+ * still register on one app, exactly as the host loads them. `money` is
+ * imported by path rather than statically: a static import of another
+ * package's source pulls it into this build's project references, and `tsc -b`
+ * starts writing build output into that package's source tree.
  */
 const app = createModuleApp();
 

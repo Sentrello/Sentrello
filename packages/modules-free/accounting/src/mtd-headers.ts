@@ -50,12 +50,12 @@ export interface ServerContext {
 const encode = (value: string) => encodeURIComponent(value);
 
 /**
- * The licence key, hashed.
+ * The installation's identifier, hashed.
  *
- * HMRC refuses a plaintext licence identifier — "at least 1 value for license
- * is not hashed" — and they are right to. The header identifies *which*
- * installation submitted, which is all they need; the key itself is a
- * credential and there is no reason for it to leave the building.
+ * HMRC refuses a plaintext identifier — "at least 1 value for license is not
+ * hashed" — and they are right to. The header identifies *which* installation
+ * submitted, which is all they need; there is no reason for the identifier
+ * itself to leave the building.
  */
 function hashed(value: string): string {
   return createHash("sha256").update(value).digest("hex");

@@ -33,7 +33,7 @@ import {
   timezoneFor,
 } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import { meters, planUsage, readings } from "./schema";
 import { type UsageTier, checkCharging } from "./usage-tiers";
 
@@ -129,7 +129,7 @@ function tiersFrom(
   });
 }
 
-export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerUsage(ctx: ModuleContext) {
   // -------------------------------------------------------------------------
   // Meters — the things a business counts
   // -------------------------------------------------------------------------
@@ -138,7 +138,6 @@ export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/meters",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -154,7 +153,6 @@ export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/meters",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -215,7 +213,6 @@ export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/meters/:id",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -269,7 +266,6 @@ export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/plans/:id/usage",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -305,7 +301,6 @@ export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/plans/:id/usage/:name",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const planItemId = c.req.param("id") ?? "";
@@ -495,7 +490,6 @@ export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/plans/:id/usage/:name",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db
@@ -540,7 +534,6 @@ export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/:id/readings",
     requireSession(),
     requirePermission({ subscriptions: ["meter"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const profileId = c.req.param("id") ?? "";
@@ -717,7 +710,6 @@ export function registerUsage(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/:id/readings",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const profileId = c.req.param("id") ?? "";

@@ -11,7 +11,7 @@ import { readFileSync, readdirSync } from "node:fs";
  * a fresh one, where Bun runs test files in parallel and this one may be
  * first.
  *
- * That is how Pro's CI was red from 19 to 21 September: five failures, all of
+ * That is how CI was red from 19 to 21 September: five failures, all of
  * them `relation "projects.projects" does not exist`, none of them anything
  * to do with what was under test, and none reproducible locally. Two files in
  * this repository had the same gap. The rule is checked here rather than

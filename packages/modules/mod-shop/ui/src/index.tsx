@@ -270,8 +270,7 @@ function Products() {
           `shop:["read"]` — somebody who checks stock and does not add to the
           catalogue — was offered the form and refused at the save. Found by
           walking the Shop as exactly that role, which nothing had done before:
-          these screens do not load on a Free instance, so every walk this
-          product has had of them signed in as the owner.
+          every walk this product has had of them signed in as the owner.
         */}
         <Button
           needs={{ shop: ["create"] }}

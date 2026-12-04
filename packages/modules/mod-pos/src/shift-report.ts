@@ -16,7 +16,6 @@ import {
   schema,
 } from "@sentrello/db";
 import type { ModuleContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import {
   type Shift,
   adjustments,
@@ -119,10 +118,7 @@ export function summariseShift(
   };
 }
 
-export function registerShiftReport(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerShiftReport(ctx: ModuleContext) {
   /**
    * One shift's figures.
    *
@@ -132,7 +128,6 @@ export function registerShiftReport(
    */
   ctx.app.get(
     "/api/pos/shifts/:id/report",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {

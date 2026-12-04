@@ -4,11 +4,7 @@
  * sweeps one. `addRetention` refuses a table no repository has placed.
  */
 import "./classification";
-import {
-  defineMiddleware,
-  defineModule,
-  publicBodyLimit,
-} from "@sentrello/module-sdk";
+import { defineModule, publicBodyLimit } from "@sentrello/module-sdk";
 import { registerAnalytics } from "./analytics";
 import { registerConversions } from "./conversions";
 import { registerLinks } from "./links";
@@ -23,13 +19,6 @@ import { registerWebhooks } from "./webhooks";
 /**
  * Short links, and what became of the people who followed them.
  *
- * A module bought on its own rather than a feature of the paid tier. It rode
- * with Pro until 2026-09-12 and shares nothing with it: `pro-core` is the paid
- * half of CRM, invoicing and the books, while this is a public redirect service
- * with a database behind it. Selling it separately is what that difference was
- * always saying — a business's marketing links should not come and go with its
- * accounting features.
- *
  * The migration ledger keeps its old name. It is a table on instances that
  * already ran these migrations, and renaming it would present an empty ledger
  * to the migrator, which would then try to create tables that are already
@@ -41,7 +30,7 @@ import { registerWebhooks } from "./webhooks";
  */
 export default defineModule({
   id: "links",
-  tier: "module",
+  optional: true,
   ui: `${import.meta.dir}/../ui/index.js`,
   migrations: {
     dir: `${import.meta.dir}/../drizzle`,
@@ -101,37 +90,12 @@ export default defineModule({
       ctx.registerPermission(`links:${action}`);
     }
 
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does these endpoints should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * The redirect routes do not take this middleware: `/:key` matches every
-     * single-segment path on the instance, and a 404 there would swallow
-     * `/healthz` and the application's own screens. On a lapsed instance they
-     * decline via `next()` instead — the same falling-through an instance
-     * that never loaded this bundle would do.
-     *
-     * The predicate is the loader's own: the module's id. If this bundle
-     * ever gains `includedWith`, this check gains it too, or the routes of a
-     * paying customer vanish while their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "links" })) return c.notFound();
-      await next();
-    });
-
-    registerLinks(ctx, moduleOnly);
-    registerAnalytics(ctx, moduleOnly);
-    registerConversions(ctx, moduleOnly);
-    registerPrivacy(ctx, moduleOnly);
-    registerWebhooks(ctx, moduleOnly);
-    registerQr(ctx, moduleOnly);
+    registerLinks(ctx);
+    registerAnalytics(ctx);
+    registerConversions(ctx);
+    registerPrivacy(ctx);
+    registerWebhooks(ctx);
+    registerQr(ctx);
     /**
      * Last, deliberately.
      *

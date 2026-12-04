@@ -1436,20 +1436,6 @@ export function Empty({
   );
 }
 
-/**
- * What a screen says when the module that answers it is not here.
- *
- * @deprecated everything is free; kept because module screens in Pro and
- * Modules still import it, and removed once they stop.
- */
-export function NeedsPro({ what }: { what: string }) {
-  return (
-    <Empty title={`${what} is not available on this instance`}>
-      Nothing has been lost — whatever you set up is still here.
-    </Empty>
-  );
-}
-
 export function Loading({
   /**
    * How long to wait before saying anything, in milliseconds.

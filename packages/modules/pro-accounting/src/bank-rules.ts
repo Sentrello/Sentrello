@@ -14,7 +14,7 @@ import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { claimLine, claimed } from "./banking";
-import { type ProOnly, archivedRefusal, fits, isUuid } from "./helpers";
+import { archivedRefusal, fits, isUuid } from "./helpers";
 
 type Rule = typeof schema.bankRules.$inferSelect;
 type BankRow = typeof schema.bankTransactions.$inferSelect;
@@ -300,12 +300,11 @@ export async function applyRules(organizationId: string): Promise<RuleRun> {
   return { applied, skipped, held };
 }
 
-export function registerBankRules(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerBankRules(ctx: ModuleContext) {
   ctx.app.get(
     "/api/bank-rules",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({ rules: await rulesOf(orgId) });
@@ -316,7 +315,6 @@ export function registerBankRules(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-rules",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const checked = await readRule(
@@ -345,7 +343,6 @@ export function registerBankRules(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-rules/:id",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -396,7 +393,6 @@ export function registerBankRules(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-rules/:id",
     requireSession(),
     requirePermission({ bookkeeping: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -441,7 +437,6 @@ export function registerBankRules(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-rules/preview",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const checked = await readRule(
@@ -494,7 +489,6 @@ export function registerBankRules(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-rules/apply",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json(await applyRules(orgId));
@@ -512,7 +506,6 @@ export function registerBankRules(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-transactions/:id/categorise",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -608,7 +601,6 @@ export function registerBankRules(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-transactions/:id/uncategorise",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

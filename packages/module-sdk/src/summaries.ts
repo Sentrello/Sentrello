@@ -3,14 +3,14 @@
  *
  * The dashboard used to reach into the tables Core owns — invoices, quotes,
  * tasks — because those are the ones it could name. That does not extend: Shop
- * and Booking live in another repository and Core must not import them, so
+ * and Booking are modules of their own and Core must not import them, so
  * anything they know would never reach the first screen a business looks at.
  *
  * A module registers a summary instead: a handful of figures and what they are
  * called. The dashboard renders whatever is registered, in whatever
- * combination this instance's licence loaded, and knows nothing about any of
- * them. A module that is not installed contributes nothing, which is the
- * correct answer rather than an empty panel.
+ * combination this instance loaded, and knows nothing about any of them. A
+ * module that is not installed contributes nothing, which is the correct
+ * answer rather than an empty panel.
  */
 
 export interface SummaryFigure {

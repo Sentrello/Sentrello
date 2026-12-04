@@ -336,9 +336,9 @@ export function dateFrom(value: unknown): Date | null {
  * the way the host does. That handler reads a `status` off the error rather
  * than matching a list of classes — deliberately, so the SDK keeps its one
  * dependency — and this class had none, so the host said 400 and every module
- * test app said 500. A date refusal in Pro was therefore unassertable: the
- * test either claimed the wrong status or stopped covering the rule, which is
- * exactly what the comment above that handler warns about. Found on
+ * test app said 500. A date refusal in a module was therefore unassertable:
+ * the test either claimed the wrong status or stopped covering the rule,
+ * which is exactly what the comment above that handler warns about. Found on
  * 2026-10-08 writing a test for two routes that are 400 in production.
  */
 export class UnreadableDateError extends Error {

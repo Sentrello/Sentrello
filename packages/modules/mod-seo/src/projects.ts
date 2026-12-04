@@ -22,7 +22,7 @@ import {
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import { domainOf } from "./provider";
 import { keywords, projects } from "./schema";
 
@@ -49,7 +49,7 @@ function cadence(value: unknown, field: string): "off" | "weekly" | "monthly" {
   return asChoice(value, field, ["off", "weekly", "monthly"], "off");
 }
 
-export function registerProjects(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerProjects(ctx: ModuleContext) {
   /**
    * Who a site is for.
    *
@@ -69,7 +69,6 @@ export function registerProjects(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/contacts",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const query = (c.req.query("q") ?? "").trim();
@@ -100,7 +99,6 @@ export function registerProjects(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/projects",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -193,7 +191,6 @@ export function registerProjects(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/projects",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -258,7 +255,6 @@ export function registerProjects(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/projects/:id",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

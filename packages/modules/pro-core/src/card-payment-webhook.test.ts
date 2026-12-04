@@ -5,7 +5,11 @@ import { and, db, eq, inArray, schema } from "@sentrello/db";
 import { creditBalanceFor } from "@sentrello/db/customer-credit";
 import { CORE_ACCOUNTS } from "@sentrello/db/ledger";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
-import { registerForTest, secrets } from "@sentrello/module-sdk";
+import {
+  clearPaymentWebhooks,
+  registerForTest,
+  secrets,
+} from "@sentrello/module-sdk";
 import settings from "@sentrello/module-settings";
 import proCore from "./index";
 import { lockedPayments } from "./invoicing";
@@ -33,6 +37,7 @@ const suffix = crypto.randomUUID().slice(0, 8);
 const email = `cardhook-${suffix}@example.test`;
 const SECRET = `whsec_${suffix}`;
 const KEY = "sk_live_cardhook";
+const stripeBaseBefore = process.env.STRIPE_API_BASE;
 const app = registerForTest(proCore);
 registerForTest(settings, app);
 
@@ -365,7 +370,14 @@ async function anotherBusiness(id: string): Promise<string> {
 
 afterAll(async () => {
   stripe.stop(true);
-  process.env.STRIPE_API_BASE = "";
+  // Put back as found, and take this file's payment consumers with it: Bun
+  // runs every file in one process, and a later suite's refund events were
+  // reaching invoicing's consumer and its stand-in Stripe after this file
+  // had finished.
+  if (stripeBaseBefore === undefined)
+    Reflect.deleteProperty(process.env, "STRIPE_API_BASE");
+  else process.env.STRIPE_API_BASE = stripeBaseBefore;
+  clearPaymentWebhooks();
 
   const invoices = await db
     .select({ id: schema.invoices.id })
@@ -533,8 +545,8 @@ test("the same charge under a new event id is still applied once", async () => {
 });
 
 test("a shop event is deliberately not claimed", async () => {
-  // Claiming broadly is the original bug in reverse: Pro swallowing an event
-  // the Shop is waiting for, and the order never shipping.
+  // Claiming broadly is the original bug in reverse: this module swallowing an
+  // event the Shop is waiting for, and the order never shipping.
   const eventId = `evt_order_${suffix}`;
   const res = await deliver(orderPaid(eventId, 4_500));
   expect(res.status).toBe(200);

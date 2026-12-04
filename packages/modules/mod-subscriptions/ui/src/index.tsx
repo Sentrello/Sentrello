@@ -334,10 +334,6 @@ function Header({ data }: { data: ReturnType<typeof useSubscriptionData> }) {
  *
  * Loading and errors are answered here rather than in each page, so the five
  * screens are the five things and not five copies of the same three lines.
- *
- * No entitlement check: this bundle is served only to an instance that has
- * the module, so a screen apologising for not being bought would be one
- * nobody unentitled can reach.
  */
 function Screen({
   children,

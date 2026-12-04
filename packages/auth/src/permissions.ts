@@ -135,7 +135,7 @@ export const statement = {
    */
   seo: ["read", "create", "update", "delete"],
   /**
-   * Project management, which ships with Pro.
+   * Project management.
    *
    * Two actions beyond the usual four. Everybody on a job fills in a
    * timesheet and far fewer people move dates, so `log-time` is separable
@@ -158,8 +158,7 @@ export const statement = {
 
 export const ac = createAccessControl(statement);
 
-// Instance Owner — full control of THEIR business (not a platform super admin;
-// that lives in the control plane).
+// Instance Owner — full control of THEIR business (not a platform super admin).
 export const admin = ac.newRole({
   ...adminAc.statements,
   dashboard: ["read"],

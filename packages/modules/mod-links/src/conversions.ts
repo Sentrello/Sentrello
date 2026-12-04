@@ -12,7 +12,6 @@ import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { secrets } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { events, clicks, customers, settings } from "./schema";
 import { fanOut } from "./webhooks";
 
@@ -37,10 +36,7 @@ import { fanOut } from "./webhooks";
  * browser, and are authenticated by a token this instance issued rather than
  * by a session. A browser calling them could invent a sale.
  */
-export function registerConversions(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerConversions(ctx: ModuleContext) {
   /**
    * The key the business's own systems use.
    *
@@ -51,7 +47,6 @@ export function registerConversions(
     "/api/links/tracking-key",
     requireSession(),
     requirePermission({ links: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const key = `srk_${crypto.randomUUID().replace(/-/g, "")}`;
@@ -82,7 +77,7 @@ export function registerConversions(
     },
   );
 
-  ctx.app.post("/api/links/track/lead", moduleOnly, async (c) => {
+  ctx.app.post("/api/links/track/lead", async (c) => {
     const orgId = await businessFor(c);
     if (!orgId) return c.json({ error: "unauthorized" }, 401);
 
@@ -181,7 +176,7 @@ export function registerConversions(
     return c.json({ lead: made ?? null, customerId: customer.externalId }, 201);
   });
 
-  ctx.app.post("/api/links/track/sale", moduleOnly, async (c) => {
+  ctx.app.post("/api/links/track/sale", async (c) => {
     const orgId = await businessFor(c);
     if (!orgId) return c.json({ error: "unauthorized" }, 401);
 
@@ -309,7 +304,6 @@ export function registerConversions(
     "/api/links/tracking-snippet",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const base = baseUrl();
       return c.json({

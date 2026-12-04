@@ -39,7 +39,6 @@ import { timezoneFor } from "@sentrello/db/timezone";
 import type { RouteContext } from "@sentrello/module-sdk";
 import {
   contentDisposition,
-  defineMiddleware,
   defineModule,
   publicBodyLimit,
   rateLimit,
@@ -525,7 +524,7 @@ async function folderFrom(
 
 export default defineModule({
   id: "documents",
-  tier: "module",
+  optional: true,
   requires: ["crm"],
   // Without this the host never creates the tables: the module loads, and
   // every request against it fails on a relation that does not exist.
@@ -560,39 +559,15 @@ export default defineModule({
       publicBodyLimit(MAX_BYTES + 1024 * 1024),
     );
 
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does these endpoints should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * The share page at /documents/shared/:token is deliberately not gated:
-     * the person opening it is whoever the business sent the link to, and a
-     * billing lapse must not snatch a file back out of their hands.
-     *
-     * The predicate is the loader's own: the module's id. If this bundle
-     * ever gains `includedWith`, this check gains it too, or the routes of a
-     * paying customer vanish while their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "documents" })) return c.notFound();
-      await next();
-    });
-
     registerDocumentsOnboarding(ctx);
     registerDocumentsPersonalData(ctx);
 
     ctx.registerNav({
       id: "documents",
       /*
-       * Sold and shown as Storage. The module id stays `documents`, because it
-       * is on every licence issued and names every bundle on disk — the label is
-       * what a person reads, the id is what the machinery matches on, and the
-       * two were always allowed to differ.
+       * Shown as Storage. The module id stays `documents`, because it names
+       * the bundle on disk — the label is what a person reads, the id is what
+       * the machinery matches on, and the two were always allowed to differ.
        */
       label: "Storage",
       order: 26,
@@ -751,10 +726,8 @@ export default defineModule({
      * kept, for how long, and why lives in `retention.ts`. The activity log is
      * the platform's now; this one is the half that also frees bytes.
      *
-     * Deliberately not re-checked against the licence: pruning only ever
-     * deletes, and a lapsed licence stops the routes but must not stop the
-     * trash draining or the disk being given back. At boot as well, so a
-     * long-stopped instance catches up before its schedule comes round.
+     * At boot as well, so a long-stopped instance catches up before its
+     * schedule comes round.
      */
     // The expiry digest, which is the whole point of holding an expiry date.
     registerExpiryNotices(ctx);
@@ -772,7 +745,6 @@ export default defineModule({
       "/api/documents/folders",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         return c.json({ folders: tree(await foldersOf(orgId)) });
@@ -783,7 +755,6 @@ export default defineModule({
       "/api/documents/folders",
       requireSession(),
       requirePermission({ documents: ["create"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const body = (await c.req.json().catch(() => ({}))) as {
@@ -823,7 +794,6 @@ export default defineModule({
       "/api/documents/folders/:id",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const id = idFrom(c);
@@ -889,7 +859,6 @@ export default defineModule({
       "/api/documents/folders/:id",
       requireSession(),
       requirePermission({ documents: ["delete"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const id = idFrom(c);
@@ -1023,7 +992,6 @@ export default defineModule({
       "/api/documents",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const warnWithinDays = Number(c.req.query("warnWithinDays") ?? 30);
@@ -1153,7 +1121,6 @@ export default defineModule({
       "/api/documents/contacts",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const query = (c.req.query("q") ?? "").trim();
@@ -1189,7 +1156,6 @@ export default defineModule({
       "/api/documents/activity",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
 
@@ -1263,7 +1229,6 @@ export default defineModule({
       "/api/documents/trash",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const rows = await db
@@ -1304,7 +1269,6 @@ export default defineModule({
       "/api/documents/trash",
       requireSession(),
       requirePermission({ documents: ["delete"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const rows = await db
@@ -1342,7 +1306,6 @@ export default defineModule({
       "/api/documents/:id/restore",
       requireSession(),
       requirePermission({ documents: ["delete"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const doc = await trashedIn(orgId, idFrom(c));
@@ -1370,7 +1333,6 @@ export default defineModule({
       "/api/documents/:id/purge",
       requireSession(),
       requirePermission({ documents: ["delete"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         // Only from the trash: purging a live document in one step would
@@ -1397,7 +1359,6 @@ export default defineModule({
       "/api/documents/:id/versions",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const document = await documentIn(orgId, idFrom(c));
@@ -1438,7 +1399,6 @@ export default defineModule({
       "/api/documents/:id/versions/:versionId/restore",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const document = await documentIn(orgId, idFrom(c));
@@ -1511,7 +1471,6 @@ export default defineModule({
       "/api/documents/:id/lock",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const id = idFrom(c);
@@ -1565,7 +1524,6 @@ export default defineModule({
       "/api/documents/:id/lock",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const session = c.get("session");
@@ -1619,7 +1577,6 @@ export default defineModule({
       "/api/documents",
       requireSession(),
       requirePermission({ documents: ["create"] }),
-      moduleOnly,
       // Counted off the stream, at the store's own per-file limit: `file.size`
       // below exists only once the whole body is already in memory.
       uploadBodyLimit(MAX_BYTES),
@@ -1758,7 +1715,6 @@ export default defineModule({
       "/api/documents/:id/file",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const session = c.get("session");
         const orgId = activeOrganizationId(session);
@@ -1819,7 +1775,6 @@ export default defineModule({
       "/api/documents/:id/preview",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const document = await documentIn(orgId, idFrom(c));
@@ -1836,7 +1791,6 @@ export default defineModule({
       "/api/documents/:id/text",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const document = await documentIn(orgId, idFrom(c));
@@ -1871,7 +1825,6 @@ export default defineModule({
       "/api/documents/:id/text",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const document = await documentIn(orgId, idFrom(c));
@@ -1961,7 +1914,6 @@ export default defineModule({
       "/api/documents/:id/content",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       uploadBodyLimit(MAX_BYTES),
       async (c: RouteContext) => {
         const session = c.get("session");
@@ -2046,7 +1998,6 @@ export default defineModule({
       "/api/documents/archive",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const folders = await foldersOf(orgId);
@@ -2148,7 +2099,6 @@ export default defineModule({
       "/api/documents/:id",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const id = idFrom(c);
@@ -2285,7 +2235,6 @@ export default defineModule({
       "/api/documents/:id/copy",
       requireSession(),
       requirePermission({ documents: ["create"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const session = c.get("session");
         const orgId = activeOrganizationId(session);
@@ -2359,7 +2308,6 @@ export default defineModule({
       "/api/documents/:id",
       requireSession(),
       requirePermission({ documents: ["delete"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const id = idFrom(c);
@@ -2417,7 +2365,6 @@ export default defineModule({
       "/api/documents/:id/shares",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const document = await documentIn(orgId, idFrom(c));
@@ -2450,7 +2397,6 @@ export default defineModule({
       // Creating one is an update to the document's reach, not a new document,
       // and it is deliberately not something a read-only role can do.
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const session = c.get("session");
         const orgId = activeOrganizationId(session);
@@ -2556,7 +2502,6 @@ export default defineModule({
       "/api/documents/shares/:id",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const shareId = idFrom(c);
@@ -2636,7 +2581,6 @@ export default defineModule({
       "/api/documents/upload-links",
       requireSession(),
       requirePermission({ documents: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const rows = await db
@@ -2670,7 +2614,6 @@ export default defineModule({
       // Like making a share link: a change to the store's reach, and
       // deliberately not something a read-only role can do.
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const session = c.get("session");
         const orgId = activeOrganizationId(session);
@@ -2775,7 +2718,6 @@ export default defineModule({
       "/api/documents/upload-links/:id",
       requireSession(),
       requirePermission({ documents: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const linkId = idFrom(c);
@@ -2803,57 +2745,44 @@ export default defineModule({
       },
     );
 
-    /**
-     * The page a stranger with an upload link lands on.
-     *
-     * Gated by entitlement, unlike the share page, and the difference is
-     * deliberate: a share link honours something already handed out — a
-     * read of one known file — so a billing lapse must not snatch it back.
-     * An upload link asks the module to keep doing new work: accepting
-     * unauthenticated writes onto the instance's disk. When the licence
-     * lapses, the most exposed surface this module has stops existing.
-     */
-    ctx.app.get(
-      "/documents/upload/:token",
-      moduleOnly,
-      async (c: RouteContext) => {
-        const limited = rateLimit(`docupload:page:${clientIp(c)}`, 120, 60_000);
-        if (!limited.allowed) {
-          return c.text("Too many requests. Try again in a moment.", 429, {
-            "retry-after": String(limited.retryAfterSeconds),
-          });
-        }
+    /** The page a stranger with an upload link lands on. */
+    ctx.app.get("/documents/upload/:token", async (c: RouteContext) => {
+      const limited = rateLimit(`docupload:page:${clientIp(c)}`, 120, 60_000);
+      if (!limited.allowed) {
+        return c.text("Too many requests. Try again in a moment.", 429, {
+          "retry-after": String(limited.retryAfterSeconds),
+        });
+      }
 
-        const token = c.req.param("token") ?? "";
-        const link = await uploadLinkByToken(token);
-        if (!link) return c.notFound();
+      const token = c.req.param("token") ?? "";
+      const link = await uploadLinkByToken(token);
+      if (!link) return c.notFound();
 
-        /*
-         * And a module put away under Modules is shut, not merely hidden.
-         *
-         * The licence closing this surface was already reasoned about above; a
-         * business switching the module off itself is the same act with the same
-         * consequence, and until now it only took the screens away. The door a
-         * stranger writes through stayed open, onto the disk of a module its owner
-         * had just switched off — which is what `putAway` exists to stop, in those
-         * words. A share link is untouched: that is a read of one known file,
-         * already handed out.
-         */
-        if (await putAway(link.organizationId, "documents")) {
-          return c.notFound();
-        }
+      /*
+       * A module put away under Modules is shut, not merely hidden.
+       *
+       * An upload link asks the module to keep doing new work: accepting
+       * unauthenticated writes onto the instance's disk. Switching the module
+       * off used to take only the screens away, and the door a stranger writes
+       * through stayed open, onto the disk of a module its owner had just
+       * switched off — which is what `putAway` exists to stop, in those words.
+       * A share link is untouched: that is a read of one known file, already
+       * handed out.
+       */
+      if (await putAway(link.organizationId, "documents")) {
+        return c.notFound();
+      }
 
-        return c.html(
-          uploadPage({
-            token,
-            credit: await creditFor(link.organizationId, true),
-            label: link.label,
-            filesLeft: Math.max(0, link.maxFiles - link.fileCount),
-            bytesLeft: Math.max(0, link.maxTotalBytes - link.totalBytes),
-          }),
-        );
-      },
-    );
+      return c.html(
+        uploadPage({
+          token,
+          credit: await creditFor(link.organizationId),
+          label: link.label,
+          filesLeft: Math.max(0, link.maxFiles - link.fileCount),
+          bytesLeft: Math.max(0, link.maxTotalBytes - link.totalBytes),
+        }),
+      );
+    });
 
     /**
      * The deposit itself: the one write on this instance that needs no
@@ -2866,201 +2795,197 @@ export default defineModule({
      * What the visitor can never do from here: read, list or delete. The
      * answer to a successful deposit names what they sent and nothing else.
      */
-    ctx.app.post(
-      "/documents/upload/:token",
-      moduleOnly,
-      async (c: RouteContext) => {
-        const byCaller = rateLimit(`docupload:post:${clientIp(c)}`, 20, 60_000);
-        const byLink = rateLimit(
-          `docupload:link:${c.req.param("token") ?? ""}`,
-          60,
-          60_000,
+    ctx.app.post("/documents/upload/:token", async (c: RouteContext) => {
+      const byCaller = rateLimit(`docupload:post:${clientIp(c)}`, 20, 60_000);
+      const byLink = rateLimit(
+        `docupload:link:${c.req.param("token") ?? ""}`,
+        60,
+        60_000,
+      );
+      if (!byCaller.allowed || !byLink.allowed) {
+        const retry = Math.max(
+          byCaller.retryAfterSeconds,
+          byLink.retryAfterSeconds,
         );
-        if (!byCaller.allowed || !byLink.allowed) {
-          const retry = Math.max(
-            byCaller.retryAfterSeconds,
-            byLink.retryAfterSeconds,
-          );
-          return c.text("Too many uploads. Try again in a moment.", 429, {
-            "retry-after": String(retry),
-          });
-        }
+        return c.text("Too many uploads. Try again in a moment.", 429, {
+          "retry-after": String(retry),
+        });
+      }
 
-        // The disk answers before the request body is read, exactly like
-        // the signed-in upload route: an upload link must not be a way
-        // around the guard that keeps the rest of the platform working.
-        const disk = await diskState();
-        if (disk?.state === "full") {
-          return c.text(
-            "This drop-off point has no room at the moment. Try again later, or contact whoever sent you the link.",
-            507,
-          );
-        }
+      // The disk answers before the request body is read, exactly like
+      // the signed-in upload route: an upload link must not be a way
+      // around the guard that keeps the rest of the platform working.
+      const disk = await diskState();
+      if (disk?.state === "full") {
+        return c.text(
+          "This drop-off point has no room at the moment. Try again later, or contact whoever sent you the link.",
+          507,
+        );
+      }
 
-        const token = c.req.param("token") ?? "";
-        const link = await uploadLinkByToken(token);
-        if (!link) return c.notFound();
+      const token = c.req.param("token") ?? "";
+      const link = await uploadLinkByToken(token);
+      if (!link) return c.notFound();
 
-        // The same as the page above: a module put away takes no deposits
-        // either, or switching it off hides the door and leaves it unlocked.
-        if (await putAway(link.organizationId, "documents")) {
-          return c.notFound();
-        }
+      // The same as the page above: a module put away takes no deposits
+      // either, or switching it off hides the door and leaves it unlocked.
+      if (await putAway(link.organizationId, "documents")) {
+        return c.notFound();
+      }
 
-        const credit = await creditFor(link.organizationId, true);
-        const page = (
-          notice: { kind: "ok" | "error"; text: string },
-          fresh: { fileCount: number; totalBytes: number },
-          status: 200 | 400 | 409,
-        ) =>
-          c.html(
+      const credit = await creditFor(link.organizationId);
+      const page = (
+        notice: { kind: "ok" | "error"; text: string },
+        fresh: { fileCount: number; totalBytes: number },
+        status: 200 | 400 | 409,
+      ) =>
+        c.html(
+          uploadPage({
+            token,
+            credit,
+            label: link.label,
+            filesLeft: Math.max(0, link.maxFiles - fresh.fileCount),
+            bytesLeft: Math.max(0, link.maxTotalBytes - fresh.totalBytes),
+            notice,
+          }),
+          status,
+        );
+
+      const form = await c.req.formData().catch(() => null);
+      const files = (form?.getAll("file") ?? []).filter(
+        (f): f is File => f instanceof File && f.size > 0,
+      );
+      if (files.length === 0) {
+        return page(
+          { kind: "error", text: "Choose at least one file to send." },
+          link,
+          400,
+        );
+      }
+      for (const file of files) {
+        if (file.size > MAX_BYTES) {
+          return c.html(
             uploadPage({
               token,
               credit,
               label: link.label,
-              filesLeft: Math.max(0, link.maxFiles - fresh.fileCount),
-              bytesLeft: Math.max(0, link.maxTotalBytes - fresh.totalBytes),
-              notice,
-            }),
-            status,
-          );
-
-        const form = await c.req.formData().catch(() => null);
-        const files = (form?.getAll("file") ?? []).filter(
-          (f): f is File => f instanceof File && f.size > 0,
-        );
-        if (files.length === 0) {
-          return page(
-            { kind: "error", text: "Choose at least one file to send." },
-            link,
-            400,
-          );
-        }
-        for (const file of files) {
-          if (file.size > MAX_BYTES) {
-            return c.html(
-              uploadPage({
-                token,
-                credit,
-                label: link.label,
-                filesLeft: Math.max(0, link.maxFiles - link.fileCount),
-                bytesLeft: Math.max(0, link.maxTotalBytes - link.totalBytes),
-                notice: {
-                  kind: "error",
-                  text: `A file can be at most ${MAX_BYTES / 1024 / 1024}MB.`,
-                },
-              }),
-              413,
-            );
-          }
-        }
-
-        /*
-         * The malware scan, on the door that most needs it — and now the same
-         * `scanRefusal` the two signed-in doors call, rather than a second
-         * copy of the rule living here.
-         *
-         * Every other upload comes from somebody signed in, holding a
-         * permission on the thing they are attaching to. This one is open to
-         * anybody with the link, writes to the business's own disk, and is
-         * opened later by somebody in that business who has no reason to
-         * distrust a file that arrived through their own drop-off point.
-         *
-         * Before the ceilings are spent, not after: a refused batch must not
-         * cost the link its remaining files and bytes.
-         *
-         * The refusal is shaped here rather than by the helper, because this
-         * is the one door that answers in HTML — a stranger gets a page with
-         * the message on it, not a JSON error nobody will see.
-         */
-        const unsafe = await scanRefusal(files);
-        if (unsafe) {
-          const text =
-            unsafe.reason === "oversize"
-              ? `Files sent here are checked before they are kept, and a file can be at most ${unsafe.limitMb}MB for that check. Send a smaller one, or ask whoever gave you this link for another way.`
-              : unsafe.reason === "unavailable"
-                ? // Nothing about why: the visitor is anonymous and the state
-                  // of our daemons is not their business.
-                  "Files cannot be accepted right now. Try again shortly, or contact whoever sent you the link."
-                : `${unsafe.file} did not pass a malware scan and was not kept. If you believe that is wrong, contact whoever sent you the link.`;
-          return page({ kind: "error", text }, link, 400);
-        }
-
-        /*
-         * The ceilings are spent in the same statement that checks them —
-         * counted in the database, never read-add-written back — so the
-         * limit holds at exactly its number under any number of racing
-         * callers, and a batch is taken whole or not at all.
-         */
-        const added = files.length;
-        const bytes = files.reduce((sum, f) => sum + f.size, 0);
-        const [spent] = await db
-          .update(documentUploadLinks)
-          .set({
-            fileCount: sql`${documentUploadLinks.fileCount} + ${added}`,
-            totalBytes: sql`${documentUploadLinks.totalBytes} + ${bytes}`,
-          })
-          .where(
-            and(
-              eq(documentUploadLinks.id, link.id),
-              sql`${documentUploadLinks.fileCount} + ${added} <= ${documentUploadLinks.maxFiles}`,
-              sql`${documentUploadLinks.totalBytes} + ${bytes} <= ${documentUploadLinks.maxTotalBytes}`,
-            ),
-          )
-          .returning();
-        if (!spent) {
-          return page(
-            {
-              kind: "error",
-              text: "That is more than this link has room for.",
-            },
-            link,
-            409,
-          );
-        }
-
-        for (const file of files) {
-          const key = await store(link.organizationId, file.name, file);
-          const [document] = await db
-            .insert(documents)
-            .values({
-              organizationId: link.organizationId,
-              name: file.name.trim().slice(0, MOST_NAME) || "upload",
-              fileKey: key,
-              mimeType: file.type || null,
-              sizeBytes: file.size,
-              category: "other",
-              folderId: link.folderId,
-              // Honestly nobody: the link admitted them, and the activity
-              // line below is where their identity — such as it is — lives.
-              uploadedBy: null,
-            })
-            .returning();
-          if (document) {
-            await recordActivity({
-              organizationId: link.organizationId,
-              action: "uploaded",
-              document: { id: document.id, name: document.name },
-              actor: null,
-              detail: {
-                uploadLinkId: link.id,
-                label: link.label,
-                ip: clientIp(c),
+              filesLeft: Math.max(0, link.maxFiles - link.fileCount),
+              bytesLeft: Math.max(0, link.maxTotalBytes - link.totalBytes),
+              notice: {
+                kind: "error",
+                text: `A file can be at most ${MAX_BYTES / 1024 / 1024}MB.`,
               },
-            });
-          }
+            }),
+            413,
+          );
         }
+      }
 
+      /*
+       * The malware scan, on the door that most needs it — and now the same
+       * `scanRefusal` the two signed-in doors call, rather than a second
+       * copy of the rule living here.
+       *
+       * Every other upload comes from somebody signed in, holding a
+       * permission on the thing they are attaching to. This one is open to
+       * anybody with the link, writes to the business's own disk, and is
+       * opened later by somebody in that business who has no reason to
+       * distrust a file that arrived through their own drop-off point.
+       *
+       * Before the ceilings are spent, not after: a refused batch must not
+       * cost the link its remaining files and bytes.
+       *
+       * The refusal is shaped here rather than by the helper, because this
+       * is the one door that answers in HTML — a stranger gets a page with
+       * the message on it, not a JSON error nobody will see.
+       */
+      const unsafe = await scanRefusal(files);
+      if (unsafe) {
+        const text =
+          unsafe.reason === "oversize"
+            ? `Files sent here are checked before they are kept, and a file can be at most ${unsafe.limitMb}MB for that check. Send a smaller one, or ask whoever gave you this link for another way.`
+            : unsafe.reason === "unavailable"
+              ? // Nothing about why: the visitor is anonymous and the state
+                // of our daemons is not their business.
+                "Files cannot be accepted right now. Try again shortly, or contact whoever sent you the link."
+              : `${unsafe.file} did not pass a malware scan and was not kept. If you believe that is wrong, contact whoever sent you the link.`;
+        return page({ kind: "error", text }, link, 400);
+      }
+
+      /*
+       * The ceilings are spent in the same statement that checks them —
+       * counted in the database, never read-add-written back — so the
+       * limit holds at exactly its number under any number of racing
+       * callers, and a batch is taken whole or not at all.
+       */
+      const added = files.length;
+      const bytes = files.reduce((sum, f) => sum + f.size, 0);
+      const [spent] = await db
+        .update(documentUploadLinks)
+        .set({
+          fileCount: sql`${documentUploadLinks.fileCount} + ${added}`,
+          totalBytes: sql`${documentUploadLinks.totalBytes} + ${bytes}`,
+        })
+        .where(
+          and(
+            eq(documentUploadLinks.id, link.id),
+            sql`${documentUploadLinks.fileCount} + ${added} <= ${documentUploadLinks.maxFiles}`,
+            sql`${documentUploadLinks.totalBytes} + ${bytes} <= ${documentUploadLinks.maxTotalBytes}`,
+          ),
+        )
+        .returning();
+      if (!spent) {
         return page(
           {
-            kind: "ok",
-            text: `${added} file${added === 1 ? "" : "s"} received. Thank you.`,
+            kind: "error",
+            text: "That is more than this link has room for.",
           },
-          spent,
-          200,
+          link,
+          409,
         );
-      },
-    );
+      }
+
+      for (const file of files) {
+        const key = await store(link.organizationId, file.name, file);
+        const [document] = await db
+          .insert(documents)
+          .values({
+            organizationId: link.organizationId,
+            name: file.name.trim().slice(0, MOST_NAME) || "upload",
+            fileKey: key,
+            mimeType: file.type || null,
+            sizeBytes: file.size,
+            category: "other",
+            folderId: link.folderId,
+            // Honestly nobody: the link admitted them, and the activity
+            // line below is where their identity — such as it is — lives.
+            uploadedBy: null,
+          })
+          .returning();
+        if (document) {
+          await recordActivity({
+            organizationId: link.organizationId,
+            action: "uploaded",
+            document: { id: document.id, name: document.name },
+            actor: null,
+            detail: {
+              uploadLinkId: link.id,
+              label: link.label,
+              ip: clientIp(c),
+            },
+          });
+        }
+      }
+
+      return page(
+        {
+          kind: "ok",
+          text: `${added} file${added === 1 ? "" : "s"} received. Thank you.`,
+        },
+        spent,
+        200,
+      );
+    });
 
     /**
      * The page somebody outside the business lands on.
@@ -3100,7 +3025,7 @@ export default defineModule({
       return c.html(
         sharePage({
           token,
-          credit: await creditFor(share.organizationId, true),
+          credit: await creditFor(share.organizationId),
           name: document.name,
           sizeBytes: document.sizeBytes,
           needsPassword: !verdict.ok,
@@ -3179,7 +3104,7 @@ export default defineModule({
           return c.html(
             sharePage({
               token,
-              credit: await creditFor(share.organizationId, true),
+              credit: await creditFor(share.organizationId),
               name: document.name,
               sizeBytes: document.sizeBytes,
               needsPassword: true,

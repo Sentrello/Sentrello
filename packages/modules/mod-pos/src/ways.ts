@@ -7,7 +7,6 @@ import { and, asc, db, eq, ilike, or, schema } from "@sentrello/db";
 import { fits } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { resolveOrderType } from "./order-types";
 import {
   type OrderType,
@@ -130,13 +129,12 @@ export async function wayPrice(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function registerWays(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerWays(ctx: ModuleContext) {
   /** Every price set for a way of selling, for the screen that sets them. */
   ctx.app.get(
     "/api/pos/way-prices",
     requireSession(),
     requirePermission({ pos: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -157,7 +155,6 @@ export function registerWays(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/way-prices",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -232,7 +229,6 @@ export function registerWays(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/customers",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const q = asText(c.req.query("q"), "q").trim().slice(0, 80);
@@ -274,7 +270,6 @@ export function registerWays(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/customers",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -303,7 +298,6 @@ export function registerWays(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/tickets/:id/customer",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [ticket] = await db
@@ -365,7 +359,6 @@ export function registerWays(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/tickets/:id/end",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [ended] = await db

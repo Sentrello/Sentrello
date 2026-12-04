@@ -10,7 +10,6 @@ import type {
   RetentionPolicy,
   RouteContext,
 } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 import { CONTEXT_PAYLOADS, runSteps, runs, settings } from "./workflow-schema";
 
 /**
@@ -155,10 +154,7 @@ function days(value: unknown): number | string {
   return value;
 }
 
-export function registerWorkflowRetention(
-  ctx: ModuleContext,
-  proOnly: ProOnly,
-) {
+export function registerWorkflowRetention(ctx: ModuleContext) {
   ctx.registerRetention?.(RUN_LOG_POLICY);
 
   /**
@@ -178,7 +174,6 @@ export function registerWorkflowRetention(
     "/api/workflows/settings/retention",
     requireSession(),
     requirePermission(READ),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const retention = await retentionFor(orgId);
@@ -199,7 +194,6 @@ export function registerWorkflowRetention(
     "/api/workflows/settings/retention",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Partial<Retention>;

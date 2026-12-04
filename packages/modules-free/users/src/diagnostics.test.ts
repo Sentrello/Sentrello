@@ -279,6 +279,10 @@ test("the screen says whether that header was believed for this request", async 
      */
     expect(typeof body.headerBelieved).toBe("boolean");
   } finally {
-    process.env.SENTRELLO_TRUSTED_PROXIES = before ?? "";
+    // Unset again when it was unset: an empty string is a value, and the
+    // next suite in this process would build its addresses from it.
+    if (before === undefined)
+      Reflect.deleteProperty(process.env, "SENTRELLO_TRUSTED_PROXIES");
+    else process.env.SENTRELLO_TRUSTED_PROXIES = before;
   }
 });

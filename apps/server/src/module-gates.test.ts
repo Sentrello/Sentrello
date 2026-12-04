@@ -14,12 +14,12 @@ import settings from "@sentrello/module-settings";
 import users from "@sentrello/module-users";
 
 /**
- * No route in any Free module answers somebody who may not use it.
+ * No route in any of the platform's own modules answers somebody who may not
+ * use it.
  *
- * Features are gated twice, by design: modules load only when entitled, and
- * routes guard with `requirePermission`. The Users
- * console's own gates were audited by deleting each one in turn: twenty-one
- * of its twenty-nine could be deleted with the whole suite still green — not because they were wrong, but
+ * Routes guard with `requirePermission`. The Users console's own gates were
+ * audited by deleting each one in turn: twenty-one of its twenty-nine could be
+ * deleted with the whole suite still green — not because they were wrong, but
  * because nothing in the suite ever called a route as somebody who lacked the
  * permission. Every module here had the same hole.
  *
@@ -250,7 +250,7 @@ afterAll(async () => {
     .where(inArray(schema.user.id, [ownerId, memberId]));
 });
 
-test("no Free module answers a member who holds no permissions", async () => {
+test("no platform module answers a member who holds no permissions", async () => {
   const answered: string[] = [];
   let checked = 0;
 
@@ -324,7 +324,7 @@ test("no Free module answers a member who holds no permissions", async () => {
  * a guard in this repository was checked against the model by hand on
  * 2026-09-10 and `accounting` was the only one that did not exist.
  */
-test("no Free module refuses the owner of the business", async () => {
+test("no platform module refuses the owner of the business", async () => {
   const refused: string[] = [];
   let checked = 0;
 

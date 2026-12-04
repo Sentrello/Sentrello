@@ -15,10 +15,10 @@ import proAccounting from "./index";
  * into money in and out — the case that was here first, before purchases and
  * then custom fields itself arrived in this bundle.
  *
- * `money` is imported by path from the sibling checkout rather than
- * statically, the same reason `banking.test.ts` does: a static import across
- * the repository boundary pulls Core into this build's project references,
- * and `tsc -b` starts writing build output into Core's source tree.
+ * `money` is imported by path rather than statically, the same reason
+ * `banking.test.ts` does: a static import of another package's source pulls it
+ * into this build's project references, and `tsc -b` starts writing build
+ * output into that package's source tree.
  */
 const core = join(import.meta.dir, "../../../..");
 

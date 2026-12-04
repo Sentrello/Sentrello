@@ -15,12 +15,11 @@ import users from "@sentrello/module-users";
  * A screen the documentation sends somebody to, by the name the sidebar gives it.
  *
  * The getting-started pages are written as **Settings → Your business**, and on
- * 2026-09-29 six of those names were wrong: `Settings → Business`,
- * `Settings → Money`, `Settings → Payments`, `Settings → Licence`,
- * `Settings → Updates`, and a `Settings → Email` that has never existed at all —
- * along with a **Send a test message** button on it, described twice. A customer
- * on their first morning, following the third page of the manual, looking for
- * five screens of which one is real.
+ * 2026-09-29 several of those names were wrong: `Settings → Business`,
+ * `Settings → Money`, `Settings → Payments`, and a `Settings → Email` that has
+ * never existed at all — along with a **Send a test message** button on it,
+ * described twice. A customer on their first morning, following the third page
+ * of the manual, looking for screens that are not there.
  *
  * Nothing could have caught it. The labels are registered in TypeScript, the
  * pages are prose, and the documentation is served live from this repository —
@@ -31,10 +30,10 @@ import users from "@sentrello/module-users";
  * beside them: a second copy of the sidebar would go stale in exactly the way
  * this exists to stop.
  *
- * **Only this repository's own screens.** A page naming a Pro or module screen —
- * `Projects → Time`, say — is not checked here, because the label lives in
- * another repository. The parents below are the Free tier's, which is where the
- * getting-started pages live.
+ * **Only the screens the platform's own modules register.** A page naming
+ * another module's screen — `Projects → Time`, say — is not checked here,
+ * because that module is not loaded here. The parents below belong to the
+ * platform's own modules, which is where the getting-started pages live.
  */
 const root = join(import.meta.dir, "..", "..", "..");
 const site = join(root, "docs", "site");
@@ -53,7 +52,8 @@ const site = join(root, "docs", "site");
 const OURS = new Set(["Settings", "Money", "Users", "CRM", "Invoicing"]);
 
 /**
- * Heads that belong to the commercial repositories, which this one cannot read.
+ * Heads that belong to the modules under `packages/modules`, which are not
+ * loaded here.
  *
  * Pinned from both ends: an entry no page uses any more fails, so the list
  * cannot quietly grow into the thing that spares everything.
@@ -112,7 +112,7 @@ function realHeads(): Set<string> {
   );
 }
 
-/** Every nav entry the Free modules register, as `{id, label, parent}`. */
+/** Every nav entry the platform's own modules register, as `{id, label, parent}`. */
 function registered(): {
   id: string;
   label: string;
@@ -140,7 +140,7 @@ function registered(): {
     account,
   ];
   for (const mod of free) {
-    registerForTest(mod, undefined, () => true, {
+    registerForTest(mod, undefined, {
       registerNav: (entry) =>
         entries.push(
           entry as {
@@ -186,9 +186,9 @@ function realPairs(): Set<string> {
  * `Settings → Your business`, bold or not.
  *
  * It matched only the bold spelling, and the documentation writes these both
- * ways — so `Settings → Licence` in a sentence went unread while the same words
+ * ways — so `Settings → Business` in a sentence went unread while the same words
  * in bold were checked, in the same file. The one that survived was wrong: the
- * screen is called Licence and updates.
+ * screen is called Your business.
  *
  * Prose runs on past the name — "Settings → Connections has a processor in it" —
  * so a mention is matched loosely here and compared by prefix below, the same
@@ -204,14 +204,15 @@ test("the modules register some screens at all", () => {
 });
 
 /**
- * Screens the documentation may name that this repository cannot see.
+ * Screens the documentation may name that this test does not see.
  *
- * `registered()` above walks *this* repository's modules, and Pro and the
- * optional modules are private repositories that are not here. A pair naming one
- * of their screens is not a fault and cannot be verified from inside Core, so it
- * is named — with where it comes from, so the next person can check it there.
+ * `registered()` above walks the platform's own modules, and the ones under
+ * `packages/modules` are not among them. A pair naming one of their screens is
+ * not a fault and is not verified here, so it is named — with where it comes
+ * from, so the next person can check it there.
  *
- * Kept short on purpose. Anything Core registers belongs in the check, not here.
+ * Kept short on purpose. Anything the platform's own modules register belongs
+ * in the check, not here.
  */
 const ELSEWHERE = new Set([
   // `pro-core/src/workflows.ts`, parent: "crm".
@@ -273,17 +274,17 @@ test("every screen the documentation names is a screen the sidebar has", () => {
 /**
  * And the same for a screen the *product* names out loud.
  *
- * An error message that sends somebody to "Settings → Licence" when the sidebar
- * says "Licence and updates" is the documentation fault one layer in, and it
+ * An error message that sends somebody to "Settings → Business" when the sidebar
+ * says "Your business" is the documentation fault one layer in, and it
  * reaches the reader at exactly the moment something has gone wrong. Five
  * messages told a customer with no mail server to "connect one under
  * Settings → Connections" — a screen that reports whether mail works and cannot
  * set it, because mail lives in the environment file.
  *
- * Only this repository's own strings, for the same reason as above: a Pro or
- * module screen's label lives elsewhere. A module naming its *own* settings
+ * Only the platform's own strings, for the same reason as above: another
+ * module's screen label lives elsewhere. A module naming its *own* settings
  * tabs — the newsletter's "Settings → Bounces" — is not this, which is why the
- * sections checked are the Free tier's own headings.
+ * sections checked are the platform's own headings.
  */
 const SOURCES = join(root, "packages", "modules-free");
 const WEB = join(root, "apps", "web", "src");

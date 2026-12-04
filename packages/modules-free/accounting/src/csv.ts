@@ -18,7 +18,7 @@ export { parseCsv };
 
 // The amount reader lives in `@sentrello/db/money` now, beside the other
 // money arithmetic: text into integer cents is a money invariant, not a CSV
-// detail, and the paid half reads it from there.
+// detail, and `pro-accounting` reads it from there.
 export { parseAmountToCents } from "@sentrello/db/money";
 
 /** Where a column is, whatever this bank chose to call it. */

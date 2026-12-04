@@ -17,7 +17,6 @@ import { emailAdapter, mailConfigured } from "@sentrello/email";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { renderSVG } from "uqr";
 import { reliefFor } from "./adjustments";
-import type { ModuleOnly } from "./helpers";
 import { deliver, receiptPrinterFor } from "./printers";
 import {
   adjustments,
@@ -990,7 +989,7 @@ async function ticketFor(orgId: string, id: string) {
   return ticket ?? null;
 }
 
-export function registerReceipts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerReceipts(ctx: ModuleContext) {
   /**
    * Give the customer their receipt: on paper, by email, or as a code.
    *
@@ -1002,7 +1001,6 @@ export function registerReceipts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/tickets/:id/receipt",
     requireSession(),
     requirePermission({ pos: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const ticket = await ticketFor(orgId, c.req.param("id") ?? "");
@@ -1156,7 +1154,6 @@ export function registerReceipts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/receipts",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const before = asWholeNumberOrNothing(c.req.query("before"), "before");
@@ -1196,12 +1193,10 @@ export function registerReceipts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    * saying that it is a bargain: anybody holding the address can read that one
    * receipt, which is exactly what handing somebody a piece of paper does.
    *
-   * Not gated by the licence, and not by putting the till away. The link was
-   * handed to a customer who chose neither, and links already given out stay
-   * open — the same rule Documents' share page and the SEO client report
-   * follow. It is a read of one receipt that already exists; nothing new is
-   * rung up through it. Gated, a lapse turned every code a customer had
-   * photographed into a 404.
+   * Not closed by putting the till away. The link was handed to a customer
+   * who did not choose that, and links already given out stay open — the same
+   * rule Documents' share page and the SEO client report follow. It is a read
+   * of one receipt that already exists; nothing new is rung up through it.
    */
   ctx.app.get("/api/pos/r/:token", async (c: RouteContext) => {
     const [row] = await db

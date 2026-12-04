@@ -62,9 +62,9 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  *
  * The dashboard used to hold a closed list of widget ids beside the registry
  * every other module declared into — two mechanisms for one screen, and the
- * closed one leaked: a Free layout response named every Pro panel. Declared,
- * each carries its own gates and the arranging code treats the platform's
- * panels and the Shop's identically.
+ * closed one leaked: a layout response named every panel, whether the reader
+ * could have it or not. Declared, each carries its own gates and the arranging
+ * code treats the platform's panels and the Shop's identically.
  *
  * None carry `load`: their renderers ship in the web shell, drawn from
  * `/api/dashboard`, `/api/dashboard/insights` and `/api/reports/*`, which
@@ -77,8 +77,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  * those modules take their screens over.
  */
 /**
- * Pro, because the route that answers is in the Pro bundle — never because
- * the panel is worth money.
+ * The panels whose figures another package answers.
  *
  * The ledger charts below are Core's own figures, computed in `pro.ts` from
  * tables every instance has. Three panels are different: their data comes
@@ -129,8 +128,8 @@ export const CORE_WIDGETS: ModuleWidget[] = [
     icon: "gauge",
     requires: needsSettings,
   },
-  // The twelve-month ledger charts. Free, as of 2026-09-20: every figure in
-  // them is computed by Core from tables every instance has.
+  // The twelve-month ledger charts. Every figure in them is computed by
+  // Core from tables every instance has.
   { id: "revenue-trend", label: "Income and expenses", requires: needsBooks },
   { id: "cash-position", label: "Profit trend", requires: needsBooks },
   { id: "deals-by-stage", label: "Deals by stage", requires: needsCrm },
@@ -203,9 +202,9 @@ const WIDGET_ID = /^[a-z0-9][a-z0-9-]{0,63}(:[a-z0-9][a-z0-9-]{0,63}){0,2}$/;
  * the tab that must stay reachable because it is where somebody looks when
  * the instance itself is what is wrong.
  *
- * Built from the widgets this reader may actually have, so a Free default
- * has no ledger charts on it and a bookkeeperless reader has no Reports tab
- * — a tab of panels that all refuse is worse than no tab.
+ * Built from the widgets this reader may actually have, so a bookkeeperless
+ * reader has no ledger charts and no Reports tab — a tab of panels that all
+ * refuse is worse than no tab.
  */
 const core = (id: string) => scopedId("dashboard", id);
 export const CORE_TABS: Tab[] = [
@@ -311,11 +310,10 @@ export function layoutFrom(input: unknown): Tab[] {
  * Whatever was sent, turned into something safe to store.
  *
  * An id is kept if it is shaped like one, not only if a module declares it
- * right now: a licence that lapses and is renewed, or a module switched off
- * for a week, should find its panel where it was left rather than having
- * been quietly deleted from the layout while it was away. Nothing stored is
- * ever shown on that strength alone — `shownTabs` filters every response to
- * what the reader may have.
+ * right now: a module switched off for a week should find its panel where it
+ * was left rather than having been quietly deleted from the layout while it
+ * was away. Nothing stored is ever shown on that strength alone —
+ * `shownTabs` filters every response to what the reader may have.
  *
  * An empty result means "nothing worth storing"; the caller treats it as a
  * reset, because a layout with no tabs is a blank screen with no way back.
@@ -347,8 +345,8 @@ export function normalizeLayout(input: unknown): Tab[] {
  * A stored arrangement, cut down to what this reader may be shown.
  *
  * This is the whole of the non-disclosure rule: whatever is stored, a
- * response only ever names widgets the reader's licence and permissions
- * cover. A tab left empty by the cut is kept — the business named it.
+ * response only ever names widgets the reader's permissions cover. A tab
+ * left empty by the cut is kept — the business named it.
  */
 export function shownTabs(tabs: Tab[], visible: Set<string>): Tab[] {
   return tabs.map((tab) => ({
@@ -391,12 +389,12 @@ export function mergeLayout(
    * question as what this reader may see — and the difference is what decides
    * whether a dropped tab comes back.
    *
-   * A stored id that nothing declares is a module switched off, a licence that
-   * lapsed, or a layout saved by a newer version. It keeps its place on a tab
-   * that survives, which is the rule the rest of this file follows. It does not
+   * A stored id that nothing declares is a module switched off, or a layout
+   * saved by a newer version. It keeps its place on a tab that survives,
+   * which is the rule the rest of this file follows. It does not
    * keep a *tab* alive, because there is nobody it belongs to: resurrecting one
    * would mean a business could never delete a tab holding the remains of a
-   * module it stopped paying for.
+   * module it stopped using.
    */
   declared: Set<string> = visible,
 ): Tab[] {
@@ -441,7 +439,7 @@ export function mergeLayout(
 }
 
 /**
- * A module bought on day 200 reaches the screen on day 200.
+ * A module that arrives on day 200 reaches the screen on day 200.
  *
  * The business arranged its tabs long ago; a widget that was in nobody's
  * arrangement gets a tab of its own, exactly as the default would have given
@@ -460,7 +458,7 @@ export function withArrivals(
     (w) => !placed.has(w.key) && !seen.has(w.key),
   );
   if (arrivals.length === 0) return tabs;
-  // Known limit: a Pro licence arriving after a save lands all its dashboard
+  // Known limit: a module arriving after a save lands all its dashboard
   // widgets in one appended tab named after the first; arranging fixes it in
   // one visit, and anything cleverer needs to know tabs it cannot see.
   return [...tabs, ...moduleTabs(arrivals)].slice(0, MAX_TABS);
@@ -481,8 +479,8 @@ export function withArrivals(
  * the honest reading of the old data: under the old registry a duplicate
  * silently replaced, so a stored bare id only ever referred to one panel
  * anyway. Anything that matches nothing is left exactly as it was — a module
- * switched off or whose licence lapsed keeps its place, which is the rule the
- * rest of this file already follows.
+ * switched off keeps its place, which is the rule the rest of this file
+ * already follows.
  *
  * Upgraded on read and written back in the new spelling by the next save, so
  * there is no migration to run and no moment where a layout is half converted.

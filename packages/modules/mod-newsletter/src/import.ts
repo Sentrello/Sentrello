@@ -12,7 +12,6 @@ import {
   parseCsv,
   toCsv,
 } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { subscribe, upsertSubscriber } from "./lists";
 import { tellTheOffice } from "./notices";
 import { lists, subscribers, subscriptions } from "./schema";
@@ -75,7 +74,7 @@ export function mapColumns(headers: string[]): {
 
 const MAX_IMPORT_ROWS = 10_000;
 
-export function registerImport(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerImport(ctx: ModuleContext) {
   /**
    * A spreadsheet in.
    *
@@ -87,7 +86,6 @@ export function registerImport(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/import",
     requireSession(),
     requirePermission({ newsletter: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -298,7 +296,6 @@ export function registerImport(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/export.csv",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const listId = c.req.query("listId") ?? "";

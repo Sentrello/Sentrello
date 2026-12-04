@@ -39,7 +39,6 @@ let contactId: string;
 beforeAll(async () => {
   invoicing.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

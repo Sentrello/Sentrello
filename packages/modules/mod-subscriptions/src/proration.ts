@@ -34,7 +34,6 @@ import { timezoneFor } from "@sentrello/db/timezone";
 import { emailAdapter, mailConfigured } from "@sentrello/email";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { chargeInvoice, optOutSet, optedOut } from "./autopay";
-import type { ModuleOnly } from "./helpers";
 import { planChanges, subscriptionSettings } from "./schema";
 import {
   type SubscriberTax,
@@ -920,13 +919,12 @@ export async function applyProration(
 // Routes
 // ---------------------------------------------------------------------------
 
-export function registerProration(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerProration(ctx: ModuleContext) {
   /** What this business does about a change made mid-period. */
   ctx.app.get(
     "/api/subscriptions/proration/settings",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({
@@ -941,7 +939,6 @@ export function registerProration(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/proration/settings",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {

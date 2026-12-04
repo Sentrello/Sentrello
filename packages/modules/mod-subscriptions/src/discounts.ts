@@ -14,7 +14,6 @@ import {
 import { asStoredCents, asWholeNumber } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { subscriptionDiscounts } from "./schema";
 
 /**
@@ -517,13 +516,12 @@ export async function runDiscounts(
   return tally;
 }
 
-export function registerDiscounts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerDiscounts(ctx: ModuleContext) {
   /** Giving a discount: one per subscription, effective from the next invoice. */
   ctx.app.post(
     "/api/subscriptions/:id/discount",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -641,7 +639,6 @@ export function registerDiscounts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/:id/discount",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

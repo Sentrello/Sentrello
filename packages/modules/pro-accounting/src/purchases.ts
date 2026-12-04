@@ -73,7 +73,7 @@ import {
 } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { archivedRefusal, asDayOrNothing, isUuid, namesADay } from "./helpers";
-import { type ProOnly, fits } from "./helpers";
+import { fits } from "./helpers";
 
 /**
  * Bills — somebody asking this business for money.
@@ -656,13 +656,12 @@ const BILLS: ListSpec = {
   defaultSort: { field: "billDate", order: "desc" },
 };
 
-export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerPurchases(ctx: ModuleContext) {
   /** Suppliers, which is the CRM's contacts seen from the buying side. */
   ctx.app.get(
     "/api/bills/vendors",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -688,7 +687,6 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bills",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const status = c.req.query("status");
@@ -779,7 +777,6 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bills/:id",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const bill = await ownedBill(orgId, c.req.param("id") ?? "");
@@ -815,7 +812,6 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bills",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json();
@@ -949,7 +945,6 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bills/:id/approve",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const bill = await ownedBill(orgId, c.req.param("id") ?? "");
@@ -1045,7 +1040,6 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bills/:id/payments",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const bill = await ownedBill(orgId, c.req.param("id") ?? "");
@@ -1265,7 +1259,6 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bills/:id/void",
     requireSession(),
     requirePermission({ bookkeeping: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const bill = await ownedBill(orgId, c.req.param("id") ?? "");
@@ -1354,19 +1347,17 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
   /**
    * The paper behind a bill — the scan of what the supplier actually sent.
    *
-   * The Free half has the same idea for a transaction, in its own
-   * `receipts.ts`, but `bills` is a Pro-only table, so a bill's receipt is
-   * handled here, beside the rest of what this file already does to `bills`,
-   * rather than in the Free file that cannot see the table it would need to
-   * query. `FOLDER`, `packKey` and `unpackKey` come from
-   * `@sentrello/module-sdk` so the files land in the same place and the
-   * stored key means the same thing everywhere it appears.
+   * `money` has the same idea for a transaction, in its own `receipts.ts`, but
+   * `bills` is this bundle's table, so a bill's receipt is handled here,
+   * beside the rest of what this file already does to `bills`. `FOLDER`,
+   * `packKey` and `unpackKey` come from `@sentrello/module-sdk` so the files
+   * land in the same place and the stored key means the same thing everywhere
+   * it appears.
    */
   ctx.app.post(
     "/api/bills/:id/receipt",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     /*
      * Counted on the way in. `storeAttachment` refuses a file over the limit,
      * but only once `formData()` has read every byte of it into memory — so
@@ -1421,7 +1412,6 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
     // figure in them. The check is on the record, because the file has no
     // owner of its own.
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const bill = await ownedBill(orgId, c.req.param("id") ?? "");
@@ -1440,7 +1430,6 @@ export function registerPurchases(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bills/:id/receipt",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

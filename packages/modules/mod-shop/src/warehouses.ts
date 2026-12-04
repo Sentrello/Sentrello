@@ -21,7 +21,6 @@ import { asText } from "@sentrello/db/text-columns";
 import { dayAfter, demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { slugify } from "./catalogue";
-import type { ModuleOnly } from "./helpers";
 import { defaultWarehouse, removeStock, setStock } from "./inventory";
 import { shopProducts, shopVariants } from "./schema";
 import {
@@ -48,12 +47,11 @@ const idFrom = (c: RouteContext) => {
   return value && UUID.test(value) ? value : null;
 };
 
-export function registerWarehouses(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerWarehouses(ctx: ModuleContext) {
   ctx.app.get(
     "/api/shop/warehouses",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       // Created on first read, so a shop always has somewhere to put things.
@@ -71,7 +69,6 @@ export function registerWarehouses(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/warehouses",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -115,7 +112,6 @@ export function registerWarehouses(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/warehouses/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -195,7 +191,6 @@ export function registerWarehouses(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/warehouses/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -262,7 +257,6 @@ export function registerWarehouses(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/warehouses/:id/stock",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -377,7 +371,6 @@ export function registerWarehouses(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/warehouses/:id/stock",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -494,7 +487,6 @@ export function registerWarehouses(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/stock-moves",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const reason = (c.req.query("reason") ?? "").trim();

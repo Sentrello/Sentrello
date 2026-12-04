@@ -12,7 +12,7 @@ import {
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ModuleOnly, isValidTimeZone, refuseUnwritable } from "./helpers";
+import { isValidTimeZone, refuseUnwritable } from "./helpers";
 import {
   dateOverrides,
   scheduleIntervals,
@@ -162,12 +162,11 @@ async function makeOnlyDefault(orgId: string, id: string): Promise<void> {
     .where(eq(schedules.id, id));
 }
 
-export function registerSchedules(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerSchedules(ctx: ModuleContext) {
   ctx.app.get(
     "/api/scheduling/schedules",
     requireSession(),
     requirePermission({ scheduling: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -218,7 +217,6 @@ export function registerSchedules(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/schedules",
     requireSession(),
     requirePermission({ scheduling: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -282,7 +280,6 @@ export function registerSchedules(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/schedules/:id/hours",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -333,7 +330,6 @@ export function registerSchedules(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/schedules/:id/overrides",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -384,7 +380,6 @@ export function registerSchedules(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/schedules/:id",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -468,7 +463,6 @@ export function registerSchedules(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/schedules/:id/overrides/:overrideId",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -496,7 +490,6 @@ export function registerSchedules(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/schedules/:id",
     requireSession(),
     requirePermission({ scheduling: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

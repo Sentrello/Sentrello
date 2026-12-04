@@ -7,7 +7,7 @@ import { and, db, eq, schema } from "@sentrello/db";
 import { asFlag, asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ProOnly, isUuid, refuseUnwritable } from "./helpers";
+import { isUuid, refuseUnwritable } from "./helpers";
 
 /**
  * Tax, in the four markets Sentrello sells into and no others.
@@ -208,12 +208,11 @@ export const TAX_PRESETS: Record<Regime, TaxPreset[]> = {
 
 export const REGIMES = Object.keys(TAX_PRESETS) as Regime[];
 
-export function registerTaxes(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerTaxes(ctx: ModuleContext) {
   ctx.app.get(
     "/api/accounting/taxes/presets",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) =>
       c.json({ regimes: REGIMES, presets: TAX_PRESETS }),
   );
@@ -230,7 +229,6 @@ export function registerTaxes(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/accounting/taxes/presets",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json().catch(() => ({}));
@@ -285,7 +283,6 @@ export function registerTaxes(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/accounting/taxes/:id",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

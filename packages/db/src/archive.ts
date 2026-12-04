@@ -32,7 +32,7 @@ import { sql } from "./orm";
  *
  * The engine speaks table and column *names* and moves rows as `jsonb`, rather
  * than being written once per table against the ORM's types. A module in
- * another repository — Shop's old orders, Booking's old appointments — should
+ * another package — Shop's old orders, Booking's old appointments — should
  * be able to declare a set and get the verification, the statutory floor, the
  * orphan check and the round trip without reimplementing any of it. Writing it
  * per-table is how the third module ends up with a version that skips the

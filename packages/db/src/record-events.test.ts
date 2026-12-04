@@ -95,7 +95,7 @@ test("the modification stamp is not reported as a change", () => {
  * A portal login is never written into the feed, by any writer.
  *
  * The CRM is one writer of many: a merge, an automation's own edits, a module
- * in another repository. Each used to pass the row whole and leave every reader
+ * in another package. Each used to pass the row whole and leave every reader
  * to strip it, and the readers that forgot handed on a session-free door to a
  * customer's invoices. A row the feed never kept cannot be handed on.
  */

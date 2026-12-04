@@ -3,7 +3,7 @@ import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { and, db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
-import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
+import { registerForTest } from "@sentrello/module-sdk";
 import docs from "./index";
 import { docLocales, docPages, docSites, docVersions } from "./schema";
 import { sourcesFor } from "./sync";
@@ -11,7 +11,7 @@ import { sourcesFor } from "./sync";
 /**
  * Versions, languages and how the site looks.
  *
- * All of it was database-only: a customer who bought this could publish their
+ * All of it was database-only: a business that set this up could publish its
  * repository and then had no way to name the site, choose its colour, add a
  * second version or a second language. These are the rules that stop the
  * screens producing a site nobody can read.
@@ -489,88 +489,6 @@ test("an ordinary base path is still taken, and tidied", async () => {
 
   await put({ basePath: "/docs" });
   expect((await current()).basePath).toBe("/docs");
-});
-
-test("the sync job publishes nothing on a lapsed licence", async () => {
-  // The loader never registers this bundle unlicensed; this is the second
-  // layer, per run: the schedule registered at boot keeps firing after a
-  // lapse, and a job that still does the work is the paid feature working
-  // unattended.
-  const jobs: { name: string; handler: () => Promise<unknown> }[] = [];
-  let licensed = true;
-  registerForTest(docs, createModuleApp(), () => licensed, {
-    registerJob: (job) => jobs.push(job),
-  });
-
-  licensed = false;
-  for (const name of ["sync"]) {
-    const job = jobs.find((j) => j.name === name);
-    expect(job).toBeDefined();
-    expect(await job?.handler()).toEqual({ skipped: "not entitled" });
-  }
-});
-
-test("the published site keeps serving on a lapsed licence, while writing to it stops", async () => {
-  // A business's readers are not party to a billing dispute. A hostname of
-  // its own makes the request unambiguous — the public route resolves a site
-  // across every organization on the instance, so a test without one would
-  // only prove which site happened to sort first.
-  const hostname = `docs-lapsed-${suffix}.test`;
-  const [version] = await db
-    .select()
-    .from(docVersions)
-    .where(eq(docVersions.siteId, siteId));
-  await db.insert(docPages).values({
-    organizationId: orgId,
-    siteId,
-    versionId: version?.id ?? "",
-    slug: "welcome",
-    title: "Welcome",
-    body: "# Welcome",
-  });
-  await db.update(docSites).set({ hostname }).where(eq(docSites.id, siteId));
-
-  try {
-    const unlicensed = registerForTest(docs, createModuleApp(), () => false);
-
-    const published = await unlicensed.request("http://localhost/docs", {
-      headers: { host: hostname },
-    });
-    // Redirects to the version's first page rather than the module gate's 404.
-    expect(published.status).toBe(302);
-
-    const page = await unlicensed.request("http://localhost/docs/welcome", {
-      headers: { host: hostname },
-    });
-    expect(page.status).toBe(200);
-    expect(await page.text()).toContain("Welcome");
-
-    // The writing side is behind a session regardless of licence, so an
-    // anonymous request never reaches the entitlement check at all here — the
-    // point is only that it is refused, same as the public route is not.
-    const write = await unlicensed.request("http://localhost/api/docs/site", {
-      method: "PUT",
-      headers: { host: hostname, "content-type": "application/json" },
-      body: JSON.stringify({ title: "Should not land" }),
-    });
-    expect(write.status).not.toBe(200);
-    expect(
-      (
-        await db
-          .select({ title: docSites.title })
-          .from(docSites)
-          .where(eq(docSites.id, siteId))
-      )[0]?.title,
-    ).not.toBe("Should not land");
-  } finally {
-    await db
-      .update(docSites)
-      .set({ hostname: null })
-      .where(eq(docSites.id, siteId));
-    await db
-      .delete(docPages)
-      .where(and(eq(docPages.siteId, siteId), eq(docPages.slug, "welcome")));
-  }
 });
 
 /**

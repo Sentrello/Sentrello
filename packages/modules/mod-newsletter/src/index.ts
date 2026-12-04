@@ -22,7 +22,6 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import {
   MARKETING_OPT_OUT,
-  defineMiddleware,
   defineModule,
   publicBodyLimit,
   secrets,
@@ -101,7 +100,7 @@ async function businessName(organizationId: string): Promise<string> {
 
 export default defineModule({
   id: "newsletter",
-  tier: "module",
+  optional: true,
   // The book of customers: a subscriber who is already a contact is linked to
   // them rather than becoming a second person with the same address.
   requires: ["crm"],
@@ -139,32 +138,6 @@ export default defineModule({
     for (const doors of ["/newsletter/bounces/*"]) {
       ctx.app.use(doors, publicBodyLimit(2 * 1024 * 1024));
     }
-
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does these endpoints should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * Only the working side takes it. The archive, the subscribe and
-     * confirm pages, the embedded signup forms, the click and open tracking
-     * and above all the unsubscribe links belong to the business's own
-     * readers — an unsubscribe link has to work whatever the licence says,
-     * or a billing lapse turns into somebody who cannot leave a mailing
-     * list.
-     *
-     * The predicate is the loader's own: the module's id. If this bundle
-     * ever gains `includedWith`, this check gains it too, or the routes of a
-     * paying customer vanish while their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "newsletter" })) return c.notFound();
-      await next();
-    });
 
     registerNewsletterPersonalData(ctx);
     ctx.registerNav({
@@ -419,13 +392,7 @@ export default defineModule({
     ctx.registerJob({
       name: "send",
       cron: "* * * * *",
-      // Re-checked per run, not just at boot: the schedule keeps firing
-      // after a licence lapses, and a campaign that still goes out is the
-      // paid feature working unattended.
       handler: async () => {
-        if (!ctx.entitled({ module: "newsletter" })) {
-          return { skipped: "not entitled" };
-        }
         // Never a campaign whose unsubscribe link opens nothing; the send
         // route refuses to schedule one, and this is the same rule.
         const base = configuredBaseUrl();
@@ -446,27 +413,19 @@ export default defineModule({
       handler: () => runDueVacuums().then(() => undefined),
     });
 
-    registerLists(ctx, moduleOnly, businessName);
-    registerSegments(ctx, moduleOnly);
-    registerCampaigns(ctx, businessName, moduleOnly);
-    registerTemplates(ctx, businessName, moduleOnly);
-    registerImport(ctx, moduleOnly);
+    registerLists(ctx, businessName);
+    registerSegments(ctx);
+    registerCampaigns(ctx, businessName);
+    registerTemplates(ctx, businessName);
+    registerImport(ctx);
     registerPublic(ctx, businessName);
-    // Public side too, deliberately: the obligation these two answer belongs
-    // to whoever holds the data, not to whoever is still paying for the
-    // module that shows it to them. A business does not stop being the
-    // controller of what is already in its database because a licence
-    // lapsed, and gating a subject access request behind a subscription
-    // would recreate the exact false assurance this was built to fix.
     registerNewsletterPrivacy(ctx, businessName);
-    registerNewsletterForms(ctx, businessName, moduleOnly);
-    registerSmtp(ctx, moduleOnly);
-    registerMaintenance(ctx, moduleOnly);
+    registerNewsletterForms(ctx, businessName);
+    registerSmtp(ctx);
+    registerMaintenance(ctx);
     registerNewsletterOnboarding(ctx);
     registerNewsletterRetention(ctx);
-    registerTransactional(ctx, moduleOnly);
-    // Public side, like the pages above it: bounce intake must outlive a
-    // licence lapse, or the module resumes mailing the dead — see bounces.ts.
+    registerTransactional(ctx);
     registerBounceWebhook(ctx);
 
     /** The module's own front page. */
@@ -474,7 +433,6 @@ export default defineModule({
       "/api/newsletter/dashboard",
       requireSession(),
       requirePermission({ newsletter: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
 
@@ -681,7 +639,6 @@ export default defineModule({
       "/api/newsletter/settings",
       requireSession(),
       requirePermission({ newsletter: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) =>
         c.json({
           settings: shownSettings(
@@ -694,7 +651,6 @@ export default defineModule({
       "/api/newsletter/settings",
       requireSession(),
       requirePermission({ newsletter: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const current = await settingsFor(orgId);
@@ -921,7 +877,6 @@ export default defineModule({
       "/api/newsletter/bounces",
       requireSession(),
       requirePermission({ newsletter: ["update"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -977,7 +932,6 @@ export default defineModule({
       "/api/newsletter/bounces",
       requireSession(),
       requirePermission({ newsletter: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const subscriberId = c.req.query("subscriberId") ?? "";
@@ -1072,7 +1026,6 @@ export default defineModule({
       "/api/newsletter/campaigns/:id/messages",
       requireSession(),
       requirePermission({ newsletter: ["read"] }),
-      moduleOnly,
       async (c: RouteContext) => {
         const orgId = activeOrganizationId(c.get("session"));
         const id = c.req.param("id") ?? "";

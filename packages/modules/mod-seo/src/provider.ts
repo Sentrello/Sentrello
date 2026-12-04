@@ -5,22 +5,17 @@
  * who links to it — is bought from a search-data provider. There is no way
  * around that: nobody self-hosts Google's index.
  *
- * A business runs this one of two ways, and the module cannot tell which:
+ * A business uses its own provider account. They paste their credentials and
+ * the instance talks to the provider directly. Nothing about their work passes
+ * through us, and they pay the provider at cost.
  *
- *  - **Sentrello SEO Cloud.** Nothing to sign up for, nothing to pay up
- *    front. Their instance asks ours, ours asks the provider, and the usage
- *    appears on their bill.
- *  - **Their own provider account.** They paste their credentials and the
- *    instance talks to the provider directly. Nothing about their work passes
- *    through us, and they pay the provider at cost.
+ * A contract rather than the one implementation called directly — the same
+ * shape as the payment and banking providers, and for the same reason: every
+ * screen and every job above this line works without knowing who answers.
  *
- * One contract, two implementations, chosen in the module's settings — the
- * same shape as the payment and banking providers, and for the same reason:
- * every screen and every job above this line works without knowing.
- *
- * **Every call reports what it cost.** On the Cloud that is how the meter
- * works. On a business's own account it is how they see what this module is
- * spending for them, which is the question anybody asks by the second week.
+ * **Every call reports what it cost.** It is how a business sees what this
+ * module is spending for them, which is the question anybody asks by the
+ * second week.
  */
 
 export interface Cost {
@@ -229,9 +224,7 @@ export interface SeoProvider {
   /**
    * Who the account belongs to, what is in it, and what it is subscribed to.
    *
-   * Optional because it is a provider-account question and Sentrello SEO
-   * Cloud answers a different one — there is no customer account on the other
-   * side of it, only ours.
+   * Optional because not every provider can answer it.
    */
   account?(): Promise<Account>;
 }

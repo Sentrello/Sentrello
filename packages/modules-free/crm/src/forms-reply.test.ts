@@ -5,13 +5,12 @@ import { thanksPage } from "./forms-reply";
 /**
  * What a visitor is told about the software underneath.
  *
- * A Free instance carries "Powered by Sentrello" at the foot of every
- * thank-you page — that is part of what Free is, and for most people it is the
- * only place they will ever see the product named. Pro is paid for: a paying
- * business puts its own credit there, or none at all.
+ * Every instance carries "Powered by Sentrello" at the foot of every
+ * thank-you page, and for most people it is the only place they will ever see
+ * the product named.
  */
 
-test("a free instance credits Sentrello, in a tab of its own", () => {
+test("the thank-you page credits Sentrello, in a tab of its own", () => {
   const html = thanksPage("Contact form", "Halloway & Finch");
 
   expect(html).toContain("Powered by Sentrello");
@@ -71,7 +70,7 @@ test("a credit cannot inject markup", () => {
   expect(html).not.toContain('onerror="alert(1)"');
 });
 
-/** The default is ours, so a caller that forgets does not white-label Free. */
+/** The default is ours, so a caller that forgets does not drop the credit. */
 test("the default credit is Sentrello's", () => {
   expect(SENTRELLO_CREDIT.text).toBe("Powered by Sentrello");
   expect(SENTRELLO_CREDIT.url).toBe("https://sentrello.com");

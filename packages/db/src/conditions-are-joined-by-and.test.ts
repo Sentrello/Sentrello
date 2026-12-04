@@ -43,10 +43,9 @@ function sources(dir: string, out: string[] = []): string[] {
 
 test("no query joins two conditions with &&", () => {
   /*
-   * This repository only. Pro and Modules each carry their own copy of this
-   * file, because a guard that reaches above its own checkout reads whatever
-   * happens to be beside it — which is how a copied guard once reported nine
-   * findings in somebody else's tree.
+   * This repository only, because a guard that reaches above its own checkout
+   * reads whatever happens to be beside it — which is how a copied guard once
+   * reported nine findings in somebody else's tree.
    */
   const root = join(import.meta.dir, "..", "..", "..");
   const files = sources(join(root, "packages")).concat(

@@ -17,12 +17,11 @@ import proAccounting from "./index";
  * is a debit or a credit, a closed period is closed, and nothing is ever
  * edited or deleted — a mistake is reversed.
  *
- * The real Free half beside the bundle, the way an instance runs them:
- * `money` is imported by path from the sibling checkout rather than
- * statically, the same reason `banking.test.ts` does — a static import
- * across the repository boundary pulls Core into this build's project
- * references, and `tsc -b` starts writing build output into Core's source
- * tree.
+ * The real `money` module beside the bundle, the way an instance runs them:
+ * `money` is imported by path rather than statically, the same reason
+ * `banking.test.ts` does — a static import of another package's source pulls
+ * it into this build's project references, and `tsc -b` starts writing build
+ * output into that package's source tree.
  */
 const suffix = crypto.randomUUID().slice(0, 8);
 const app = createModuleApp();

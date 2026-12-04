@@ -6,7 +6,6 @@ import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import {
   HONEYPOT_FIELD,
-  createModuleApp,
   registerForTest,
   resetRateLimits,
 } from "@sentrello/module-sdk";
@@ -528,9 +527,9 @@ async function slotsFor(date = DATE, which = serviceId): Promise<string[]> {
  *
  * Switching the module off hid the section and left the booking page taking
  * bookings — into a diary nobody could open, because the sidebar no longer had
- * it. Only a deliberate "off" does this: a module the licence grants and
- * nobody has set up yet is unchanged, and a booking somebody already holds is
- * still theirs to move or cancel.
+ * it. Only a deliberate "off" does this: a module nobody has set up yet is
+ * unchanged, and a booking somebody already holds is still theirs to move or
+ * cancel.
  */
 /**
  * A body of the wrong shape is a 400, not a crash.
@@ -610,7 +609,7 @@ test("a diary put away under Modules takes no bookings", async () => {
    *
    * This read `toHaveLength(0)` and so held only while this test ran before
    * every test that books — which is a fact about the order of a file, not
-   * about the entitlement. What is being asserted is that the refused booking
+   * about the module. What is being asserted is that the refused booking
    * wrote nothing.
    */
   const already = (
@@ -3345,25 +3344,6 @@ test("a service nobody booked is deleted, and takes its questions with it", asyn
       .from(bookingQuestions)
       .where(eq(bookingQuestions.serviceId, spare.id)),
   ).toHaveLength(0);
-});
-
-test("the reminder and calendar jobs run nothing on a lapsed licence", async () => {
-  // The loader never registers this bundle unlicensed; this is the second
-  // layer, per run: the schedule registered at boot keeps firing after a
-  // lapse, and a job that still does the work is the paid feature working
-  // unattended.
-  const jobs: { name: string; handler: () => Promise<unknown> }[] = [];
-  let licensed = true;
-  registerForTest(scheduling, createModuleApp(), () => licensed, {
-    registerJob: (job) => jobs.push(job),
-  });
-
-  licensed = false;
-  for (const name of ["reminders", "calendars"]) {
-    const job = jobs.find((j) => j.name === name);
-    expect(job).toBeDefined();
-    expect(await job?.handler()).toEqual({ skipped: "not entitled" });
-  }
 });
 
 /**

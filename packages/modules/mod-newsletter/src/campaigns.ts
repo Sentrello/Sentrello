@@ -20,7 +20,6 @@ import { asFlag } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { demandMomentTyped, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { fillSubject, wrap } from "./render";
 import {
   bounces,
@@ -101,13 +100,11 @@ async function ownedSegment(orgId: string, id: string): Promise<boolean> {
 export function registerCampaigns(
   ctx: ModuleContext,
   businessName: (organizationId: string) => Promise<string>,
-  moduleOnly: ModuleOnly,
 ) {
   ctx.app.get(
     "/api/newsletter/campaigns",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const status = c.req.query("status") ?? "";
@@ -254,7 +251,6 @@ export function registerCampaigns(
     "/api/newsletter/analytics",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 
@@ -356,7 +352,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id/preview",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -440,7 +435,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id/duplicate",
     requireSession(),
     requirePermission({ newsletter: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -499,7 +493,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id/cancel",
     requireSession(),
     requirePermission({ newsletter: ["send"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -547,7 +540,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns",
     requireSession(),
     requirePermission({ newsletter: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -608,7 +600,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -720,7 +711,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id/audience",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -742,7 +732,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id/test",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -765,7 +754,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id/send",
     requireSession(),
     requirePermission({ newsletter: ["send"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -889,7 +877,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id/pause",
     requireSession(),
     requirePermission({ newsletter: ["send"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -926,7 +913,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id",
     requireSession(),
     requirePermission({ newsletter: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -963,7 +949,6 @@ export function registerCampaigns(
     "/api/newsletter/campaigns/:id/stats",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);

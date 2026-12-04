@@ -7,7 +7,6 @@ import { and, db, eq, inArray, schema } from "@sentrello/db";
 import { toBaseCents } from "@sentrello/db/currency";
 import { nextRun } from "@sentrello/db/subscriptions";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 
 /**
  * The trend behind today's figures: churn, cohorts and lifetime value.
@@ -192,12 +191,11 @@ export function cohortTable(profiles: ProfileFacts[], now: Date): Cohort[] {
   return cohorts;
 }
 
-export function registerAnalytics(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerAnalytics(ctx: ModuleContext) {
   ctx.app.get(
     "/api/subscriptions/analytics",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const now = new Date();

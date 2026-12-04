@@ -11,7 +11,6 @@ import {
   providerFromAccount,
 } from "@sentrello/module-sdk";
 import { reliefFor } from "./adjustments";
-import type { ModuleOnly } from "./helpers";
 import { readerForTerminal } from "./readers";
 import { collections, tickets } from "./schema";
 import { shop } from "./shop-api";
@@ -113,10 +112,7 @@ export async function collectedFor(
   return row ?? null;
 }
 
-export function registerCollect(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-): void {
+export function registerCollect(ctx: ModuleContext): void {
   /**
    * Ask the reader for the money.
    *
@@ -126,7 +122,6 @@ export function registerCollect(
    */
   ctx.app.post(
     "/api/pos/tickets/:id/collect",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {
@@ -265,7 +260,6 @@ export function registerCollect(
   /** Where it has got to. The till asks until this stops saying `waiting`. */
   ctx.app.get(
     "/api/pos/tickets/:id/collect",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {
@@ -370,7 +364,6 @@ export function registerCollect(
   /** Stop waiting. Nothing has been taken, so there is nothing to give back. */
   ctx.app.delete(
     "/api/pos/tickets/:id/collect",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {

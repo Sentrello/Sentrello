@@ -7,7 +7,6 @@ import { and, db, desc, eq, inArray } from "@sentrello/db";
 import { asTextOrNothing, asWholeNumber } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { ownedProject } from "./projects";
 import type { Backlinks } from "./provider";
 import {
@@ -125,13 +124,12 @@ export async function checkBacklinks(
   };
 }
 
-export function registerInsight(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerInsight(ctx: ModuleContext) {
   /** Who links to this site, and whether that is going up. */
   ctx.app.get(
     "/api/seo/backlinks",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const project = await ownedProject(orgId, c.req.query("projectId"));
@@ -163,7 +161,6 @@ export function registerInsight(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/backlinks/check",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -191,7 +188,6 @@ export function registerInsight(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/competitors",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -241,7 +237,6 @@ export function registerInsight(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/overview",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -281,7 +276,7 @@ export function registerInsight(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     },
   );
 
-  registerAi(ctx, moduleOnly);
+  registerAi(ctx);
 }
 
 /**
@@ -294,12 +289,11 @@ export function registerInsight(ctx: ModuleContext, moduleOnly: ModuleOnly) {
  * Kept per prompt per model, because "are we mentioned" has a different answer
  * for each, and a business that averaged them would learn nothing.
  */
-function registerAi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+function registerAi(ctx: ModuleContext) {
   ctx.app.get(
     "/api/seo/ai-prompts",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const project = await ownedProject(orgId, c.req.query("projectId"));
@@ -367,7 +361,6 @@ function registerAi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/ai-prompts",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -406,7 +399,6 @@ function registerAi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/ai-prompts/check",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<

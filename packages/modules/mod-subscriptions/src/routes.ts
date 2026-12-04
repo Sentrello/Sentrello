@@ -25,7 +25,7 @@ import { activePaymentAccount } from "@sentrello/db/payments";
 import { inTrial } from "@sentrello/db/subscriptions";
 import { dayFrom, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import { nextInvoiceFor, tonightsRun } from "./next-invoice";
 import { planFor, rateFor } from "./proration";
 import type { AppliedChange, ProrationQuote } from "./proration";
@@ -149,10 +149,7 @@ interface SubscriptionInput {
   currency?: unknown;
 }
 
-export function registerSubscriptions(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerSubscriptions(ctx: ModuleContext) {
   // -------------------------------------------------------------------------
   // Plans — the catalogue items that carry a billing interval
   // -------------------------------------------------------------------------
@@ -161,7 +158,6 @@ export function registerSubscriptions(
     "/api/subscriptions/plans",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -205,7 +201,6 @@ export function registerSubscriptions(
     "/api/subscriptions/plans",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -291,7 +286,6 @@ export function registerSubscriptions(
     "/api/subscriptions/plans/:id",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [row] = await db
@@ -320,7 +314,6 @@ export function registerSubscriptions(
     "/api/subscriptions/plans/:id",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -379,7 +372,6 @@ export function registerSubscriptions(
     "/api/subscriptions",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -581,7 +573,6 @@ export function registerSubscriptions(
     "/api/subscriptions",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as SubscriptionInput;
@@ -767,7 +758,6 @@ export function registerSubscriptions(
     "/api/subscriptions/:id/plan-change/quote",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [profile] = await db
@@ -806,7 +796,6 @@ export function registerSubscriptions(
     "/api/subscriptions/:id",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -1099,7 +1088,6 @@ export function registerSubscriptions(
     "/api/subscriptions/:id/invoices",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -1182,7 +1170,6 @@ export function registerSubscriptions(
     "/api/subscriptions/:id/next-invoice",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -1220,7 +1207,6 @@ export function registerSubscriptions(
     "/api/subscriptions/tonight",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const zone = await timezoneFor(orgId);

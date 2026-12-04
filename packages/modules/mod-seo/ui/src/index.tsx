@@ -2292,46 +2292,6 @@ function Figure({
  * what a tool is spending on its behalf stops trusting it, and the answer
  * "rank tracking is ninety per cent of this" is one they can act on.
  */
-/**
- * What this business has left to spend, which is not one number.
- *
- * There are two pots. The monthly allowance that comes with the module
- * resets; a top-up does not. The screen used to print the top-up alone and
- * label it "Balance", so somebody on their first day — full allowance, no
- * top-up — read `$0.00` and reasonably concluded the module could not do
- * anything. Both are shown now, the allowance first because it is the one
- * almost everybody is spending.
- */
-function CloudBalance({
-  balance,
-}: {
-  balance: {
-    balanceMicros: number;
-    spentThisMonthMicros: number;
-    includedMicros: number;
-  };
-}) {
-  const money = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`;
-  // Spending can overrun the allowance by the cost of the call in flight, so
-  // this floors at nothing rather than printing a negative amount left.
-  const leftThisMonth = Math.max(
-    0,
-    balance.includedMicros - balance.spentThisMonthMicros,
-  );
-
-  return (
-    <div className="text-sm" style={muted}>
-      <p>
-        {money(leftThisMonth)} left of the {money(balance.includedMicros)}{" "}
-        included this month.
-      </p>
-      {balance.balanceMicros > 0 ? (
-        <p>{money(balance.balanceMicros)} of top-up on top of that.</p>
-      ) : null}
-    </div>
-  );
-}
-
 function Settings() {
   const qc = useQueryClient();
   const [account, setAccount] = useState({ login: "", password: "" });
@@ -2340,7 +2300,6 @@ function Settings() {
     queryKey: ["seo-settings"],
     queryFn: () =>
       api<{
-        source: string;
         hasOwnAccount: boolean;
         ownAccountLogin: string | null;
         /** When those details were last proved against the provider. */
@@ -2353,23 +2312,8 @@ function Settings() {
         agentMaySpend: boolean;
         spentThisMonth: string;
         byOperation: { operation: string; costMicros: number; calls: number }[];
-        /*
-         * All three figures, because one of them alone is a wrong number.
-         *
-         * The screen read `balanceMicros` — the top-up balance — and called
-         * it "Balance". A business on the monthly allowance and no top-up has
-         * a top-up balance of nothing, so the screen told a customer holding
-         * their full allowance that they had $0.00 and could do nothing. The
-         * server has always sent all three.
-         */
-        cloudBalance: {
-          balanceMicros: number;
-          spentThisMonthMicros: number;
-          includedMicros: number;
-        } | null;
         /**
-         * The same three facts for a business on its own account: what is in
-         * it, and whether the two subscriptions half this module needs are
+         * What is in the business's account with the provider, and whether the two subscriptions half this module needs are
          * bought. Null when the provider could not be reached, which is not a
          * reason for this screen to fail.
          */
@@ -2421,26 +2365,10 @@ function Settings() {
           <SectionHeading level={3}>Where the data comes from</SectionHeading>
           <p className="text-sm" style={muted}>
             Search data is bought from an outside provider — nobody self-hosts a
-            search index. Either we buy it for you and it appears on your
-            Sentrello bill, or you use your own account and pay them directly.
+            search index. You connect your own account with them and pay them
+            directly.
           </p>
         </div>
-        <Field label="Source">
-          <Select
-            needs={{ seo: ["update"] }}
-            value={data.source}
-            onChange={(e) => save.mutate({ source: e.target.value })}
-          >
-            <option value="cloud">Sentrello SEO Cloud</option>
-            <option value="own" disabled={!data.hasOwnAccount}>
-              our own provider account
-            </option>
-          </Select>
-        </Field>
-
-        {data.source === "cloud" && data.cloudBalance ? (
-          <CloudBalance balance={data.cloudBalance} />
-        ) : null}
 
         {data.ownAccount ? (
           <div className="text-sm" style={muted}>

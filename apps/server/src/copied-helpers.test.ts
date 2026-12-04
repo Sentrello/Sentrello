@@ -8,15 +8,15 @@ import { findCopiedHelpers } from "@sentrello/module-sdk/copied-helpers";
  * A shared helper written out again by hand.
  *
  * Four of these turned up on 25 September, and every one had drifted from the
- * original in its own direction: a CSV builder in Pro with the wrong line
- * endings and no formula guard, attachment headers in the CRM missing a
- * content security policy, a `Content-Disposition` in a paid module that was
- * *better* than the SDK's and unreachable from here, and the SDK's own, which
+ * original in its own direction: a CSV builder in `pro-core` with the wrong
+ * line endings and no formula guard, attachment headers in the CRM missing a
+ * content security policy, a `Content-Disposition` in another module that was
+ * *better* than the SDK's and no use to anything else, and the SDK's own, which
  * is the one the other three should have been.
  *
  * None of them was carelessness. A helper is easier to write than to find,
- * especially across four repositories where the shared package is a
- * dependency rather than a folder — and none of the copies was wrong on the
+ * especially where the shared package is a dependency rather than a folder —
+ * and none of the copies was wrong on the
  * day it was written. They were wrong by the time somebody fixed the
  * original, which nobody was told about.
  *

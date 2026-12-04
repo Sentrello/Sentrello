@@ -19,7 +19,6 @@ import {
   rateLimit,
 } from "@sentrello/module-sdk";
 import { embedScript } from "./embed";
-import type { ModuleOnly } from "./helpers";
 import { subscribe, upsertSubscriber } from "./lists";
 import { lists, subscribers } from "./schema";
 
@@ -114,7 +113,6 @@ ${
 export function registerNewsletterForms(
   ctx: ModuleContext,
   businessName: (organizationId: string) => Promise<string>,
-  moduleOnly: ModuleOnly,
 ) {
   /**
    * The script a website loads. Static, cached, and carrying nothing about
@@ -308,7 +306,6 @@ export function registerNewsletterForms(
     }
 
     const contactId = await maybeCreateContact(
-      ctx,
       list.organizationId,
       [list],
       email,
@@ -342,7 +339,6 @@ export function registerNewsletterForms(
     "/api/newsletter/forms/html",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const wanted = (c.req.query("lists") ?? "")
@@ -392,7 +388,6 @@ export function registerNewsletterForms(
     "/api/newsletter/forms",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await publicLists(orgId);
@@ -410,9 +405,6 @@ export function registerNewsletterForms(
         })),
         subscriptionPage: `${base}/newsletter/subscribe`,
         baseUrl: base,
-        // So the screen can say plainly whether the per-list CRM switch will
-        // do anything on this instance, rather than offering a dead control.
-        crmInstalled: ctx.entitled({ module: "crm" }),
       });
     },
   );
@@ -421,11 +413,11 @@ export function registerNewsletterForms(
 /**
  * A signup becoming a CRM contact, when the list says so.
  *
- * Called from the public subscribe path. Three conditions, all of which have
- * to hold: some list being joined says so, the CRM is installed, and there is
- * not already a contact with that address. The third matters most — a customer
- * who subscribes is one person, and a second row is exactly the mess the
- * subscriber/contact split exists to avoid.
+ * Called from the public subscribe path. Two conditions, both of which have
+ * to hold: some list being joined says so, and there is not already a contact
+ * with that address. The second matters most — a customer who subscribes is
+ * one person, and a second row is exactly the mess the subscriber/contact
+ * split exists to avoid.
  *
  * "That address" means any address the contact has, and folded on both sides.
  * This used to fold only the column and trust the caller to have lowered the
@@ -434,17 +426,14 @@ export function registerNewsletterForms(
  * away was invisible under the address they were merged in under.
  */
 export async function maybeCreateContact(
-  ctx: ModuleContext,
   organizationId: string,
   joined: { createContact: boolean }[],
   email: string,
   name: string | null,
 ): Promise<string | null> {
   if (!joined.some((l) => l.createContact)) return null;
-  // The CRM is a separate module and may simply not be here. Asking the
-  // entitlement rather than catching a database error keeps this a decision
-  // rather than an accident.
-  if (!ctx.entitled({ module: "crm" })) return null;
+  // The CRM is always here: this module names it in `requires`, and the
+  // loader starts nothing whose requirement is missing.
 
   try {
     const [existing] = await db

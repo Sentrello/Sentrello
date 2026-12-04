@@ -4,9 +4,9 @@ import { muted } from "./ui";
 /**
  * The "Powered by Sentrello" line on pages a visitor sees before signing in.
  *
- * The server decides whose line it is — Sentrello's on Free, the business's
- * own or none on Pro — and `/api/_signin` carries the answer, because it is
- * the one endpoint these pages may read without a session. This component
+ * The server decides what the line says, and `/api/_signin` carries the
+ * answer, because it is the one endpoint these pages may read without a
+ * session. This component
  * starts from our line and only moves off it when the server explicitly says
  * so: a fetch that fails, an old server without the field, a response that
  * cannot be read — every one of those leaves the branding standing. An error
@@ -23,7 +23,7 @@ export const SENTRELLO_CREDIT: Credit = {
   url: "https://sentrello.com",
 };
 
-/** The line itself. Null renders nothing — a Pro business that removed it. */
+/** The line itself. Null renders nothing. */
 export function CreditLine({ credit }: { credit: Credit | null }) {
   if (!credit || !credit.text.trim()) return null;
   /*

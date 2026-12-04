@@ -14,7 +14,7 @@ import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { banking, secrets } from "@sentrello/module-sdk";
 import { applyRules } from "./bank-rules";
-import { type ProOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 
 /**
  * A live bank connection, instead of a file somebody downloads every week.
@@ -34,22 +34,14 @@ import { type ProOnly, refuseUnwritable } from "./helpers";
 /** Feed lines per upsert: 1,000 × nine parameters stays far under 65,534. */
 const FEED_SLICE = 1_000;
 
-/** Nothing here is Free: a bank feed is part of what a licence buys. */
-export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerBankFeeds(ctx: ModuleContext) {
   /**
    * Hourly, because a bank posts when it posts.
-   *
-   * Registered whatever the licence says and gated when it runs, the same as
-   * the recurring bills job: the host collects jobs as a module loads, so a
-   * licence arriving later must not need a restart to start syncing, and one
-   * lapsing must stop the work rather than leave a scheduler entry nobody can
-   * see.
    */
   ctx.registerJob({
     name: "bank-feeds",
     cron: "37 * * * *",
     handler: async () => {
-      if (!ctx.entitled({ tier: "pro" })) return { skipped: "not entitled" };
       await syncEveryConnection();
       return { synced: true };
     },
@@ -66,7 +58,6 @@ export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-feeds/providers",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const held = await db
@@ -120,7 +111,6 @@ export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-feeds/providers/:provider",
     requireSession(),
     requirePermission({ payments: ["connect"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("provider") ?? "";
@@ -208,7 +198,6 @@ export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-feeds/providers/:provider/test",
     requireSession(),
     requirePermission({ payments: ["connect"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("provider") ?? "";
@@ -247,7 +236,6 @@ export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-feeds/connect/start",
     requireSession(),
     requirePermission({ payments: ["connect"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {
@@ -285,7 +273,6 @@ export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
     requireSession(),
     // The other half of the same decision as starting one.
     requirePermission({ payments: ["connect"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -399,7 +386,6 @@ export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-feeds",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -431,7 +417,6 @@ export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-feeds/:id/sync",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [connection] = await db
@@ -457,7 +442,6 @@ export function registerBankFeeds(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-feeds/:id",
     requireSession(),
     requirePermission({ payments: ["connect"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [connection] = await db

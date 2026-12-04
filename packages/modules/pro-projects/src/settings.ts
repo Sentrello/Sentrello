@@ -12,12 +12,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { type Calendar, DEFAULT_CALENDAR } from "./calendar";
-import {
-  type ProOnly,
-  asDayOrNothing,
-  asStoredWhole,
-  refuseUnwritable,
-} from "./helpers";
+import { asDayOrNothing, asStoredWhole, refuseUnwritable } from "./helpers";
 import { ownedMember, ownedProject } from "./projects";
 import { hourlyRate, taskStatus, workingDays } from "./schema";
 
@@ -97,12 +92,11 @@ function listOf(value: unknown, field: string): unknown[] {
   return value;
 }
 
-export function registerCalendarSettings(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerCalendarSettings(ctx: ModuleContext) {
   ctx.app.get(
     "/api/projects/settings/calendar",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({ calendar: await calendarFor(orgId) });
@@ -113,7 +107,6 @@ export function registerCalendarSettings(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/settings/calendar",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -197,7 +190,6 @@ export function registerCalendarSettings(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/settings/calendar/holidays/:day",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const day = c.req.param("day") ?? "";
@@ -220,7 +212,6 @@ export function registerCalendarSettings(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/settings/rates",
     requireSession(),
     requirePermission({ projects: ["budget"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -236,7 +227,6 @@ export function registerCalendarSettings(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/settings/rates",
     requireSession(),
     requirePermission({ projects: ["budget"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -298,7 +288,6 @@ export function registerCalendarSettings(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/statuses",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -321,7 +310,6 @@ export function registerCalendarSettings(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/statuses",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -380,7 +368,6 @@ export function registerCalendarSettings(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/statuses/:statusId",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;

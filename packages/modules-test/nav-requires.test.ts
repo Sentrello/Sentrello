@@ -18,7 +18,7 @@ interface Entry {
 
 function navOf(mod: unknown): Entry[] {
   const found: Entry[] = [];
-  registerForTest(mod as never, undefined, () => true, {
+  registerForTest(mod as never, undefined, {
     registerNav: (entry: Entry) => found.push(entry),
   } as never);
   return found;

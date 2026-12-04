@@ -7,7 +7,6 @@ import { and, db, desc, eq, isNull, sql } from "@sentrello/db";
 import { putAway } from "@sentrello/db/modules";
 import { asWholeNumber } from "@sentrello/db/request-values";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { ownedProject } from "./projects";
 import { auditIssues, audits, projects } from "./schema";
 import { money, sourceFor, spend } from "./source";
@@ -42,7 +41,7 @@ const SEVERITY_RANK: Record<string, number> = {
 };
 const worstFirst = sql`case ${auditIssues.severity} when 'error' then 0 when 'warning' then 1 when 'notice' then 2 else 3 end`;
 
-export function registerAudit(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerAudit(ctx: ModuleContext) {
   /**
    * Every quarter of an hour, collect whatever has finished.
    *
@@ -55,7 +54,6 @@ export function registerAudit(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     name: "seo-audit-collect",
     cron: "*/15 * * * *",
     handler: async () => {
-      if (!ctx.entitled({ module: "seo" })) return { skipped: "not entitled" };
       return collectRunning();
     },
   });
@@ -64,7 +62,6 @@ export function registerAudit(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/audits",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const project = await ownedProject(orgId, c.req.query("projectId"));
@@ -90,7 +87,6 @@ export function registerAudit(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/audits/:id",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -150,7 +146,6 @@ export function registerAudit(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/audits",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<

@@ -15,7 +15,7 @@ import subscriptions from "../modules/mod-subscriptions/src/index";
  *
  * Four tests used to keep a list like this of their own, and every one of them
  * had gone stale. The POS was in one of the four; Subscriptions was in none.
- * Two modules people pay for, and nothing had ever asked whether they answer a
+ * Two modules that take money, and nothing had ever asked whether they answer a
  * member holding no permission, a stranger, or another business's rows — while
  * the sweeps went on passing, which is the part that makes a hand-written list
  * worse than no list.

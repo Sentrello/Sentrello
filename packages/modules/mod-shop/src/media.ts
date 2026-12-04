@@ -14,7 +14,6 @@ import {
   processImage,
   uploadBodyLimit,
 } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { shopMedia, shopProducts, shopSettings } from "./schema";
 import { settingsFor } from "./settings";
 
@@ -89,12 +88,11 @@ export async function shopLogo(orgId: string): Promise<string | null> {
 /** How many pictures one product may carry. */
 const MAX_PER_PRODUCT = 12;
 
-export function registerMedia(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerMedia(ctx: ModuleContext) {
   ctx.app.post(
     "/api/shop/products/:id/media",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id");
@@ -165,7 +163,6 @@ export function registerMedia(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/media/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id");
@@ -230,7 +227,6 @@ export function registerMedia(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/settings/logo",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const form = await c.req.formData().catch(() => null);
@@ -271,7 +267,6 @@ export function registerMedia(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/settings/logo",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const was = (await settingsFor(orgId)).logoPath;
@@ -318,7 +313,6 @@ export function registerMedia(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/products/:id/media/order",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id");

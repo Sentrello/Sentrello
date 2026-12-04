@@ -254,13 +254,6 @@ async function soleOrganization(): Promise<string | undefined> {
  * unknown path gets. An attacker probing for it learns nothing; a forged
  * event that would blocklist a competitor's whole customer file never
  * reaches the rules.
- *
- * **Deliberately on the public side of the licence gate.** The working
- * screens 404 the moment a licence lapses, but this keeps listening: bounces
- * describe mail that already went, and a webhook that stops during a lapse
- * silently corrupts deliverability data — the module comes back from renewal
- * remembering dead addresses as live and complainers as happy, and resumes
- * mailing both.
  */
 /**
  * Tokens already accepted, until their timestamps fall out of the window.

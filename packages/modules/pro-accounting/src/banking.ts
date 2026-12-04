@@ -47,7 +47,7 @@ import { asText } from "@sentrello/db/text-columns";
 import { demandDate } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { allowLongRequest, parseCsv, readCapped } from "@sentrello/module-sdk";
-import { MOST_A_COLUMN_HOLDS, type ProOnly, fits } from "./helpers";
+import { MOST_A_COLUMN_HOLDS, fits } from "./helpers";
 import { archivedRefusal, columnIndex, isUuid, namesADay } from "./helpers";
 import { lockedSettlement, settledOn } from "./purchases";
 
@@ -366,12 +366,11 @@ const BANK_LINES: ListSpec = {
   defaultSort: { field: "date", order: "desc" },
 };
 
-export function registerBanking(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerBanking(ctx: ModuleContext) {
   ctx.app.get(
     "/api/bank-accounts",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -399,7 +398,6 @@ export function registerBanking(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-accounts",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json();
@@ -474,7 +472,6 @@ export function registerBanking(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/transfers",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json();
@@ -586,7 +583,6 @@ export function registerBanking(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-imports",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const filename = c.req.query("filename") ?? "import.csv";
@@ -920,7 +916,6 @@ export function registerBanking(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-transactions",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const params = listParams(c.req.query());
@@ -1043,7 +1038,6 @@ export function registerBanking(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-transactions/suggestions",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       // Only documents a line can settle: see `notInBooksCurrency`.
@@ -1196,7 +1190,6 @@ export function registerBanking(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-transactions/:id/match",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

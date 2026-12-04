@@ -19,7 +19,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import { demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import {
   shopCategories,
   shopProducts,
@@ -81,10 +81,7 @@ function countries(input: unknown): string[] {
   ].slice(0, 250);
 }
 
-export function registerSellingAdmin(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerSellingAdmin(ctx: ModuleContext) {
   // --- where the shop sells, and in what money -------------------------------
   //
   // A region groups countries and names the currency a buyer in them is priced
@@ -103,7 +100,6 @@ export function registerSellingAdmin(
     "/api/shop/regions",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const regions = await db
@@ -138,7 +134,6 @@ export function registerSellingAdmin(
     "/api/shop/regions",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -192,7 +187,6 @@ export function registerSellingAdmin(
     "/api/shop/regions/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -273,7 +267,6 @@ export function registerSellingAdmin(
     "/api/shop/regions/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -312,7 +305,6 @@ export function registerSellingAdmin(
     "/api/shop/shipping",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const zones = await db
@@ -339,7 +331,6 @@ export function registerSellingAdmin(
     "/api/shop/shipping/zones",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -386,7 +377,6 @@ export function registerSellingAdmin(
     "/api/shop/shipping/zones/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -416,7 +406,6 @@ export function registerSellingAdmin(
     "/api/shop/shipping/rates",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -514,7 +503,6 @@ export function registerSellingAdmin(
     "/api/shop/shipping/rates/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -540,7 +528,6 @@ export function registerSellingAdmin(
     "/api/shop/tax",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const classes = await db
@@ -567,7 +554,6 @@ export function registerSellingAdmin(
     "/api/shop/tax/classes",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -616,7 +602,6 @@ export function registerSellingAdmin(
     "/api/shop/tax/rates",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -723,7 +708,6 @@ export function registerSellingAdmin(
     "/api/shop/tax/rates/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -745,7 +729,6 @@ export function registerSellingAdmin(
     "/api/shop/discounts",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({
@@ -762,7 +745,6 @@ export function registerSellingAdmin(
     "/api/shop/discounts",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -887,7 +869,6 @@ export function registerSellingAdmin(
     "/api/shop/discounts/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -976,7 +957,6 @@ export function registerSellingAdmin(
     "/api/shop/discounts/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);

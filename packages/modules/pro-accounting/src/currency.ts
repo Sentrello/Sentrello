@@ -19,7 +19,6 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import { demandDate } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 
 /** Re-exported so this module's callers keep their import. */
 export { RATE_SCALE, baseCurrency, rateOn, toBaseCents };
@@ -47,12 +46,11 @@ export { RATE_SCALE, baseCurrency, rateOn, toBaseCents };
 export const EXCHANGE_ACCOUNT = CORE_ACCOUNTS.exchange;
 export { exchangeAccount };
 
-export function registerCurrency(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerCurrency(ctx: ModuleContext) {
   ctx.app.get(
     "/api/accounting/currencies",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rates = await db
@@ -75,16 +73,13 @@ export function registerCurrency(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/accounting/currencies/base",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json().catch(() => ({}));
       /*
        * The rule lives in `@sentrello/db/currency` now, because Settings has a
-       * field for the same column on every tier — this route was the only way
-       * to set it, and a Free instance outside the United States therefore kept
-       * its books in dollars for ever. Two copies of "may this still change"
-       * would disagree the week one of them moved, about somebody's books.
+       * field for the same column. Two copies of "may this still change" would
+       * disagree the week one of them moved, about somebody's books.
        */
       const set = await setBaseCurrency(orgId, asText(body.code, "code"));
       if ("error" in set) return c.json({ error: set.error }, set.status);
@@ -97,7 +92,6 @@ export function registerCurrency(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/accounting/currencies",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json().catch(() => ({}));

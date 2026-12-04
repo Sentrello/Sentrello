@@ -159,12 +159,9 @@ export async function baseCurrencyLocked(orgId: string): Promise<boolean> {
 /**
  * Set the currency the books are kept in, while that is still possible.
  *
- * Here rather than in a route because there are two routes: Settings, on every
- * tier, and Accounting's own on Pro. They had one implementation between them
- * and it was the Pro one — so a Free instance anywhere outside the United
- * States invoiced in dollars for ever, with no screen able to say otherwise.
- * Two copies of this rule would disagree the week one of them changed, about
- * what somebody's books mean.
+ * Here rather than in a route because there are two routes: Settings, and
+ * Accounting's own in `pro-accounting`. Two copies of this rule would disagree
+ * the week one of them changed, about what somebody's books mean.
  *
  * Returns the refusal rather than throwing, so each route can answer with its
  * own status and the words reach the person who typed it.

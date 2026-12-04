@@ -31,14 +31,13 @@ export const settings = seo.table("settings", {
     .primaryKey()
     .references(() => organizations.id, { onDelete: "cascade" }),
   /**
-   * cloud | own
-   *
-   * `cloud` is Sentrello SEO Cloud: nothing to sign up for, usage on the
-   * Sentrello bill. `own` is the business's own provider account: nothing
-   * about their work passes through us and they pay the provider directly.
+   * No longer read. It chose between a hosted service that has been
+   * withdrawn and the business's own provider account, which is now the only
+   * source there is. The column and its default stay because dropping either
+   * is a destructive migration.
    */
   source: text("source").notNull().default("cloud"),
-  /** Sealed. Only meaningful when `source` is `own`. */
+  /** Sealed. */
   providerLogin: text("provider_login"),
   providerPassword: text("provider_password"),
   /** Confirmed against the provider before it was saved. */
@@ -338,10 +337,9 @@ export const aiMentions = seo.table(
 /**
  * Every paid call, and what it cost.
  *
- * Written whichever source is in use. On the Cloud it is what a business is
- * billed; on their own account it is what the provider charged them — and
- * either way it is the answer to "what is this module spending", which is the
- * question everybody asks in the second week and no SEO tool answers.
+ * It is what the provider charged the business's own account — the answer to
+ * "what is this module spending", which is the question everybody asks in the
+ * second week and no SEO tool answers.
  *
  * It is also what the monthly cap is checked against, so it cannot be a log
  * somebody switches off.
@@ -359,7 +357,7 @@ export const usage = seo.table(
     operation: text("operation").notNull(),
     /** What was charged, in micros. A rank check is 780 of them. */
     costMicros: integer("cost_micros").notNull().default(0),
-    /** cloud | own — so a business that switched can see both halves. */
+    /** `own` on every new row; `cloud` on rows from the withdrawn hosted service. */
     source: text("source").notNull(),
     detail: text("detail"),
   },

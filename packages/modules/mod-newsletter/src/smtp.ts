@@ -14,7 +14,6 @@ import { asText } from "@sentrello/db/text-columns";
 import type { EmailAdapter } from "@sentrello/email";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { secrets } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { idFrom } from "./lists";
 import { smtpServers } from "./schema";
 
@@ -148,12 +147,11 @@ export async function serverFor(
   return pool[attempt % pool.length] ?? null;
 }
 
-export function registerSmtp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerSmtp(ctx: ModuleContext) {
   ctx.app.get(
     "/api/newsletter/smtp",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -175,7 +173,6 @@ export function registerSmtp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/smtp",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -255,7 +252,6 @@ export function registerSmtp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/smtp/:id",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -351,7 +347,6 @@ export function registerSmtp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/smtp/:id",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -378,7 +373,6 @@ export function registerSmtp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/smtp/:id/test",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);

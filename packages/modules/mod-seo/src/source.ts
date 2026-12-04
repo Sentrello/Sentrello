@@ -1,6 +1,5 @@
 import { and, db, eq, gte, sql } from "@sentrello/db";
 import { secrets } from "@sentrello/module-sdk";
-import { SeoCloud } from "./cloud";
 import { DataForSeo } from "./dataforseo";
 import { asTotal } from "./helpers";
 import type { Cost, Locale, SeoProvider } from "./provider";
@@ -18,7 +17,7 @@ import { settings, usage } from "./schema";
 
 export interface Source {
   provider: SeoProvider;
-  /** cloud | own */
+  /** Written to the usage row; `own` on everything new. */
   kind: string;
   locale: Locale;
   monthlyCapMicros: number;
@@ -41,49 +40,26 @@ export async function sourceFor(
   };
   const monthlyCapMicros = row?.monthlyCapMicros ?? 0;
 
-  if ((row?.source ?? "cloud") === "own") {
-    if (!row?.providerLogin || !row.providerPassword) {
-      return {
-        error:
-          "this business is set to use its own search-data account and has not entered one",
-      };
-    }
-    let password: string;
-    try {
-      password = secrets.open(row.providerPassword);
-    } catch {
-      return { error: "the stored search-data credentials cannot be read" };
-    }
-    return {
-      provider: new DataForSeo({ login: row.providerLogin, password }),
-      kind: "own",
-      locale,
-      monthlyCapMicros,
-    };
-  }
-
-  /**
-   * The licence key is the credential for our own service.
-   *
-   * There is nothing for a business to configure, which is why most of them
-   * will use this — and an instance with no licence key is a Free instance,
-   * which cannot have this module loaded at all.
+  /*
+   * A business brings its own account with the provider. Nobody self-hosts a
+   * search index, so the data is bought, and it is bought by the business that
+   * uses it.
    */
-  const licenseKey = process.env.SENTRELLO_LICENSE_KEY ?? "";
-  if (!licenseKey) {
+  if (!row?.providerLogin || !row.providerPassword) {
     return {
       error:
-        "this instance has no license key, so it cannot reach Sentrello SEO Cloud",
+        "this business has not connected a search-data account yet — add one under SEO, Settings",
     };
   }
+  let password: string;
+  try {
+    password = secrets.open(row.providerPassword);
+  } catch {
+    return { error: "the stored search-data credentials cannot be read" };
+  }
   return {
-    provider: new SeoCloud(
-      licenseKey,
-      process.env.SENTRELLO_SEO_CLOUD_URL ??
-        process.env.SENTRELLO_CONTROL_PLANE_URL ??
-        "https://sentrello.com",
-    ),
-    kind: "cloud",
+    provider: new DataForSeo({ login: row.providerLogin, password }),
+    kind: "own",
     locale,
     monthlyCapMicros,
   };

@@ -69,12 +69,12 @@ const SEEDS: [keyof typeof MODULES, string, Record<string, unknown>][] = [
    * is not the same as a module being checked.
    */
   ["seo", "/api/seo/projects", { name: MARKER, domain: `${MARKER}.example` }],
-  // Carried over from Pro's own sweep when short links became a module. The
+  // Carried over from another sweep when short links became a module. The
   // marker goes in the destination, which is what every links read returns.
   ["links", "/api/links", { url: `https://${MARKER}.example/page` }],
   /*
    * The POS and Subscriptions were enumerated by none of these sweeps until
-   * 2026-09-12 — two modules people pay for, never asked whether they answer
+   * 2026-09-12 — two modules that take money, never asked whether they answer
    * somebody else's business. Enumeration alone is not enough, for the reason
    * written above SEO: without a marker of its own a module could return
    * another business's rows and this would still pass.

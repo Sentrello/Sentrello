@@ -129,7 +129,7 @@ test("it never offers to go back to what is already running", async () => {
 });
 
 /**
- * A Free instance follows the `latest` tag, so after a rollback its recorded
+ * An instance follows the `latest` tag, so after a rollback its recorded
  * target is the word "latest". The agent accepts only digits and dots — that
  * string reaches a root command line — so a button offering it would always
  * fail. Found by the release upgrade check, not by a test.

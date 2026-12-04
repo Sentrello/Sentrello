@@ -14,7 +14,7 @@ import * as schema from "./schema";
  * The lookup used to load every contact holding a token and compare each in
  * constant time, so a stranger's every guess scanned the whole customer list.
  * The hash is worked out by the database, which is what lets every writer —
- * a reissue, an erasure, a module in another repository — stay in step with
+ * a reissue, an erasure, a module in another package — stay in step with
  * it without knowing it exists.
  */
 

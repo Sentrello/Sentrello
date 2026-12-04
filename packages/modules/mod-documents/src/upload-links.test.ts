@@ -357,40 +357,6 @@ test("another organization's link is not ours to close, or even to see", async (
     .where(eq(documentUploadLinks.id, theirs?.id ?? ""));
 });
 
-test("a lapsed licence closes upload links but leaves share links standing", async () => {
-  // A share link honours something already handed out — a read. An upload
-  // link asks the module to keep doing new work: unauthenticated writes onto
-  // the instance's disk. When the licence lapses, the first survives and the
-  // second stops existing.
-  const form = new FormData();
-  form.set("file", new File(["held"], "held.txt"));
-  const up = await app.request("http://localhost/api/documents", {
-    method: "POST",
-    headers: { cookie },
-    body: form,
-  });
-  const { document } = (await up.json()) as { document: { id: string } };
-  const sharedRes = await app.request(
-    `http://localhost/api/documents/${document.id}/shares`,
-    { method: "POST", headers, body: JSON.stringify({}) },
-  );
-  const { share } = (await sharedRes.json()) as { share: { url: string } };
-  const link = await makeLink({});
-
-  const dark = registerForTest(documentsModule, undefined, () => false);
-  expect((await dark.request(`http://localhost${share.url}`)).status).toBe(200);
-  expect((await dark.request(`http://localhost${link.url}`)).status).toBe(404);
-  const refused = await dark.request(`http://localhost${link.url}`, {
-    method: "POST",
-    body: (() => {
-      const f = new FormData();
-      f.append("file", new File(["x"], "x.txt"));
-      return f;
-    })(),
-  });
-  expect(refused.status).toBe(404);
-});
-
 test("a flood of deposits meets a door", async () => {
   const link = await makeLink({ maxFiles: 1000 });
   let throttled = false;
@@ -407,13 +373,12 @@ test("a flood of deposits meets a door", async () => {
 /**
  * A module put away under Modules is shut, not merely hidden.
  *
- * The licence closing this surface was reasoned about when it was built: a share
- * link honours a read already handed out, while an upload link asks the module to
- * keep accepting unauthenticated writes onto the instance's disk. A business
- * switching the module off itself is the same act with the same consequence — and
- * it only took the screens away. The door a stranger writes through stayed open,
- * onto the disk of a module its owner had just switched off, which is the harm
- * `putAway` exists to stop and names in those words.
+ * A share link honours a read already handed out, while an upload link asks the
+ * module to keep accepting unauthenticated writes onto the instance's disk. A
+ * business switching the module off only took the screens away. The door a
+ * stranger writes through stayed open, onto the disk of a module its owner had
+ * just switched off, which is the harm `putAway` exists to stop and names in
+ * those words.
  */
 test("a drop-off point closes when the module is put away", async () => {
   const link = await makeLink({ label: "Closed for the winter" });

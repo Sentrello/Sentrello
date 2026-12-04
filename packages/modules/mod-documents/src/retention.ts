@@ -18,9 +18,7 @@ import { pathFor } from "./storage";
  * business never has to think about, and an environment variable for the
  * operator who wants different.
  *
- * Everything in this file only deletes. It runs on a schedule regardless of
- * entitlement — a lapsed licence stops the routes, but it must not stop the
- * trash draining or the disk being given back.
+ * Everything in this file only deletes, and it runs on a schedule.
  */
 
 const DAY = 86_400_000;

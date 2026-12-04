@@ -15,7 +15,7 @@ const script = join(dir, "index.js");
 await writeFile(script, "window.__sentrello.screens.demo = () => null;\n");
 
 const withUi = (id: string, ui?: string): SentrelloModule =>
-  defineModule({ id, tier: "module", ui, register: () => {} });
+  defineModule({ id, optional: true, ui, register: () => {} });
 
 function mount(modules: SentrelloModule[], loaded: string[]) {
   const app = new Hono<SentrelloEnv>();
@@ -34,8 +34,8 @@ test("a loaded module's script is served as JavaScript", async () => {
 });
 
 test("a module that did not load is not served", async () => {
-  // The licence decides. Withholding the file matters more than hiding the
-  // nav entry: the nav is only a suggestion the browser can ignore.
+  // Withholding the file matters more than hiding the nav entry: the nav is
+  // only a suggestion the browser can ignore.
   const { app, ids } = mount([withUi("demo", script)], []);
   expect(ids).toEqual([]);
   expect(

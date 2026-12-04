@@ -6,10 +6,9 @@ import {
 } from "@sentrello/auth/hono";
 import { and, db, desc, eq, inArray, schema, sql } from "@sentrello/db";
 import type { ModuleContext } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 import { contactMailbox } from "./mailbox";
 
-export function registerCrm(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerCrm(ctx: ModuleContext) {
   // --- deal pipeline (kanban) ---
 
   /**
@@ -20,7 +19,6 @@ export function registerCrm(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/contacts/:id/timeline",
     requireSession(),
     requirePermission({ crm: ["read"] }),
-    proOnly,
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
       const contactId = c.req.param("id");

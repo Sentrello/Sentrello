@@ -86,7 +86,7 @@ export async function refundedByProcessor(
 }
 
 const stripeApi = () =>
-  process.env.STRIPE_API_BASE ?? "https://api.stripe.com/v1";
+  process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
 
 async function stripeGet(
   key: string,

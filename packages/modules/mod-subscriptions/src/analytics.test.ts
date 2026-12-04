@@ -4,7 +4,7 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, inArray, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
-import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
+import { registerForTest } from "@sentrello/module-sdk";
 import {
   type Cohort,
   type MonthFigures,
@@ -19,8 +19,7 @@ import subscriptions from "./index";
  * The definitions live as pure functions, so the arithmetic is proven on a
  * frozen calendar where every answer can be stated in the test; the route
  * tests then prove the wiring — that the figures come from this
- * organization's rows and nobody else's, and that the door goes with the
- * licence.
+ * organization's rows and nobody else's.
  */
 
 const suffix = crypto.randomUUID().slice(0, 8);
@@ -320,13 +319,4 @@ test("the figures are this organization's alone", async () => {
   expect(billedTotal).toBe(8_000);
   const startedTotal = body.months.reduce((sum, m) => sum + m.started, 0);
   expect(startedTotal).toBe(2);
-});
-
-test("without the module, there is no analytics door", async () => {
-  const lapsed = registerForTest(subscriptions, createModuleApp(), () => false);
-  const res = await lapsed.request(
-    "http://localhost/api/subscriptions/analytics",
-    { headers },
-  );
-  expect(res.status).toBe(404);
 });

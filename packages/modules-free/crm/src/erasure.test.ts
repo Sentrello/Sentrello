@@ -52,7 +52,6 @@ let source: PersonalDataSource;
 beforeAll(async () => {
   crm.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

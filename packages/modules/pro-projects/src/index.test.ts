@@ -5,7 +5,7 @@ import { db, eq, sql } from "@sentrello/db";
 import { schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
-import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
+import { registerForTest } from "@sentrello/module-sdk";
 import projects from "./index";
 import {
   boardColumn,
@@ -56,16 +56,7 @@ afterAll(async () => {
   await dropOrganization(intruderTarget);
 });
 
-/**
- * Entitled by the module, not the tier. Projects is bought on its own, so the
- * entitled instance here holds exactly a `pro-projects` entitlement — a gate
- * that asked about the tier instead would fail every request in this file.
- */
-const app = registerForTest(
-  projects,
-  undefined,
-  (need) => need.module === "pro-projects",
-);
+const app = registerForTest(projects);
 
 let headers: Headers;
 let orgId: string;
@@ -250,53 +241,6 @@ afterAll(async () => {
         .where(eq(schema.organizations.id, otherOrgId as string)),
     );
   }
-});
-
-test("none of this exists without entitlement", async () => {
-  // The loader never registers this bundle on an instance whose licence does
-  // not name `pro-projects`, so these paths do not exist there at all. This
-  // pins the second layer, per request: an entitlement that lapses while the
-  // process runs takes the routes with it, without a restart. The lapsed
-  // instance here still holds the Pro tier — Projects is bought on its own,
-  // and a Pro licence that never bought it is the exact instance these
-  // routes must not exist on. A gate that asked about the tier would answer
-  // this instance 200.
-  const { id: projectId } = await makeProject(
-    `LP${suffix.slice(0, 3)}`.toUpperCase(),
-  );
-
-  const lapsed = registerForTest(
-    projects,
-    createModuleApp(),
-    (need) => need.tier === "pro",
-  );
-  // One door per route file, each one the entitled app answers — `makeProject`
-  // above and the loop below prove that — so a 404 from the lapsed app is the
-  // gate and not a lookup coming up empty.
-  for (const path of [
-    "/api/projects", // projects.ts
-    `/api/projects/${projectId}/tasks`, // tasks.ts
-    "/api/projects/time", // time.ts
-    "/api/projects/cost-types", // budgets.ts
-    "/api/projects/views", // views.ts
-    "/api/projects/schedules", // recurring.ts
-    `/api/projects/${projectId}/share`, // shares.ts
-    "/api/projects/settings/calendar", // settings.ts
-  ]) {
-    expect((await req(path)).status).toBe(200);
-    const res = await lapsed.request(`http://localhost${path}`, { headers });
-    expect(res.status).toBe(404);
-  }
-
-  // The public page goes the same way: on a lapsed instance the link a
-  // customer was sent stops opening anything, exactly as on Free.
-  const share = await json<{ share: { token: string } }>(
-    await post(`/api/projects/${projectId}/share`, {}),
-  );
-  const page = await app.request(`http://localhost/p/${share.share.token}`);
-  expect(page.status).toBe(200);
-  const gone = await lapsed.request(`http://localhost/p/${share.share.token}`);
-  expect(gone.status).toBe(404);
 });
 
 test("a project starts with a board that has columns in it", async () => {
@@ -1525,11 +1469,6 @@ test("two columns swap places and the list comes back in the new order", async (
  * value into the comparison, so `?from=last-tuesday` reached Postgres, which
  * threw `22007` and came back as a 500 and "something went wrong". Nine of
  * them across the two routes, on every combination of parameters.
- *
- * Found on 8 October, the first time any probe could reach this module: the
- * testing licence carried Shop and POS and nothing else, so `pro-projects`
- * answered 404 before a handler ran and the probe's zero meant nothing. The
- * licence is the fix for that, and this is the fix for what it found.
  *
  * The 30th of February is the second case and the one a calendar control can
  * actually produce: a day that parses as a string and never existed.

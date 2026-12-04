@@ -1,4 +1,4 @@
-import { defineMiddleware, defineModule } from "@sentrello/module-sdk";
+import { defineModule } from "@sentrello/module-sdk";
 import { registerBankFeeds } from "./bank-feeds";
 import { registerBankPayments } from "./bank-payments";
 import { registerBankRules } from "./bank-rules";
@@ -27,18 +27,16 @@ import { registerVendorCredits } from "./vendor-credits";
 import { registerYearEnd } from "./year-end";
 
 /**
- * The paid half of Bookkeeping, arrived in full.
+ * The rest of Bookkeeping, beside what `money` holds.
  *
  * Banking — bank accounts and transfers, live feeds, the rule engine,
- * statement matching and reconciliation. Assets and periods — fixed assets
- * and their depreciation, budgets, and year-end close. Payables — purchases
- * and bills, vendor credits, bank payments and payees, recurring bills, and
+ * statement matching and reconciliation. Assets and periods — fixed assets and
+ * their depreciation, budgets, and year-end close. Payables — purchases and
+ * bills, vendor credits, bank payments and payees, recurring bills, and
  * contractor tax. And the rest: journal entries, custom fields, dimensions,
- * tax, currency, the Pro reports, recurring invoicing — the engine that
- * raises invoices unattended, and the screens that set its schedules up —
- * and customer statements, the document a customer asks for by phone.
- * Nothing of Bookkeeping's paid half remains behind
- * `entitled({ tier: "pro" })` in the public repository.
+ * tax, currency, the wider report set, recurring invoicing — the engine that
+ * raises invoices unattended, and the screens that set its schedules up — and
+ * customer statements, the document a customer asks for by phone.
  *
  * `requires: ["money"]`, not `["accounting"]` or `["invoicing"]`. Those two
  * stopped being modules of their own when they merged — `money` registers
@@ -46,45 +44,26 @@ import { registerYearEnd } from "./year-end";
  * module that stopped existing after that merge, which is exactly how it went
  * dark.
  *
- * No `migrations` field, unlike pro-core. The twenty-one Pro-only tables this
- * module reads and writes — `bills`, `bankConnections`, `fixedAssets` and
- * the rest — stay defined in the public schema's one migration chain, a
- * deliberate trade against running a second chain that could disagree with
- * the first. This bundle has no schema of its own to own.
+ * No `migrations` field, unlike pro-core. The twenty-one tables only this
+ * module reads and writes — `bills`, `bankConnections`, `fixedAssets` and the
+ * rest — stay defined in the platform schema's one migration chain, a
+ * deliberate trade against running a second chain that could disagree with the
+ * first. This bundle has no schema of its own to own.
  */
 export default defineModule({
   id: "pro-accounting",
-  tier: "pro",
   // Built, not source: the host serves this file to the browser as-is.
   ui: `${import.meta.dir}/../ui/index.js`,
   requires: ["money"],
   register(ctx) {
     /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses a `tier: "pro"` bundle on an unentitled
-     * instance — that is the first layer. This is the second, kept from the
-     * routes' previous home: a licence can lapse while the process is
-     * running, and the moment it does these endpoints should stop existing
-     * rather than answer until the next restart. 404 rather than 403, so an
-     * unlicensed instance looks the same as one that never had the bundle.
-     */
-    const proOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ tier: "pro" })) return c.notFound();
-      await next();
-    });
-
-    /**
      * The doors onto these screens, registered by the module that draws them.
      *
-     * The Free half used to offer them behind `entitled({ tier: "pro" })`,
-     * back when the screens were compiled into the host. Now the screens ship
-     * in this bundle, and a nav entry's `moduleId` is what tells the browser
-     * which bundle a screen comes from — so the entries have to be this
-     * module's. Everything else is kept exactly as it was: the ids are
-     * addresses in the browser, so every bookmark still opens the page it
-     * named, and the orders slot the pages beside the Free half's under the
-     * one Money entry.
+     * The screens ship in this bundle, and a nav entry's `moduleId` is what
+     * tells the browser which bundle a screen comes from — so the entries have
+     * to be this module's. The ids are addresses in the browser, so every
+     * bookmark still opens the page it named, and the orders slot the pages
+     * beside `money`'s under the one Money entry.
      */
     /*
      * Each page names its own heading and its own position.
@@ -92,10 +71,10 @@ export default defineModule({
      * These do not pass through the Money module's arrangement: it composes
      * invoicing and accounting, and this bundle is registered by the loader
      * beside it. So a table of sections over there cannot reach these, and
-     * without this every paid page rendered at the top of Money's panel beside
-     * the dashboard, under no heading at all — worse than the flat list it was
-     * meant to fix. Caught by `nav.test.ts`, which loads this bundle against
-     * the real Free half.
+     * without this every one of these pages rendered at the top of Money's
+     * panel beside the dashboard, under no heading at all — worse than the
+     * flat list it was meant to fix. Caught by `nav.test.ts`, which loads this
+     * bundle against the real `money` module.
      *
      * The heading strings must match the ones Money uses. That is not a
      * convention anybody has to remember: the same test pins the full set, so
@@ -164,8 +143,8 @@ export default defineModule({
     ctx.registerNav({
       id: "recurring",
       label: "Recurring",
-      // 20.5 was shared with the Free half's US sales tax page, and the
-      // sequence held only because the sort is stable.
+      // 20.5 was shared with `money`'s US sales tax page, and the sequence
+      // held only because the sort is stable.
       order: 19.2,
       parent: "money",
       section: "Getting paid",
@@ -174,25 +153,25 @@ export default defineModule({
       requires: { invoicing: ["read"] },
     });
 
-    registerBanking(ctx, proOnly);
-    registerBankFeeds(ctx, proOnly);
-    registerBankRules(ctx, proOnly);
-    registerReconciliation(ctx, proOnly);
-    registerFixedAssets(ctx, proOnly);
-    registerBudgets(ctx, proOnly);
-    registerYearEnd(ctx, proOnly);
-    registerPurchases(ctx, proOnly);
-    registerVendorCredits(ctx, proOnly);
-    registerBankPayments(ctx, proOnly);
-    registerContractors(ctx, proOnly);
-    registerRecurringBills(ctx, proOnly);
-    registerRecurringInvoices(ctx, proOnly);
-    registerStatements(ctx, proOnly);
-    registerJournalEntries(ctx, proOnly);
-    registerAccountingCustomFields(ctx, proOnly);
-    registerDimensions(ctx, proOnly);
-    registerTaxes(ctx, proOnly);
-    registerCurrency(ctx, proOnly);
-    registerProReports(ctx, proOnly);
+    registerBanking(ctx);
+    registerBankFeeds(ctx);
+    registerBankRules(ctx);
+    registerReconciliation(ctx);
+    registerFixedAssets(ctx);
+    registerBudgets(ctx);
+    registerYearEnd(ctx);
+    registerPurchases(ctx);
+    registerVendorCredits(ctx);
+    registerBankPayments(ctx);
+    registerContractors(ctx);
+    registerRecurringBills(ctx);
+    registerRecurringInvoices(ctx);
+    registerStatements(ctx);
+    registerJournalEntries(ctx);
+    registerAccountingCustomFields(ctx);
+    registerDimensions(ctx);
+    registerTaxes(ctx);
+    registerCurrency(ctx);
+    registerProReports(ctx);
   },
 });

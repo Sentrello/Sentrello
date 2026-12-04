@@ -57,9 +57,9 @@ test("every kind the server sends reaches the list", () => {
       event: "closed",
       summary: "Roof",
     },
-    // Added 2026-09-28 with the quotes the Pro route had never sent. A quote
-    // that fell through `plainly` read "Quote: Q-1" rather than "Quote Q-1",
-    // which is the invoice line's own shape said differently.
+    // Added 2026-09-28 with the quotes the timeline route had never sent. A
+    // quote that fell through `plainly` read "Quote: Q-1" rather than
+    // "Quote Q-1", which is the invoice line's own shape said differently.
     {
       kind: "quote",
       at: "2026-09-02T10:00:00Z",
@@ -123,7 +123,7 @@ test("a kind with nothing to say about itself still gets a line", () => {
 /**
  * The trap in widening the filter.
  *
- * Core's free history already emits deal lines, and the richer timeline now
+ * Core's own history already emits deal lines, and the richer timeline now
  * emits them too. Letting everything through without this would draw every deal
  * twice — once coarsely and once properly — which is a worse screen than the
  * one the whitelist gave.

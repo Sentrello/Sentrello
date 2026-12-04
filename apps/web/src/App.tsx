@@ -63,8 +63,8 @@ import { VatFiling } from "./routes/vat-filing";
 /**
  * Which screen a nav entry opens.
  *
- * Keyed by the module id the server registered, so a module the licence does
- * not load has no nav entry and no way in. A module whose screens ship
+ * Keyed by the module id the server registered, so a module that is not
+ * loaded has no nav entry and no way in. A module whose screens ship
  * elsewhere simply has no entry here yet.
  */
 const SCREENS: Record<string, () => React.ReactElement | null> = {
@@ -85,13 +85,14 @@ const SCREENS: Record<string, () => React.ReactElement | null> = {
   "invoicing-settings": InvoicingSettings,
   quotes: Quotes,
   /**
-   * Accounting, as the pages the sidebar names — the Free half's pages.
+   * Accounting, as the pages the sidebar names — the accounting module's
+   * own pages.
    *
    * `accounting` itself opens the summary: a parent is not a screen, but an
    * older host that treats it as one should still land somewhere useful.
    *
-   * The paid half's pages — bills, banking, budgets, assets, the Pro reports,
-   * tax and currency, and recurring invoicing — are deliberately absent: their
+   * The rest — bills, banking, budgets, assets, the further reports, tax
+   * and currency, and recurring invoicing — are deliberately absent: their
    * screens ship in the `pro-accounting` bundle, so their nav entries fall
    * through to `ModuleScreen`, which fetches them from the bundle that
    * registered the entry.
@@ -282,8 +283,8 @@ export function stillDeciding(query: {
 }
 
 /**
- * The nav renders only what the server loaded, which is only what the license
- * entitles — the UI can never show a feature the instance isn't licensed for.
+ * The nav renders only what the server loaded, so the UI can never show a
+ * module this instance has put away.
  */
 function useBootstrap() {
   return useQuery({
@@ -562,7 +563,7 @@ export default function App() {
     businessTimezone: data?.timezone ?? "",
   });
   // And which modules are here at all, so a screen can decline to ask a
-  // Pro endpoint on an instance that does not have one.
+  // module's endpoint on an instance that has not loaded it.
   setLoadedModules(data?.loaded);
   const bootstrap = useBootstrap();
   const profile = useProfile(signedIn);
@@ -644,7 +645,7 @@ export default function App() {
     <NavigationProvider
       initial={{ moduleId: landing.id, title: landing.label }}
       /**
-       * So a path can be checked against the modules this licence actually
+       * So a path can be checked against the modules this instance actually
        * loaded, rather than opening a screen that does not exist.
        *
        * Plus the screens that are reachable from the shell rather than the

@@ -2,22 +2,22 @@
  * One column of "what has gone on with these people", out of two sources.
  *
  * Core's `/api/crm/history` reads notes, activities, tasks, deals and consent.
- * Pro's `/api/contacts/:id/timeline` reads activities, deals, invoices,
+ * `pro-core`'s `/api/contacts/:id/timeline` reads activities, deals, invoices,
  * payments and — since mailbox sync — emails and meetings. The panel shows one
  * list, so the two have to be merged, and the merge is where this went wrong.
  *
- * **It was a whitelist of two kinds.** Anything from Pro that was not an
- * invoice or a payment was silently dropped, which was harmless on the day it
- * was written and became a hole the moment Pro's timeline learned anything
- * new: mailbox sync's emails and meetings synced correctly, stored correctly,
- * and could not be seen on the record they were synced for. Deal lines went
- * the same way on the same afternoon.
+ * **It was a whitelist of two kinds.** Anything from the timeline that was
+ * not an invoice or a payment was silently dropped, which was harmless on the
+ * day it was written and became a hole the moment the timeline learned
+ * anything new: mailbox sync's emails and meetings synced correctly, stored
+ * correctly, and could not be seen on the record they were synced for. Deal
+ * lines went the same way on the same afternoon.
  *
- * So the rule is inverted. **Everything from Pro is shown unless there is a
- * reason to drop it**, there are exactly two such reasons and both are named
- * below, and a kind nobody has heard of renders as an ordinary line rather
- * than disappearing — loudly, in development, so the next one is noticed while
- * somebody can still act on it.
+ * So the rule is inverted. **Everything from the timeline is shown unless
+ * there is a reason to drop it**, there are exactly two such reasons and both
+ * are named below, and a kind nobody has heard of renders as an ordinary line
+ * rather than disappearing — loudly, in development, so the next one is
+ * noticed while somebody can still act on it.
  */
 
 export interface HistoryEntry {
@@ -29,7 +29,7 @@ export interface HistoryEntry {
   link?: { moduleId: string; recordId: string; title: string } | null;
 }
 
-/** What the Pro timeline hands over, whatever kinds it has learned. */
+/** What the `pro-core` timeline hands over, whatever kinds it has learned. */
 export interface TimelineEntry {
   kind: string;
   at: string;
@@ -116,8 +116,9 @@ export function describeTimelineEntry(
 /**
  * Both sources as one list, newest first.
  *
- * `timeline` being undefined is the Free case — nothing is dropped from the
- * Core history, because there is nothing better to replace it with.
+ * `timeline` being undefined is an instance without `pro-core` — nothing is
+ * dropped from the Core history, because there is nothing better to replace
+ * it with.
  */
 export function mergeTimeline(
   history: HistoryEntry[] | undefined,

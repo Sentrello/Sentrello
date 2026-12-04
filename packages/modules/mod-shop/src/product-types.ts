@@ -16,7 +16,6 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { slugify } from "./catalogue";
-import type { ModuleOnly } from "./helpers";
 import {
   shopAttributeValues,
   shopAttributes,
@@ -359,10 +358,7 @@ export async function materialiseOptions(
   return made;
 }
 
-export function registerProductTypes(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerProductTypes(ctx: ModuleContext) {
   /**
    * Three colours and four sizes is twelve things to sell.
    *
@@ -383,7 +379,6 @@ export function registerProductTypes(
     "/api/shop/products/:id/generate-variants",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -589,7 +584,6 @@ export function registerProductTypes(
     "/api/shop/attributes",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const attributes = await db
@@ -624,7 +618,6 @@ export function registerProductTypes(
     "/api/shop/attributes",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -691,7 +684,6 @@ export function registerProductTypes(
     "/api/shop/attributes/:id/values",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [attribute] = await db
@@ -744,7 +736,6 @@ export function registerProductTypes(
     "/api/shop/attributes/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -798,7 +789,6 @@ export function registerProductTypes(
     "/api/shop/product-types",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const types = await db
@@ -833,7 +823,6 @@ export function registerProductTypes(
     "/api/shop/product-types",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -874,7 +863,6 @@ export function registerProductTypes(
     "/api/shop/product-types/:id/attributes",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -1016,7 +1004,6 @@ export function registerProductTypes(
     "/api/shop/product-types/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

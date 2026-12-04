@@ -11,9 +11,9 @@ import { Recurring } from "./recurring";
 import { registerScreen } from "./runtime";
 
 /**
- * The paid half of Bookkeeping's screens, registered under the nav ids the
- * server offers — the same ids the pages answered to when they were compiled
- * into the host, so every bookmark still opens the page it named.
+ * This bundle's half of Bookkeeping's screens, registered under the nav ids
+ * the server offers — the same ids the pages answered to when they were
+ * compiled into the host, so every bookmark still opens the page it named.
  */
 registerScreen("accounting-bills", Bills);
 registerScreen("accounting-banking", Banking);

@@ -39,13 +39,6 @@ import { forgetFile, runArchive, runFor, runsFor } from "./runs";
  * database says, and only then is anything removed. A business that archives
  * 2019 and finds the file corrupt still has 2019.
  *
- * **Free, not Pro, and deliberately.** The business most likely to run out of
- * disk is the one on the smallest machine, and a business that cannot archive
- * deletes instead — with a DELETE somebody found on a forum, at three in the
- * morning, with no copy of anything. Putting the safe route behind a licence
- * would make the unsafe one the free one, and we would have handed them the
- * outcome.
- *
  * `archive` is its own permission resource rather than an action on `settings`,
  * for the same reason `payments` is its own rather than an action on
  * `bookkeeping`: taking a copy of the books and destroying five years of them
@@ -112,7 +105,6 @@ const MODES = ["inspect", "restore"] as const;
 
 export default defineModule({
   id: "archive",
-  tier: "free",
   register(ctx) {
     ctx.registerNav({
       id: "settings-archive",

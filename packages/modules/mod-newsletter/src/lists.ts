@@ -27,7 +27,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { normalizeOrigin } from "@sentrello/module-sdk";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import {
   lists,
   newsletterSettings,
@@ -474,14 +474,12 @@ async function resendConfirmations(
 
 export function registerLists(
   ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
   businessName: (organizationId: string) => Promise<string>,
 ) {
   ctx.app.get(
     "/api/newsletter/lists",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       /**
@@ -612,7 +610,6 @@ export function registerLists(
     "/api/newsletter/lists",
     requireSession(),
     requirePermission({ newsletter: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -659,7 +656,6 @@ export function registerLists(
     "/api/newsletter/lists/:id",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -741,7 +737,6 @@ export function registerLists(
     "/api/newsletter/lists/:id",
     requireSession(),
     requirePermission({ newsletter: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -777,7 +772,6 @@ export function registerLists(
     "/api/newsletter/lists/:id/confirmations",
     requireSession(),
     requirePermission({ newsletter: ["send"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -842,7 +836,6 @@ export function registerLists(
     "/api/newsletter/subscribers",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const q = (c.req.query("q") ?? "").trim();
@@ -966,7 +959,6 @@ export function registerLists(
     "/api/newsletter/subscribers",
     requireSession(),
     requirePermission({ newsletter: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -1029,7 +1021,6 @@ export function registerLists(
     "/api/newsletter/subscribers/:id",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -1134,7 +1125,6 @@ export function registerLists(
     "/api/newsletter/subscribers/:id/confirmation",
     requireSession(),
     requirePermission({ newsletter: ["send"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -1179,7 +1169,6 @@ export function registerLists(
     "/api/newsletter/subscribers/:id/lists",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -1243,7 +1232,6 @@ export function registerLists(
     "/api/newsletter/subscribers/:id",
     requireSession(),
     requirePermission({ newsletter: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);

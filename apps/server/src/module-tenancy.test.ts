@@ -13,7 +13,7 @@ import settings from "@sentrello/module-settings";
 import users from "@sentrello/module-users";
 
 /**
- * No Free module hands one business another business's rows.
+ * No platform module hands one business another business's rows.
  *
  * Every business query is `organizationId`-scoped — one organization per self-host today, and the
  * filter is what keeps a hosted tier possible later. It is also the invariant
@@ -49,11 +49,11 @@ import users from "@sentrello/module-users";
  * Which modules are swept.
  *
  * Accounting and Users were added on 2026-09-09: the test was named for "any
- * Free module" and enumerated two of them, so the routes that read a ledger or
+ * module" and enumerated two of them, so the routes that read a ledger or
  * an account list were checked by nothing here.
  */
 /*
- * Every Free module that reads business data.
+ * Every platform module that reads business data.
  *
  * `dashboard` and `settings` were added on 2026-09-09. The dashboard is the
  * first screen anybody opens and summarises invoices, quotes and tasks — and
@@ -285,10 +285,10 @@ beforeAll(async () => {
    * A dimension used to be seeded here, through accounting's own
    * `/api/dimensions` — it owned less of the second business's data than any
    * other module and survived every sweep because of it. That route left for
-   * the paid bundle along with the rest of `dimensions.ts`; `pro-accounting`'s
-   * own `tenancy.test.ts` sweeps it now, the same way it already sweeps
-   * banking's routes. Nothing in this repository can create a dimension any
-   * more, so there is no marker to seed and `schema.dimensions` in the
+   * `pro-accounting` along with the rest of `dimensions.ts`, whose own
+   * `tenancy.test.ts` sweeps it now, the same way it already sweeps banking's
+   * routes. Nothing loaded here can create a dimension any more, so there is
+   * no marker to seed and `schema.dimensions` in the
    * comparisons below stays, and stays empty, for the same reason
    * `schema.bankRules` already does.
    */

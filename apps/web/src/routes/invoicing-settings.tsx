@@ -36,7 +36,7 @@ import {
  * live, which is what an e-invoice will need to state.
  *
  * **What you sell**, so a line is picked rather than retyped. Not the Shop's
- * products: that is a paid module for selling to the public, with variants and
+ * products: that is a module for selling to the public, with variants and
  * stock. This is a list of things to put on an invoice.
  *
  * Neither is ever deleted, only retired — documents copy the rate they were

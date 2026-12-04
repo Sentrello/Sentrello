@@ -8,7 +8,6 @@ import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { contentDisposition } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { renderSVG } from "uqr";
-import type { ModuleOnly } from "./helpers";
 import { domains, link as linkTable } from "./schema";
 
 /**
@@ -50,12 +49,11 @@ export function qrSvg(target: string): string {
   return renderSVG(target, QR_OPTIONS);
 }
 
-export function registerQr(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerQr(ctx: ModuleContext) {
   ctx.app.get(
     "/api/links/:id/qr",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

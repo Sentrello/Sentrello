@@ -4,7 +4,7 @@
  * sweeps one. `addRetention` refuses a table no repository has placed.
  */
 import "./classification";
-import { defineMiddleware, defineModule } from "@sentrello/module-sdk";
+import { defineModule } from "@sentrello/module-sdk";
 import { registerAudit } from "./audit";
 import { registerInsight } from "./insight";
 import { registerKeywords } from "./keywords";
@@ -24,15 +24,9 @@ import { registerSeoWatch } from "./watch";
  * Search visibility, for a business or for an agency running twenty of them.
  *
  * Everything here is built on data bought from an outside provider — nobody
- * self-hosts a search index — and a business runs it one of two ways:
- *
- *  - **Sentrello SEO Cloud**, where their instance asks ours and the usage
- *    appears on the bill they already get. Nothing to sign up for.
- *  - **Their own provider account**, where their instance asks the provider
- *    directly, nothing about their work passes through us, and they pay at
- *    cost.
- *
- * The choice is one setting and nothing else in the module knows about it.
+ * self-hosts a search index — and a business buys it on its own account: its
+ * instance asks the provider directly, nothing about its work passes through
+ * anybody else, and it pays at cost.
  *
  * **Everything is scoped to a project**, which is "our website" for one
  * business and "a client" for an agency. That is the decision the whole shape
@@ -42,7 +36,7 @@ import { registerSeoWatch } from "./watch";
  */
 export default defineModule({
   id: "seo",
-  tier: "module",
+  optional: true,
   ui: `${import.meta.dir}/../ui/index.js`,
   migrations: {
     dir: `${import.meta.dir}/../drizzle`,
@@ -58,30 +52,6 @@ export default defineModule({
       one: "SEO project",
       onDelete: "unlink",
     });
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does these endpoints should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * The shared client report at /seo-report/:token is deliberately not
-     * gated: the person opening it is the agency's client, holding a link the
-     * agency chose to send, and a billing lapse must not snatch the report
-     * out of their hands.
-     *
-     * The predicate is the loader's own: the module's id. If this bundle
-     * ever gains `includedWith`, this check gains it too, or the routes of a
-     * paying customer vanish while their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "seo" })) return c.notFound();
-      await next();
-    });
-
     registerSeoPersonalData(ctx);
     ctx.registerNav({
       id: "seo",
@@ -117,14 +87,14 @@ export default defineModule({
       ctx.registerPermission(`seo:${action}`);
     }
 
-    registerProjects(ctx, moduleOnly);
-    registerKeywords(ctx, moduleOnly);
-    registerTracking(ctx, moduleOnly);
-    registerAudit(ctx, moduleOnly);
-    registerInsight(ctx, moduleOnly);
-    registerReports(ctx, moduleOnly);
-    registerSettings(ctx, moduleOnly);
-    registerSeoMcp(ctx, moduleOnly);
+    registerProjects(ctx);
+    registerKeywords(ctx);
+    registerTracking(ctx);
+    registerAudit(ctx);
+    registerInsight(ctx);
+    registerReports(ctx);
+    registerSettings(ctx);
+    registerSeoMcp(ctx);
     registerSeoWatch(ctx);
     registerSeoOnboarding(ctx);
     registerSeoSummary(ctx);

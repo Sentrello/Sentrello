@@ -33,9 +33,9 @@ import { registerVatScheme } from "./vat-scheme";
  * accounts, money in and money out, and the two statements everybody is asked
  * for. The other half — bills and vendors, bank accounts and reconciliation,
  * budgets, multi-currency, dimensions, custom fields, the manual journal entry
- * and the rest of the report set — lives in `pro-accounting`, a package in a
- * sibling repository, and hangs off the same ledger and the same nav entry so
- * there is one place a business looks. The one check below about that package
+ * and the rest of the report set — lives in `pro-accounting`, a package of
+ * its own, and hangs off the same ledger and the same nav entry so there is
+ * one place a business looks. The one check below about that package
  * decides what a screen *offers*: a control whose route is not installed is
  * not drawn. Its pages' nav entries live with it too, beside the screens they
  * open.
@@ -131,7 +131,6 @@ function journalOrder(params: ReturnType<typeof listParams>) {
 
 export default defineModule({
   id: "accounting",
-  tier: "free",
   register(ctx) {
     registerMtd(ctx);
     registerVatScheme(ctx);
@@ -154,10 +153,10 @@ export default defineModule({
      * Its pages, as pages.
      *
      * As tabs the module had nothing to put in the sidebar's second level; as
-     * pages the rail says what is there. Only the Free half's pages are here:
-     * the paid half's — bills, banking, budgets, assets, the Pro reports, tax
-     * and currency — are registered by `pro-accounting`, the bundle that also
-     * draws their screens, so on a Free instance the doors are absent along
+     * pages the rail says what is there. Only this package's pages are here:
+     * the rest — bills, banking, budgets, assets, the other reports, tax and
+     * currency — are registered by `pro-accounting`, the package that also
+     * draws their screens, so where it did not load the doors are absent along
      * with the routes behind them.
      */
     for (const page of [
@@ -225,7 +224,8 @@ export default defineModule({
      * Almost every line arrives through `postJournalEntry` from whatever
      * recorded the event, so the books mostly cannot hold a figure no document
      * explains. The exception is the adjusting entry an accountant posts by
-     * hand, which lives in the Pro half and is marked as such in its source.
+     * hand, which lives in `pro-accounting` and is marked as such in its
+     * source.
      */
     ctx.app.get(
       "/api/journal",

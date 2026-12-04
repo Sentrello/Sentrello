@@ -50,8 +50,8 @@ export interface CrawlableSurface {
    * Whether the surface is actually open, on the host being asked.
    *
    * Declared at load, which is not the same as published: the documentation
-   * module registers `/docs` the moment it is entitled, and the shop registers
-   * `/shop` whether or not it serves a storefront. So a fresh Pro instance
+   * module registers `/docs` the moment it loads, and the shop registers
+   * `/shop` whether or not it serves a storefront. So a fresh instance
    * answered `Allow: /docs` and advertised a sitemap, both of which were 404 —
    * and a business that had deliberately marked its documentation site *not
    * indexable*, or put the shop away, was still telling every crawler to come

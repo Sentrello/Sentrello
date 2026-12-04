@@ -7,7 +7,6 @@ import {
   rateLimit,
 } from "@sentrello/module-sdk";
 import { escpos } from "./escpos";
-import type { ModuleOnly } from "./helpers";
 import { type PrintJob, type Printer, printJobs, printers } from "./schema";
 
 /**
@@ -177,27 +176,14 @@ function statusInWords(code: string, status: string | null): string | null {
   return `the printer reports ${said}${status ? ` (${status})` : ""}`;
 }
 
-export function registerCloudPrnt(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-): void {
+export function registerCloudPrnt(ctx: ModuleContext): void {
   /*
-   * Gated on the entitlement and not on a permission, which is the one place
-   * this module departs from the two-layer rule and does so deliberately.
+   * No permission is asked for here, which is the one place this module
+   * departs from that rule and does so deliberately.
    *
-   * There is no session here to read a permission off: a printer is a box in a
+   * There is no session to read a permission off: a printer is a box in a
    * fixed place with nobody to sign it in, so the address is the credential —
-   * the same bargain the counter display makes. What the entitlement gate still
-   * does is take the paper away when a licence lapses, and it should: an
-   * instance that can no longer ring up a sale has no receipt to print, and
-   * going on handing documents to anything holding an address would be the gate
-   * failing open.
-   *
-   * Written after watching it fail. These three routes went in without the gate
-   * on the argument above — no session, no organization, nothing to check — and
-   * the sweep that drives every public route against a lapsed licence showed all
-   * three still answering. The argument was about the *permission* half and had
-   * been quietly applied to both.
+   * the same bargain the counter display makes.
    */
   const find = async (c: RouteContext): Promise<Printer | null> => {
     /*
@@ -242,58 +228,54 @@ export function registerCloudPrnt(
    * printer is out of paper *before* somebody tries to use it, and it says so by
    * arriving every two seconds with its own status attached.
    */
-  ctx.app.post(
-    "/api/pos/cloudprnt/:token",
-    moduleOnly,
-    async (c: RouteContext) => {
-      const printer = await find(c);
-      if (!printer) return c.json({ jobReady: false });
+  ctx.app.post("/api/pos/cloudprnt/:token", async (c: RouteContext) => {
+    const printer = await find(c);
+    if (!printer) return c.json({ jobReady: false });
 
-      const said = (await c.req.json().catch(() => ({}))) as {
-        status?: string;
-        statusCode?: string;
-        printerMAC?: string;
-        printingInProgress?: boolean;
-      };
+    const said = (await c.req.json().catch(() => ({}))) as {
+      status?: string;
+      statusCode?: string;
+      printerMAC?: string;
+      printingInProgress?: boolean;
+    };
 
-      const trouble = statusInWords(
-        asTextOrNothing(said.statusCode, "statusCode") ?? "",
-        said.status ?? null,
-      );
-      await db
-        .update(printers)
-        .set({
-          lastSeenAt: new Date(),
-          statusText: trouble,
-          updatedAt: new Date(),
-        })
-        .where(eq(printers.id, printer.id));
+    const trouble = statusInWords(
+      asTextOrNothing(said.statusCode, "statusCode") ?? "",
+      said.status ?? null,
+    );
+    await db
+      .update(printers)
+      .set({
+        lastSeenAt: new Date(),
+        statusText: trouble,
+        updatedAt: new Date(),
+      })
+      .where(eq(printers.id, printer.id));
 
+    /*
+     * Nothing offered while it is still printing. The protocol allows a job to
+     * be announced mid-print and the device decides what to do about it; a queue
+     * that hands over the next receipt while the last one is half out is a queue
+     * reordering somebody's evening for no gain.
+     */
+    if (said.printingInProgress) return c.json({ jobReady: false });
+
+    const [next] = await waitingFor(printer.id);
+    if (!next) return c.json({ jobReady: false });
+
+    return c.json({
+      jobReady: true,
+      mediaTypes: OFFERED,
       /*
-       * Nothing offered while it is still printing. The protocol allows a job to
-       * be announced mid-print and the device decides what to do about it; a queue
-       * that hands over the next receipt while the last one is half out is a queue
-       * reordering somebody's evening for no gain.
+       * The job's own id as the token, so the GET and the DELETE that follow
+       * name the row rather than "whatever is at the front of the queue". Two
+       * printers on one counter, a retry, a device that confirms late — all of
+       * them land on the right row because the row said its own name.
        */
-      if (said.printingInProgress) return c.json({ jobReady: false });
-
-      const [next] = await waitingFor(printer.id);
-      if (!next) return c.json({ jobReady: false });
-
-      return c.json({
-        jobReady: true,
-        mediaTypes: OFFERED,
-        /*
-         * The job's own id as the token, so the GET and the DELETE that follow
-         * name the row rather than "whatever is at the front of the queue". Two
-         * printers on one counter, a retry, a device that confirms late — all of
-         * them land on the right row because the row said its own name.
-         */
-        jobToken: next.id,
-        deleteMethod: "DELETE",
-      });
-    },
-  );
+      jobToken: next.id,
+      deleteMethod: "DELETE",
+    });
+  });
 
   /**
    * Hand the job over, in the format the printer asked for.
@@ -302,68 +284,60 @@ export function registerCloudPrnt(
    * queued, which is what lets one row serve either format — and what means a
    * printer replaced by a different model does not need its queue thrown away.
    */
-  ctx.app.get(
-    "/api/pos/cloudprnt/:token",
-    moduleOnly,
-    async (c: RouteContext) => {
-      const printer = await find(c);
-      if (!printer) return c.text("", 404);
+  ctx.app.get("/api/pos/cloudprnt/:token", async (c: RouteContext) => {
+    const printer = await find(c);
+    if (!printer) return c.text("", 404);
 
-      const asked = String(c.req.query("type") ?? "").trim();
-      const named = String(c.req.query("token") ?? "").trim();
-      const waiting = await waitingFor(printer.id);
-      const job = named ? waiting.find((row) => row.id === named) : waiting[0];
-      /*
-       * 404 is the protocol's "nothing here", not an error. The printer answers it
-       * with a confirmation carrying its own failure code and goes back to
-       * polling, which is exactly right: a queue emptied by somebody else between
-       * the poll and the fetch is an ordinary race, not a fault.
-       */
-      if (!job) return c.text("", 404);
+    const asked = String(c.req.query("type") ?? "").trim();
+    const named = String(c.req.query("token") ?? "").trim();
+    const waiting = await waitingFor(printer.id);
+    const job = named ? waiting.find((row) => row.id === named) : waiting[0];
+    /*
+     * 404 is the protocol's "nothing here", not an error. The printer answers it
+     * with a confirmation carrying its own failure code and goes back to
+     * polling, which is exactly right: a queue emptied by somebody else between
+     * the poll and the fetch is an ordinary race, not a fault.
+     */
+    if (!job) return c.text("", 404);
 
-      const wanted = OFFERED.includes(asked) ? asked : OFFERED[0];
+    const wanted = OFFERED.includes(asked) ? asked : OFFERED[0];
+    await db
+      .update(printJobs)
+      .set({
+        status: "collected",
+        collectedAt: new Date(),
+        attempts: sql`${printJobs.attempts} + 1`,
+      })
+      .where(eq(printJobs.id, job.id));
+    if (printer.lastMediaType !== wanted) {
       await db
-        .update(printJobs)
-        .set({
-          status: "collected",
-          collectedAt: new Date(),
-          attempts: sql`${printJobs.attempts} + 1`,
-        })
-        .where(eq(printJobs.id, job.id));
-      if (printer.lastMediaType !== wanted) {
-        await db
-          .update(printers)
-          .set({ lastMediaType: wanted, updatedAt: new Date() })
-          .where(eq(printers.id, printer.id));
-      }
+        .update(printers)
+        .set({ lastMediaType: wanted, updatedAt: new Date() })
+        .where(eq(printers.id, printer.id));
+    }
 
-      if (wanted === "text/plain") {
-        /*
-         * No cut and no drawer on this path, and nothing pretends otherwise. A
-         * drawer-only job has no text at all, so it would be a blank piece of
-         * paper — it is dropped as done instead, and the settings screen is what
-         * tells somebody their printer cannot open a drawer.
-         */
-        return c.text(
-          job.body.endsWith("\n") ? job.body : `${job.body}\n`,
-          200,
-          {
-            "content-type": "text/plain; charset=utf-8",
-          },
-        );
-      }
+    if (wanted === "text/plain") {
+      /*
+       * No cut and no drawer on this path, and nothing pretends otherwise. A
+       * drawer-only job has no text at all, so it would be a blank piece of
+       * paper — it is dropped as done instead, and the settings screen is what
+       * tells somebody their printer cannot open a drawer.
+       */
+      return c.text(job.body.endsWith("\n") ? job.body : `${job.body}\n`, 200, {
+        "content-type": "text/plain; charset=utf-8",
+      });
+    }
 
-      const bytes = escpos({
-        text: job.body,
-        cut: job.cut,
-        kick: job.drawerPin === 5 ? 5 : job.drawerPin === 2 ? 2 : null,
-      });
-      return new Response(bytes.buffer as ArrayBuffer, {
-        status: 200,
-        headers: { "content-type": "application/octet-stream" },
-      });
-    },
-  );
+    const bytes = escpos({
+      text: job.body,
+      cut: job.cut,
+      kick: job.drawerPin === 5 ? 5 : job.drawerPin === 2 ? 2 : null,
+    });
+    return new Response(bytes.buffer as ArrayBuffer, {
+      status: 200,
+      headers: { "content-type": "application/octet-stream" },
+    });
+  });
 
   /**
    * What came of it.
@@ -373,74 +347,70 @@ export function registerCloudPrnt(
    * job at half past six is the difference between a manager who knows and a
    * manager who finds three missing receipts on Monday.
    */
-  ctx.app.delete(
-    "/api/pos/cloudprnt/:token",
-    moduleOnly,
-    async (c: RouteContext) => {
-      const printer = await find(c);
-      // 200 regardless, per the protocol: the device wants a status line and no
-      // body, and a refusal here only makes it retry a confirmation we cannot use.
-      if (!printer) return c.body(null, 200);
+  ctx.app.delete("/api/pos/cloudprnt/:token", async (c: RouteContext) => {
+    const printer = await find(c);
+    // 200 regardless, per the protocol: the device wants a status line and no
+    // body, and a refusal here only makes it retry a confirmation we cannot use.
+    if (!printer) return c.body(null, 200);
 
-      const code = decodeURIComponent(String(c.req.query("code") ?? "")).trim();
-      const named = String(c.req.query("token") ?? "").trim();
-      const ok = /^200\b/.test(code) || /^OK$/i.test(code);
+    const code = decodeURIComponent(String(c.req.query("code") ?? "")).trim();
+    const named = String(c.req.query("token") ?? "").trim();
+    const ok = /^200\b/.test(code) || /^OK$/i.test(code);
 
-      const [job] = named
-        ? await db
-            .select()
-            .from(printJobs)
-            .where(
-              and(eq(printJobs.id, named), eq(printJobs.printerId, printer.id)),
-            )
-            .limit(1)
-        : await db
-            .select()
-            .from(printJobs)
-            .where(
-              and(
-                eq(printJobs.printerId, printer.id),
-                eq(printJobs.status, "collected"),
-              ),
-            )
-            .orderBy(asc(printJobs.collectedAt))
-            .limit(1);
-      if (!job) return c.body(null, 200);
+    const [job] = named
+      ? await db
+          .select()
+          .from(printJobs)
+          .where(
+            and(eq(printJobs.id, named), eq(printJobs.printerId, printer.id)),
+          )
+          .limit(1)
+      : await db
+          .select()
+          .from(printJobs)
+          .where(
+            and(
+              eq(printJobs.printerId, printer.id),
+              eq(printJobs.status, "collected"),
+            ),
+          )
+          .orderBy(asc(printJobs.collectedAt))
+          .limit(1);
+    if (!job) return c.body(null, 200);
 
-      await db
-        .update(printJobs)
-        .set({
-          /*
-           * A job that failed goes back to `queued` until it has used its tries
-           * up, because the commonest failure is paper — which somebody fixes in
-           * a minute, and the receipt they were waiting for should then come out
-           * rather than needing to be asked for again.
-           */
-          status: ok
-            ? "done"
-            : job.attempts >= MAX_ATTEMPTS
-              ? "failed"
-              : "queued",
-          lastCode: ok ? "200 OK" : code || "no code",
-          finishedAt: ok || job.attempts >= MAX_ATTEMPTS ? new Date() : null,
-        })
-        .where(eq(printJobs.id, job.id));
+    await db
+      .update(printJobs)
+      .set({
+        /*
+         * A job that failed goes back to `queued` until it has used its tries
+         * up, because the commonest failure is paper — which somebody fixes in
+         * a minute, and the receipt they were waiting for should then come out
+         * rather than needing to be asked for again.
+         */
+        status: ok
+          ? "done"
+          : job.attempts >= MAX_ATTEMPTS
+            ? "failed"
+            : "queued",
+        lastCode: ok ? "200 OK" : code || "no code",
+        finishedAt: ok || job.attempts >= MAX_ATTEMPTS ? new Date() : null,
+      })
+      .where(eq(printJobs.id, job.id));
 
-      await db
-        .update(printers)
-        .set(
-          ok
-            ? { lastOkAt: new Date(), lastError: null, updatedAt: new Date() }
-            : {
-                lastError:
-                  statusInWords(code, null) ?? "the printer could not print it",
-                lastErrorAt: new Date(),
-                updatedAt: new Date(),
-              },
-        )
-        .where(eq(printers.id, printer.id));
+    await db
+      .update(printers)
+      .set(
+        ok
+          ? { lastOkAt: new Date(), lastError: null, updatedAt: new Date() }
+          : {
+              lastError:
+                statusInWords(code, null) ?? "the printer could not print it",
+              lastErrorAt: new Date(),
+              updatedAt: new Date(),
+            },
+      )
+      .where(eq(printers.id, printer.id));
 
-      return c.body(null, 200);
-    },
-  );
+    return c.body(null, 200);
+  });
 }

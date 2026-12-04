@@ -39,7 +39,6 @@ const ROWS = 40;
 beforeAll(async () => {
   crm.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},
@@ -147,7 +146,7 @@ test("a list carries the columns a module works out", async () => {
   }
 });
 
-test("a Free instance's list is exactly what it always was", async () => {
+test("with nothing registered the list is exactly what it always was", async () => {
   // Nothing registered — which is every instance without the module that
   // defines computed fields.
   const body = await list();

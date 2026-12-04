@@ -4,7 +4,6 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import type { ModuleContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { shop } from "./shop-api";
 
 /**
@@ -27,10 +26,9 @@ import { shop } from "./shop-api";
  * queue moving; a 404 would have the screen draw a failure for a thing that
  * happens twenty times a day.
  */
-export function registerScan(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerScan(ctx: ModuleContext) {
   ctx.app.get(
     "/api/pos/scan",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {

@@ -5,13 +5,12 @@ import { moduleState } from "./schema";
 /**
  * Whether a business has turned an optional module on.
  *
- * The licence decides what a business *may* run; this decides what it has
- * actually set up. Those are different questions and were being answered by
- * the same fact: a module appeared the moment it was paid for, configured or
+ * Every optional module ships with every instance; this decides which of them
+ * a business has actually set up. Without it a module appears configured or
  * not, which puts four half-set-up screens in the sidebar of somebody who
- * bought a bundle on a Friday afternoon.
+ * wanted one of them.
  *
- * Free modules never appear here. They are the product, not a purchase, and a
+ * The platform's own modules never appear here. They are the product, and a
  * business that could turn off invoicing would be one support call away from
  * an instance that cannot invoice.
  */
@@ -41,10 +40,9 @@ export async function moduleStates(
 /**
  * No row means nobody has been asked yet, and that is not the same as "no".
  *
- * It is the honest state for a module the licence has only just started
- * granting: it belongs to the business, it is waiting, and it appears under
- * Modules with a way to start rather than pretending to be switched off by
- * somebody's decision.
+ * It is the honest state for a module nobody has looked at yet: it is
+ * waiting, and it appears under Modules with a way to start rather than
+ * pretending to be switched off by somebody's decision.
  */
 export function isEnabled(
   states: Map<string, ModuleState>,
@@ -83,11 +81,11 @@ export async function setModuleEnabled(
  * Nothing adopts an existing installation automatically.
  *
  * The temptation is to turn on whatever a business is already using, so that
- * enablement arriving does not make a paid feature vanish mid-week. It would
+ * enablement arriving does not make a feature vanish mid-week. It would
  * need every module to answer "do I have data here", which is eight new
  * implementations of a question that has one honest answer today: no third
- * party is running a paid module yet, and on our own instances nothing is set
- * up either.
+ * party is running an optional module yet, and on our own instances nothing
+ * is set up either.
  *
  * If that changes before this ships widely, the module contract grows a
  * `hasData` and this file grows the loop. Until then, a module waiting under

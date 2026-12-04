@@ -5,7 +5,7 @@ import { and, db, eq, inArray, schema, sql } from "@sentrello/db";
 import { postInvoiceIssued } from "@sentrello/db/ledger";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { lineTotals } from "@sentrello/db/money";
-import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
+import { registerForTest } from "@sentrello/module-sdk";
 import { discountedUnitPrice, runDiscounts } from "./discounts";
 import subscriptions from "./index";
 import { subscriptionDiscounts } from "./schema";
@@ -582,15 +582,6 @@ test("somebody else's subscription is not found", async () => {
     kind: "percent",
     value: 1_000,
   });
-  expect(res.status).toBe(404);
-});
-
-test("without the module, the discount routes do not exist", async () => {
-  const lapsed = registerForTest(subscriptions, createModuleApp(), () => false);
-  const res = await lapsed.request(
-    `http://localhost/api/subscriptions/${crypto.randomUUID()}/discount`,
-    { method: "POST", headers, body: JSON.stringify({}) },
-  );
   expect(res.status).toBe(404);
 });
 

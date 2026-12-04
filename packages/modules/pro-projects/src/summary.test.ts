@@ -32,9 +32,9 @@ const figure = (fs: Awaited<ReturnType<typeof projectFigures>>, l: string) => {
  * Every other file in this package does this and this one did not, which is
  * invisible on a working database — some sibling has always already created
  * the schema — and fails on a fresh one, where test files run in parallel and
- * this one may be first. Pro's CI has been red since 19 September for exactly
- * that: `relation "projects.projects" does not exist`, five failures, none of
- * them anything to do with the figures being tested.
+ * this one may be first. CI had been red since 19 September for exactly that:
+ * `relation "projects.projects" does not exist`, five failures, none of them
+ * anything to do with the figures being tested.
  */
 beforeAll(async () => {
   await runModuleMigrations(

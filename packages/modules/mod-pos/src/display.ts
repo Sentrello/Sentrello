@@ -15,7 +15,6 @@ import {
 } from "@sentrello/module-sdk";
 import { posSettingsFor } from "./adjustments";
 import { tipSuggestions } from "./gratuity";
-import type { ModuleOnly } from "./helpers";
 import { terminals, tickets } from "./schema";
 import { shop } from "./shop-api";
 
@@ -39,11 +38,10 @@ import { shop } from "./shop-api";
  */
 const SHOWN_FOR_MS = 90_000;
 
-export function registerDisplay(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerDisplay(ctx: ModuleContext) {
   /** Pair a display to this till, or send it away. */
   ctx.app.put(
     "/api/pos/terminals/:terminalId/display",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c: RouteContext) => {
@@ -97,177 +95,171 @@ export function registerDisplay(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    * one counter. A wrong address gets the same answer as a right one with nothing
    * on the till, so guessing tells nobody whether they found something.
    */
-  ctx.app.get(
-    "/api/pos/display/:token",
-    moduleOnly,
-    async (c: RouteContext) => {
-      /*
-       * Two limits, because there are two callers and only one of them is
-       * welcome.
-       *
-       * The first version counted every request against `callerKey`, and that
-       * was wrong twice. A display polls its own page's origin, and a browser
-       * sends **no `Origin` on a same-origin GET** — so on an instance with no
-       * proxy in front of it every display in the building keyed to `anon` and
-       * shared one budget. And the budget was thirty a minute against a poll
-       * every two seconds, which is exactly thirty: the cap was reached on the
-       * first quiet minute and the screen went blank in front of a customer.
-       *
-       * So a *known* address is its own caller — which is what it is — with
-       * headroom over the poll it is documented to make. An address that
-       * resolves to nothing is counted against whoever asked, which is what
-       * bounds guessing. The lookup in between is an indexed equality on a
-       * unique column, so letting a guess reach it costs a single index hit
-       * rather than the scan a token compared in constant time would.
-       */
-      /*
-       * The coarse one first, and it is deliberately loose: ten a second across
-       * every display in the building. It exists to bound a *guesser*, who pays
-       * one index hit per attempt, and it must not be the thing that silences a
-       * room full of legitimate screens.
-       */
-      if (
-        !rateLimit(`pos-display-asking:${callerKey(c)}`, 600, 60_000).allowed
-      ) {
-        return c.json({ state: "waiting" });
-      }
+  ctx.app.get("/api/pos/display/:token", async (c: RouteContext) => {
+    /*
+     * Two limits, because there are two callers and only one of them is
+     * welcome.
+     *
+     * The first version counted every request against `callerKey`, and that
+     * was wrong twice. A display polls its own page's origin, and a browser
+     * sends **no `Origin` on a same-origin GET** — so on an instance with no
+     * proxy in front of it every display in the building keyed to `anon` and
+     * shared one budget. And the budget was thirty a minute against a poll
+     * every two seconds, which is exactly thirty: the cap was reached on the
+     * first quiet minute and the screen went blank in front of a customer.
+     *
+     * So a *known* address is its own caller — which is what it is — with
+     * headroom over the poll it is documented to make. An address that
+     * resolves to nothing is counted against whoever asked, which is what
+     * bounds guessing. The lookup in between is an indexed equality on a
+     * unique column, so letting a guess reach it costs a single index hit
+     * rather than the scan a token compared in constant time would.
+     */
+    /*
+     * The coarse one first, and it is deliberately loose: ten a second across
+     * every display in the building. It exists to bound a *guesser*, who pays
+     * one index hit per attempt, and it must not be the thing that silences a
+     * room full of legitimate screens.
+     */
+    if (!rateLimit(`pos-display-asking:${callerKey(c)}`, 600, 60_000).allowed) {
+      return c.json({ state: "waiting" });
+    }
 
-      const token = String(c.req.param("token") ?? "");
-      const [terminal] = token
-        ? await db
-            .select()
-            .from(terminals)
-            .where(eq(terminals.displayToken, token))
-            .limit(1)
-        : [];
-      if (!terminal) return c.json({ state: "waiting" });
+    const token = String(c.req.param("token") ?? "");
+    const [terminal] = token
+      ? await db
+          .select()
+          .from(terminals)
+          .where(eq(terminals.displayToken, token))
+          .limit(1)
+      : [];
+    if (!terminal) return c.json({ state: "waiting" });
 
-      /*
-       * And the tight one per address, which is the caller that actually exists:
-       * one screen on one counter, polling every two seconds. Sixty would be
-       * exactly the documented poll and therefore no headroom at all — a tab
-       * reloaded, or a second screen sharing an address, would blank in front of
-       * a customer.
-       */
-      if (!rateLimit(`pos-display:${token}`, 120, 60_000).allowed) {
-        return c.json({ state: "waiting" });
-      }
+    /*
+     * And the tight one per address, which is the caller that actually exists:
+     * one screen on one counter, polling every two seconds. Sixty would be
+     * exactly the documented poll and therefore no headroom at all — a tab
+     * reloaded, or a second screen sharing an address, would blank in front of
+     * a customer.
+     */
+    if (!rateLimit(`pos-display:${token}`, 120, 60_000).allowed) {
+      return c.json({ state: "waiting" });
+    }
 
-      const orgId = terminal.organizationId;
-      const [settings, shopSettings, place] = await Promise.all([
-        posSettingsFor(orgId),
-        shop().settingsFor(orgId),
-        shop().shopPlace(orgId),
-      ]);
-      /*
-       * What this counter prices in and how it writes it, on every answer.
-       *
-       * Resolved here because the display runs in a browser that cannot reach
-       * the platform's own locale table — and because a second screen reading a
-       * total one way beside a till reading it another is the same sale written
-       * twice. The page has no default for either: a counter in Manchester is
-       * not a dollar counter.
-       */
-      const says = {
-        currency: shopSettings.currency,
-        locale: moneyLocale(place.country),
-      };
+    const orgId = terminal.organizationId;
+    const [settings, shopSettings, place] = await Promise.all([
+      posSettingsFor(orgId),
+      shop().settingsFor(orgId),
+      shop().shopPlace(orgId),
+    ]);
+    /*
+     * What this counter prices in and how it writes it, on every answer.
+     *
+     * Resolved here because the display runs in a browser that cannot reach
+     * the platform's own locale table — and because a second screen reading a
+     * total one way beside a till reading it another is the same sale written
+     * twice. The page has no default for either: a counter in Manchester is
+     * not a dollar counter.
+     */
+    const says = {
+      currency: shopSettings.currency,
+      locale: moneyLocale(place.country),
+    };
 
-      /*
-       * The bill on this till, and only this till.
-       *
-       * Open first; if there is none, the one just closed — so somebody paying can
-       * still see what they paid while they put their card away, and it goes blank
-       * on its own rather than holding the last customer's lunch in front of the
-       * next one.
-       */
-      const [open] = await db
-        .select()
-        .from(tickets)
-        .where(
-          and(
-            eq(tickets.organizationId, orgId),
-            eq(tickets.terminalId, terminal.terminalId),
-            eq(tickets.status, "open"),
-          ),
-        )
-        .orderBy(desc(tickets.openedAt))
-        .limit(1);
+    /*
+     * The bill on this till, and only this till.
+     *
+     * Open first; if there is none, the one just closed — so somebody paying can
+     * still see what they paid while they put their card away, and it goes blank
+     * on its own rather than holding the last customer's lunch in front of the
+     * next one.
+     */
+    const [open] = await db
+      .select()
+      .from(tickets)
+      .where(
+        and(
+          eq(tickets.organizationId, orgId),
+          eq(tickets.terminalId, terminal.terminalId),
+          eq(tickets.status, "open"),
+        ),
+      )
+      .orderBy(desc(tickets.openedAt))
+      .limit(1);
 
-      const [justPaid] = open
-        ? []
-        : await db
-            .select()
-            .from(tickets)
-            .where(
-              and(
-                eq(tickets.organizationId, orgId),
-                eq(tickets.terminalId, terminal.terminalId),
-                eq(tickets.status, "closed"),
-              ),
-            )
-            .orderBy(desc(tickets.closedAt))
-            .limit(1);
+    const [justPaid] = open
+      ? []
+      : await db
+          .select()
+          .from(tickets)
+          .where(
+            and(
+              eq(tickets.organizationId, orgId),
+              eq(tickets.terminalId, terminal.terminalId),
+              eq(tickets.status, "closed"),
+            ),
+          )
+          .orderBy(desc(tickets.closedAt))
+          .limit(1);
 
-      const recent =
-        justPaid?.closedAt &&
-        Date.now() - new Date(justPaid.closedAt).getTime() < SHOWN_FOR_MS
-          ? justPaid
-          : null;
-
-      const ticket = open ?? recent;
-      if (!ticket) {
-        return c.json({ state: "waiting", ...says });
-      }
-
-      const checkout = ticket.checkoutToken
-        ? await shop().checkoutByToken(orgId, ticket.checkoutToken)
+    const recent =
+      justPaid?.closedAt &&
+      Date.now() - new Date(justPaid.closedAt).getTime() < SHOWN_FOR_MS
+        ? justPaid
         : null;
-      const view = checkout ? await shop().viewCheckout(checkout) : null;
 
-      if (recent) {
-        return c.json({
-          state: "paid",
-          ...says,
-          rehearsal: ticket.sandbox,
-          totalCents: ticket.paidCents ?? view?.totals.totalCents ?? 0,
-        });
-      }
+    const ticket = open ?? recent;
+    if (!ticket) {
+      return c.json({ state: "waiting", ...says });
+    }
 
+    const checkout = ticket.checkoutToken
+      ? await shop().checkoutByToken(orgId, ticket.checkoutToken)
+      : null;
+    const view = checkout ? await shop().viewCheckout(checkout) : null;
+
+    if (recent) {
       return c.json({
-        state: "ringing",
+        state: "paid",
         ...says,
         rehearsal: ticket.sandbox,
-        lines: (view?.lines ?? []).map((line) => ({
-          name: line.name,
-          quantity: line.quantity,
-          totalCents: line.quantity * line.unitPriceCents,
-        })),
-        subtotalCents: view?.totals.subtotalCents ?? 0,
-        taxCents: view?.totals.taxCents ?? 0,
-        serviceChargeCents: view?.totals.serviceChargeCents ?? 0,
-        serviceChargeNote: view?.serviceChargeNote ?? null,
-        totalCents: view?.totals.totalCents ?? 0,
-        /*
-         * The suggestions, so a customer can read what 18% comes to before being
-         * asked. Shown and not tappable: nothing here can take money.
-         */
-        tips: view
-          ? tipSuggestions(
-              {
-                enabled: settings.tipsEnabled,
-                base: settings.tipBase === "total" ? "total" : "subtotal",
-                presetsBp: settings.tipPresetsBp,
-              },
-              {
-                subtotalCents: view.totals.subtotalCents,
-                totalCents: view.totals.totalCents,
-              },
-            )
-          : [],
+        totalCents: ticket.paidCents ?? view?.totals.totalCents ?? 0,
       });
-    },
-  );
+    }
+
+    return c.json({
+      state: "ringing",
+      ...says,
+      rehearsal: ticket.sandbox,
+      lines: (view?.lines ?? []).map((line) => ({
+        name: line.name,
+        quantity: line.quantity,
+        totalCents: line.quantity * line.unitPriceCents,
+      })),
+      subtotalCents: view?.totals.subtotalCents ?? 0,
+      taxCents: view?.totals.taxCents ?? 0,
+      serviceChargeCents: view?.totals.serviceChargeCents ?? 0,
+      serviceChargeNote: view?.serviceChargeNote ?? null,
+      totalCents: view?.totals.totalCents ?? 0,
+      /*
+       * The suggestions, so a customer can read what 18% comes to before being
+       * asked. Shown and not tappable: nothing here can take money.
+       */
+      tips: view
+        ? tipSuggestions(
+            {
+              enabled: settings.tipsEnabled,
+              base: settings.tipBase === "total" ? "total" : "subtotal",
+              presetsBp: settings.tipPresetsBp,
+            },
+            {
+              subtotalCents: view.totals.subtotalCents,
+              totalCents: view.totals.totalCents,
+            },
+          )
+        : [],
+    });
+  });
 
   /**
    * The page itself, served to a device with no sign-in and no app shell.
@@ -277,7 +269,7 @@ export function registerDisplay(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    * on a counter at nine on a Saturday. Big type, because it is read from the
    * other side of a counter.
    */
-  ctx.app.get("/pos/display/:token", moduleOnly, async (c: RouteContext) => {
+  ctx.app.get("/pos/display/:token", async (c: RouteContext) => {
     const token = String(c.req.param("token") ?? "");
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return c.notFound();
     return c.html(displayPage(token));

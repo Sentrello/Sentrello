@@ -12,7 +12,6 @@ import { asText } from "@sentrello/db/text-columns";
 import type { EmailMessage } from "@sentrello/email";
 import { emailAdapter, mailConfigured } from "@sentrello/email";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { fill, fillSubject } from "./render";
 import { newsletterSettings, subscribers, templates } from "./schema";
 import { settingsFor } from "./sending";
@@ -250,70 +249,57 @@ const LIST_SHAPED = [
   "campaignId",
 ] as const;
 
-export function registerTransactional(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
-  /**
-   * On the working side of the licence gate, deliberately: sending is the
-   * feature the licence pays for, and the send job already stops on a lapse.
-   * Only the public reader-facing pages outlive the licence, and a machine
-   * posting receipts is the business, not a reader.
-   */
-  ctx.app.post(
-    "/api/newsletter/transactional",
-    moduleOnly,
-    async (c: RouteContext) => {
-      // A machine credential, because the caller is a machine. The key is
-      // looked up by its hash, which also names the organization it belongs
-      // to — the same shape as the platform's hashed share tokens.
-      const presented =
-        c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-      const denied = () =>
-        c.json(
-          { error: "send a transactional key in the Authorization header" },
-          401,
-        );
-      if (!presented) return denied();
-      const [owner] = await db
-        .select({ organizationId: newsletterSettings.organizationId })
-        .from(newsletterSettings)
-        .where(eq(newsletterSettings.transactionalKeyHash, hashKey(presented)))
-        .limit(1);
-      if (!owner) return denied();
+export function registerTransactional(ctx: ModuleContext) {
+  ctx.app.post("/api/newsletter/transactional", async (c: RouteContext) => {
+    // A machine credential, because the caller is a machine. The key is
+    // looked up by its hash, which also names the organization it belongs
+    // to — the same shape as the platform's hashed share tokens.
+    const presented =
+      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+    const denied = () =>
+      c.json(
+        { error: "send a transactional key in the Authorization header" },
+        401,
+      );
+    if (!presented) return denied();
+    const [owner] = await db
+      .select({ organizationId: newsletterSettings.organizationId })
+      .from(newsletterSettings)
+      .where(eq(newsletterSettings.transactionalKeyHash, hashKey(presented)))
+      .limit(1);
+    if (!owner) return denied();
 
-      const body = (await c.req.json().catch(() => null)) as Record<
-        string,
-        unknown
-      > | null;
-      if (!body) return c.json({ error: "send JSON" }, 400);
+    const body = (await c.req.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    if (!body) return c.json({ error: "send JSON" }, 400);
 
-      const listShaped = LIST_SHAPED.filter((k) => k in body);
-      if (listShaped.length > 0) {
-        return c.json(
-          {
-            error: `"${listShaped[0]}" has no place here: transactional mail goes to one person who acted. A send to a list is a campaign, and campaigns check consent.`,
-          },
-          400,
-        );
-      }
+    const listShaped = LIST_SHAPED.filter((k) => k in body);
+    if (listShaped.length > 0) {
+      return c.json(
+        {
+          error: `"${listShaped[0]}" has no place here: transactional mail goes to one person who acted. A send to a list is a campaign, and campaigns check consent.`,
+        },
+        400,
+      );
+    }
 
-      const result = await sendTransactional(owner.organizationId, {
-        template: asText(body.template, "template"),
-        to: asText(body.to, "to"),
-        name: asTextOrNothing(body.name, "name"),
-        data:
-          body.data && typeof body.data === "object"
-            ? (body.data as Record<string, unknown>)
-            : undefined,
-        from: asTextOrNothing(body.from, "from"),
-      });
-      if ("error" in result) {
-        return c.json({ error: result.error }, result.status);
-      }
-      return c.json({ ok: true });
-    },
-  );
+    const result = await sendTransactional(owner.organizationId, {
+      template: asText(body.template, "template"),
+      to: asText(body.to, "to"),
+      name: asTextOrNothing(body.name, "name"),
+      data:
+        body.data && typeof body.data === "object"
+          ? (body.data as Record<string, unknown>)
+          : undefined,
+      from: asTextOrNothing(body.from, "from"),
+    });
+    if ("error" in result) {
+      return c.json({ error: result.error }, result.status);
+    }
+    return c.json({ ok: true });
+  });
 
   /**
    * Making the key. Shown once and stored as a hash, so there is nothing to
@@ -325,7 +311,6 @@ export function registerTransactional(
     "/api/newsletter/transactional-key",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       /*
        * Not for a platform API key. This key is the module's own and answers

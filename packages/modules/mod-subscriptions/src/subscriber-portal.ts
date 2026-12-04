@@ -67,21 +67,6 @@ import { pausingAllowed } from "./settings";
  * when the next bill falls. Locked on the subscription id, held for the
  * whole read-modify-write, so the second request sees what the first just
  * did and answers "already active" rather than acting again.
- *
- * ## Entitlement, deliberately not checked here
- *
- * A subscriber's only way to stop being billed must not depend on whether
- * the business kept paying for this module. Gating cancel behind entitlement
- * would strand a subscriber mid-subscription with no way out the moment the
- * business's licence lapsed, which is the one outcome worse than the module
- * losing its screens. Same footing as the autopay portal routes beside these.
- *
- * This used to be argued the other way round — that the engine raising the
- * invoices was platform code and went on running regardless, so cancelling
- * had to keep working to stop it. That was false twice over: the engine was
- * Pro's, and the billing run is now this module's own and stops with the
- * licence. The conclusion stands and the reason is the plain one — a
- * customer's way out is not the business's to let expire.
  */
 
 const ACTIONS = new Set(["pause", "resume", "cancel", "uncancel"]);
@@ -197,7 +182,7 @@ export function registerSubscriberPortal(ctx: ModuleContext) {
     return c.html(
       subscriptionsPage({
         businessName: org?.name ?? "Your subscriptions",
-        credit: await creditFor(contact.organizationId, true),
+        credit: await creditFor(contact.organizationId),
         customerName: contact.name,
         /*
          * What each one will cost next, worked out by the same function the

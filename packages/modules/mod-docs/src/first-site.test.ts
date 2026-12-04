@@ -8,7 +8,7 @@ import docs from "./index";
 import { docLocales, docPages, docSites, docVersions } from "./schema";
 
 /**
- * Somebody who has just bought this can make a documentation site.
+ * Somebody who has just turned this on can make a documentation site.
  *
  * They could not. Every door needed a `doc_sites` row to already exist:
  * `PUT /api/docs/site` answered "no documentation site yet", so did

@@ -24,7 +24,7 @@ const IGNORE = ["id", "name", "type", "status", "kind", "label", "value"];
 /**
  * Written by something that is not one of our screens, and by what.
  *
- * **Find the caller before adding a line here.** Pro\'s route-level list carried
+ * **Find the caller before adding a line here.** One route-level list carried
  * one route excused as "the module that raises the invoice" for months — a
  * plausible sentence about a caller that did not exist, which hid the fact that
  * billable hours could not be invoiced at all.

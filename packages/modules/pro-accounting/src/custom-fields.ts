@@ -15,7 +15,6 @@ import type {
   RouteContext,
 } from "@sentrello/module-sdk";
 import { parseCustomFields } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 
 /**
  * The extra things a business keeps on its bills and its money in and out.
@@ -30,23 +29,19 @@ import type { ProOnly } from "./helpers";
  * CRM uses. What is here is which records the accounting module has.
  *
  * `accountingFieldsFor` and `accountingValues` live in `@sentrello/db/ledger`
- * now, not here: money in and out is Free and the bill is Pro, so the
- * definitions row and the coercion against it have to be reachable from both
- * packages. Re-exported so this file's own routes keep working, and so
- * `purchases.ts` in this bundle imports the real thing rather than the copy
- * it used to carry while this file had not moved yet.
+ * now, not here: money in and out is `money`'s and the bill is this bundle's,
+ * so the definitions row and the coercion against it have to be reachable from
+ * both packages. Re-exported so this file's own routes keep working, and so
+ * `purchases.ts` in this bundle imports the real thing rather than the copy it
+ * used to carry while this file had not moved yet.
  */
 export { ACCOUNTING_SUBJECTS, accountingFieldsFor, accountingValues };
 
-export function registerAccountingCustomFields(
-  ctx: ModuleContext,
-  proOnly: ProOnly,
-) {
+export function registerAccountingCustomFields(ctx: ModuleContext) {
   ctx.app.get(
     "/api/accounting/custom-fields",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({ customFields: await accountingFieldsFor(orgId) });
@@ -57,7 +52,6 @@ export function registerAccountingCustomFields(
     "/api/accounting/custom-fields",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<

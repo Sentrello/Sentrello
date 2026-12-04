@@ -23,7 +23,6 @@ import {
   workingDaysBetween,
 } from "./calendar";
 import {
-  type ProOnly,
   asDayOrNothing,
   asStoredWhole,
   fits,
@@ -358,12 +357,11 @@ export async function rollUp(
   await rollUp(orgId, parent.parentId, cal, depth + 1);
 }
 
-export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerTasks(ctx: ModuleContext) {
   ctx.app.get(
     "/api/projects/:id/tasks",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -397,7 +395,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/tasks",
     requireSession(),
     requirePermission({ projects: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -538,7 +535,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/:taskId",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const existing = await ownedTask(orgId, c.req.param("taskId"));
@@ -761,7 +757,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/:taskId/move",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const existing = await ownedTask(orgId, c.req.param("taskId"));
@@ -822,7 +817,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/:taskId/activity",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedTask(orgId, c.req.param("taskId"));
@@ -873,7 +867,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/:taskId/comments",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedTask(orgId, c.req.param("taskId"));
@@ -921,7 +914,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/search",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const q = (c.req.query("q") ?? "").trim();
@@ -970,7 +962,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/:taskId/relations",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedTask(orgId, c.req.param("taskId"));
@@ -1040,7 +1031,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/:taskId/relations",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const from = await ownedTask(orgId, c.req.param("taskId"));
@@ -1093,7 +1083,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/relations/:relationId",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [row] = await db
@@ -1115,7 +1104,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/:taskId/watchers",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedTask(orgId, c.req.param("taskId"));
@@ -1151,7 +1139,6 @@ export function registerTasks(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/:taskId/watchers/:userId",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const who = c.req.param("userId") ?? "";

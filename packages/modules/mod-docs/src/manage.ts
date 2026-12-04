@@ -14,7 +14,7 @@ import {
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import {
   docImages,
   docLocales,
@@ -78,7 +78,7 @@ function refuse(field: string, says: string): never {
  * repository could be connected — while the screen's empty state said *Connect
  * a repository on the Settings page and sync once*, which is the door that
  * refuses. No migration inserted a row and no seed did either, so a business
- * that bought this module had every screen in it and no way to begin.
+ * that turned this module on had every screen in it and no way to begin.
  *
  * It went unseen because every test in this package writes that row by hand in
  * its `beforeAll`. A fixture that builds what the product cannot is a fixture
@@ -214,17 +214,13 @@ function refuseDemotion(body: Record<string, unknown>, what: string): void {
   }
 }
 
-export function registerManagement(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-): void {
+export function registerManagement(ctx: ModuleContext): void {
   // --- what the site looks like --------------------------------------------
 
   ctx.app.put(
     "/api/docs/site",
     requireSession(),
     requirePermission({ docs: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const organizationId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -451,7 +447,6 @@ export function registerManagement(
     "/api/docs/versions",
     requireSession(),
     requirePermission({ docs: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const organizationId = activeOrganizationId(c.get("session"));
       const site = await siteOf(organizationId);
@@ -526,7 +521,6 @@ export function registerManagement(
     "/api/docs/versions/:id",
     requireSession(),
     requirePermission({ docs: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const organizationId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -621,7 +615,6 @@ export function registerManagement(
     "/api/docs/versions/:id",
     requireSession(),
     requirePermission({ docs: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const organizationId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -675,7 +668,6 @@ export function registerManagement(
     "/api/docs/locales",
     requireSession(),
     requirePermission({ docs: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const organizationId = activeOrganizationId(c.get("session"));
       const site = await siteOf(organizationId);
@@ -740,7 +732,6 @@ export function registerManagement(
     "/api/docs/locales/:id",
     requireSession(),
     requirePermission({ docs: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const organizationId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -801,7 +792,6 @@ export function registerManagement(
     "/api/docs/locales/:id",
     requireSession(),
     requirePermission({ docs: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const organizationId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

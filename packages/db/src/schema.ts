@@ -37,16 +37,10 @@ export * from "./auth-schema";
 /**
  * Empty, and left standing on purpose.
  *
- * It was the cache of the last verified licence, for booting without a
- * network. There is nothing to cache any more: a token is verified against a
- * public key embedded in the core, offline, with no call to anybody — so an
- * instance that has never been online verifies exactly as well as one that
- * has. Nothing reads or writes this table.
- *
- * Kept rather than dropped because dropping a table is destructive and is
- * James's call, and because a table nobody touches costs nothing. Recorded
- * here so the next sweep for dead columns stops at this comment instead of
- * working out the same thing again.
+ * Nothing reads or writes this table. Kept rather than dropped because
+ * dropping a table is a destructive migration, and because a table nobody
+ * touches costs nothing. Recorded here so the next sweep for dead columns
+ * stops at this comment instead of working out the same thing again.
  */
 export const licenseCache = pgTable("license_cache", {
   id: integer("id").primaryKey().default(1), // singleton row
@@ -295,7 +289,7 @@ export const contacts = pgTable(
      * link.
      *
      * Worked out by the database, so no writer can leave it describing an old
-     * token: a reissue, an erasure, a module in another repository. The
+     * token: a reissue, an erasure, a module in another package. The
      * `replace` makes the `bytea` cast read the text as its own bytes rather
      * than as escapes, so this is the same hash the server computes.
      */
@@ -1213,7 +1207,7 @@ export const exemptionCertificates = pgTable(
 /**
  * What a business sells, so a line is picked rather than retyped.
  *
- * Deliberately not the Shop's products. Shop is a paid module for selling to
+ * Deliberately not the Shop's products. Shop is a module for selling to
  * the public, with variants, stock and delivery; this is a list of things to
  * put on an invoice. A business with both keeps one catalogue in the Shop and
  * uses this for the services it bills for.
@@ -2610,7 +2604,7 @@ export const bankTransactions = pgTable(
     date: timestamp("date").notNull(),
     description: text("description"),
     amountCents: integer("amount_cents").notNull(),
-    matchedEntryId: uuid("matched_entry_id"), // reconciliation link (Pro)
+    matchedEntryId: uuid("matched_entry_id"), // reconciliation link
     /**
      * The bank's own id for it, where a feed supplied one.
      *
@@ -3444,7 +3438,7 @@ export const organizationPreferences = pgTable(
  *   left behind on a guide that later completes is inert.
  *
  * Per guide rather than one org-wide flag, and that is what makes a module
- * bought on day 200 work: its guide has no row here, so it appears even
+ * turned on at day 200 work: its guide has no row here, so it appears even
  * though every guide the business started with was finished or put away
  * years before.
  *
@@ -3476,15 +3470,14 @@ export const onboardingDismissals = pgTable(
 /**
  * Which optional modules a business has actually turned on.
  *
- * Owning a module and using it are different things. Somebody buys Pro with
- * four modules on a Friday and sets up two of them; the other two are theirs,
- * paid for, and should be waiting quietly rather than filling the sidebar with
- * screens nobody has configured. Sentrello's own instance is the first example
- * of it — every module entitled, most not in use yet.
+ * Having a module and using it are different things. Every optional module
+ * ships with every instance, and a business sets up the two it wants; the
+ * others should be waiting quietly rather than filling the sidebar with
+ * screens nobody has configured.
  *
  * A row means a decision was made. No row means nobody has been asked, which
- * for a module the licence has just started granting is the honest state: it
- * appears under Modules with a way to start, and nowhere else.
+ * is the honest state for a module nobody has looked at yet: it appears under
+ * Modules with a way to start, and nowhere else.
  */
 export const moduleState = pgTable(
   "module_state",
@@ -3493,7 +3486,7 @@ export const moduleState = pgTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    /** The module id the loader knows it by — the same string the licence grants. */
+    /** The module id the loader knows it by. */
     moduleId: text("module_id").notNull(),
     enabled: boolean("enabled").notNull().default(false),
     /** When it was first turned on, which is a thing support gets asked. */
@@ -4021,10 +4014,11 @@ export const securityPolicy = pgTable("security_policy", {
  * anything: the row changed and the fact of its changing existed only for the
  * length of the request.
  *
- * **In core, and Free does not consume it.** It is plumbing rather than a
- * feature — an activity stream, notifications and an audit view would each want
- * the same thing, and one feed written once beats three half-feeds written
- * later. Emitting costs a business nothing that does not use it.
+ * **In core, and the platform's own modules do not consume it.** It is
+ * plumbing rather than a feature — an activity stream, notifications and an
+ * audit view would each want the same thing, and one feed written once beats
+ * three half-feeds written later. Emitting costs a business nothing that does
+ * not use it.
  *
  * **Written from code, not from a database trigger.** A trigger is invisible in
  * review, invisible to the ORM, and a business rule buried in one is the thing

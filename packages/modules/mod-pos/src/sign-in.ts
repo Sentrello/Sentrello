@@ -9,7 +9,6 @@ import { asFlag } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { callerKey, rateLimit, secrets } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { shifts, staffCodes } from "./schema";
 
 /**
@@ -123,7 +122,7 @@ export async function whoIsAt(
   return row?.userId ?? null;
 }
 
-export function registerSignIn(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerSignIn(ctx: ModuleContext) {
   /**
    * Sign in at this till with a code or a badge.
    *
@@ -135,7 +134,6 @@ export function registerSignIn(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/sign-in",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 
@@ -282,7 +280,6 @@ export function registerSignIn(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/sign-in",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const terminalId = c.req.query("terminalId") ?? null;
@@ -312,7 +309,6 @@ export function registerSignIn(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/staff-codes/:userId",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const userId = c.req.param("userId") ?? "";
@@ -423,7 +419,6 @@ export function registerSignIn(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/staff",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -440,7 +435,6 @@ export function registerSignIn(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/staff-codes",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db

@@ -1424,7 +1424,8 @@ test("a paid order still applies when telling the buyer fails", async () => {
 
 /**
  * The confirmation is the seller's document: its figures, its footer, its
- * name. A German shop was sent "€25.00" and "Sent by Sentrello".
+ * name. A German shop was sent "€25.00". The Sentrello credit stays under
+ * it, as it does on every email an instance sends.
  */
 test("the order confirmation is written as the seller, not as us", async () => {
   const { variantId } = await published("Seller voice", 2500, 5);
@@ -1481,7 +1482,7 @@ test("the order confirmation is written as the seller, not as us", async () => {
 
   const html = sent.at(-1) ?? "";
   expect(html).toContain("25,00");
-  expect(html).not.toContain("Sent by Sentrello");
+  expect(html).toContain("Sent by Sentrello");
 });
 
 /** Debits and credits per account code, for one order's entry. */

@@ -28,14 +28,7 @@ import {
 const suffix = crypto.randomUUID().slice(0, 8);
 const email = `newsforms-${suffix}@example.test`;
 
-const app = registerForTest(newsletter, undefined, () => true);
-
-/** The same module where the CRM is not installed — this one is sold alone. */
-const noCrmApp = registerForTest(
-  newsletter,
-  undefined,
-  (need) => !("module" in need && need.module === "crm"),
-);
+const app = registerForTest(newsletter);
 
 let orgId: string;
 let headers: Headers;
@@ -464,29 +457,6 @@ test("a list that does not ask for it creates no contact", async () => {
       ),
     );
   expect(none).toHaveLength(0);
-});
-
-test("with no CRM installed the signup still works and makes no contact", async () => {
-  // The case the design turns on: this module is sold on its own.
-  resetRateLimits();
-  const res = await subscribeVia(
-    [feedingListId],
-    { email: `nocrmmod-${suffix}@example.test` },
-    noCrmApp,
-  );
-  expect(res.status).toBeLessThan(400);
-
-  const [person] = await db
-    .select()
-    .from(subscribers)
-    .where(
-      and(
-        eq(subscribers.organizationId, orgId),
-        eq(subscribers.email, `nocrmmod-${suffix}@example.test`),
-      ),
-    );
-  expect(person).toBeDefined();
-  expect(person?.contactId).toBeNull();
 });
 
 test("somebody already in the book is linked, not duplicated", async () => {

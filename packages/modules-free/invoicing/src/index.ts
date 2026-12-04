@@ -264,7 +264,6 @@ const SENDABLE_QUOTE = ["draft", "sent"];
 
 export default defineModule({
   id: "invoicing",
-  tier: "free",
   register(ctx) {
     /*
      * The customer's own portal, which needs no account and had no bound.
@@ -333,10 +332,10 @@ export default defineModule({
     });
     /*
      * No "recurring" entry here. Billing the same customer the same thing
-     * every month is the paid half of Invoicing, and its routes, its screen
-     * and the door onto them all live in the `pro-accounting` bundle now — a
-     * nav entry's module is what tells the browser which bundle draws the
-     * screen, so the offer moved with the thing offered.
+     * every month has its routes, its screen and the door onto them all in
+     * the `pro-accounting` package — a nav entry's module is what tells the
+     * browser which bundle draws the screen, so the offer lives with the thing
+     * offered.
      */
     /*
      * Its own page, for the same reason the VAT return has one: knowing

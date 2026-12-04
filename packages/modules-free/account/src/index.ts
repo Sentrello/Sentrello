@@ -378,7 +378,6 @@ ${
 
 export default defineModule({
   id: "account",
-  tier: "free",
   register(ctx: ModuleContext) {
     /**
      * No `requireSession`/`requirePermission` here — deliberately, as on
@@ -427,10 +426,10 @@ export default defineModule({
       /*
        * A section they do not have is a 404, not an empty page.
        *
-       * `visibleSections` has already applied every gate — entitlement, and
-       * whether this customer has anything there at all — so filtering its
-       * answer is the whole check. Naming a section that is not in it must
-       * not confirm that it exists for somebody else.
+       * `visibleSections` has already applied the gate — whether this
+       * customer has anything there at all — so filtering its answer is the
+       * whole check. Naming a section that is not in it must not confirm that
+       * it exists for somebody else.
        */
       const sections = only ? all.filter((s) => s.id === only) : all;
       if (only && sections.length === 0) return c.notFound();

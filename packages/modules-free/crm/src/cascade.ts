@@ -24,7 +24,7 @@ import type { DbTx } from "@sentrello/db";
  *
  * **It hands back the rows, not a tally.** Nothing in this transaction can be
  * looked up again once it commits, and something has to be able to put a
- * deleted record back — the paid tier keeps a copy for thirty days. That copy
+ * deleted record back — `pro-core` keeps a copy for thirty days. That copy
  * used to be assembled *after* the commit, by going and deleting the trail a
  * second time; once this function started taking the trail in the same
  * transaction there was nothing left for it to find, and a restored contact

@@ -17,7 +17,7 @@ import {
 import { asChoice } from "@sentrello/db/request-values";
 import { momentAt, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ModuleOnly, asTotal } from "./helpers";
+import { asTotal } from "./helpers";
 import { events, clicks, link as linkTable } from "./schema";
 
 /**
@@ -69,12 +69,11 @@ const DIMENSIONS = {
 
 type Dimension = keyof typeof DIMENSIONS;
 
-export function registerAnalytics(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerAnalytics(ctx: ModuleContext) {
   ctx.app.get(
     "/api/links/analytics",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const window = await periodFrom(c, orgId);
@@ -160,7 +159,6 @@ export function registerAnalytics(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/analytics/timeseries",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const window = await periodFrom(c, orgId);
@@ -205,7 +203,6 @@ export function registerAnalytics(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/analytics/funnel",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const window = await periodFrom(c, orgId);
@@ -397,7 +394,6 @@ export function registerAnalytics(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/analytics/by-link",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const window = await periodFrom(c, orgId);
@@ -482,7 +478,6 @@ export function registerAnalytics(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/events",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const window = await periodFrom(c, orgId);

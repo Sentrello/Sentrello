@@ -1,11 +1,10 @@
 /**
  * Verifying that a Stripe webhook really came from Stripe.
  *
- * Lives here because three separate things need it — the Pro invoicing
- * webhook, the Shop's orders, and subscription billing on the control plane —
- * and a second implementation of a signature check is a second set of
- * mistakes, in the one place where a mistake means an attacker can post events
- * that move money.
+ * Lives here because more than one module needs it — the invoicing webhook
+ * and the Shop's orders among them — and a second implementation of a
+ * signature check is a second set of mistakes, in the one place where a
+ * mistake means an attacker can post events that move money.
  */
 
 /**

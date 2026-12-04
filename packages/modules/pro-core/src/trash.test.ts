@@ -22,10 +22,10 @@ import { records } from "./trash-schema";
 /**
  * Delete, restore, erase — the three operations, and the promises each makes.
  *
- * The Free CRM is loaded beside the bundle, as an instance runs them, because
- * the delete this is about is Core's own: the button on the contacts screen,
- * the route the screen calls, the change feed it announces on. A test that
- * deleted the row itself would prove nothing about the product.
+ * The CRM module is loaded beside the bundle, as an instance runs them,
+ * because the delete this is about is Core's own: the button on the contacts
+ * screen, the route the screen calls, the change feed it announces on. A test
+ * that deleted the row itself would prove nothing about the product.
  *
  * The first test is the one that matters most and the one most easily faked.
  * It enumerates the read paths rather than sampling them: a record that has
@@ -245,7 +245,7 @@ const READ_PATHS = (id: string, name: string): [string, string][] => [
   ["its notes", `/api/notes?entityType=contact&entityId=${id}`],
   ["its calls and activities", "/api/activities"],
   ["its follow-up tasks", "/api/tasks"],
-  ["the Pro timeline", `/api/contacts/${id}/timeline`],
+  ["the timeline", `/api/contacts/${id}/timeline`],
   ["who has been in touch lately", "/api/mailbox/recent"],
 ];
 
@@ -758,18 +758,6 @@ test("one organisation cannot restore or erase another's deletion", async () => 
     otherHeaders,
   );
   expect(theirs.status).toBe(200);
-});
-
-test("without the licence the screen does not exist", async () => {
-  // Answered 200 for this session throughout the tests above, so a 404 here is
-  // the gate and not a route that was never there.
-  expect((await req("/api/crm/trash")).status).toBe(200);
-
-  const lapsed = registerForTest(proCore, createModuleApp(), () => false);
-  const res = await lapsed.request("http://localhost/api/crm/trash", {
-    headers,
-  });
-  expect(res.status).toBe(404);
 });
 
 /**

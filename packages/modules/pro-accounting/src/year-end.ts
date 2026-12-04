@@ -26,7 +26,6 @@ import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import { dayFrom } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 
 /**
  * Where a lifetime of profit ends up.
@@ -61,12 +60,11 @@ const RETAINED_EARNINGS = {
  * journal entry moves the figures, and can be reversed if the accountant comes
  * back with a change.
  */
-export function registerYearEnd(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerYearEnd(ctx: ModuleContext) {
   ctx.app.get(
     "/api/year-end",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const closes = await db
@@ -114,7 +112,6 @@ export function registerYearEnd(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/year-end/preview",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -136,7 +133,6 @@ export function registerYearEnd(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/year-end/close",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -303,7 +299,6 @@ export function registerYearEnd(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/year-end/reopen",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<

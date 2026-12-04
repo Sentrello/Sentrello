@@ -5,7 +5,6 @@ import {
 } from "@sentrello/auth/hono";
 import { db, eq } from "@sentrello/db";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { PRORATION_DEFAULT } from "./proration";
 import { subscriptionSettings } from "./schema";
 
@@ -39,15 +38,11 @@ export async function pausingAllowed(organizationId: string): Promise<boolean> {
  * how long it chases a failed payment before giving up. The last two have
  * their own endpoints, beside the code that acts on them.
  */
-export function registerSubscriptionSettings(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerSubscriptionSettings(ctx: ModuleContext) {
   ctx.app.get(
     "/api/subscriptions/settings",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({ allowPause: await pausingAllowed(orgId) });
@@ -58,7 +53,6 @@ export function registerSubscriptionSettings(
     "/api/subscriptions/settings",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {

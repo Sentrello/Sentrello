@@ -512,7 +512,7 @@ test("a shop put away under Modules stops selling", async () => {
  * own storefront elsewhere — or one that has put the module away — was still
  * answering `Allow: /shop` for pages that are 404.
  */
-test("robots.txt follows the storefront rather than the licence", async () => {
+test("robots.txt follows the storefront rather than the module", async () => {
   const { robotsTxt } = await import("@sentrello/module-sdk");
 
   expect(await robotsTxt("https://books.example.test")).toContain(
@@ -834,7 +834,7 @@ test("a product bought elsewhere offers the link, not a basket button", async ()
     method: "POST",
     headers,
     body: JSON.stringify({
-      name: "Sentrello Pro",
+      name: "Paid for elsewhere",
       priceCents: 4900,
       kind: "service",
       externalCheckoutUrl: "https://sentrello.com/buy",

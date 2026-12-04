@@ -7,7 +7,6 @@ import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import {
   MARKETING_OPT_OUT,
   type MarketingOptOut,
-  createModuleApp,
   moduleService,
   registerForTest,
   resetRateLimits,
@@ -1141,9 +1140,9 @@ test("turning the subscribe page off closes it to posts as well", async () => {
  *
  * Switching a module off hid its section and left every public door open, so a
  * signup form kept collecting addresses for a list nobody was looking at. Only
- * a deliberate "off" does this — a module the licence grants and nobody has set
- * up yet is unchanged — and nothing here touches a link already sent: confirm,
- * unsubscribe and a privacy request all keep working.
+ * a deliberate "off" does this — a module nobody has set up yet is unchanged —
+ * and nothing here touches a link already sent: confirm, unsubscribe and a
+ * privacy request all keep working.
  */
 test("a newsletter put away under Modules takes no addresses", async () => {
   const away = async (enabled: boolean) => {
@@ -2026,25 +2025,6 @@ test("vacuum is refused until somebody turns it on", async () => {
     headers,
     body: JSON.stringify({ vacuumEnabled: false }),
   });
-});
-
-test("the send job mails nothing on a lapsed licence", async () => {
-  // The loader never registers this bundle unlicensed; this is the second
-  // layer, per run: the schedule registered at boot keeps firing after a
-  // lapse, and a job that still does the work is the paid feature working
-  // unattended.
-  const jobs: { name: string; handler: () => Promise<unknown> }[] = [];
-  let licensed = true;
-  registerForTest(newsletter, createModuleApp(), () => licensed, {
-    registerJob: (job) => jobs.push(job),
-  });
-
-  licensed = false;
-  for (const name of ["send"]) {
-    const job = jobs.find((j) => j.name === name);
-    expect(job).toBeDefined();
-    expect(await job?.handler()).toEqual({ skipped: "not entitled" });
-  }
 });
 
 /**

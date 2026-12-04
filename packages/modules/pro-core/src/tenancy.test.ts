@@ -7,12 +7,13 @@ import { registerForTest } from "@sentrello/module-sdk";
 import proCore from "./index";
 
 /**
- * No Pro package hands one business another business's rows.
+ * No `pro-*` package hands one business another business's rows.
  *
- * **Core has had this property since 2026-09-04 and Modules since; Pro had
- * none.** Three packages holding a business's shortened links and every click
- * on them, its jobs, budgets and logged hours, and the Pro half of its CRM and
- * books — and nothing anywhere asked whether one business could read another's.
+ * **Core has had this property since 2026-09-04 and Modules since; these
+ * packages had none.** Three packages holding a business's shortened links and
+ * every click on them, its jobs, budgets and logged hours, and much of its CRM
+ * and books — and nothing anywhere asked whether one business could read
+ * another's.
  *
  * The invariant a test database cannot check by accident: with one business in
  * it, a scoped query and an unscoped one return exactly the same thing. So
@@ -29,11 +30,12 @@ import proCore from "./index";
  * **A leak that is a number needs no separate marker here, and that is a
  * property of the code rather than an omission.** Core's sweep grew one on
  * 2026-09-09, because a ledger report reads the whole ledger and a total
- * counting both businesses carries nobody's name. Pro is shaped differently:
- * every money figure — a job's budget, its logged hours, its costs and margin
- * — is reached through a *project id*, and `jobMoneyMany` is handed the ids of
- * the projects already selected for this business. A figure therefore cannot
- * cross without its project crossing first, and the project carries a name.
+ * counting both businesses carries nobody's name. These packages are shaped
+ * differently: every money figure — a job's budget, its logged hours, its
+ * costs and margin — is reached through a *project id*, and `jobMoneyMany` is
+ * handed the ids of the projects already selected for this business. A figure
+ * therefore cannot cross without its project crossing first, and the project
+ * carries a name.
  *
  * It was tried: seeding the second business a cost for a distinctive sum and
  * searching for it caught nothing, because the cost query is filtered by

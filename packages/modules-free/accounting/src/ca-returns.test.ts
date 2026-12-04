@@ -29,7 +29,6 @@ let headers: Headers;
 beforeAll(async () => {
   ledgerModule.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},
@@ -143,8 +142,8 @@ test("the returns the definitions call for appear, dated notes beside them", asy
     .returning();
   if (!gst || !rst) throw new Error("could not create tax definitions");
 
-  // A sale posted the way the invoicing flow posts one — the Free tier
-  // with no invoicing module still reaches these figures by journal.
+  // A sale posted the way the invoicing flow posts one — an instance with
+  // no invoicing module still reaches these figures by journal.
   const account = async (code: string, name: string, type: string) => {
     const [row] = await db
       .insert(schema.accounts)

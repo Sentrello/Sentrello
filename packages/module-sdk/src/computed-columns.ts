@@ -6,12 +6,12 @@
  * and the place somebody looks at their records is the list. The module that
  * defines one cannot put it there: the contact, company and deal lists are
  * built by one factory in Core, and the modules that would contribute to it
- * live in other repositories Core must never name.
+ * are ones Core must never name.
  *
  * So the same shape as `registerSummary` and `registerPersonalData`: a module
  * says what it can add to an entity's rows, and Core asks whatever this
- * instance loaded. Nothing registered — a Free instance — is not an empty
- * column, it is no change to the response at all.
+ * instance loaded. Nothing registered is not an empty column, it is no
+ * change to the response at all.
  *
  * ## One call per list, never one per row
  *
@@ -113,7 +113,7 @@ export function clearComputedColumns(): void {
  * The rows a list is about to return, with whatever this instance computes.
  *
  * Returns the rows untouched and no columns when nothing is registered, which
- * is the Free case and has to be indistinguishable from the list as it was.
+ * has to be indistinguishable from the list as it was.
  *
  * A provider that throws is dropped and the list is served without it. The
  * alternative is a list screen that goes blank because one business defined

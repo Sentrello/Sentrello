@@ -22,7 +22,6 @@ import { asText } from "@sentrello/db/text-columns";
 import { dayFrom, timezoneFor } from "@sentrello/db/timezone";
 import { calendarDay, callerKey, rateLimit } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { ownedProject } from "./projects";
 import {
   aiMentions,
@@ -48,12 +47,11 @@ import {
  * document nobody could refer back to — the client would open March's report
  * in June and find different numbers than the ones they were sent.
  */
-export function registerReports(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerReports(ctx: ModuleContext) {
   ctx.app.get(
     "/api/seo/reports",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const project = await ownedProject(orgId, c.req.query("projectId"));
@@ -87,7 +85,6 @@ export function registerReports(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/reports",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -148,7 +145,6 @@ export function registerReports(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/reports/:id/share",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -187,7 +183,6 @@ export function registerReports(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/reports/:id",
     requireSession(),
     requirePermission({ seo: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db

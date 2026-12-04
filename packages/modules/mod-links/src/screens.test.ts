@@ -13,7 +13,7 @@ import links from "./index";
  */
 test("every nav entry has a screen behind it", async () => {
   const registered: string[] = [];
-  registerForTest(links, undefined, () => true, {
+  registerForTest(links, undefined, {
     registerNav: (entry: { id: string; parent?: string }) => {
       // The parent is a heading in the rail, not a page: it is the child
       // entries that open something.
@@ -38,7 +38,7 @@ test("every nav entry has a screen behind it", async () => {
  */
 test("every screen is reachable from the nav", async () => {
   const registered = new Set<string>();
-  registerForTest(links, undefined, () => true, {
+  registerForTest(links, undefined, {
     registerNav: (entry: { id: string }) => registered.add(entry.id),
   });
 

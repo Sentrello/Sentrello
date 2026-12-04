@@ -180,8 +180,8 @@ export async function recordChanged(change: RecordChange): Promise<void> {
   } catch (error) {
     /*
      * Swallowed on purpose — the alternative is a deal that saved correctly
-     * reporting a failure to the person who saved it, because a feed nothing in
-     * Free even reads could not be written.
+     * reporting a failure to the person who saved it, because a feed the
+     * platform's own modules never read could not be written.
      *
      * Said once, though, and that is not a detail. An instance whose feed is
      * not being written has automations that never fire and nothing anywhere

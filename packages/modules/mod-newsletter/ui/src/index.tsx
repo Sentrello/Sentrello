@@ -5613,7 +5613,6 @@ function Forms() {
         lists: EmbedList[];
         subscriptionPage: string;
         baseUrl: string;
-        crmInstalled: boolean;
       }>("/api/newsletter/forms"),
   });
 
@@ -5806,12 +5805,10 @@ function Forms() {
         </p>
       </Card>
 
-      {data.data?.crmInstalled ? (
-        <p className="text-sm" style={muted}>
-          Whether a signup also becomes a CRM contact is set on each list, under
-          Lists → Edit.
-        </p>
-      ) : null}
+      <p className="text-sm" style={muted}>
+        Whether a signup also becomes a CRM contact is set on each list, under
+        Lists → Edit.
+      </p>
     </Page>
   );
 }

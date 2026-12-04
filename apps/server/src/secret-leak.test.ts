@@ -189,10 +189,10 @@ test("no read anywhere returns a stored credential, sealed or not", async () => 
    * The host's own routes are deliberately not swept here.
    *
    * `apps/server/index.ts` is evaluated once per process and builds its module
-   * registry from whichever licence environment the first importer happened to
-   * set — so a second test file importing it reorders that, and `boot.test.ts`
-   * starts asserting against a Pro instance it never asked for. That happened
-   * when this file first imported it.
+   * registry from whatever environment the first importer happened to set — so
+   * a second test file importing it reorders that, and `boot.test.ts` starts
+   * asserting against an instance it never asked for. That happened when this
+   * file first imported it.
    *
    * Nothing is lost by leaving them out: the host serves `/healthz`,
    * `/api/_meta`, `/api/_signin` and `/api/_source`, none of which reads a

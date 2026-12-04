@@ -4,11 +4,7 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, inArray, schema, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { ensurePortalToken } from "@sentrello/db/portal";
-import {
-  createModuleApp,
-  registerForTest,
-  resetRateLimits,
-} from "@sentrello/module-sdk";
+import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
 import { runAutopay } from "./autopay";
 import subscriptions from "./index";
 import { cardsOnFile, dunningCycles, subscriptionSettings } from "./schema";
@@ -419,26 +415,6 @@ test("cancelling your own ends it at the paid-for date, not today, and can be un
   expect(restored?.cancelAt).toBeNull();
   expect(restored?.cancelledAt).toBeNull();
   expect(await trialBalance()).toBe(0);
-});
-
-test("a lapsed licence changes nothing about this surface", async () => {
-  resetRateLimits();
-  const gina = await contactWithToken(`gina-${suffix}@example.com`);
-  const sub = await makePlanAndSub(gina.id);
-
-  const lapsed = registerForTest(subscriptions, createModuleApp(), () => false);
-  const res = await lapsed.request(
-    `http://localhost/portal/${gina.token}/subscriptions/${sub.id}`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "pause" }),
-    },
-  );
-  // Not gated: a subscriber's way to stop being billed does not depend on
-  // the business's licence.
-  expect(res.status).toBe(200);
-  expect((await profileRow(sub.id))?.status).toBe("paused");
 });
 
 /**

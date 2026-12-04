@@ -45,7 +45,6 @@ import {
   moduleService,
   removeAttachment,
 } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 import { records } from "./trash-schema";
 
 /**
@@ -341,7 +340,7 @@ function state(row: typeof records.$inferSelect): string {
   return "deleted";
 }
 
-export function registerTrash(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerTrash(ctx: ModuleContext) {
   // A delete leaves the record's files for the purge below, which removes them
   // once the copy can no longer be restored.
   deletionsCanBeRestored();
@@ -422,7 +421,6 @@ export function registerTrash(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/crm/trash",
     requireSession(),
     requirePermission({ crm: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await captureDeletions(orgId);
@@ -499,7 +497,6 @@ export function registerTrash(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/crm/trash/:id/restore",
     requireSession(),
     requirePermission({ crm: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const session = c.get("session");
@@ -705,7 +702,6 @@ export function registerTrash(ctx: ModuleContext, proOnly: ProOnly) {
     name: "purge-deleted-crm",
     cron: "* * * * *",
     handler: async () => {
-      if (!ctx.entitled({ tier: "pro" })) return { skipped: "not entitled" };
       const orgs = await db
         .selectDistinct({ organizationId: schema.recordEvents.organizationId })
         .from(schema.recordEvents)

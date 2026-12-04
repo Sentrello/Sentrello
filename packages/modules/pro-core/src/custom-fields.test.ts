@@ -6,11 +6,10 @@ import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
 import proCore from "./index";
 
 /**
- * Defining custom fields is the paid half of the feature; the Free half
- * stores and returns values against whatever is defined. So what these pin
- * is the write: a definition lands on the business's own settings row, a bad
- * one is refused without half-saving, and the route stops existing the
- * moment the licence does.
+ * Defining custom fields is this bundle's half of the feature; the CRM module
+ * stores and returns values against whatever is defined. So what these pin is
+ * the write: a definition lands on the business's own settings row, and a bad
+ * one is refused without half-saving.
  */
 const suffix = crypto.randomUUID().slice(0, 8);
 const email = `crmfields-${suffix}@example.test`;
@@ -118,23 +117,4 @@ test("a bad field definition is refused and changes nothing", async () => {
     .from(schema.crmSettings)
     .where(eq(schema.crmSettings.organizationId, orgId));
   expect(row?.customFields).toEqual([boiler]);
-});
-
-/**
- * The route, gone on an unentitled instance.
- *
- * Checked with `entitled` forced false — an entitled-then-lapsed instance,
- * since a never-entitled boot never runs `register()` at all. 404 rather
- * than 403, so nothing about an instance's licence is inferable from the
- * shape of the refusal.
- */
-test("defining a field does not exist without entitlement", async () => {
-  const lapsed = registerForTest(proCore, createModuleApp(), () => false);
-  const refused = await put(lapsed, [boiler]);
-  expect(refused.status).toBe(404);
-
-  // And the same request on the entitled app is answered, so the refusal
-  // above is about the licence rather than about a route that never worked.
-  const allowed = await put(app, [boiler]);
-  expect(allowed.status).toBe(200);
 });

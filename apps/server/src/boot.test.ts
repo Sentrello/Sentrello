@@ -25,7 +25,7 @@ import { failedBundles } from "./optional-modules";
 
 /**
  * A signed-in caller, because `/api/_meta` names the version and every module
- * a business bought — the first thing anyone probing an instance wants, and
+ * a business runs — the first thing anyone probing an instance wants, and
  * none of it any use before signing in.
  */
 async function signedIn(): Promise<{
@@ -133,17 +133,10 @@ afterAll(async () => {
   }
 });
 
-/**
- * What the loader's second argument is given here: an answer of "no" to every
- * question about what was paid for. The loader ignores the argument, so every
- * test below is also a test that it does.
- */
-const refuseAll = () => false;
-
-function mod(id: string, tier: "free" | "pro" | "module", requires?: string[]) {
+function mod(id: string, optional: boolean, requires?: string[]) {
   return defineModule({
     id,
-    tier,
+    optional,
     requires,
     register(ctx) {
       ctx.registerNav({ id, label: id, order: id === "crm" ? 10 : 20 });
@@ -155,9 +148,7 @@ function mod(id: string, tier: "free" | "pro" | "module", requires?: string[]) {
 
 test("a module loads", () => {
   const app = new Hono<SentrelloEnv>();
-  const { loaded, nav, permissions } = loadModules(app, refuseAll, [
-    mod("crm", "free"),
-  ]);
+  const { loaded, nav, permissions } = loadModules(app, [mod("crm", false)]);
   expect(loaded).toEqual(["crm"]);
   // the module that registered the entry travels with it: the browser fetches
   // that module's screens, and a nav id is not always a module id
@@ -182,7 +173,6 @@ test("a module loads", () => {
 test("a nav id another module already has is refused rather than replacing it", () => {
   const first = defineModule({
     id: "invoicing",
-    tier: "free" as const,
     register(ctx) {
       ctx.registerNav({
         id: "money",
@@ -195,7 +185,6 @@ test("a nav id another module already has is refused rather than replacing it", 
   });
   const second = defineModule({
     id: "shop",
-    tier: "free" as const,
     register(ctx) {
       ctx.registerNav({ id: "money", label: "Takings" });
     },
@@ -206,7 +195,7 @@ test("a nav id another module already has is refused rather than replacing it", 
   console.error = (...args: unknown[]) => said.push(args.join(" "));
   let loaded: ReturnType<typeof loadModules>;
   try {
-    loaded = loadModules(new Hono<SentrelloEnv>(), refuseAll, [first, second]);
+    loaded = loadModules(new Hono<SentrelloEnv>(), [first, second]);
   } finally {
     console.error = wasError;
   }
@@ -223,47 +212,29 @@ test("a nav id another module already has is refused rather than replacing it", 
   expect(said.join(" ")).toContain("invoicing");
 });
 
-test("every installed module loads, whatever tier it declares", () => {
-  const { loaded } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
-    mod("crm", "free"),
-    mod("pro-core", "pro"),
-    mod("scheduling", "module"),
-    mod("documents", "module"),
+test("every installed module loads, optional or not", () => {
+  const { loaded } = loadModules(new Hono<SentrelloEnv>(), [
+    mod("crm", false),
+    mod("pro-core", false),
+    mod("scheduling", true),
+    mod("documents", true),
   ]);
   expect(loaded).toEqual(["crm", "pro-core", "scheduling", "documents"]);
 });
 
-test("a module is told it is entitled to whatever it asks about", () => {
-  const answers: boolean[] = [];
-  loadModules(new Hono<SentrelloEnv>(), refuseAll, [
-    defineModule({
-      id: "asks",
-      tier: "pro",
-      register(ctx) {
-        answers.push(
-          ctx.entitled({ tier: "pro" }),
-          ctx.entitled({ module: "anything" }),
-          ctx.entitled({}),
-        );
-      },
-    }),
-  ]);
-  expect(answers).toEqual([true, true, true]);
-});
-
 test("module with an unmet `requires` is skipped", () => {
-  const { loaded } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
-    mod("reports", "free", ["pro-core"]),
-    mod("crm", "free"),
+  const { loaded } = loadModules(new Hono<SentrelloEnv>(), [
+    mod("reports", false, ["pro-core"]),
+    mod("crm", false),
   ]);
   expect(loaded).toEqual(["crm"]);
 });
 
 test("dependency order is respected regardless of array order", () => {
-  const { loaded } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
-    mod("c", "free", ["b"]),
-    mod("b", "free", ["a"]),
-    mod("a", "free"),
+  const { loaded } = loadModules(new Hono<SentrelloEnv>(), [
+    mod("c", false, ["b"]),
+    mod("b", false, ["a"]),
+    mod("a", false),
   ]);
   expect(loaded).toEqual(["a", "b", "c"]);
 });
@@ -272,7 +243,7 @@ test("a module's job reaches the host with its handler intact", async () => {
   let ran = 0;
   const withJob = defineModule({
     id: "scheduling",
-    tier: "module",
+    optional: true,
     register(ctx) {
       ctx.registerJob({
         name: "reminders",
@@ -284,11 +255,11 @@ test("a module's job reaches the host with its handler intact", async () => {
     },
   });
 
-  const { jobs } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
+  const { jobs } = loadModules(new Hono<SentrelloEnv>(), [
     withJob,
     defineModule({
       id: "documents",
-      tier: "module",
+      optional: true,
       register: (ctx) =>
         ctx.registerJob({ name: "reminders", handler: async () => {} }),
     }),
@@ -306,10 +277,10 @@ test("a module's job reaches the host with its handler intact", async () => {
 });
 
 test("a job from a module that declined this host is never scheduled", () => {
-  const { jobs } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
+  const { jobs } = loadModules(new Hono<SentrelloEnv>(), [
     defineModule({
       id: "scheduling",
-      tier: "module",
+      optional: true,
       available: () => false,
       register: (ctx) =>
         ctx.registerJob({
@@ -332,14 +303,11 @@ test("a job from a module that declined this host is never scheduled", () => {
 test("a module that declines this host is not loaded at all", async () => {
   const app = new Hono<SentrelloEnv>();
   const ours = defineModule({
-    ...mod("one-host-only", "free"),
+    ...mod("one-host-only", false),
     available: () => false,
   });
 
-  const { loaded, nav } = loadModules(app, refuseAll, [
-    ours,
-    mod("crm", "free"),
-  ]);
+  const { loaded, nav } = loadModules(app, [ours, mod("crm", false)]);
 
   expect(loaded).toEqual(["crm"]);
   expect(nav.map((n) => n.id)).toEqual(["crm"]);
@@ -350,7 +318,7 @@ test("a module that declines this host is not loaded at all", async () => {
 
 test("a skipped module registers no routes", async () => {
   const app = new Hono<SentrelloEnv>();
-  loadModules(app, refuseAll, [mod("scheduling", "module", ["absent"])]);
+  loadModules(app, [mod("scheduling", true, ["absent"])]);
   const res = await app.request("http://localhost/api/scheduling");
   expect(res.status).toBe(404);
 });
@@ -931,7 +899,7 @@ test("an impossible date is a 400 that names it, not a 500", async () => {
  * `%ff` is a percent escape that is not valid UTF-8, so `decodeURIComponent`
  * throws inside `c.req.param()` — and ten routes answered 500 and "something
  * went wrong" to it, as did the public short-link redirect, which anybody on the
- * internet can reach. Found on 29 September by asking a Free instance for wrong
+ * internet can reach. Found on 29 September by asking an instance for wrong
  * things, which nothing had done before: a crawler or a mistyped link is not a
  * fault to report as a crash.
  */
@@ -1096,24 +1064,21 @@ test("a body that is not JSON is a 400, not a crash", async () => {
  * says so the answer is "not yet" rather than "no".
  */
 test("an optional module stays out of the nav until it is turned on", async () => {
-  const { nav, tiers } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
-    mod("crm", "free"),
-    mod("scheduling", "module"),
+  const { nav, optional } = loadModules(new Hono<SentrelloEnv>(), [
+    mod("crm", false),
+    mod("scheduling", true),
   ]);
 
   // The loader still loads it — its routes and jobs are real. Only the way
   // in is withheld.
   expect(nav.map((n) => n.id)).toContain("scheduling");
-  expect(tiers.get("scheduling")).toBe("module");
-  expect(tiers.get("crm")).toBe("free");
+  expect([...optional]).toEqual(["scheduling"]);
 
   const states = new Map([
     ["scheduling", { moduleId: "scheduling", enabled: false, enabledAt: null }],
   ]);
   const shown = nav.filter((item) =>
-    tiers.get(item.moduleId) === "module"
-      ? isEnabled(states, item.moduleId)
-      : true,
+    optional.has(item.moduleId) ? isEnabled(states, item.moduleId) : true,
   );
   expect(shown.map((n) => n.id)).toEqual(["crm"]);
 
@@ -1134,7 +1099,6 @@ test("an optional module stays out of the nav until it is turned on", async () =
 test("nav entries declare what they need, and the roles agree", () => {
   const withPermission = defineModule({
     id: "books",
-    tier: "free",
     register(ctx) {
       ctx.registerNav({
         id: "bookkeeping",
@@ -1145,11 +1109,9 @@ test("nav entries declare what they need, and the roles agree", () => {
     },
   });
 
-  const { nav, navPermissions } = loadModules(
-    new Hono<SentrelloEnv>(),
-    refuseAll,
-    [withPermission],
-  );
+  const { nav, navPermissions } = loadModules(new Hono<SentrelloEnv>(), [
+    withPermission,
+  ]);
 
   // The requirement travels beside the entry, never inside the payload the
   // browser receives — it is not the browser's decision to make.
@@ -1729,20 +1691,16 @@ test("a module that throws while registering does not stop the others", () => {
   const app = new Hono<SentrelloEnv>();
   const angry = defineModule({
     id: "angry",
-    tier: "free",
     register() {
       throw new Error("it broke, in a test");
     },
   });
 
-  const { loaded, unmet } = loadModules(app, refuseAll, [
-    angry,
-    mod("crm", "free"),
-  ]);
+  const { loaded, unmet } = loadModules(app, [angry, mod("crm", false)]);
 
   expect(loaded).toEqual(["crm"]);
-  // And reported, because a module that is installed, entitled and absent is
-  // the failure /healthz exists for.
+  // And reported, because a module that is installed and absent is the
+  // failure /healthz exists for.
   expect(unmet.map((f) => f.name)).toContain("angry");
 });
 
@@ -1758,7 +1716,6 @@ test("a module that throws is not asked again on the next pass", () => {
   let attempts = 0;
   const angry = defineModule({
     id: "angry",
-    tier: "free",
     register() {
       attempts += 1;
       throw new Error("it broke, in a test");
@@ -1767,10 +1724,10 @@ test("a module that throws is not asked again on the next pass", () => {
 
   // `late` cannot load until `early` has, so the loop is guaranteed a second
   // pass after `angry` has already failed in the first.
-  loadModules(new Hono<SentrelloEnv>(), refuseAll, [
+  loadModules(new Hono<SentrelloEnv>(), [
     angry,
-    mod("late", "free", ["early"]),
-    mod("early", "free"),
+    mod("late", false, ["early"]),
+    mod("early", false),
   ]);
 
   expect(attempts).toBe(1);
@@ -1786,7 +1743,6 @@ test("a module that throws is not asked again on the next pass", () => {
 test("a module that throws leaves no nav, permission or job behind", () => {
   const halfway = defineModule({
     id: "halfway",
-    tier: "free",
     register(ctx) {
       ctx.registerNav({ id: "halfway", label: "Halfway" });
       ctx.registerPermission("halfway:read");
@@ -1795,11 +1751,10 @@ test("a module that throws leaves no nav, permission or job behind", () => {
     },
   });
 
-  const { nav, permissions, jobs } = loadModules(
-    new Hono<SentrelloEnv>(),
-    refuseAll,
-    [halfway, mod("crm", "free")],
-  );
+  const { nav, permissions, jobs } = loadModules(new Hono<SentrelloEnv>(), [
+    halfway,
+    mod("crm", false),
+  ]);
 
   expect(nav.map((n) => n.id)).toEqual(["crm"]);
   expect(permissions).toEqual(["crm:read"]);
@@ -1815,11 +1770,10 @@ test("a module that throws leaves no nav, permission or job behind", () => {
  * feature dark with nothing anywhere naming it.
  */
 test("a second module with the same id is refused and reported", () => {
-  const { loaded, unmet } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
-    mod("crm", "free"),
+  const { loaded, unmet } = loadModules(new Hono<SentrelloEnv>(), [
+    mod("crm", false),
     defineModule({
       id: "crm",
-      tier: "free",
       register: (ctx) => ctx.app.get("/api/imposter", (c) => c.json({})),
     }),
   ]);
@@ -1848,7 +1802,6 @@ test("the loader and the SDK's harness offer the same registration points", () =
     register(
       defineModule({
         id: "keys",
-        tier: "free",
         register(ctx) {
           seen = Object.keys(ctx).sort();
         },
@@ -1857,9 +1810,7 @@ test("the loader and the SDK's harness offer the same registration points", () =
     return seen;
   };
 
-  const fromHost = keysFrom((m) =>
-    loadModules(new Hono<SentrelloEnv>(), () => true, [m]),
-  );
+  const fromHost = keysFrom((m) => loadModules(new Hono<SentrelloEnv>(), [m]));
   const fromHarness = keysFrom((m) => {
     registerForTest(m);
   });
@@ -1875,7 +1826,7 @@ test("the loader and the SDK's harness offer the same registration points", () =
  *
  * It clears eight and left three — search, crawlable surfaces and personal
  * data — to whichever test file remembered. Each of those outlives a load, so
- * a module dropped by a licence that lapsed goes on answering the search box,
+ * a module that is no longer loaded goes on answering the search box,
  * goes on answering a subject access request, and goes on keeping its prefix
  * out of the `noindex` header this instance puts on everything unpublished.
  */
@@ -1890,7 +1841,7 @@ test("loading modules starts every registry from empty", () => {
     export: async () => [],
   });
 
-  loadModules(new Hono<SentrelloEnv>(), refuseAll, [mod("crm", "free")]);
+  loadModules(new Hono<SentrelloEnv>(), [mod("crm", false)]);
 
   expect(searchProviders()).toEqual([]);
   expect(allCrawlable()).toEqual([]);
@@ -1906,8 +1857,8 @@ test("a page hung off another page is reported, not drawn", () => {
    * tabs and the URLs still resolved.
    *
    * Said at boot rather than asserted per module, because a test can only
-   * cover the modules the repository holding it can load, and the licence
-   * decides what any given instance runs. This sees whatever actually
+   * cover the modules the repository holding it can load, and an instance
+   * may run one somebody else wrote. This sees whatever actually
    * started, including a bundle somebody else wrote.
    */
   const said: string[] = [];
@@ -1916,10 +1867,9 @@ test("a page hung off another page is reported, not drawn", () => {
     said.push(args.join(" "));
   };
   try {
-    loadModules(new Hono<SentrelloEnv>(), refuseAll, [
+    loadModules(new Hono<SentrelloEnv>(), [
       defineModule({
         id: "deep",
-        tier: "free",
         register(ctx) {
           ctx.registerNav({ id: "deep", label: "Deep" });
           ctx.registerNav({ id: "deep-page", label: "Page", parent: "deep" });
@@ -1950,10 +1900,9 @@ test("and an ordinary page is not reported", () => {
     said.push(args.join(" "));
   };
   try {
-    loadModules(new Hono<SentrelloEnv>(), refuseAll, [
+    loadModules(new Hono<SentrelloEnv>(), [
       defineModule({
         id: "flat",
-        tier: "free",
         register(ctx) {
           ctx.registerNav({ id: "flat", label: "Flat" });
           ctx.registerNav({ id: "flat-page", label: "Page", parent: "flat" });

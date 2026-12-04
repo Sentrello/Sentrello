@@ -4,7 +4,6 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import {
-  createModuleApp,
   registerForTest,
   resetRateLimits,
   secrets,
@@ -24,9 +23,7 @@ import {
  *
  * So the properties tested here are the hostile ones: an unsigned or
  * mis-signed call is indistinguishable from a path that does not exist, a
- * replay from last week is refused, the rate limit holds, and — because a
- * lapse must not corrupt deliverability data — the door stays open when the
- * licence does not.
+ * replay from last week is refused, and the rate limit holds.
  */
 
 const suffix = crypto.randomUUID().slice(0, 8);
@@ -289,25 +286,6 @@ test("the rate limit holds", async () => {
   // carries a timeout: the shape of the assertion is the loop, and Bun's default
   // is a bet on a quiet machine.
 }, 30_000);
-
-test("the webhook outlives the licence", async () => {
-  resetRateLimits();
-  // The working routes 404 on a lapse; this one keeps listening, because a
-  // bounce describes mail that already went, and losing it means resuming
-  // sends to dead addresses after renewal.
-  const lapsed = registerForTest(newsletter, createModuleApp(), () => false);
-  const res = await post(
-    signed({
-      event: "failed",
-      severity: "temporary",
-      recipient: `full-${suffix}@example.test`,
-      reason: "still full",
-    }),
-    lapsed,
-  );
-  expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ok: true });
-});
 
 /**
  * One signature, one event.

@@ -12,7 +12,6 @@ import {
   type PaymentProvider,
   providerFromAccount,
 } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { drawers, printers, terminals } from "./schema";
 
 /**
@@ -61,10 +60,7 @@ export async function readerForTerminal(
   return row?.cardReaderId ?? null;
 }
 
-export function registerReaders(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-): void {
+export function registerReaders(ctx: ModuleContext): void {
   /**
    * Every reader this business has, as the processor describes it.
    *
@@ -78,7 +74,6 @@ export function registerReaders(
    */
   ctx.app.get(
     "/api/pos/readers",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {
@@ -121,7 +116,6 @@ export function registerReaders(
    */
   ctx.app.get(
     "/api/pos/terminals",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {
@@ -183,7 +177,6 @@ export function registerReaders(
    */
   ctx.app.put(
     "/api/pos/terminals/:terminalId",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {

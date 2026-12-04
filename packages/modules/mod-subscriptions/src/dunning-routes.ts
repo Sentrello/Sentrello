@@ -13,7 +13,7 @@ import {
   manualAttempt,
   validSchedule,
 } from "./dunning";
-import { type ModuleOnly, asTotal } from "./helpers";
+import { asTotal } from "./helpers";
 import { dunningCycles, dunningSettings } from "./schema";
 
 /**
@@ -24,7 +24,7 @@ import { dunningCycles, dunningSettings } from "./schema";
  * The engine itself lives in `dunning.ts` and runs from the nightly job;
  * nothing here moves the schedule except the explicit "chase now".
  */
-export function registerDunning(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerDunning(ctx: ModuleContext) {
   /**
    * Everything being (or recently) chased, newest trouble first.
    *
@@ -35,7 +35,6 @@ export function registerDunning(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/dunning",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 
@@ -177,7 +176,6 @@ export function registerDunning(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/dunning/settings",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({
@@ -191,7 +189,6 @@ export function registerDunning(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/dunning/settings",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {
@@ -234,7 +231,6 @@ export function registerDunning(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/:id/dunning/retry",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const result = await manualAttempt(

@@ -27,7 +27,6 @@ let headers: Headers;
 beforeAll(async () => {
   crm.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},
@@ -198,7 +197,7 @@ test("a company with people on it is not deletable", async () => {
  * looking for them afterwards: there is nothing left to find. So the delete
  * says what it took, on the event, and a restore is a matter of reading it.
  *
- * Without that the paid tier's thirty-day restore brings a contact back bare —
+ * Without that `pro-core`'s thirty-day restore brings a contact back bare —
  * no notes, no calls, no follow-ups, no tags — and says nothing about it,
  * which is a worse promise than not offering a restore at all.
  */

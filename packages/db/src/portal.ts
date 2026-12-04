@@ -9,11 +9,11 @@ import * as schema from "./schema";
  * Customer portal tokens.
  *
  * This lives in `db` rather than in the invoicing module because two things
- * need it — the free module that renders the customer's page, and the Pro
- * module that lets them pay from it — and a commercial bundle may only depend
- * on the small set of packages the container links in. Importing a free
- * module's internals from a bundle resolves in development and fails inside
- * the container, which takes the whole bundle down with it.
+ * need it — the module that renders the customer's page, and the module that
+ * lets them pay from it — and a module may only depend on the small set of
+ * packages the container links in. Importing another module's internals
+ * resolves in development and fails inside the container, which takes the
+ * whole module down with it.
  */
 
 /** 32 random bytes, URL-safe: the link is the whole credential. */
@@ -154,8 +154,8 @@ export async function ensurePortalToken(
  * The seller's own details, for a document a customer keeps.
  *
  * Lives beside the portal helpers rather than in a module because four places
- * send customer-facing mail — the free invoicing module, the overdue job, and
- * Pro's receipts — and a bundle may only import the small set of packages the
+ * send customer-facing mail — the invoicing module, the overdue job, and the
+ * receipts — and a module may only import the small set of packages the
  * container links in. One reader means an invoice email and the portal page
  * cannot disagree about who the business is.
  */
@@ -193,9 +193,9 @@ export async function businessIdentity(orgId: string) {
  *
  * The seller's convention, not the reader's: this is the seller's document,
  * and a German business's invoice is written the German way wherever it is
- * opened. Re-exported here because every caller in Core, Pro and the modules
- * already reaches for `@sentrello/db/portal` beside `businessIdentity`, and
- * the country it reads comes off the same row.
+ * opened. Re-exported here because every caller in the platform and its
+ * modules already reaches for `@sentrello/db/portal` beside
+ * `businessIdentity`, and the country it reads comes off the same row.
  */
 export { moneyLocale } from "@sentrello/module-sdk/money-locale";
 
@@ -252,7 +252,7 @@ export async function accountUrlFor(
  *
  * Here rather than in the invoicing module for the reason at the top of this
  * file: the bill and the account page are drawn by two different modules and
- * both need it, and a commercial bundle may only depend on this package.
+ * both need it, and a module may only depend on this package.
  */
 export function deadLinkPage(): string {
   return `<!doctype html>

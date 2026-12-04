@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
  * catch, read off the source instead.
  *
  * Neither is a question a test can ask by rendering: these screens are a
- * module's, which means the host, a licence and a built bundle before anything
- * draws at all. So the two mistakes worth catching are caught by reading, which
- * is the same bargain the till's layout makes.
+ * module's, which means the host and a built bundle before anything draws at
+ * all. So the two mistakes worth catching are caught by reading, which is the
+ * same bargain the till's layout makes.
  *
  * The first was live for an hour: a tier table nested inside a `Toolbar`. A
  * toolbar is a flex row, so a whole table in one is a table squeezed beside a

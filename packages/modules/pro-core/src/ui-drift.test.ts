@@ -22,9 +22,9 @@ import * as uiDrift from "@sentrello/module-sdk/ui-drift";
  * and Core adding one tomorrow runs here tomorrow, unedited. One exported in a
  * shape this cannot call throws and names itself rather than being skipped.
  *
- * Repo-wide and living in `pro-core/src` for the same reason `no-scratch-files`
- * and `licence` do: it is the one package in the project graph every check can
- * be hung from, and one file cannot drift from itself.
+ * Repo-wide and living in `pro-core/src` for the same reason
+ * `no-scratch-files` does: it is the one package in the project graph every
+ * check can be hung from, and one file cannot drift from itself.
  *
  * `findStaleInvalidations` is the exception and has its own test below. It
  * reads a bundle's files as a set rather than one source, because a mutation

@@ -9,7 +9,8 @@ import {
 } from "@sentrello/module-sdk";
 
 /**
- * Every field a free module accepts can be set from a screen.
+ * Every field one of the platform's own modules accepts can be set from a
+ * screen.
  *
  * The route sweeps beside this one ask whether a route is reached. Both are
  * green on a route whose fields nobody can set, because a route is reached by
@@ -33,15 +34,15 @@ const IGNORE = ["id", "name", "type", "status", "kind", "label", "value"];
 /**
  * Written by something that is not one of our screens, and by what.
  *
- * **Find the caller before adding a line here.** Pro's route-level list carried
+ * **Find the caller before adding a line here.** A route-level list once carried
  * `POST /api/projects/time/invoiced` excused as "the module that raises the
  * invoice" for months — a plausible sentence about a caller that did not exist,
  * which hid the fact that billable hours could not be invoiced at all.
  */
 const WRITTEN_ELSEWHERE: Record<string, string> = {
-  // The period lock's control ships in the pro-accounting bundle — its Tax
-  // and currency screen writes this against the Free half's
-  // `/api/accounting/period`. Verified against the bundle's screens.
+  // The period lock's control ships with `pro-accounting` — its Tax and
+  // currency screen writes this against accounting's
+  // `/api/accounting/period`. Verified against that module's screens.
   closedThrough: "the pro-accounting bundle's Tax and currency screen",
 };
 

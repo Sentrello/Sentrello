@@ -1,4 +1,4 @@
-import { defineMiddleware, defineModule } from "@sentrello/module-sdk";
+import { defineModule } from "@sentrello/module-sdk";
 import { registerProjectsAccountSection } from "./account-section";
 import { registerBudgets } from "./budgets";
 import { registerProjectsOnboarding } from "./onboarding";
@@ -21,13 +21,9 @@ import { registerViews } from "./views";
 /**
  * The work a business has promised, and whether it is going to make any money.
  *
- * Sold on its own rather than shipping with the tier: `tier: "module"`, so
- * the host refuses to start it unless the licence names `pro-projects`. A
- * business that pays for Pro and never buys Projects never sees it.
- *
  * A package of its own rather than part of `pro-core` for the reason
- * `pro-links` is: it shares nothing with the paid half of CRM and invoicing,
- * and a business's project plan should not come and go with its bookkeeping
+ * `pro-links` is: it shares nothing with `pro-core`'s CRM and invoicing, and a
+ * business's project plan should not come and go with its bookkeeping
  * features.
  *
  * **What makes this different from a project tool bought on its own** is that
@@ -38,7 +34,7 @@ import { registerViews } from "./views";
  */
 export default defineModule({
   id: "pro-projects",
-  tier: "module",
+  optional: true,
   ui: `${import.meta.dir}/../ui/index.js`,
   migrations: {
     dir: `${import.meta.dir}/../drizzle`,
@@ -64,23 +60,6 @@ export default defineModule({
       one: "project",
       onDelete: "block",
     });
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses a `tier: "module"` bundle on an instance
-     * whose licence does not name it — that is the first layer. This is the
-     * second: an entitlement can lapse while the process is running, and the
-     * moment it does these endpoints should stop existing rather than answer
-     * until the next restart. The module, not the tier — Projects is bought
-     * on its own, and a Pro licence that never bought it must get the same
-     * 404 as a Free instance. 404 rather than 403, so an unlicensed instance
-     * looks the same as one that never had the bundle.
-     */
-    const proOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "pro-projects" })) return c.notFound();
-      await next();
-    });
-
     registerProjectsOnboarding(ctx);
     registerProjectsSummary(ctx);
     // And the customer's side of the same work: "where are we with it" is the
@@ -186,13 +165,13 @@ export default defineModule({
     ctx.registerPermission("projects:log-time");
     ctx.registerPermission("projects:budget");
 
-    registerProjects(ctx, proOnly);
-    registerTasks(ctx, proOnly);
-    registerTime(ctx, proOnly);
-    registerBudgets(ctx, proOnly);
-    registerViews(ctx, proOnly);
-    registerRecurring(ctx, proOnly);
-    registerShares(ctx, proOnly);
-    registerCalendarSettings(ctx, proOnly);
+    registerProjects(ctx);
+    registerTasks(ctx);
+    registerTime(ctx);
+    registerBudgets(ctx);
+    registerViews(ctx);
+    registerRecurring(ctx);
+    registerShares(ctx);
+    registerCalendarSettings(ctx);
   },
 });

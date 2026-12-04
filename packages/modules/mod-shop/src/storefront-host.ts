@@ -200,8 +200,7 @@ export function registerStorefrontHost(ctx: ModuleContext) {
         moneyLocale(seller.countryCode),
         {
           origin: requestOrigin(c),
-          // Commercial modules run on Pro only, so the business's own line.
-          credit: await creditFor(shop.orgId, true),
+          credit: await creditFor(shop.orgId),
           logo: await shopLogo(shop.orgId),
         },
       ),
@@ -217,7 +216,7 @@ export function registerStorefrontHost(ctx: ModuleContext) {
         shop.settings.name ?? seller.name,
         moneyLocale(seller.countryCode),
         {
-          credit: await creditFor(shop.orgId, true),
+          credit: await creditFor(shop.orgId),
           logo: await shopLogo(shop.orgId),
         },
       ),
@@ -297,7 +296,7 @@ export function registerStorefrontHost(ctx: ModuleContext) {
           theme,
           path: `/shop/orders/${order.token}`,
           locale: moneyLocale(seller.countryCode),
-          credit: await creditFor(shop.orgId, true),
+          credit: await creditFor(shop.orgId),
           logo: await shopLogo(shop.orgId),
         },
       ),
@@ -470,8 +469,7 @@ export function registerStorefrontHost(ctx: ModuleContext) {
         moneyLocale(seller.countryCode),
         {
           origin: requestOrigin(c),
-          // Commercial modules run on Pro only, so the business's own line.
-          credit: await creditFor(shop.orgId, true),
+          credit: await creditFor(shop.orgId),
           logo: await shopLogo(shop.orgId),
         },
       ),

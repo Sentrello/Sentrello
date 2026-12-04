@@ -31,11 +31,8 @@ import {
  * because that is the number that changes what somebody does with their
  * morning.
  *
- * One screen, two dashboards. Free shows what the Core modules know plus the
- * case for Pro; Pro drops the selling, adds twelve months of ledger, and lets
- * somebody arrange it into tabs. Two files would have meant two dashboards
- * drifting apart, and the half nobody was looking at would be the Free one —
- * the half every new instance opens first.
+ * One screen for every instance: what the modules know, twelve months of
+ * ledger, and tabs somebody arranges for themselves.
  */
 
 interface Health {
@@ -242,16 +239,8 @@ export function Dashboard() {
   if (!data) return null;
 
   /**
-   * One dashboard, both tiers. James, 2026-09-13.
-   *
-   * Free used to be a fixed column of three panels and Pro the arrangeable
-   * one, which made the screen every new instance opens first the half nobody
-   * was looking at. They are the same screen now: the same tabs, the same
-   * panels from the same modules, arranged by whoever is reading it.
-   *
-   * What is still only Free is the block above it. A business that has paid
-   * should not be advertised to on the page it opens each morning — not being
-   * sold to is part of what was bought.
+   * One dashboard on every instance: the same tabs, the same panels from the
+   * same modules, arranged by whoever is reading it.
    */
   return (
     <Page>
@@ -282,17 +271,12 @@ function ArrangedDashboard({ data }: { data: Dashboard }) {
   /*
    * Twelve months of ledger, asked for on every instance.
    *
-   * This was gated on `tier === "pro"`, with a comment saying the endpoint
-   * was not there on Free. It has been there since 20 September, when the
-   * Free dashboard became the Pro dashboard — every figure it returns is
-   * computed by Core from tables every instance already has, so there was
-   * never anything to install, only something to allow.
-   *
-   * The gate outlived the reason for it, and the layout endpoint went on
-   * offering the panels: a Free instance drew "Income by month", "Profit by
-   * month", "Deals by stage" and "Top customers" and left all four saying
-   * **Loading…** for ever. Nothing failed, no request was made, and the most
-   * looked-at screen in the product had four panels permanently mid-thought.
+   * Every figure it returns is computed by Core from tables every instance
+   * already has. The layout endpoint offers "Income by month", "Profit by
+   * month", "Deals by stage" and "Top customers" everywhere, so a query that
+   * is not made leaves all four saying **Loading…** for ever: nothing fails,
+   * and the most looked-at screen in the product has four panels permanently
+   * mid-thought.
    */
   const insights = useQuery({
     queryKey: ["dashboard", "insights"],
@@ -478,8 +462,8 @@ function Widget({
     default:
       /*
        * A panel a module brought with it. The dashboard knows nothing about
-       * what it contains — Shop and Booking are in another repository and Core
-       * must not import them — only that the module declared it, with figures
+       * what it contains — Shop and Booking are modules and Core must not
+       * import them — only that the module declared it, with figures
        * of its own that the generic card draws.
        */
       return <FigureWidget widgetId={id} />;
@@ -555,9 +539,9 @@ function SummaryCard({ summary }: { summary: FigureWidgetData }) {
  * One module's panel, wherever somebody put it.
  *
  * Nothing is drawn for a module this instance cannot supply. A layout keeps
- * the panel of a module that is switched off or whose licence has lapsed —
- * so it comes back where it was left rather than having been deleted while it
- * was away — and until it does, there is simply nothing to draw.
+ * the panel of a module that is switched off — so it comes back where it was
+ * left rather than having been deleted while it was away — and until it does,
+ * there is simply nothing to draw.
  */
 function FigureWidget({ widgetId }: { widgetId: string }) {
   const { data, isLoading } = useQuery({
@@ -782,9 +766,8 @@ function InsightWidget({
   /**
    * The query came back refused, so this panel is never going to fill.
    *
-   * Without this it says "Loading…" for ever, which is what the whole free
-   * tier saw for six days — and is worse than saying so, because a spinner
-   * is a promise. A reader who cannot have these figures should be told in
+   * Without this it says "Loading…" for ever, which is worse than saying
+   * so, because a spinner is a promise. A reader who cannot have these figures should be told in
    * a sentence, not left watching.
    */
   failed?: boolean;
@@ -1037,8 +1020,7 @@ function Arrange({
    * The names come from the server because they belong to the modules:
    * "Shop" is what the Shop called itself, and a list of `summary:shop` ids
    * is a list nobody can arrange. The server sends only what this reader's
-   * licence and permissions cover, so nothing here names a panel they cannot
-   * have.
+   * permissions cover, so nothing here names a panel they cannot have.
    */
   widgets: WidgetChoice[];
   onSaved: () => void;
@@ -1585,8 +1567,8 @@ interface Guide {
  * A checklist rather than a tour: a tour has to be finished in one sitting and
  * interrupts the thing somebody came to do, while a list survives a reload, a
  * week off, and being read in a different order. Every step asks the data
- * whether it has already happened, so a module bought on day 200 by a business
- * running for months opens with its satisfied steps already ticked.
+ * whether it has already happened, so a module turned on at day 200 by a
+ * business running for months opens with its satisfied steps already ticked.
  *
  * It goes when there is nothing left on it. A card saying "well done" for ever,
  * on the screen somebody opens every morning, is a card they learn to ignore —

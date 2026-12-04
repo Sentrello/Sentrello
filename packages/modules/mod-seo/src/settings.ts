@@ -10,26 +10,24 @@ import { asText } from "@sentrello/db/text-columns";
 import { dayAfter, demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { secrets } from "@sentrello/module-sdk";
-import { SeoCloud } from "./cloud";
 import { DataForSeo } from "./dataforseo";
-import { type ModuleOnly, asTotal } from "./helpers";
+import { asTotal } from "./helpers";
 import { settings, usage } from "./schema";
 import { money, sourceFor, spentThisMonth } from "./source";
 
 /**
- * Which source the data comes from, and what it has cost.
+ * Which account the data comes from, and what it has cost.
  *
- * The choice is the first thing a business makes and the last thing they think
- * about, so this screen has to answer both: which way is it set up, and what
- * am I spending. The second question is the one every SEO tool ducks, and it
+ * Connecting it is the first thing a business does and the last thing they
+ * think about, so this screen has to answer both: is it set up, and what am I
+ * spending. The second question is the one every SEO tool ducks, and it
  * is the one people ask by the second week.
  */
-export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerSettings(ctx: ModuleContext) {
   ctx.app.get(
     "/api/seo/settings",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [row] = await db
@@ -64,9 +62,8 @@ export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
         .groupBy(usage.operation)
         .orderBy(desc(sql`sum(${usage.costMicros})`));
 
-      let cloudBalance: Record<string, number> | null = null;
       /**
-       * The same figure for the other half.
+       * What is left in the account.
        *
        * A business on its own account was shown nothing about it beyond the
        * login — not what is left in it, and not whether the two subscriptions
@@ -81,27 +78,22 @@ export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
 
       const source = await sourceFor(orgId);
       if (!("error" in source)) {
-        if (source.provider instanceof SeoCloud) {
-          // Best effort: a balance we cannot reach is not a reason for the
-          // settings screen to fail to load.
-          cloudBalance = await source.provider.balance().catch(() => null);
-        } else if (source.kind === "own" && source.provider.account) {
-          const found = await source.provider.account().catch(() => null);
-          if (found) {
-            ownAccount = {
-              balanceMicros: found.balanceMicros,
-              balance: money(found.balanceMicros),
-              missing: [
-                ...(found.backlinksUntil ? [] : ["backlinks"]),
-                ...(found.aiVisibilityUntil ? [] : ["AI visibility"]),
-              ],
-            };
-          }
+        // Best effort: a balance we cannot reach is not a reason for the
+        // settings screen to fail to load.
+        const found = await source.provider.account?.().catch(() => null);
+        if (found) {
+          ownAccount = {
+            balanceMicros: found.balanceMicros,
+            balance: money(found.balanceMicros),
+            missing: [
+              ...(found.backlinksUntil ? [] : ["backlinks"]),
+              ...(found.aiVisibilityUntil ? [] : ["AI visibility"]),
+            ],
+          };
         }
       }
 
       return c.json({
-        source: row?.source ?? "cloud",
         // Whether an account is configured, never what it is.
         hasOwnAccount: Boolean(row?.providerLogin && row.providerPassword),
         ownAccountLogin: row?.providerLogin ?? null,
@@ -118,7 +110,6 @@ export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
         spentThisMonthMicros: spentMicros,
         spentThisMonth: money(spentMicros),
         byOperation,
-        cloudBalance,
         ownAccount,
       });
     },
@@ -128,7 +119,6 @@ export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/settings",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -138,16 +128,6 @@ export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
 
       const patch: Record<string, unknown> = { updatedAt: new Date() };
 
-      if (body.source !== undefined) {
-        const source = asText(body.source, "source");
-        if (source !== "cloud" && source !== "own") {
-          return c.json(
-            { error: "Sentrello SEO Cloud, or your own account" },
-            400,
-          );
-        }
-        patch.source = source;
-      }
       if (body.defaultLocation !== undefined) {
         patch.defaultLocation =
           asText(body.defaultLocation, "defaultLocation").trim().slice(0, 80) ||
@@ -210,7 +190,6 @@ export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/settings/account",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -303,15 +282,11 @@ export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/settings/account",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await db
         .update(settings)
         .set({
-          // Back to the Cloud, rather than to nothing: a business that
-          // disconnects its own account should not find the module dead.
-          source: "cloud",
           providerLogin: null,
           providerPassword: null,
           verifiedAt: null,
@@ -335,7 +310,6 @@ export function registerSettings(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/usage",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const days = Math.min(

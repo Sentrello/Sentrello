@@ -14,11 +14,6 @@
 #     failing assertion but an unhandled error between tests, so the run
 #     reported three failures and named none of them.
 #
-#   - **No sibling repositories.** Pro and Modules sit beside this one on a
-#     development machine and are absent in CI, so anything that reads them
-#     takes a different path there. A test that guards against a vacuous pass
-#     fires as a hard failure instead.
-#
 #   - **A different environment.** `.env` is loaded automatically by bun and is
 #     not in CI. A variable only that file sets is a variable CI does not have.
 #
@@ -42,11 +37,6 @@ bun install --silent
 
 # The variables CI sets, and nothing else. DATABASE_URL is taken from the
 # working checkout so this uses the database that is already up.
-#
-# No licence key or token here: the suite trusts only the keys compiled into
-# the core, there is no private key in this repository to sign one with, and
-# every test that cares runs against a throwaway keypair it generates for
-# itself. This runs, like CI, entirely on Free.
 db="$(sed -n 's/^DATABASE_URL=//p' "$here/.env" | head -1)"
 [ -n "$db" ] || { echo "no DATABASE_URL in $here/.env" >&2; exit 1; }
 cat > "$work/ci.env" <<EOF

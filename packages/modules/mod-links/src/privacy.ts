@@ -8,7 +8,6 @@ import { asFlag } from "@sentrello/db/request-values";
 import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { registerLinksRetention } from "./retention";
 import { clicks, customers, settings, visitorSalts } from "./schema";
 import { forget, windowOf } from "./visitors";
@@ -36,22 +35,19 @@ import { forget, windowOf } from "./visitors";
  * policy because a salt row has no organisation of its own to be swept per —
  * the business is half of its key — and because nothing about it is a log.
  */
-export function registerPrivacy(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerPrivacy(ctx: ModuleContext) {
   registerLinksRetention(ctx);
 
   ctx.registerJob({
     name: "links-salts",
     cron: "40 3 * * *",
     /**
-     * No entitlement check, deliberately.
+     * Unconditional, deliberately.
      *
-     * Until 2026-09-12 this checked the Pro tier the module then rode with,
-     * which meant a links-only licence never dropped a stale salt. It does not
-     * check the module either: deleting what the business promised not to keep
-     * is an obligation, not a paid feature, and it holds on a lapsed licence
-     * exactly as on a live one — the same reasoning that keeps the shop's
-     * basket sweep and the newsletter's vacuum unconditional, and the same
-     * reasoning the platform's own retention job is written on.
+     * Deleting what the business promised not to keep is an obligation — the
+     * same reasoning that keeps the shop's basket sweep and the newsletter's
+     * vacuum unconditional, and the same reasoning the platform's own
+     * retention job is written on.
      */
     handler: async () => sweep(),
   });
@@ -60,7 +56,6 @@ export function registerPrivacy(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/settings",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [row] = await db
@@ -93,7 +88,6 @@ export function registerPrivacy(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/settings",
     requireSession(),
     requirePermission({ links: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -328,7 +322,6 @@ export function registerPrivacy(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/forget",
     requireSession(),
     requirePermission({ links: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<

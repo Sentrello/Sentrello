@@ -327,7 +327,7 @@ export function registerPublic(
         page(
           business,
           `<h1>${esc(business)}</h1><p class="muted">There is nothing to subscribe to at the moment.</p>`,
-          { credit: await creditFor(orgId, true) },
+          { credit: await creditFor(orgId) },
         ),
       );
     }
@@ -357,7 +357,7 @@ export function registerPublic(
   <input class="hp" type="text" name="${HONEYPOT_FIELD}" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p><button type="submit">Subscribe</button></p>
 </form>`,
-        { credit: await creditFor(orgId, true) },
+        { credit: await creditFor(orgId) },
       ),
     );
   });
@@ -447,7 +447,7 @@ export function registerPublic(
         page(
           "Subscribed",
           `<h1>You are subscribed</h1><p class="muted">Every message has a link at the bottom to stop.</p>`,
-          { credit: await creditFor(orgId, true) },
+          { credit: await creditFor(orgId) },
         ),
       );
     }
@@ -498,7 +498,6 @@ export function registerPublic(
      * may fail a signup.
      */
     const contactId = await maybeCreateContact(
-      ctx,
       orgId,
       wanted,
       email.toLowerCase(),
@@ -537,7 +536,7 @@ so nothing is sent to you yet.</p>
 <p class="muted">Try again later, or get in touch with ${esc(
               await businessName(orgId),
             )} and they will finish it off.</p>`,
-            { credit: await creditFor(orgId, true) },
+            { credit: await creditFor(orgId) },
           ),
         );
       }
@@ -547,7 +546,7 @@ so nothing is sent to you yet.</p>
           `<h1>Nearly there</h1>
 <p>An email is on its way to ${esc(email)}. Open it and press the link, and you are on.</p>
 <p class="muted">Nothing is sent to you until you do.</p>`,
-          { credit: await creditFor(orgId, true) },
+          { credit: await creditFor(orgId) },
         ),
       );
     }
@@ -556,7 +555,7 @@ so nothing is sent to you yet.</p>
       page(
         "Subscribed",
         `<h1>You are subscribed</h1><p class="muted">Every message has a link at the bottom to stop.</p>`,
-        { credit: await creditFor(orgId, true) },
+        { credit: await creditFor(orgId) },
       ),
     );
   });
@@ -588,7 +587,7 @@ so nothing is sent to you yet.</p>
     if (!person) return c.notFound();
 
     const business = await businessName(person.organizationId);
-    const credit = await creditFor(person.organizationId, true);
+    const credit = await creditFor(person.organizationId);
     if (!confirmSigned(c, token)) {
       return c.html(
         page(`Confirm — ${business}`, STALE_CONFIRM(token), { credit }),
@@ -633,7 +632,7 @@ so nothing is sent to you yet.</p>
      * the address on file, which proves the inbox again.
      */
     if (!confirmSigned(c, token)) {
-      const credit = await creditFor(person.organizationId, true);
+      const credit = await creditFor(person.organizationId);
       const business = await businessName(person.organizationId);
       const limited = rateLimit(
         `newsletter:reconfirm:${person.id}`,
@@ -756,7 +755,7 @@ so nothing is sent to you yet.</p>
       page(
         `Confirmed — ${business}`,
         "<h1>Confirmed</h1><p>You are on the list. Every message has a link at the bottom to stop.</p>",
-        { credit: await creditFor(person.organizationId, true) },
+        { credit: await creditFor(person.organizationId) },
       ),
     );
   });
@@ -836,7 +835,7 @@ ${manage}
         {
           theme,
           path: `/newsletter/unsubscribe/${esc(token)}`,
-          credit: await creditFor(person.organizationId, true),
+          credit: await creditFor(person.organizationId),
         },
       ),
     );
@@ -904,7 +903,7 @@ ${manage}
   <p><input id="reason" name="reason" type="text" maxlength="300" /></p>
   <p><button type="submit">Send it</button></p>
 </form>`,
-        { credit: await creditFor(person.organizationId, true) },
+        { credit: await creditFor(person.organizationId) },
       ),
     );
   });
@@ -969,7 +968,7 @@ ${manage}
         page(
           `Thank you — ${business}`,
           "<h1>Thank you</h1><p>That is all we needed. Nothing further will be sent.</p>",
-          { credit: await creditFor(person.organizationId, true) },
+          { credit: await creditFor(person.organizationId) },
         ),
       );
     },
@@ -1153,7 +1152,7 @@ ${manage}
         `<h1>${esc(business)}</h1>
 ${items ? `<ul>${items}</ul>` : '<p class="muted">Nothing published yet.</p>'}
 <p class="muted"><a href="/newsletter/subscribe">Subscribe</a></p>`,
-        { credit: await creditFor(orgId, true) },
+        { credit: await creditFor(orgId) },
       ),
     );
   });
@@ -1222,7 +1221,7 @@ ${items ? `<ul>${items}</ul>` : '<p class="muted">Nothing published yet.</p>'}
         }</p>
 <article>${body}</article>
 <p class="muted"><a href="/newsletter/archive">More from ${esc(business)}</a> · <a href="/newsletter/subscribe">Subscribe</a></p>`,
-        { credit: await creditFor(campaign.organizationId, true) },
+        { credit: await creditFor(campaign.organizationId) },
       ),
     );
   });

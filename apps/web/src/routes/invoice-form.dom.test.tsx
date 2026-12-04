@@ -8,11 +8,18 @@ GlobalRegistrator.register({ url: "http://localhost/" });
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { createRoot } from "react-dom/client";
+import { type Root, createRoot } from "react-dom/client";
 import { InvoiceForm } from "./invoice-form";
 
 afterAll(() => GlobalRegistrator.unregister());
+// Unmounted, not only removed from the page: a mounted form keeps its
+// queries and its picker's timers running, and the next file's React tree
+// shares this process with them.
+const roots: Root[] = [];
 afterEach(() => {
+  act(() => {
+    for (const root of roots.splice(0)) root.unmount();
+  });
   document.body.innerHTML = "";
 });
 
@@ -218,8 +225,10 @@ function mount(node: React.ReactNode): HTMLElement {
   });
   const point = document.createElement("div");
   document.body.append(point);
+  const root = createRoot(point);
+  roots.push(root);
   act(() => {
-    createRoot(point).render(
+    root.render(
       <QueryClientProvider client={client}>{node}</QueryClientProvider>,
     );
   });
@@ -327,11 +336,11 @@ function currencyPicker(host: HTMLElement): HTMLSelectElement | undefined {
  *
  * All of the machinery shipped and none of it could be reached. A rate is
  * stored per document, converted into the ledger at that rate, carried
- * through settlement gain and loss and period-end revaluation, and Pro has a
- * screen to record a rate on. The form hard-coded `"USD"`, then omitted the
- * field entirely — so the only currency a business could invoice in was its
- * own, while multi-currency sat on the price list the whole time. Found
- * 2026-09-28.
+ * through settlement gain and loss and period-end revaluation, and
+ * `pro-accounting` has a screen to record a rate on. The form hard-coded
+ * `"USD"`, then omitted the field entirely — so the only currency a business
+ * could invoice in was its own, while multi-currency sat on the price list
+ * the whole time. Found 2026-09-28.
  *
  * Driven through the catalogue rather than by typing: React's `onChange`
  * never fires for a text input under happy-dom, so a test that types into

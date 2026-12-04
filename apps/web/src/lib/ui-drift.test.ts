@@ -52,7 +52,7 @@ const ROOT = join(WEB, "..", "..", "..");
  * away. `styles` is Core's stylesheet, where the elevation and colour rules
  * are stated — scanned because nine module stylesheets went unread for
  * exactly as long as nobody pointed a walk at `.css`, and the defect the
- * elevation rule exists for was in one of them. `page` is what Core's free
+ * elevation rule exists for was in one of them. `page` is what Core's own
  * modules write for somebody else's browser: the invoice portal, the shared
  * quote, the form reply, the claim page — server-side source emitting HTML
  * and CSS as strings, which no drift scan had ever read.

@@ -8,7 +8,6 @@ import { organizationMember } from "@sentrello/db/membership";
 import { asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { parseBusy } from "./ics-read";
 import { calendarFeeds, externalBusy } from "./schema";
 
@@ -188,12 +187,11 @@ export async function externalBusyFor(
     .map((row) => ({ startsAt: row.startsAt, endsAt: row.endsAt }));
 }
 
-export function registerCalendars(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerCalendars(ctx: ModuleContext) {
   ctx.app.get(
     "/api/scheduling/calendars",
     requireSession(),
     requirePermission({ scheduling: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const feeds = await db
@@ -221,7 +219,6 @@ export function registerCalendars(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/calendars",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -269,7 +266,6 @@ export function registerCalendars(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/calendars/:id",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db
@@ -295,7 +291,6 @@ export function registerCalendars(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/calendars/:id/refresh",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [feed] = await db

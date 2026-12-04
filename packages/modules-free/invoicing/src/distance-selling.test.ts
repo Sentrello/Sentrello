@@ -27,7 +27,6 @@ let headers: Headers;
 beforeAll(async () => {
   invoicing.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

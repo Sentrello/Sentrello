@@ -29,10 +29,10 @@ import type { ModuleContext } from "@sentrello/module-sdk";
  * need to state later.
  *
  * **Billable items** — what it sells, so a line is picked rather than
- * retyped. Deliberately not the Shop's products: Shop is a paid module for
+ * retyped. Deliberately not the Shop's products: Shop is a module for
  * selling to the public, with variants, stock and delivery. This is a list of
  * things to put on an invoice, and most businesses that need one will never
- * buy the other.
+ * use the other.
  */
 
 /**
@@ -711,10 +711,10 @@ export function registerBillingRules(ctx: ModuleContext) {
        * cannot offer a currency the route will then refuse.
        *
        * Sent from here rather than from Accounting's own currency route,
-       * because that route is Pro and this form is not: an invoice in a
-       * customer's currency is free-tier work, and only *recording* the rate
-       * is paid. A business with no rates gets a list of one and the form
-       * shows no picker at all.
+       * because that route is `pro-accounting`'s and this form is not: an
+       * invoice in a customer's currency is this module's work, and only
+       * *recording* the rate is Accounting's. A business with no rates gets a
+       * list of one and the form shows no picker at all.
        */
       const base = await baseCurrency(orgId);
       const priced = await db

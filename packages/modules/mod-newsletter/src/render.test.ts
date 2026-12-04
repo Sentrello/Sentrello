@@ -289,7 +289,13 @@ test("a tracked link cannot be signed without a secret", async () => {
   const second = signRedirect("campaign", "https://example.test");
   expect(first).not.toBe(second);
 
-  process.env.BETTER_AUTH_SECRET = before ?? "";
+  // Unset again when it was unset: an empty string is a value, and the
+
+  // next suite in this process would build its addresses from it.
+
+  if (before === undefined)
+    Reflect.deleteProperty(process.env, "BETTER_AUTH_SECRET");
+  else process.env.BETTER_AUTH_SECRET = before;
 });
 
 test("a subject is filled as words, not as HTML", () => {

@@ -48,7 +48,7 @@ async function byOrigin(
   requestUrl: string,
 ): Promise<string | null> {
   // Every shop's list is read and matched here, which is one row on a
-  // self-hosted instance. A hosted tier with thousands of shops wants this
+  // self-hosted instance. An instance with thousands of shops wants this
   // pushed into the query instead.
   const rows = (await db.execute(
     sql`select organization_id, allowed_origins from shop.settings
@@ -152,8 +152,8 @@ export async function publicShop(c: RouteContext): Promise<PublicShop | null> {
  * the checkout all go through here; a receipt somebody was already sent does
  * not, because that page is theirs rather than the shop's.
  *
- * Only a deliberate "off" closes it. A module the licence grants and nobody
- * has set up yet behaves exactly as it did.
+ * Only a deliberate "off" closes it. A module nobody has set up yet behaves
+ * exactly as it did.
  */
 export async function openShop(c: RouteContext): Promise<PublicShop | null> {
   const found = await publicShop(c);

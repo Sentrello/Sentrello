@@ -2848,9 +2848,9 @@ function PlanScreen() {
    *
    * The empty state on this screen has always said "Add tasks, phases and
    * milestones, then give them dates" and there was no way to add one. Every
-   * task in this module arrived through the API, so a customer with a licence
-   * had a Gantt chart, a board, a team planner and a rate card, and nothing to
-   * put on any of them.
+   * task in this module arrived through the API, so a business had a Gantt
+   * chart, a board, a team planner and a rate card, and nothing to put on any
+   * of them.
    */
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({

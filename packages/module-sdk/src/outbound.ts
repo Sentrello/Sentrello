@@ -165,7 +165,7 @@ export function signOutbound(
  * because they all share the pool, with Postgres perfectly healthy
  * throughout and nothing in any log.
  *
- * That is not a thought experiment. On 27 September 2026 two licensed walks
+ * That is not a thought experiment. On 27 September 2026 two walks
  * lost their instance mid-run, and the screens they died on were the ones
  * whose route asks an outside service for a figure: Sentrello's own SEO
  * cloud, from `GET /api/seo/settings`, on a runner that cannot always reach

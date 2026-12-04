@@ -16,8 +16,8 @@ import { sourceFiles } from "@sentrello/module-sdk";
  * So adding a list fails here until the page says so: `COLUMN_LISTS` names
  * what each key is called in prose, every `useColumns` key in these modules
  * has to be in it, and every name in it has to be in the page's Columns row.
- * Core and Pro keep the same test over the same page, because the page is one
- * page and a public repository cannot read a private one.
+ * Core keeps the same test over the same page, because the page is one page
+ * and each sweep reads only its own modules.
  */
 const core = join(import.meta.dir, "..", "..");
 const PAGE = join(core, "docs/site/02-core/lists.md");

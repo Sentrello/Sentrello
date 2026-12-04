@@ -67,7 +67,6 @@ async function owner(ownerEmail: string, name: string, slug: string) {
 beforeAll(async () => {
   invoicing.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

@@ -11,7 +11,7 @@ import type {
   SummaryFigure,
 } from "@sentrello/module-sdk";
 import { scoreFor } from "@sentrello/module-sdk";
-import { type ModuleOnly, asTotal } from "./helpers";
+import { asTotal } from "./helpers";
 import { shopProducts, shopVariants } from "./schema";
 import { shopOrderLines, shopOrders } from "./schema-sales";
 
@@ -250,15 +250,11 @@ export async function shopDashboard(organizationId: string) {
   return { figures: await shopFigures(organizationId), months, waiting, best };
 }
 
-export function registerShopSummary(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerShopSummary(ctx: ModuleContext) {
   ctx.app.get(
     "/api/shop/dashboard",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c) =>
       c.json(await shopDashboard(activeOrganizationId(c.get("session")))),
   );

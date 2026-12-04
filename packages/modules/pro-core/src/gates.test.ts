@@ -6,16 +6,16 @@ import { registerForTest } from "@sentrello/module-sdk";
 import proCore from "./index";
 
 /**
- * No Pro package answers a member of the business who holds no permission.
+ * No `pro-*` package answers a member of the business who holds no permission.
  *
  * **Deleting `requirePermission({ links: ["read"] })` failed nothing.** A
  * hundred and forty tests passed with it gone, because nothing here had ever
  * called a route as somebody who lacked the permission — so every gate in
- * every Pro package was held by nothing at all.
+ * every `pro-*` package was held by nothing at all.
  *
  * Core found the same about itself (twenty-one of twenty-nine gates deletable
  * with the suite green) and Modules the same again today. This is that
- * property for the packages a Pro licence pays for.
+ * property for the `pro-*` packages.
  *
  * **A member, not a stranger.** A stranger is refused by the session guard and
  * proves nothing about the permission guard behind it.
@@ -162,7 +162,7 @@ afterAll(async () => {
     .where(inArray(schema.user.id, [ownerId, memberId]));
 });
 
-test("no Pro package answers a member who holds no permissions", async () => {
+test("no pro-* package answers a member who holds no permissions", async () => {
   const answered: string[] = [];
   let checked = 0;
 

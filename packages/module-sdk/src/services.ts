@@ -71,7 +71,7 @@ export function clearServices(): void {
  * Take one host out, and hand it back so it can be put in again.
  *
  * For the branch a `hasService` caller has for doing without — which is real
- * behaviour on every instance that bought the plugin and not the host, and
+ * behaviour on every instance that runs the plugin without the host, and
  * which was untestable. This registry is one Map for the whole process, so a
  * test file registering both modules makes the absent case unreachable in *every
  * other file* of that run: the Shop's "no Subscriptions, so the change lands on

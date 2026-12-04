@@ -10,8 +10,8 @@ import { Button, Empty, Warning } from "./ui";
  * was no boundary anywhere in the product, so any module's screen could do
  * that to the business using it.
  *
- * That is this architecture's worst failure by shape. Modules are built in
- * other repositories, shipped as prebuilt scripts and loaded at runtime into
+ * That is this architecture's worst failure by shape. Modules are built
+ * apart from the host, shipped as prebuilt scripts and loaded at runtime into
  * a page the host is responsible for. `module-ui.ts` already takes care that
  * a module whose script is *missing* leaves everything else working, and says
  * so in as many words — a module whose script loads and then throws on a null

@@ -522,7 +522,7 @@ test("what is owed each month counts a euro plan in the business's money", async
  */
 test("one entry on the rail, and six pages under it", () => {
   const nav: { id: string; parent?: string; requires?: unknown }[] = [];
-  registerForTest(subscriptions, undefined, () => true, {
+  registerForTest(subscriptions, undefined, {
     registerNav: (item) => nav.push(item),
   });
 

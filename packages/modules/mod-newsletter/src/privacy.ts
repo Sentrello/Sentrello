@@ -224,7 +224,7 @@ ${
   `<p class="muted">${esc(business)} has not enabled self-service for this. Reply to any of its messages and ask.</p>`
 }
 <p class="muted"><a href="/newsletter/unsubscribe/${esc(token)}">Manage what you receive</a></p>`,
-        { credit: await creditFor(person.organizationId, true) },
+        { credit: await creditFor(person.organizationId) },
       ),
     );
   });
@@ -307,7 +307,7 @@ ${
 <p>A link is on its way to ${esc(person.email)}. Open it within the hour and press
 the button on the page it opens, and ${action === "export" ? "you will see what is held about you" : "your record is gone"}.</p>
 <p class="muted">Nothing happens until you do.</p>`,
-        { credit: await creditFor(person.organizationId, true) },
+        { credit: await creditFor(person.organizationId) },
       ),
     );
   });
@@ -340,7 +340,7 @@ the button on the page it opens, and ${action === "export" ? "you will see what 
 <form method="post" action="/newsletter/privacy/confirm/${esc(token)}">
   <p><button type="submit">${action}</button></p>
 </form>`,
-        { credit: await creditFor(row.organizationId, true) },
+        { credit: await creditFor(row.organizationId) },
       ),
     );
   });
@@ -416,7 +416,7 @@ ${r.reference ? `<p class="muted">${esc(r.reference)}</p>` : ""}
             `<h1>What ${esc(business)} holds about you</h1>
 <p class="muted">${esc(person.email)} · generated ${new Date().toISOString()}</p>
 ${sections || '<p class="muted">Nothing is held beyond the address itself.</p>'}`,
-            { credit: await creditFor(row.organizationId, true) },
+            { credit: await creditFor(row.organizationId) },
           ),
         );
       }
@@ -437,7 +437,7 @@ ${
 <ul>${outcome.kept.map((k) => `<li><strong>${esc(k.what)}</strong> — ${esc(k.why)}</li>`).join("")}</ul>`
     : ""
 }`,
-          { credit: await creditFor(row.organizationId, true) },
+          { credit: await creditFor(row.organizationId) },
         ),
       );
     },

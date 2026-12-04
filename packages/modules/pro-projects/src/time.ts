@@ -15,12 +15,7 @@ import { asText } from "@sentrello/db/text-columns";
 import { demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { jobMoney } from "./budgets";
-import {
-  type ProOnly,
-  asDayOrNothing,
-  asStoredWhole,
-  refuseUnwritable,
-} from "./helpers";
+import { asDayOrNothing, asStoredWhole, refuseUnwritable } from "./helpers";
 import { priceMinutes, unbilledHour } from "./money";
 import { isUuid, ownedMember, ownedProject } from "./projects";
 import { project, task, timeEntry } from "./schema";
@@ -45,12 +40,8 @@ import { namesFor } from "./views";
  * which threw `22007` and came back as a 500 and "something went wrong". Nine
  * of them across the two listing routes, on every combination the probe sent.
  *
- * Found on 8 October, the first time any probe could reach this module: the
- * testing licence carried Shop and POS and nothing else, so `pro-projects`
- * answered 404 before a handler ever ran and its zero meant nothing.
- *
  * `demandDay` throws `UnreadableDateError`, which the host answers as a 400
- * with the message in it — the same way every date in the free core is read.
+ * with the message in it — the same way every date in the platform is read.
  * Formatted back to `YYYY-MM-DD` because the column is a day and the
  * comparison is a string one.
  */
@@ -104,7 +95,7 @@ const TIME_UNWRITABLE = {
   journalEntryId: "is set when the hour is posted to the books",
 };
 
-export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerTime(ctx: ModuleContext) {
   /**
    * The report somebody else reads: everybody's hours, and what they are worth.
    *
@@ -125,7 +116,6 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/time",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const projectId = c.req.query("projectId");
@@ -234,7 +224,6 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/time",
     requireSession(),
     requirePermission({ projects: ["log-time"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -355,7 +344,6 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/time/:entryId",
     requireSession(),
     requirePermission({ projects: ["log-time"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [existing] = await db
@@ -471,7 +459,6 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/time/:entryId",
     requireSession(),
     requirePermission({ projects: ["log-time"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [existing] = await db
@@ -530,7 +517,6 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/billable",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -584,8 +570,8 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
    * it works. Invoicing is a different module and owns invoices; this raises
    * one by calling its published route in-process, forwarding the caller's own
    * cookie, so numbering, tax, totals and permissions are decided once by the
-   * module that owns them. Importing its internals would have coupled a Pro
-   * package to a free module's guts and given us a second implementation of
+   * module that owns them. Importing its internals would have coupled this
+   * package to another module's guts and given us a second implementation of
    * what an invoice is.
    *
    * **The invoice is created before the hours are marked, and that order is the
@@ -599,7 +585,6 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/invoice",
     requireSession(),
     requirePermission({ invoicing: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -852,7 +837,6 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/time/invoiced",
     requireSession(),
     requirePermission({ invoicing: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -962,7 +946,6 @@ export function registerTime(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/time/mine",
     requireSession(),
     requirePermission({ projects: ["log-time"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const session = c.get("session") as

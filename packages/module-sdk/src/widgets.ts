@@ -30,11 +30,6 @@ export interface ModuleWidget {
   /** What a reader needs before this panel is offered or drawn for them. */
   requires?: Record<string, string[]>;
   /**
-   * @deprecated everything is free; the dashboard ignores it. Removed once Pro
-   * and Modules stop setting it.
-   */
-  entitlement?: { tier?: "pro"; module?: string };
-  /**
    * Figures for the host's generic card, in the module's own words.
    *
    * A widget without one is drawn by a renderer the web shell ships under the

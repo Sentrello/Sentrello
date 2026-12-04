@@ -509,8 +509,8 @@ function crud<T extends keyof typeof tables>(
        * provider handed the page rather than a record is a provider that
        * cannot quietly become one lookup per row.
        *
-       * Nothing is registered on a Free instance, so `columns` is absent and
-       * the rows are the same objects the list has always returned.
+       * Where nothing is registered, `columns` is absent and the rows are the
+       * same objects the list has always returned.
        */
       const decorate = async (rows: Record<string, unknown>[]) => {
         const enriched = (enrich ? await enrich(rows, orgId) : rows).map(
@@ -1038,7 +1038,7 @@ function crud<T extends keyof typeof tables>(
        * A note's files, now the note is gone for good.
        *
        * Only a note deleted on its own. The notes a contact, company or deal
-       * took with it travel on the event below, and the paid tier can put them
+       * took with it travel on the event below, and `pro-core` can put them
        * back for thirty days — a restored note pointing at a file this had
        * already removed would be a download that answers 410.
        */
@@ -3317,7 +3317,6 @@ type Related = TrailRemoved & { contactLinks?: ReleasedLinks };
 
 export default defineModule({
   id: "crm",
-  tier: "free",
   register(ctx) {
     ctx.provide(CONTACT_LINKS_RESTORE, restoreLinks);
     /*
@@ -3483,7 +3482,7 @@ export default defineModule({
       /*
        * Last, under its own heading.
        *
-       * It was 5, which put it between the deals and the Pro half's notes,
+       * It was 5, which put it between the deals and `pro-core`'s notes,
        * mailbox and automations — in the middle of the module, above things a
        * person uses every day. Settings are settings: they go at the bottom.
        */

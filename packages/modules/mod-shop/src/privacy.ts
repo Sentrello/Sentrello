@@ -7,7 +7,6 @@ import { and, db, eq, inArray, isNull, lt, schema, sql } from "@sentrello/db";
 import { contactHasEmail } from "@sentrello/db/crm";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { shopCustomers } from "./schema";
 import {
   shopCheckoutLines,
@@ -222,7 +221,7 @@ export async function eraseShopData(orgId: string, email: string) {
   };
 }
 
-export function registerPrivacy(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerPrivacy(ctx: ModuleContext) {
   /**
    * The same two answers, offered to the platform rather than only to this
    * module's own screen.
@@ -321,7 +320,6 @@ export function registerPrivacy(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/privacy/export",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const email = (c.req.query("email") ?? "").trim().toLowerCase();
@@ -364,7 +362,6 @@ export function registerPrivacy(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/privacy/erase",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {

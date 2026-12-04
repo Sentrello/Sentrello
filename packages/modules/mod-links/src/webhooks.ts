@@ -11,7 +11,6 @@ import { asText } from "@sentrello/db/text-columns";
 import { dayAfter, demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { mayCall, secrets } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { webhookDeliveries, webhooks } from "./schema";
 
 /**
@@ -229,21 +228,12 @@ async function attempt(
   }
 }
 
-export function registerWebhooks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
-  /**
-   * The sweep, every minute.
-   *
-   * Re-checked per run, not just at boot: the schedule keeps firing after a
-   * licence lapses, and a delivery that still goes out is the paid feature
-   * working unattended. Nothing new is queued on a lapsed instance anyway —
-   * the redirect declines — but the queue must stop draining too.
-   */
+export function registerWebhooks(ctx: ModuleContext) {
+  /** The sweep, every minute. */
   ctx.registerJob({
     name: "webhooks",
     cron: "* * * * *",
     handler: async () => {
-      if (!ctx.entitled({ module: "links" }))
-        return { skipped: "not entitled" };
       return deliverDue();
     },
   });
@@ -252,7 +242,6 @@ export function registerWebhooks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/webhooks",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -271,7 +260,6 @@ export function registerWebhooks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/webhooks",
     requireSession(),
     requirePermission({ links: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -333,7 +321,6 @@ export function registerWebhooks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/webhooks/:id",
     requireSession(),
     requirePermission({ links: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -370,7 +357,6 @@ export function registerWebhooks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/webhooks/:id/deliveries",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

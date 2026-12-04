@@ -41,7 +41,7 @@ const root = join(import.meta.dir, "../../..");
 const ALLOWED = new Set([
   // The helper itself.
   "packages/db/src/base-url.ts",
-  // Normalises the variable at boot for the sibling repositories' readers.
+  // Normalises the variable at boot for the modules' readers.
   "apps/server/src/index.ts",
   // Compares an Origin with it; builds no link, and cannot import this package.
   "packages/module-sdk/src/public-endpoints.ts",

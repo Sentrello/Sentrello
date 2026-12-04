@@ -67,7 +67,6 @@ const LINKED_BY_THE_CONTAINER = new Set([
   "@sentrello/module-sdk",
   "@sentrello/auth",
   "@sentrello/db",
-  "@sentrello/licensing-client",
   "@sentrello/email",
 ]);
 

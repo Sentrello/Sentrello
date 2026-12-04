@@ -17,7 +17,7 @@ test("a module nobody installed is not a failure", () => {
 });
 
 test("a module that cannot find what it needs is a failure", () => {
-  // This exact one: Pro was linked into our own instance and could not resolve
+  // This exact one: `pro-core` was linked into our own instance and could not resolve
   // `@sentrello/email`, so it was skipped as though it had never been installed.
   expect(
     isNotInstalled(

@@ -29,14 +29,13 @@ import proAccounting from "./index";
 const suffix = crypto.randomUUID().slice(0, 8);
 
 /**
- * The real Free half beside the bundle, the way an instance runs them.
+ * The real `money` module beside the bundle, the way an instance runs them.
  *
  * `/api/accounts` is where a test gets an account to post against, and it is
- * the Free half's — so both register on one app, exactly as the host loads
- * them. `money` is imported by path from the sibling checkout rather than
- * statically: a static import across the repository boundary pulls Core into
- * this build's project references, and `tsc -b` starts writing build output
- * into Core's source tree.
+ * `money`'s — so both register on one app, exactly as the host loads them.
+ * `money` is imported by path rather than statically: a static import of
+ * another package's source pulls it into this build's project references, and
+ * `tsc -b` starts writing build output into that package's source tree.
  */
 const app = createModuleApp();
 
@@ -181,19 +180,6 @@ afterAll(async () => {
 // ---------------------------------------------------------------------------
 // The gate
 // ---------------------------------------------------------------------------
-
-test("none of assets and periods exists without entitlement", async () => {
-  // The loader never registers a Pro bundle on a Free instance, so these
-  // paths do not exist there at all. This pins the second layer: a licence
-  // that lapses while the process runs takes the routes with it — the same
-  // thing banking.test.ts pins for banking, missing here since fixed assets,
-  // budgets and year-end moved.
-  const lapsed = registerForTest(proAccounting, createModuleApp(), () => false);
-  for (const path of ["/api/fixed-assets", "/api/budgets", "/api/year-end"]) {
-    const res = await lapsed.request(`http://localhost${path}`, { headers });
-    expect(res.status).toBe(404);
-  }
-});
 
 /**
  * The property everything else rests on.

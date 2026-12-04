@@ -72,9 +72,10 @@ function forDisplay(account: PaymentAccount) {
 /**
  * The environment keys an instance falls back to when nothing is connected.
  *
- * Pro reads `STRIPE_SECRET_KEY` when this organization has no enabled Stripe
- * row, deliberately: an instance taking payments yesterday on an environment
- * variable must keep taking them today. The cost is that it is silent, and on
+ * `pro-core` reads `STRIPE_SECRET_KEY` when this organization has no enabled
+ * Stripe row, deliberately: an instance taking payments yesterday on an
+ * environment variable must keep taking them today. The cost is that it is
+ * silent, and on
  * 2026-09-05 that silence meant an instance was charging cards into a
  * different company's Stripe account for weeks with nothing on any screen
  * saying so. Nobody had done anything wrong; there was simply nowhere to see

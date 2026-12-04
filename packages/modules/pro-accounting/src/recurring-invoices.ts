@@ -38,7 +38,7 @@ import { dayFrom, timezoneFor } from "@sentrello/db/timezone";
 import { emailAdapter, mailConfigured } from "@sentrello/email";
 import { invoiceEmail } from "@sentrello/email/templates";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ProOnly, isUuid, refuseUnwritable, resumedFrom } from "./helpers";
+import { isUuid, refuseUnwritable, resumedFrom } from "./helpers";
 
 type TemplateLine = {
   description: string;
@@ -67,12 +67,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * before templates existed still carry them.
  *
  * There used to be a third — a `kind: "subscription"` profile, billed from a
- * plan. It is gone, and gone from the query as well as from the code. This
- * engine is Pro, so subscriptions billed only where Pro was installed, and
- * the Subscriptions module is sold on its own: a Free instance bought it and
- * nothing ever raised an invoice. The module now bills its own, and this run
- * leaves that kind alone so that on an instance running both there is still
- * exactly one thing that owns a renewal.
+ * plan. It is gone, and gone from the query as well as from the code. The
+ * Subscriptions module bills its own, and this run leaves that kind alone so
+ * that on an instance running both there is still exactly one thing that owns
+ * a renewal.
  */
 /**
  * Claim a period before billing it, so it can only ever be billed once.
@@ -216,13 +214,10 @@ export async function runRecurringInvoices(
         /**
          * Subscriptions are not this engine's, and never touched again.
          *
-         * They used to be: this run billed both kinds, and it is Pro, so a
-         * Free instance that bought the Subscriptions module got screens,
-         * plans, dunning and a charging sweep over invoices nothing ever
-         * raised. The module now raises its own, on every instance entitled
-         * to it, and the one rule that keeps a subscriber from being billed
-         * twice on a Pro instance is this clause: exactly one scheduler owns
-         * a renewal, and for `kind: "subscription"` it is not this one.
+         * The Subscriptions module raises its own, and the one rule that keeps
+         * a subscriber from being billed twice is this clause: exactly one
+         * scheduler owns a renewal, and for `kind: "subscription"` it is not
+         * this one.
          *
          * `ne` rather than an equality on "invoice", so a kind nobody has
          * invented yet keeps billing the way it does today instead of
@@ -482,10 +477,8 @@ export async function runRecurringInvoices(
         orgId,
         invoice,
         options.mailer ?? emailAdapter(),
-        // Never credited. Recurring invoicing is Pro, so anything this sends
-        // goes out under the business's own name — there is no Free instance
-        // for this job to run on.
-        false,
+        // Credited, as every email from an instance is.
+        true,
       );
       if (delivered) sent += 1;
     }
@@ -842,26 +835,14 @@ export function validateProfile(body: Record<string, unknown>): {
   return { interval: body.interval, intervalCount, nextRunAt, endsOn };
 }
 
-export function registerRecurringInvoices(
-  ctx: ModuleContext,
-  proOnly: ProOnly,
-) {
+export function registerRecurringInvoices(ctx: ModuleContext) {
   /**
    * The nightly run, kept on the hour it has always had.
-   *
-   * The entitlement is checked when it runs as well as at load, so a licence
-   * that lapses stops raising invoices rather than leaving a scheduler entry
-   * working unpaid-for work. The profiles themselves are never touched: what
-   * somebody set up is still in the database, and starts billing again the
-   * day the licence comes back.
    */
   ctx.registerJob({
     name: "recurring-invoices",
     cron: "0 2 * * *",
     handler: async () => {
-      if (!ctx.entitled({ tier: "pro" })) {
-        return { issued: 0, sent: 0, ended: 0, skipped: [] };
-      }
       return runRecurringInvoices(new Date());
     },
   });
@@ -870,7 +851,6 @@ export function registerRecurringInvoices(
     "/api/invoicing/recurring",
     requireSession(),
     requirePermission({ invoicing: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const profiles = await db
@@ -930,7 +910,6 @@ export function registerRecurringInvoices(
     "/api/invoicing/recurring",
     requireSession(),
     requirePermission({ invoicing: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -1034,7 +1013,6 @@ export function registerRecurringInvoices(
     "/api/invoicing/recurring/:id",
     requireSession(),
     requirePermission({ invoicing: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -1152,7 +1130,6 @@ export function registerRecurringInvoices(
     "/api/invoicing/recurring/:id",
     requireSession(),
     requirePermission({ invoicing: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db

@@ -443,69 +443,25 @@ test("somebody else's schedule cannot be changed or deleted", async () => {
 });
 
 /**
- * The entitlement gate, in the shape the rest of the bundle's route families
- * share: with `entitled` forced false — an entitled-then-lapsed instance,
- * since a never-entitled boot never runs `register()` at all — every route in
- * this family answers 404, and the same request on an entitled instance
- * answers, so the refusal is about the licence rather than about routes that
- * never worked.
- */
-test("none of the recurring invoicing routes exist without entitlement", async () => {
-  const lapsed = registerForTest(proAccounting, createModuleApp(), () => false);
-  for (const [method, path] of [
-    ["GET", "/api/invoicing/recurring"],
-    ["POST", "/api/invoicing/recurring"],
-    ["PATCH", "/api/invoicing/recurring/nothing"],
-    ["DELETE", "/api/invoicing/recurring/nothing"],
-  ] as const) {
-    const res = await lapsed.request(`http://localhost${path}`, {
-      method,
-      headers,
-      ...(method === "GET" || method === "DELETE" ? {} : { body: "{}" }),
-    });
-    expect(`${method} ${res.status}`).toBe(`${method} 404`);
-  }
-
-  const allowed = await app.request(
-    "http://localhost/api/invoicing/recurring",
-    {
-      headers,
-    },
-  );
-  expect(allowed.status).toBe(200);
-});
-
-/**
  * The job keeps its name and its hour across the move.
  *
  * The loader prefixes the module id, so the schedule the host keeps is
  * `pro-accounting:recurring-invoices`; the orphaned-schedule sweep at boot
  * retires the old un-prefixed `recurring-invoices`, which nothing works any
- * more. A Free instance never loads this bundle, so it registers no job at
- * all — and a licence that lapses after boot leaves the schedule standing but
- * the run empty.
+ * more.
  */
-test("the nightly job is registered at its old hour, and a lapsed licence bills nothing", async () => {
+test("the nightly job is registered at its old hour", async () => {
   const jobs: {
     name: string;
     cron?: string;
     handler: () => Promise<unknown>;
   }[] = [];
-  let licensed = true;
-  registerForTest(proAccounting, createModuleApp(), () => licensed, {
+  registerForTest(proAccounting, createModuleApp(), {
     registerJob: (job) => jobs.push(job),
   });
 
   const job = jobs.find((j) => j.name === "recurring-invoices");
   expect(job?.cron).toBe("0 2 * * *");
-
-  licensed = false;
-  expect(await job?.handler()).toEqual({
-    issued: 0,
-    sent: 0,
-    ended: 0,
-    skipped: [],
-  });
 });
 
 /**

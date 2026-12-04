@@ -36,7 +36,6 @@ const RAISED_AT = 1_100_000;
 beforeAll(async () => {
   accounting.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

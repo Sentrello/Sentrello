@@ -196,7 +196,7 @@ export async function startJobs(moduleJobs: ModuleJob[] = []) {
      * One module's bad job costs only that job.
      *
      * A cron is free text a module hands over — `registerJob({ cron })` — and
-     * a module in another repository writing something cron-parser will not
+     * a module in another package writing something cron-parser will not
      * have threw straight out of this loop. `startJobs` is awaited at module
      * scope in the server's boot and nothing catches it, so that was not one
      * job missing: it was every job registered after it, the retention sweep
@@ -232,7 +232,7 @@ export async function startJobs(moduleJobs: ModuleJob[] = []) {
  * A module hands over a cron as free text, and one pg-boss will not parse means
  * that job never runs again on that instance. The boot logs a line and then the
  * instance is indistinguishable from a healthy one: `/healthz` said `ok`, the
- * module loaded, its screens work, and the nightly thing it was bought for
+ * module loaded, its screens work, and the nightly thing it is there for
  * simply does not happen. `modules_failed` is already on `/healthz` for exactly
  * this reason one layer up; this is the same fault one process further in.
  *

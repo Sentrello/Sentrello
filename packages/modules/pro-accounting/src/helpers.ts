@@ -7,19 +7,18 @@ import {
   nextRun,
 } from "@sentrello/db/subscriptions";
 import { dayFrom, timezoneFor } from "@sentrello/db/timezone";
-import type { defineMiddleware } from "@sentrello/module-sdk";
 
 /**
- * Two of the Free half's small predicates, carried here rather than imported.
+ * Two of the accounting package's small predicates, carried here rather than
+ * imported.
  *
- * The container links a bundle against exactly five core packages — the SDK,
- * auth, db, the licensing client and email — and the accounting package is
- * not one of them, so its exports are out of reach at runtime here. The
- * helpers with an invariant attached — the ownership check, the amount
- * reader, the ledger readers, the VAT return — live in `@sentrello/db` now
- * and are imported from there. What is left is two four-line pure predicates
- * with nothing to drift: a shared export for them would cost more than the
- * copy.
+ * The container links a bundle against exactly four core packages — the SDK,
+ * auth, db and email — and the accounting package is not one of them, so its
+ * exports are out of reach at runtime here. The helpers with an invariant
+ * attached — the ownership check, the amount reader, the ledger readers, the
+ * VAT return — live in `@sentrello/db` now and are imported from there. What
+ * is left is two four-line pure predicates with nothing to drift: a shared
+ * export for them would cost more than the copy.
  */
 
 export function isUuid(value: string): boolean {
@@ -55,15 +54,6 @@ export function columnIndex(header: string[], ...candidates: string[]): number {
 export function namesADay(value: unknown): boolean {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
 }
-
-/**
- * The per-request entitlement gate each register function is handed.
- *
- * Named through the SDK rather than as Hono's own type: the container links a
- * bundle against the SDK and not against Hono, so Hono's name for a
- * middleware is a name this package cannot use.
- */
-export type ProOnly = ReturnType<typeof defineMiddleware>;
 
 /**
  * Where a paused schedule picks up again: its first run on or after today,
@@ -104,7 +94,7 @@ export async function resumedFrom(
  * accounts: each reached the insert, the database said "integer out of range",
  * and the person typing was told the software had broken.
  *
- * Known limit: the ceiling is the columns', which live in the Free half's
+ * Known limit: the ceiling is the columns', which live in the platform's
  * schema. Until they are widened to 64 bits, a figure past it is refused by
  * name rather than recorded. The same check is in the projects bundle; the
  * shared request readers are where both belong.

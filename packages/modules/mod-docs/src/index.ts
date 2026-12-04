@@ -14,7 +14,6 @@ import { asFlag, asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import {
   callerKey,
-  defineMiddleware,
   defineModule,
   rateLimit,
   requestOrigin,
@@ -58,7 +57,7 @@ import { url, escapeHtml, page } from "./theme";
  * The reference is a static site generator: markdown files in a repository,
  * compiled by a build step, deployed as HTML. That is an excellent product for
  * people who have a repository and a deploy. It is the wrong shape here, where
- * the business that wants to publish a page is the business that bought this,
+ * the business that wants to publish a page is the business that runs this,
  * and the person writing it has a login rather than a checkout.
  *
  * So the content is rows, the site is rendered per request, and the whole
@@ -109,7 +108,7 @@ async function publicOrganizationId(
 
 export default defineModule({
   id: "docs",
-  tier: "module",
+  optional: true,
   requires: [],
   migrations: {
     dir: `${import.meta.dir}/../drizzle`,
@@ -117,29 +116,6 @@ export default defineModule({
   },
   ui: `${import.meta.dir}/../ui/index.js`,
   register(ctx) {
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does the writing side should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * Only the writing side. The published site at /docs stays up whatever
-     * the licence says: it belongs to the business's readers, and a billing
-     * lapse must not become an outage for them.
-     *
-     * The predicate is the loader's own: the module's id. If this bundle
-     * ever gains `includedWith`, this check gains it too, or the routes of a
-     * paying customer vanish while their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "docs" })) return c.notFound();
-      await next();
-    });
-
     /*
      * A published documentation site is meant to be found.
      *
@@ -157,7 +133,7 @@ export default defineModule({
       /*
        * And only once there is a site, on this host, that its owner wants
        * found. Declared at load, this used to say `Allow: /docs` and advertise
-       * a sitemap on every instance the module was entitled on — 404 on a
+       * a sitemap on every instance the module was loaded on — 404 on a
        * fresh one, and an invitation to crawl a site somebody had deliberately
        * marked not indexable.
        */
@@ -209,8 +185,8 @@ export default defineModule({
        *
        * The public address is the one that matters and `/docs` is where a
        * reader expects it, so the screen moved rather than the site. The
-       * module's own id stays `docs`: it is the entitlement on every licence,
-       * the name of the bundle on disk and the prefix of every table.
+       * module's own id stays `docs`: it is the name of the bundle on disk and
+       * the prefix of every table.
        */
       id: "documentation",
       label: "Documentation",
@@ -593,7 +569,6 @@ export default defineModule({
       "/api/docs/site",
       requireSession(),
       requirePermission({ docs: ["read"] }),
-      moduleOnly,
       async (c) => {
         const organizationId = activeOrganizationId(c.get("session"));
         const [site] = await db
@@ -635,7 +610,6 @@ export default defineModule({
       "/api/docs/pages",
       requireSession(),
       requirePermission({ docs: ["read"] }),
-      moduleOnly,
       async (c) => {
         const organizationId = activeOrganizationId(c.get("session"));
         const versionId = c.req.query("versionId");
@@ -718,7 +692,6 @@ export default defineModule({
       "/api/docs/categories",
       requireSession(),
       requirePermission({ docs: ["read"] }),
-      moduleOnly,
       async (c) => {
         const organizationId = activeOrganizationId(c.get("session"));
         const rows = await db
@@ -741,20 +714,14 @@ export default defineModule({
       name: "sync",
       cron: "17 * * * *",
       runAtBoot: true,
-      // Re-checked per run, not just at boot: the schedule keeps firing
-      // after a licence lapses, and a sync that still publishes is the paid
-      // feature working unattended.
       handler: async () => {
-        if (!ctx.entitled({ module: "docs" })) {
-          return { skipped: "not entitled" };
-        }
         return syncDueSites();
       },
     });
 
     // Versions, languages and how the site looks — everything about it that is
     // not its content.
-    registerManagement(ctx, moduleOnly);
+    registerManagement(ctx);
 
     // --- the repository connection -----------------------------------------
     //
@@ -766,7 +733,6 @@ export default defineModule({
       "/api/docs/connection",
       requireSession(),
       requirePermission({ docs: ["read"] }),
-      moduleOnly,
       async (c) => {
         const organizationId = activeOrganizationId(c.get("session"));
         const [site] = await db
@@ -799,7 +765,6 @@ export default defineModule({
       "/api/docs/connection",
       requireSession(),
       requirePermission({ docs: ["update"] }),
-      moduleOnly,
       async (c) => {
         const organizationId = activeOrganizationId(c.get("session"));
         const body = await c.req.json().catch(() => ({}));
@@ -879,7 +844,6 @@ export default defineModule({
       "/api/docs/connection/test",
       requireSession(),
       requirePermission({ docs: ["update"] }),
-      moduleOnly,
       async (c) => {
         const organizationId = activeOrganizationId(c.get("session"));
         const [site] = await db
@@ -917,7 +881,6 @@ export default defineModule({
       "/api/docs/sync",
       requireSession(),
       requirePermission({ docs: ["update"] }),
-      moduleOnly,
       async (c) => {
         const organizationId = activeOrganizationId(c.get("session"));
         const [site] = await db
@@ -997,7 +960,6 @@ export default defineModule({
       "/api/docs/preview",
       requireSession(),
       requirePermission({ docs: ["update"] }),
-      moduleOnly,
       async (c) => {
         const body = await c.req.json().catch(() => ({}));
         const markdown = asTextOrNothing(body.body, "body") ?? "";

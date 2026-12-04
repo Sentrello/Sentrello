@@ -7,7 +7,6 @@ import { and, asc, db, eq } from "@sentrello/db";
 import { asFlag, asWholeNumber } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { type OrderType, orderTypes } from "./schema";
 
 /**
@@ -199,14 +198,10 @@ const FLAGS = [
   "consolidatesLines",
 ] as const;
 
-export function registerOrderTypes(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-): void {
+export function registerOrderTypes(ctx: ModuleContext): void {
   /** Reading them is `pos:read`: every till screen needs the list to draw. */
   ctx.app.get(
     "/api/pos/order-types",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {
@@ -218,7 +213,6 @@ export function registerOrderTypes(
 
   ctx.app.post(
     "/api/pos/order-types",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {
@@ -275,7 +269,6 @@ export function registerOrderTypes(
 
   ctx.app.patch(
     "/api/pos/order-types/:id",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {

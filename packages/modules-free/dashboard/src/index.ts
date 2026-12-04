@@ -82,7 +82,6 @@ interface Attention {
 
 export default defineModule({
   id: "dashboard",
-  tier: "free",
   register(ctx) {
     // First in the sidebar and first in the nav order, because it is where
     // signing in lands — the shell takes whatever the server puts first.
@@ -422,13 +421,10 @@ export default defineModule({
     /**
      * The widgets this reader may see at all.
      *
-     * Three gates, in the order they were decided: the licence loaded the
-     * module or its widgets were never declared; the widget's own
-     * `entitlement` is asked of the licence, per request, because a licence
-     * can arrive or lapse while the process runs; and `requires` is asked of
-     * the reader, because a shop assistant with no bookkeeping permission
-     * should not be handed a tab of the books merely because the business
-     * bought the module.
+     * Two gates, in the order they were decided: the module loaded or its
+     * widgets were never declared; and `requires` is asked of the reader,
+     * because a shop assistant with no bookkeeping permission should not be
+     * handed a tab of the books merely because the business runs the module.
      *
      * Everything the dashboard answers is cut down to this list — the
      * offered widgets, every tab, the figures feed — so no response ever
@@ -518,8 +514,8 @@ export default defineModule({
      *
      * A module arrives switched on and empty, and the person looking at it has
      * to guess which of six screens to open first. Each module says what its
-     * first steps are and this draws the list — so a module bought on day 200
-     * puts its own checklist in front of somebody the moment it appears, and
+     * first steps are and this draws the list — so a module arriving on day
+     * 200 puts its own checklist in front of somebody the moment it appears, and
      * the steps a business already satisfied show as already done.
      *
      * Guides a reader cannot act on are left out entirely. Setting a module up
@@ -553,7 +549,7 @@ export default defineModule({
      * - **Not started / in progress / completed** are derived, per guide, on
      *   every read: `resolveGuide` asks each step whether it has happened and
      *   `remaining` counts the ones that have not. Never stored, so a module
-     *   bought on day 200 opens with its satisfied steps already ticked, and
+     *   arriving on day 200 opens with its satisfied steps already ticked, and
      *   undoing something honestly brings its step back.
      * - **Hidden part-way and ended early are the same stored fact**: a
      *   dismissal row for that guide. The steps still remain; the business
@@ -566,7 +562,7 @@ export default defineModule({
      *   cannot offer to restore a checklist that would show nothing.
      *
      * Per guide, not one flag, and that is the whole answer to "what about a
-     * module bought years after onboarding ended": its guide has no row, so
+     * module added years after onboarding ended": its guide has no row, so
      * it appears on its own, however long ago the others were finished or
      * put away.
      *
@@ -760,9 +756,9 @@ export default defineModule({
      * The tabs are the organization's one arrangement — stored or, until
      * somebody arranges, the default built from what is visible. Either way a
      * widget the reader cannot have is not in it, and a widget that arrived
-     * after the arranging — a module bought on day 200 — is appended with a
-     * tab of its own, so buying a module puts it on the screen with nobody
-     * doing anything.
+     * after the arranging — a module switched on on day 200 — is appended
+     * with a tab of its own, so switching a module on puts it on the screen
+     * with nobody doing anything.
      */
     ctx.app.get(
       "/api/dashboard/layout",

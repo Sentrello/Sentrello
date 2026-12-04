@@ -26,7 +26,7 @@ export const links = pgSchema("links");
  *
  * Short links are worth having because they are short and because they carry
  * the business's own name. `pay.acme.com/spring` is a link somebody trusts;
- * a link on our domain is an advert for us, which is not what they bought.
+ * a link on our domain is an advert for us, which is not what they wanted.
  *
  * Verification is by DNS: the business adds a TXT record with a token from
  * here, and the instance checks it. Without that step, anybody could claim a

@@ -781,10 +781,9 @@ export const shopPriceWindowItems = shop.table(
  * The blast radius of a mistake is then one customer's own orders rather than
  * a business's books.
  *
- * And **a licence is sold by seats**. A shop with five thousand customers has
- * five thousand people who sign in and nought extra members of staff, and
- * putting them in the same table would either bankrupt the shop or make seats
- * meaningless. They are not users. They are people who bought something.
+ * And a shop with five thousand customers has five thousand people who sign
+ * in and nought extra members of staff. They are not users. They are people
+ * who bought something.
  */
 export const shopCustomers = shop.table(
   "customers",

@@ -166,7 +166,6 @@ export interface SentrelloUi {
   ErrorNote: React.ComponentType<{ error: unknown }>;
   /** A sentence we wrote, in the colour of something being wrong. */
   Warning: React.ComponentType<{ children: React.ReactNode }>;
-  NeedsPro: React.ComponentType<{ what: string }>;
   /**
    * A form somebody may read and not change.
    *
@@ -316,7 +315,6 @@ export const UI_MEMBERS = [
   "Loading",
   "ErrorNote",
   "Warning",
-  "NeedsPro",
   "Writable",
   // The one sentence the whole product says when a policy refuses. A module
   // with a checkbox that writes has no primitive to hang `needs` on and asks

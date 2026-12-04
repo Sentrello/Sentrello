@@ -256,10 +256,9 @@ export async function revalueOpenBalances(
   /**
    * The same walk on the other side.
    *
-   * Bills are a paid feature, so on a Free instance this loop simply finds
-   * nothing — the table is in the one schema either way, and a revaluation
-   * that only knew about half the ledger would be the wrong thing to build
-   * twice.
+   * Bills are `pro-accounting`'s, and the table is in the one schema either
+   * way: a revaluation that only knew about half the ledger would be the wrong
+   * thing to build twice.
    */
   const bills = await db
     .select({

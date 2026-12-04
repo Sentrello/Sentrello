@@ -32,7 +32,6 @@ const host = `acme-${suffix}.test`;
  */
 const front = defineModule({
   id: "test-front",
-  tier: "free",
   register(ctx) {
     ctx.app.get("/", (c) => c.text("the application's own front page"));
   },

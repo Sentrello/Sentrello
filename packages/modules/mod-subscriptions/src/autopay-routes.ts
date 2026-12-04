@@ -12,7 +12,6 @@ import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { callerKey, secrets } from "@sentrello/module-sdk";
 import { stripeCall } from "./autopay";
 import { cardRequestEmail } from "./dunning-mail";
-import type { ModuleOnly } from "./helpers";
 import { cardsOnFile } from "./schema";
 
 /**
@@ -24,16 +23,8 @@ import { cardsOnFile } from "./schema";
  * paying an invoice, and the reason the PCI obligation stays where it is.
  * What lands here afterwards is two opaque references and enough of a
  * description ("visa ending 4242") for the screens.
- *
- * The two `/portal` routes are deliberately not entitlement-gated, unlike
- * everything else this module registers. They are the business's customers'
- * surface, reached from links in emails already sent, and a licence lapse
- * must not turn a customer's "save my card" link into a 404 — the same rule
- * that keeps the storefront and the booking page serving. A card saved
- * during a lapse simply waits: the sweep that would charge it is the paid
- * feature, and it checks the licence every run.
  */
-export function registerAutopay(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerAutopay(ctx: ModuleContext) {
   /**
    * Whether this business can collect automatically at all — the screens
    * lead with this, because every other control on the tab is noise until a
@@ -43,7 +34,6 @@ export function registerAutopay(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/autopay",
     requireSession(),
     requirePermission({ subscriptions: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const account = await activePaymentAccount(orgId);
@@ -70,7 +60,6 @@ export function registerAutopay(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/:id/request-card",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [profile] = await db
@@ -153,7 +142,6 @@ export function registerAutopay(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/subscriptions/:id/card",
     requireSession(),
     requirePermission({ subscriptions: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [profile] = await db

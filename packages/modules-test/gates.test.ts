@@ -49,8 +49,7 @@ const PUBLIC_BY_DESIGN = new Set([
   "GET /pos/display/:token",
   /*
    * --- pos: the receipt printer, asking for work. A device, not a user, on the
-   * same bargain: the address is the whole credential, it is gated on the
-   * entitlement so a lapsed licence takes the paper away, and the three methods
+   * same bargain: the address is the whole credential, and the three methods
    * share one URL because that is the protocol's shape. Reviewed in full in
    * `public-surface.test.ts`.
    */
@@ -267,11 +266,6 @@ const PUBLIC_BY_DESIGN = new Set([
    * nothing else. 32-byte token, only its SHA-256 stored, rate-limited per
    * caller and per link, disk-guarded, and bounded per link by expiry, file
    * count and total bytes — spent in the same statement that checks them.
-   * Unlike the share page this surface IS entitlement-gated: a share link
-   * honours a read already handed out, while an upload link would keep
-   * accepting anonymous writes onto a lapsed instance's disk, so it closes
-   * with the licence. To a stranger that closure reads as the same 404 an
-   * unknown token gets.
    */
   "GET /documents/upload/:token",
   "POST /documents/upload/:token",

@@ -44,8 +44,8 @@ const {
 const { toCents } = money;
 
 /**
- * The chart of accounts as the routes hand it over — the same rows the Free
- * half's screens read, retyped here because a bundle cannot import the host's
+ * The chart of accounts as the routes hand it over — the same rows the host's
+ * Money screens read, retyped here because a bundle cannot import the host's
  * own source.
  */
 type Account = {
@@ -64,11 +64,11 @@ type Account = {
 };
 
 /**
- * The half of Accounting a licence pays for.
+ * The half of Accounting that ships in this bundle.
  *
- * Bills, banking and budgets, on the same nav entry and the same ledger as the
- * Free half. A business that upgrades finds more of the screen it already
- * knows, not a second Accounting somewhere else.
+ * Bills, banking and budgets, on the same nav entry and the same ledger as
+ * `money`: more of the screen a business already knows, not a second
+ * Accounting somewhere else.
  */
 
 type Bill = {
@@ -1953,9 +1953,8 @@ export function Banking() {
    *
    * Statements could be imported and transactions matched, and nothing could
    * say *which* accounts the business banks with — the route for it has
-   * existed, gated behind the licence, with nothing calling it. A business
-   * that had not seeded one was reconciling against a list it could not add
-   * to.
+   * existed with nothing calling it. A business that had not seeded one was
+   * reconciling against a list it could not add to.
    */
   const bankAccounts = useQuery({
     queryKey: ["bank-accounts"],
@@ -2071,8 +2070,7 @@ export function Banking() {
           <Toolbar>
             {/* A file input with no label is announced as "button" and nothing
               else, so somebody using a screen reader cannot tell what it takes.
-              Critical under WCAG 4.1.2, and it was invisible until the suite
-              ran against an entitled instance — this screen needs Pro. */}
+              Critical under WCAG 4.1.2. */}
             <input
               type="file"
               accept=".csv,text/csv"
@@ -5426,15 +5424,16 @@ function ClosingTheBooks() {
 }
 
 /**
- * The reports a licence pays for that nothing could open.
+ * The reports that nothing could open.
  *
- * Seven Pro reports are built. Three reached a screen — cash flow, trial
+ * Seven further reports are built. Three reached a screen — cash flow, trial
  * balance and who owes us, all on the dashboard — and four did not: what tax
  * is owed, where the money goes by category, who this business owes, and the
- * ledger as a file. Every one of them was written, gated, and tested against its numbers.
+ * ledger as a file. Every one of them was written and tested against its
+ * numbers.
  *
  * The tax summary is the one that matters most. It is what a return is filed
- * from, and a business paying for the accounting tier could not open it.
+ * from, and a business could not open it.
  */
 type TaxSummary = {
   chargedCents: number;
@@ -5491,15 +5490,14 @@ type Payable = {
 };
 
 /**
- * The three the price list sold and no screen fetched.
+ * The three no screen fetched.
  *
  * `/api/reports/cash-flow`, `/api/reports/trial-balance` and
  * `/api/reports/accounts-receivable` have existed, tested and permission-
- * guarded, since the Pro reports went in. Nothing in this bundle called any
- * of them, so a business paying for Pro was sold three reports it could not
- * open — and aged *payables* had a table on this very screen while aged
- * receivables, the one a business chases money with, did not. Found
- * 2026-09-28.
+ * guarded, since these reports went in. Nothing in this bundle called any of
+ * them, so a business had three reports it could not open — and aged
+ * *payables* had a table on this very screen while aged receivables, the one a
+ * business chases money with, did not. Found 2026-09-28.
  */
 type CashFlow = { inCents: number; outCents: number; netCents: number };
 

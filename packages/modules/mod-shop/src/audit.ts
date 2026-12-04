@@ -10,7 +10,6 @@ import type {
   RetentionPolicy,
   RouteContext,
 } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { shopAuditLog } from "./schema-sales";
 
 /**
@@ -176,15 +175,11 @@ const ENTRY_ID =
  * they typed, so it is the strongest permission this module has rather than
  * the one every member holds.
  */
-export function registerAuditReader(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerAuditReader(ctx: ModuleContext) {
   ctx.app.get(
     "/api/shop/audit-log",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       /*

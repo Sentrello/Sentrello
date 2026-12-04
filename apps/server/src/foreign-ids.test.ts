@@ -16,7 +16,7 @@ import { registerForTest } from "@sentrello/module-sdk";
  * is the other half: an id in a *body* — a catalogue item on an invoice line, a
  * record to hang a tag on, a receipt file — which a path sweep never sends.
  * Each case was found by sending business B's id from business A on a
- * licensed instance and reading back what was stored.
+ * running instance and reading back what was stored.
  *
  * The two refusals must match, status and body, or the answer says that the
  * id exists somewhere else on the instance.

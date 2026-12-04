@@ -35,7 +35,9 @@ import type {
  * after this module is already loaded — which is every test, since the module
  * is imported long before one runs.
  */
-const api = () => process.env.STRIPE_API_BASE ?? "https://api.stripe.com/v1";
+// `||`, not `??`: an empty STRIPE_API_BASE is unset, not an address. Read as
+// one, every call in the process threw "fetch() URL is invalid".
+const api = () => process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
 
 /**
  * A reader's `action` block, read as one of the three states a till can act on.

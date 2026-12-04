@@ -13,15 +13,14 @@
 
 /*
  * The signature check is not here and never was ours to keep: it lives in the
- * SDK, where the Shop's orders and subscription billing on the control plane
- * use the identical one, and where the platform's payment endpoint now runs it
- * before this file sees anything.
+ * SDK, where the Shop's orders use the identical one, and where the platform's
+ * payment endpoint now runs it before this file sees anything.
  */
 
 import { stripeFeeFrom } from "@sentrello/module-sdk";
 
 /** Overridable for a test, as in `payments.ts`; unset everywhere real. */
-const api = () => process.env.STRIPE_API_BASE ?? "https://api.stripe.com/v1";
+const api = () => process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
 
 export interface InvoicePayment {
   invoiceId: string;

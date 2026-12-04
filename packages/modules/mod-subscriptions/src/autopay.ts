@@ -90,7 +90,7 @@ import { autopayOptOuts, cardsOnFile, chargeAttempts } from "./schema";
  */
 
 /** Overridable for tests, exactly as the SDK's own Stripe glue does. */
-const api = () => process.env.STRIPE_API_BASE ?? "https://api.stripe.com/v1";
+const api = () => process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
 
 export async function stripeCall(
   secretKey: string,
@@ -725,8 +725,9 @@ async function sendReceipt(
       balanceCents: Math.max(0, await balanceDueCents(orgId, invoice)),
       businessName: business.name,
       business,
-      // A paid module: the business writes under its own name.
-      sentrelloCredit: false,
+      // Under the business's own name, with the Sentrello credit beneath it,
+      // as every email from an instance carries.
+      sentrelloCredit: true,
       portalUrl:
         base && contact.portalToken
           ? `${base}/portal/${contact.portalToken}`

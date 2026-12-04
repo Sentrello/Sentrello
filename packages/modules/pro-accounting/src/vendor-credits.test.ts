@@ -41,14 +41,13 @@ afterAll(async () => {
 });
 
 /**
- * The real Free half beside the bundle, the way an instance runs them.
+ * The real `money` module beside the bundle, the way an instance runs them.
  *
- * `/api/accounts` and `/api/bills` are both needed here — the chart is the
- * Free half's and bills are this bundle's own, arrived alongside vendor
- * credits. `money` is imported by path from the sibling checkout rather than
- * statically: a static import across the repository boundary pulls Core into
- * this build's project references, and `tsc -b` starts writing build output
- * into Core's source tree.
+ * `/api/accounts` and `/api/bills` are both needed here — the chart is
+ * `money`'s and bills are this bundle's own, arrived alongside vendor credits.
+ * `money` is imported by path rather than statically: a static import of
+ * another package's source pulls it into this build's project references, and
+ * `tsc -b` starts writing build output into that package's source tree.
  */
 const app = createModuleApp();
 

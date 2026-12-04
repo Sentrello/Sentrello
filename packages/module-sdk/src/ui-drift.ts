@@ -278,7 +278,7 @@ export function findUnthemedElevation(source: string): HandRolledFinding[] {
  * — and no `border` class has a colour for a line it never draws. The author
  * plainly meant a line; the screen has none; nothing anywhere says so.
  *
- * Three were found in Pro on 25 September, all written months apart by
+ * Three were found on 25 September, all written months apart by
  * somebody expecting an edge: a notes textarea with no visible box at all, a
  * list of saved boards with no rule between them, and a Gantt chart with no
  * frame round its scrolling area.
@@ -334,8 +334,8 @@ export function findColourWithoutBorder(source: string): HandRolledFinding[] {
  *
  * Held back from 25 September until the sweep that makes it pass was
  * finished, because a guard added before the thing it guards is a red suite
- * people learn to ignore. Armed when the count reached zero across Core, Pro
- * and Modules.
+ * people learn to ignore. Armed when the count reached zero across every
+ * module.
  */
 export function findOwnVerticalRhythm(source: string): HandRolledFinding[] {
   const rawLines = source.split("\n");
@@ -507,8 +507,8 @@ const CAPPED_LISTS = [
  *
  * It read one level, so `api<{ contacts: { id: string }[] }>(…)` — the shape
  * any picker that names its rows' fields has — was not a call at all to the
- * two scanners below, and three Pro customer boxes reading Core's capped
- * contact list passed both.
+ * two scanners below, and three customer boxes reading Core's capped contact
+ * list passed both.
  */
 const BRACED = "\\{(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*\\}";
 const API_TYPE = `(?:<[^(){}]*(?:${BRACED}[^(){}]*)*>)?`;

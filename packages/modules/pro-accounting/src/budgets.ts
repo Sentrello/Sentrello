@@ -14,7 +14,7 @@ import { apportion } from "@sentrello/db/tax-places";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { isUuid } from "./helpers";
-import { type ProOnly, fits } from "./helpers";
+import { fits } from "./helpers";
 
 /**
  * A budget, and how the year is actually going against it.
@@ -122,12 +122,11 @@ export function compare(
     .sort((a, b) => a.code.localeCompare(b.code));
 }
 
-export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerBudgets(ctx: ModuleContext) {
   ctx.app.get(
     "/api/budgets",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -143,7 +142,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/budgets",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json();
@@ -172,7 +170,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/budgets/:id/lines",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -244,7 +241,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/budgets/:id/actuals",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

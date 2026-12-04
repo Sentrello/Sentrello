@@ -3,7 +3,7 @@ import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
-import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
+import { registerForTest } from "@sentrello/module-sdk";
 import projects from "./index";
 import { readKey } from "./projects";
 import { nextRun, runDueSchedules, runKey } from "./recurring";
@@ -368,23 +368,6 @@ test("a cadence of neither, or both, is refused", async () => {
     });
     expect(res.status).toBe(400);
   }
-});
-
-test("the daily job makes no projects on an unentitled instance", async () => {
-  // The routes go with the entitlement per request; the job has to go the
-  // same way per run. The instance here still holds the Pro tier — Projects
-  // is bought on its own, and a schedule that keeps stamping out projects on
-  // a licence that never bought the module is the paid feature working
-  // unattended.
-  const jobs: { name: string; handler: () => unknown }[] = [];
-  registerForTest(projects, createModuleApp(), (need) => need.tier === "pro", {
-    registerJob: (job) => jobs.push(job),
-  });
-
-  const daily = jobs.find((j) => j.name === "projects-recurring");
-  expect(daily).toBeDefined();
-
-  expect(await daily?.handler()).toEqual({ skipped: "not entitled" });
 });
 
 /**

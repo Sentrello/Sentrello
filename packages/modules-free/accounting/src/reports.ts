@@ -25,14 +25,15 @@ import { type CashBasisRow, cashBasisRowsFor } from "./cash-basis";
  * the only place every financial event lands. A report built from the document
  * tables answers a slightly different question every time a module is added.
  *
- * The rest of the report set — cash flow, tax, aged debt, by category — is the
- * Pro half. What is here is what a business genuinely cannot do without.
+ * The rest of the report set — cash flow, tax, aged debt, by category — is
+ * `pro-accounting`'s. What is here is what a business genuinely cannot do
+ * without.
  */
 
 /**
  * The row reader, the per-account totals and the query-string period parser
  * live in `@sentrello/db/ledger` now, beside `postJournalEntry`: they are
- * pure readers over tables `db` owns, and the paid half reads them from
+ * pure readers over tables `db` owns, and `pro-accounting` reads them from
  * there too. Re-exported so every caller here keeps working.
  */
 export {
@@ -132,11 +133,11 @@ export function balanceSheet(rows: LedgerAmounts[]) {
     earningsCents,
     balanced: outByCents === 0,
     /**
-     * The same two figures under the names the Pro reports screen reads.
+     * The same two figures under the names `pro-accounting`'s reports screen
+     * reads.
      *
-     * That screen shipped before this module existed and is a built bundle on
-     * every Pro instance's disk, so renaming a field it reads would blank a
-     * customer's balance sheet on the day they updated.
+     * That screen shipped before this module existed, so renaming a field it
+     * reads would blank a business's balance sheet on the day it updated.
      */
     retainedEarningsCents: earningsCents,
     balancedCents: outByCents,
@@ -168,7 +169,7 @@ export function registerReports(ctx: ModuleContext) {
        * Accrual unless somebody asks for cash, which is the safe default.
        *
        * Accrual is the honest answer to "how is the business doing", it is
-       * what every existing caller — the dashboard, the demo, the Pro reports
+       * what every existing caller — the dashboard, the demo, the reports
        * screen — already reads, and it is what a business must produce if it
        * is above the threshold to file on the cash basis at all.
        */

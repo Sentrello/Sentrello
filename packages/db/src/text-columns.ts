@@ -62,8 +62,8 @@ export function notText(field: string): string {
  *
  * So the floor goes under all of them, where every write already passes. The
  * schema says which columns are text, so there is no list to keep; a column
- * added next month is covered, in this repository and in the two commercial
- * ones, because they all write through this handle.
+ * added next month is covered, in every module, because they all write
+ * through this handle.
  *
  * Only a *plain* object or array is refused. A `sql` expression is an object
  * too and is a perfectly good thing to set a column to, so the test is the
