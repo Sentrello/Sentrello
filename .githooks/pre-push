@@ -42,7 +42,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     # remote-tracking branch, rather than the branch's entire history.
     git rev-list "$local_sha" --not --remotes >>"$shas_file" 2>/dev/null || true
   else
-    git rev-list "$remote_sha..$local_sha" >>"$shas_file" 2>/dev/null || true
+    # Still excluding what another remote-tracking branch already has: a
+    # branch rebased onto a newer main would otherwise re-check main's own
+    # published commits, and fail on a trailer GitHub wrote when it squashed
+    # someone else's pull request.
+    git rev-list "$remote_sha..$local_sha" --not --remotes >>"$shas_file" 2>/dev/null || true
   fi
 done
 
