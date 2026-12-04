@@ -1,0 +1,260 @@
+import { expect, test } from "bun:test";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * What the installer, the `sentrello` command and the image promise each other
+ * and the published documentation.
+ *
+ * The shell suites beside this file run the scripts. These read them, for the
+ * contracts a run cannot see: a path the command names inside the image, a
+ * command the manual must list, a number the backup page quotes.
+ */
+const here = import.meta.dir;
+const repo = join(here, "..");
+const read = (path: string) => readFileSync(join(repo, path), "utf8");
+
+const installer = read("deploy/install.sh");
+const cli = read("deploy/sentrello");
+const agent = read("deploy/update-agent.sh");
+const dockerfile = read("deploy/Dockerfile");
+
+/**
+ * The management script is written once, by install.sh, and never again — so
+ * every fix made to it reached new installs only. An instance installed before
+ * a fix kept the broken copy for as long as it lived, invisibly: the app
+ * updated, the version went up, and `sentrello update` stayed whatever it was
+ * on the day the machine was built.
+ *
+ * `update` refreshes it now. These are the three properties that make that
+ * safe rather than a way to leave a host with no working command at all.
+ */
+test("update refreshes the management script", () => {
+  const update = cli.slice(
+    cli.indexOf("  update)"),
+    cli.indexOf("  rollback)"),
+  );
+  expect(update).toContain('refresh_cli "$TARGET"');
+});
+
+test("the new script is moved into place, never written over the running one", () => {
+  // bash reads a script as it executes it, so overwriting this file while it
+  // runs corrupts the rest of the run. A rename leaves the running process
+  // its own inode to finish from.
+  const fn = cli.slice(cli.indexOf("refresh_cli() {"));
+  expect(fn).toMatch(/mv "\$new" "\$target"/);
+  expect(fn).not.toMatch(/-o "\$target"/);
+});
+
+test("a download that did not parse is thrown away rather than installed", () => {
+  const fn = cli.slice(cli.indexOf("refresh_cli() {"));
+  expect(fn).toContain('bash -n "$new"');
+  // And sudo never waits for a password: the update agent runs this unattended.
+  expect(fn).toContain("sudo -n");
+});
+
+/**
+ * Three scripts ask where releases are, and the app asks too. They have to
+ * agree, or the Settings screen offers an update the command cannot find.
+ */
+test("everything asks the same repository for releases", () => {
+  const app = read("packages/modules-free/settings/src/updates.ts");
+  const api =
+    "https://api.github.com/repos/Sentrello/Sentrello/releases/latest";
+  expect(app).toContain(api);
+  expect(installer).toContain(api);
+  expect(cli).toContain(api);
+  for (const script of [installer, cli]) {
+    expect(script).toContain("https://github.com/Sentrello/Sentrello/releases");
+  }
+});
+
+/**
+ * Nothing is sold any more, so nothing is unlocked, fetched per module or
+ * reported. A leftover call to a host that no longer exists is a timeout on
+ * every install; a leftover question is one nobody can answer.
+ */
+test("no script asks for a licence or reaches a host that is gone", () => {
+  for (const [name, text] of [
+    ["install.sh", installer],
+    ["sentrello", cli],
+    ["update-agent.sh", agent],
+  ] as const) {
+    const found = [
+      /licen[cs]e/i,
+      /telemetry/i,
+      "get.sentrello.com",
+      "api/distribution",
+      "sync-requested",
+    ].filter((pattern) =>
+      typeof pattern === "string" ? text.includes(pattern) : pattern.test(text),
+    );
+    expect({ name, found }).toEqual({ name, found: [] });
+  }
+});
+
+/**
+ * Every command the CLI answers to is a command the getting-started page names.
+ *
+ * A command shipped undocumented once while the product told people to run it,
+ * and searching the published documentation for it returned nothing at all.
+ * Taken from the dispatch rather than from a usage string, because a usage
+ * string is documentation and this test exists because documentation drifts.
+ */
+function commands(source: string): string[] {
+  const found = new Set<string>();
+  for (const [, name] of source.matchAll(/^ {2}([a-z][a-z-]*)\)$/gm)) {
+    found.add(name as string);
+  }
+  return [...found].sort();
+}
+
+test("every CLI command is named in the getting-started list", () => {
+  const docs = read("docs/site/01-getting-started/install.md");
+  const found = commands(cli);
+  // A regex that matched nothing would pass the comparison below.
+  expect(found).toContain("status");
+  expect(found).toContain("update");
+  expect(found.length).toBeGreaterThan(4);
+  const missing = found.filter(
+    (name) => !new RegExp(`sentrello ${name}\\b`).test(docs),
+  );
+  expect(missing).toEqual([]);
+});
+
+test("the documentation names no command the CLI dropped", () => {
+  const pages = [
+    "README.md",
+    "docs/self-hosting.md",
+    ...readdirSync(join(repo, "docs/site/01-getting-started")).map(
+      (f) => `docs/site/01-getting-started/${f}`,
+    ),
+    ...readdirSync(join(repo, "docs/site/06-running")).map(
+      (f) => `docs/site/06-running/${f}`,
+    ),
+  ].filter((p) => p.endsWith(".md"));
+  const stale = pages.filter((p) =>
+    /sentrello (activate|add)\b|get\.sentrello\.com/.test(read(p)),
+  );
+  expect(stale).toEqual([]);
+});
+
+/**
+ * What the backup page promises the installer sets up: a nightly timer, and
+ * fourteen kept. Both were once in the docs before they were in a release, so
+ * the live installer set up no schedule while the page promised one.
+ */
+test("the nightly backup the docs promise is the one the installer writes", () => {
+  const doc = read("docs/site/06-running/backups.md");
+  // Only checked when the page makes the claim. Withdrawing it is a decision
+  // somebody can take; making it without the code is not.
+  if (!/sentrello-backup\.timer/.test(doc)) return;
+
+  expect(installer).toContain('BACKUP_UNIT="sentrello-backup${UNIT_SUFFIX}"');
+  expect(installer).toContain('if [ "$SENTRELLO_HOME" != "/opt/sentrello" ]');
+  expect(installer).toContain("${BACKUP_UNIT}.timer");
+  expect(installer).toContain("${BACKUP_UNIT}.service");
+  // The same decision written twice: read as the call, not the arithmetic.
+  expect(cli).toContain("prune_backups scheduled 14");
+  expect(/fourteen|14/.test(doc)).toBe(true);
+});
+
+/**
+ * Every file the command runs inside the container is a file the image holds.
+ *
+ * These are what somebody reaches for when they cannot sign in — `unlock` and
+ * `reset-password` — or when an update has to migrate. A rename that looks
+ * local, or a Dockerfile that stopped copying the tree to `/srv/Sentrello`,
+ * makes every one of them fail at once, at the moment it is needed.
+ */
+test("every /srv path the scripts name is a file in this repository", () => {
+  const named = [
+    ...`${installer}\n${cli}`.matchAll(/\/srv\/Sentrello\/(\S+?\.ts)\b/g),
+  ].map((m) => m[1] as string);
+  expect(named).toContain("packages/auth/src/reset-password.ts");
+  expect(named).toContain("packages/auth/src/unlock.ts");
+  expect(named).toContain("packages/db/src/migrate.ts");
+  expect(named.filter((rel) => !existsSync(join(repo, rel)))).toEqual([]);
+
+  // And the image puts this repository at that path.
+  expect(dockerfile).toContain(
+    "COPY --from=pruned /srv/Sentrello /srv/Sentrello",
+  );
+  expect(dockerfile).toMatch(
+    /CMD \["bun", "run", "\/srv\/Sentrello\/apps\/server\/src\/index\.ts"\]/,
+  );
+  expect(existsSync(join(repo, "apps/server/src/index.ts"))).toBe(true);
+});
+
+/**
+ * The image must be stamped with the version it is. The default is `unknown`,
+ * right for a build from source; a release that dropped the argument would
+ * tell every instance its version is "unknown" on /healthz, on the dashboard
+ * and to the update check, which then can never say whether one is newer.
+ */
+test("the image is stamped with its version, and the build reads it back", () => {
+  expect(dockerfile).toContain("ARG SENTRELLO_VERSION");
+  expect(dockerfile).toContain("ENV SENTRELLO_VERSION=${SENTRELLO_VERSION}");
+
+  const build = read("deploy/build-image.sh");
+  expect(build).toContain('--file "$CONTEXT/deploy/Dockerfile"');
+  expect(build).toMatch(/--build-arg "SENTRELLO_VERSION=\$VERSION"/);
+  expect(build).toContain("SENTRELLO_VERSION=//p");
+});
+
+/**
+ * One image, carrying every module, and the screens they draw with. Module
+ * screens are built from source and committed nowhere, so an image that skips
+ * `build:ui` serves modules that cannot draw a page.
+ */
+test("the image builds the web app and every module's screens", () => {
+  expect(dockerfile).toContain("bun run build:web");
+  expect(dockerfile).toContain("bun run build:ui");
+  // The image the installer pulls is the one this file builds.
+  expect(installer).toContain("ghcr.io/sentrello/core");
+  expect(read("deploy/build-image.sh")).toContain("ghcr.io/sentrello/core");
+});
+
+/**
+ * A module somebody writes outside this repository loads from the bundles
+ * folder, which the licence's linking exception depends on. The image points
+ * the loader at it, the entrypoint links the platform's packages into each
+ * module there, and it links only packages that exist — a name that was
+ * removed would be a dangling link the module then fails to import.
+ */
+test("a module copied into bundles/ can reach the platform", () => {
+  const entrypoint = read("deploy/docker-entrypoint.sh");
+  expect(dockerfile).toContain("ENV SENTRELLO_BUNDLES_DIR=/bundles");
+  expect(dockerfile).toContain(
+    'ENTRYPOINT ["/usr/local/bin/sentrello-entrypoint"]',
+  );
+  expect(dockerfile).toContain("COPY deploy/docker-entrypoint.sh");
+  expect(installer).toContain("./bundles:/bundles${MOUNT_SUFFIX}");
+
+  const linked =
+    entrypoint
+      .match(/for p in ([^;]+); do/)?.[1]
+      ?.trim()
+      .split(/\s+/) ?? [];
+  expect(linked).toContain("module-sdk");
+  expect(linked.filter((p) => !existsSync(join(repo, "packages", p)))).toEqual(
+    [],
+  );
+  expect(entrypoint).not.toMatch(/licen[cs]e|entitle/i);
+});
+
+/**
+ * Every image a build starts from comes from our own registry. Docker Hub
+ * limits anonymous pulls per address, and a release image once failed on
+ * "toomanyrequests" for exactly that reason.
+ */
+test("the image is built from our own registry", () => {
+  const froms = [...dockerfile.matchAll(/^FROM\s+(\S+)/gm)]
+    .map((m) => m[1] as string)
+    // A later stage built from an earlier one.
+    .filter((image) => image.includes("/") || image.includes(":"));
+  expect(froms.length).toBeGreaterThan(0);
+  expect(
+    froms.filter((image) => !image.startsWith("ghcr.io/sentrello/")),
+  ).toEqual([]);
+});

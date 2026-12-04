@@ -56,7 +56,7 @@ body:
     attributes:
       label: How it is installed
       options:
-        - The installer at get.sentrello.com
+        - The installer (install.sh from a release)
         - Docker Compose, my own file
         - From source
         - Something else — described above
