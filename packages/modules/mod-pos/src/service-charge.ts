@@ -8,7 +8,6 @@ import { asFlag } from "@sentrello/db/request-values";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { posSettingsFor } from "./adjustments";
 import { serviceCharge } from "./gratuity";
-import type { ModuleOnly } from "./helpers";
 import { tickets } from "./schema";
 import { type ShopCheckout, shop } from "./shop-api";
 
@@ -30,10 +29,7 @@ import { type ShopCheckout, shop } from "./shop-api";
  * answers when they disagreed. `applyPolicy` is exported for the ticket handler
  * to call where the number actually arrives.
  */
-export function registerServiceCharge(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerServiceCharge(ctx: ModuleContext) {
   const ticketFor = async (orgId: string, id: string) => {
     const [row] = await db
       .select()
@@ -54,7 +50,6 @@ export function registerServiceCharge(
     "/api/pos/tickets/:id/service-charge",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const ticket = await ticketFor(orgId, c.req.param("id") ?? "");

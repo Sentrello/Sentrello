@@ -99,7 +99,7 @@ beforeAll(async () => {
     headers,
   });
 
-  // Their own account, so the tests never point at Sentrello SEO Cloud.
+  // Their own account, pointed at nothing real.
   await db.insert(settings).values({
     organizationId: orgId,
     source: "own",
@@ -303,7 +303,9 @@ test("a business with no account configured is told, not crashed", async () => {
 
   const source = await sourceFor(orgId);
   expect("error" in source).toBe(true);
-  expect("error" in source && source.error).toContain("has not entered one");
+  expect("error" in source && source.error).toContain(
+    "has not connected a search-data account",
+  );
 
   // The settings screen still opens, which is where they would fix it.
   expect((await req("/api/seo/settings")).status).toBe(200);

@@ -28,7 +28,6 @@ let headers: Headers;
 beforeAll(async () => {
   accounting.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},
@@ -831,14 +830,13 @@ test("another organization's books are invisible from here", async () => {
 });
 
 /**
- * The Pro reports bundle reads these names, and it is already on disk.
+ * `pro-accounting`'s reports screen reads these names.
  *
- * It shipped before this module existed, so a rename here blanks a paying
- * customer's balance sheet on the day they update — which is exactly what an
- * earlier attempt at this compatibility did, silently, until the screen was
- * opened.
+ * It shipped before this module existed, so a rename here blanks a business's
+ * balance sheet on the day it updates — which is exactly what an earlier
+ * attempt at this compatibility did, silently, until the screen was opened.
  */
-test("the balance sheet keeps the field names the Pro screen reads", async () => {
+test("the balance sheet keeps the field names the reports screen reads", async () => {
   const sheet = await get<{
     earningsCents: number;
     retainedEarningsCents: number;

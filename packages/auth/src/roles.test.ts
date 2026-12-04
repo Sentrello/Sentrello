@@ -64,7 +64,7 @@ test("a business can define a role the product did not ship", async () => {
       organizationId: orgId,
       role: "workshop-manager",
       /**
-       * Deliberately a Free resource that ships with every instance.
+       * Deliberately a resource that ships with every instance.
        *
        * This test has twice been broken by naming an optional module here —
        * first `inventory`, then `projects` — because an admin can only

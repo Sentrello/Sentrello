@@ -51,7 +51,7 @@ import users from "@sentrello/module-users";
  *
  * It lived under `apps/web` and moved on 26 September, when the route table
  * stopped being scanned out of the source and started being asked of a real
- * app: that needs every Free module imported, and the browser bundle has no
+ * app: that needs every platform module imported, and the browser bundle has no
  * business depending on nine server modules to satisfy one test. The screens
  * it checks are still read by path, which needs no dependency at all.
  */
@@ -73,8 +73,8 @@ const WEB = join(ROOT, "apps", "web", "src");
  * `requirePermission` tags the middleware it returns and Hono lists what it
  * has registered, so `declaredRoutes` reads the table the server enforces
  * rather than guessing at the code that built it. The scan stays beside it:
- * a route a module registers only under a licence this test does not hold is
- * still in the source, and two readings that disagree is the shape this
+ * a route a module registers only on some condition is still in the source,
+ * and two readings that disagree is the shape this
  * project has been caught by before.
  */
 const app = [

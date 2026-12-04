@@ -82,8 +82,8 @@ export function ModuleScreen({
   /*
    * A module's own component, behind a boundary.
    *
-   * This is the one place in the product where code from another repository
-   * is rendered into the page, and a render that throws takes the whole
+   * This is the one place in the product where code from a module's own
+   * bundle is rendered into the page, and a render that throws takes the whole
    * application down with it — not the screen, the tree. The module can be
    * from a later release than the host, written against an API this instance
    * does not serve, or simply reading a field off a null; none of those is

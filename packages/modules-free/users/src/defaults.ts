@@ -250,7 +250,7 @@ export const DEFAULT_USER_POLICIES: DefaultPolicy[] = [
  * instance owner. The till's own vocabulary assumed otherwise all along — the
  * drawer screen is written for "a counter shift" who sees the drawer and not its
  * expected total — and the permissions to express that existed; the policies did
- * not. A business that buys a till and finds it single-user has bought the wrong
+ * not. A business that sets up a till and finds it single-user has the wrong
  * thing.
  *
  * Three tiers rather than two, because that is what the till's permissions

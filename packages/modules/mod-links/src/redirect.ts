@@ -26,18 +26,6 @@ import { fanOut } from "./webhooks";
  */
 export function registerRedirect(ctx: ModuleContext) {
   /**
-   * On a lapsed licence these decline rather than answer.
-   *
-   * The rest of the module answers 404 per request the moment the licence
-   * goes, but `/:key` matches every single-segment path on the instance — a
-   * 404 gate there would swallow `/healthz` and the application's own
-   * screens. Declining via `next()` is the same falling-through an instance
-   * that never loaded this bundle would do, applied to all four routes so
-   * the two spellings of the same redirect cannot drift apart.
-   */
-  const lapsed = () => !ctx.entitled({ module: "links" });
-
-  /**
    * On this instance's own host, under a prefix.
    *
    * `/:key` at the root would shadow the application — every screen the SPA
@@ -48,7 +36,7 @@ export function registerRedirect(ctx: ModuleContext) {
    * business's own domain anyway.
    */
   ctx.app.get("/l/:key", async (c: RouteContext, next: Next) =>
-    lapsed() ? next() : follow(c, null),
+    follow(c, null),
   );
 
   /**
@@ -59,7 +47,6 @@ export function registerRedirect(ctx: ModuleContext) {
    * eating the product's own routes on the instance's own host.
    */
   ctx.app.get("/:key", async (c: RouteContext, next: Next) => {
-    if (lapsed()) return next();
     const domain = await verifiedDomain(c);
     if (!domain) return next();
     return follow(c, domain);
@@ -74,10 +61,9 @@ export function registerRedirect(ctx: ModuleContext) {
    * link the business has.
    */
   ctx.app.post("/l/:key", async (c: RouteContext, next: Next) =>
-    lapsed() ? next() : follow(c, null),
+    follow(c, null),
   );
   ctx.app.post("/:key", async (c: RouteContext, next: Next) => {
-    if (lapsed()) return next();
     const domain = await verifiedDomain(c);
     if (!domain) return next();
     return follow(c, domain);
@@ -97,7 +83,6 @@ export function registerRedirect(ctx: ModuleContext) {
    * is the application's front page and has to stay that way.
    */
   ctx.app.get("/", async (c: RouteContext, next: Next) => {
-    if (lapsed()) return next();
     const domain = await verifiedDomain(c);
     const root = domain ? safeDestination(domain.rootUrl) : null;
     return root ? c.redirect(root, 302) : next();

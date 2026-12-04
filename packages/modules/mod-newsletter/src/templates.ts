@@ -9,7 +9,7 @@ import { asChoice } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { DEFAULT_TEMPLATE, DEFAULT_TEMPLATE_NAME } from "./default-template";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import { contentSlots, fill, wrap } from "./render";
 import { campaigns, templates } from "./schema";
 import { settingsFor } from "./sending";
@@ -210,13 +210,11 @@ what you are looking at — the width, the colors, the footer.</p>
 export function registerTemplates(
   ctx: ModuleContext,
   businessName: (organizationId: string) => Promise<string>,
-  moduleOnly: ModuleOnly,
 ) {
   ctx.app.get(
     "/api/newsletter/templates",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await ensureDefaultTemplate(orgId);
@@ -233,7 +231,6 @@ export function registerTemplates(
     "/api/newsletter/templates",
     requireSession(),
     requirePermission({ newsletter: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -268,7 +265,6 @@ export function registerTemplates(
     "/api/newsletter/templates/:id",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -329,7 +325,6 @@ export function registerTemplates(
     "/api/newsletter/templates/:id/copy",
     requireSession(),
     requirePermission({ newsletter: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -363,7 +358,6 @@ export function registerTemplates(
     "/api/newsletter/templates/:id/default",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -384,7 +378,6 @@ export function registerTemplates(
     "/api/newsletter/templates/preview",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -408,7 +401,6 @@ export function registerTemplates(
     "/api/newsletter/templates/:id",
     requireSession(),
     requirePermission({ newsletter: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);

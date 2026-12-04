@@ -6,7 +6,7 @@ import { currencyForCountry } from "./country-data";
  *
  * It fills the Currency field when somebody picks a country, because most people
  * set the country for the tax rules and never think about the currency — which
- * is how every Free instance outside the United States came to keep its books in
+ * is how instances outside the United States came to keep their books in
  * dollars. Null is the important half: the EU is not the euro, and handing
  * Poland euros would be the same fault one size smaller.
  */

@@ -6,7 +6,7 @@ const { ErrorNote, muted, MenuItem, REFUSED } = ui;
 /**
  * The receipt on a bill: attach, open, take off.
  *
- * The Free Money screen keeps its own copy of this for transactions — the
+ * The host's Money screen keeps its own copy of this for transactions — the
  * component was shared while both lived in one build, and the split leaves
  * each side with the one holder it actually serves. The bill receipt routes
  * live in this bundle, so the control that drives them does too.

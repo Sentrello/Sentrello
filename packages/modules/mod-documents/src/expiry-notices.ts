@@ -62,9 +62,6 @@ export function registerExpiryNotices(ctx: ModuleContext) {
     // sweep of the night is not sharing the box with it.
     cron: "20 * * * *",
     handler: async () => {
-      if (!ctx.entitled({ module: "documents" })) {
-        return { skipped: "not entitled" };
-      }
       return sendExpiryNotices();
     },
   });

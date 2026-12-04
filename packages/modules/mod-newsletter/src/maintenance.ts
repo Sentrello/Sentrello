@@ -7,7 +7,6 @@ import { and, at, db, eq, inArray, lt, sql } from "@sentrello/db";
 import { asChoice } from "@sentrello/db/request-values";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { csvDownload, toCsv } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import {
   campaignClicks,
   campaignViews,
@@ -133,10 +132,7 @@ const VACUUM_TABLES = [
   "newsletter.bounces",
 ];
 
-export function registerMaintenance(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerMaintenance(ctx: ModuleContext) {
   /**
    * How much of each thing there is, before anybody deletes any of it.
    *
@@ -147,7 +143,6 @@ export function registerMaintenance(
     "/api/newsletter/maintenance",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const count = async (
@@ -223,7 +218,6 @@ export function registerMaintenance(
     "/api/newsletter/maintenance/subscribers",
     requireSession(),
     requirePermission({ newsletter: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as { what?: string };
@@ -282,7 +276,6 @@ export function registerMaintenance(
     "/api/newsletter/maintenance/subscriptions",
     requireSession(),
     requirePermission({ newsletter: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {
@@ -319,7 +312,6 @@ export function registerMaintenance(
     "/api/newsletter/maintenance/analytics",
     requireSession(),
     requirePermission({ newsletter: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {
@@ -378,7 +370,6 @@ export function registerMaintenance(
     "/api/newsletter/maintenance/export.csv",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const what = asChoice(
@@ -454,7 +445,6 @@ export function registerMaintenance(
     "/api/newsletter/maintenance/vacuum",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       /**

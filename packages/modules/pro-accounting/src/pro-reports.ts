@@ -22,17 +22,17 @@ import { centsFromDriver, sumCents } from "@sentrello/db/money";
 import { timezoneFor } from "@sentrello/db/timezone";
 import { toCsv as sdkToCsv } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 
 /**
- * The rest of the report set — the half a licence pays for.
+ * The rest of the report set.
  *
- * Free answers "did we make money" and "what are we worth". These answer the
- * questions that come after: where the cash actually went, what tax is owed,
- * who owes us and how late they are, and whether the books themselves add up.
+ * `money` answers "did we make money" and "what are we worth". These answer
+ * the questions that come after: where the cash actually went, what tax is
+ * owed, who owes us and how late they are, and whether the books themselves
+ * add up.
  *
  * All of them read the journal. None of them recompute anything from invoices
- * or bills, so they cannot disagree with the two statements in Free.
+ * or bills, so they cannot disagree with the two statements in `money`.
  */
 
 /**
@@ -143,8 +143,8 @@ export function trialBalance(rows: LedgerAmounts[]) {
   }
   const accounts = [...byAccount.values()]
     .sort((a, b) => a.code.localeCompare(b.code))
-    // `netCents` is what the Pro reports screen reads, and that bundle is
-    // already on every Pro instance's disk.
+    // `netCents` is what the reports screen in this bundle reads, and that
+    // bundle is already on instances' disks.
     .map((account) => ({
       ...account,
       netCents: account.debitCents - account.creditCents,
@@ -330,7 +330,7 @@ export function toCsv(rows: (string | number | null)[][]): string {
   );
 }
 
-export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerProReports(ctx: ModuleContext) {
   /**
    * The period asked for, placed in the business's own days.
    *
@@ -349,7 +349,6 @@ export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/cash-flow",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const asked = await period(c);
@@ -379,7 +378,6 @@ export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/tax-summary",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) =>
       c.json(
         taxSummary(
@@ -421,7 +419,6 @@ export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/vat-return",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     (c: RouteContext) => {
       const { search } = new URL(c.req.url);
       return ctx.app.request(
@@ -435,7 +432,6 @@ export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/trial-balance",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) =>
       c.json(
         trialBalance(
@@ -455,7 +451,6 @@ export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/by-category",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const rows = await ledgerTotals(
         activeOrganizationId(c.get("session")),
@@ -484,7 +479,6 @@ export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/accounts-receivable",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 
@@ -603,7 +597,6 @@ export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/accounts-payable",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 
@@ -691,7 +684,6 @@ export function registerProReports(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/export.csv",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const zone = await timezoneFor(orgId);

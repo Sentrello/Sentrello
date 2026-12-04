@@ -158,7 +158,7 @@ test("sslmode is stripped so an explicit CA is not overridden by the URL", () =>
  * One module's bad job costs only that job.
  *
  * `registerJob` takes a cron expression as free text from a module, and a
- * module in another repository writing six fields where five belong — or a
+ * module in another package writing six fields where five belong — or a
  * queue name pg-boss will not have — threw out of this loop. `startJobs` is
  * awaited at module scope in the server's boot, uncaught, so that was not one
  * job missing: it was every job registered after it, the retention sweep
@@ -202,7 +202,7 @@ test("a module's unusable job does not take the other jobs with it", async () =>
  * What was missing is the other half. The boot logged a line, and from then on
  * an instance whose nightly work had stopped was indistinguishable from a
  * healthy one: `/healthz` said `ok`, the module was loaded, its screens worked,
- * and the thing it was bought for never happened again.
+ * and the thing it was there for never happened again.
  *
  * `modules_failed` has been on `/healthz` for exactly this reason one layer up,
  * and `monitor.sh` alerts on it. This is the same fault one process further in.

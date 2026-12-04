@@ -134,9 +134,9 @@ export function regionLabel(country: string): string {
  * And what a business there most likely keeps its books in.
  *
  * `organizations.base_currency` defaults to `USD`, and until 2026-09-29 the only
- * route that could change it was Accounting's — which is Pro. So every Free
- * instance outside the United States kept its books in dollars, in three of the
- * four markets this product is sold into. The currency is a field on Your
+ * route that could change it was in `pro-accounting`. So an instance without
+ * that module outside the United States kept its books in dollars, in three
+ * of the four markets this product is for. The currency is a field on Your
  * business now, and this is what fills it in when somebody picks a country,
  * because most people set the country for the tax rules and never think about
  * the currency at all.

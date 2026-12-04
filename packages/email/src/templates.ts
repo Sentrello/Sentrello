@@ -234,7 +234,7 @@ export function invoiceEmail(args: {
   portalUrl?: string;
   /** The seller, for the foot of the document. */
   business?: BusinessIdentity;
-  /** False on Pro, where the business sends under its own name. */
+  /** False where the business sends under its own name. */
   sentrelloCredit?: boolean;
 }) {
   const owed = args.owedCents ?? args.totalCents;
@@ -283,7 +283,7 @@ export function quoteEmail(args: {
   portalUrl?: string;
   /** The seller, for the foot of the document. */
   business?: BusinessIdentity;
-  /** False on Pro, where the business sends under its own name. */
+  /** False where the business sends under its own name. */
   sentrelloCredit?: boolean;
 }) {
   const link = args.portalUrl
@@ -320,7 +320,7 @@ export function receiptEmail(args: {
   accountUrl?: string;
   /** The seller, for the foot of the document. */
   business?: BusinessIdentity;
-  /** False on Pro, where the business sends under its own name. */
+  /** False where the business sends under its own name. */
   sentrelloCredit?: boolean;
 }) {
   // A part payment leaves a balance, and saying so here saves the customer
@@ -425,9 +425,9 @@ export function orderDespatchedEmail(args: {
  * The link to everything a customer has with a business.
  *
  * It took a name and nothing else, so it was the one email here that could
- * not carry the seller's details or drop the credit — and a business paying
- * for Pro got an email about money it is owed, signed by us, with no address
- * for the customer to reply to and no word on how to pay. Its own invoice
+ * not carry the seller's details or drop the credit — and a business got an
+ * email about money it is owed, signed by us, with no address for the
+ * customer to reply to and no word on how to pay. Its own invoice
  * emails do the opposite. These are the parameters every other template
  * takes; crediting still defaults to on, so a caller that forgets is safe.
  */
@@ -444,7 +444,7 @@ export function portalLinkEmail(args: {
   outstanding?: { cents: number; currency: string }[];
   /** The seller, for the foot of the message. */
   business?: BusinessIdentity;
-  /** False on Pro, where the business sends under its own name. */
+  /** False where the business sends under its own name. */
   sentrelloCredit?: boolean;
 }) {
   const figures = (
@@ -494,7 +494,7 @@ export function overdueReminderEmail(args: {
   portalUrl?: string;
   /** The seller, for the foot of the document. */
   business?: BusinessIdentity;
-  /** False on Pro, where the business sends under its own name. */
+  /** False where the business sends under its own name. */
   sentrelloCredit?: boolean;
 }) {
   const pay = args.portalUrl

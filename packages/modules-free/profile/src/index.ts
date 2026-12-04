@@ -79,7 +79,6 @@ async function readPreferences(
 
 export default defineModule({
   id: "profile",
-  tier: "free",
   register(ctx) {
     ctx.app.get("/api/profile", requireSession(), async (c) => {
       const session = c.get("session");

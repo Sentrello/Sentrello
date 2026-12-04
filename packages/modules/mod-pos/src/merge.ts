@@ -7,7 +7,7 @@ import { and, db, eq, inArray, sql } from "@sentrello/db";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { liveCollectionFor } from "./collect";
-import { type ModuleOnly, oneAtATime } from "./helpers";
+import { oneAtATime } from "./helpers";
 import {
   billParts,
   lineFires,
@@ -40,7 +40,7 @@ import { wayPrice } from "./ways";
  * would hurt: a merged line with no fire against it looks unsent, and the pass
  * would cook a second lot of everything the other table had already eaten.
  */
-export function registerMerge(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerMerge(ctx: ModuleContext) {
   const ticketFor = async (orgId: string, id: string) => {
     const [row] = await db
       .select()
@@ -52,7 +52,6 @@ export function registerMerge(ctx: ModuleContext, moduleOnly: ModuleOnly) {
 
   ctx.app.post(
     "/api/pos/tickets/:id/merge",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c: RouteContext) => {
@@ -413,7 +412,6 @@ export function registerMerge(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.get(
     "/api/pos/tickets/:id/mergeable",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c: RouteContext) => {

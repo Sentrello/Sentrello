@@ -327,11 +327,11 @@ function currencyPicker(host: HTMLElement): HTMLSelectElement | undefined {
  *
  * All of the machinery shipped and none of it could be reached. A rate is
  * stored per document, converted into the ledger at that rate, carried
- * through settlement gain and loss and period-end revaluation, and Pro has a
- * screen to record a rate on. The form hard-coded `"USD"`, then omitted the
- * field entirely — so the only currency a business could invoice in was its
- * own, while multi-currency sat on the price list the whole time. Found
- * 2026-09-28.
+ * through settlement gain and loss and period-end revaluation, and
+ * `pro-accounting` has a screen to record a rate on. The form hard-coded
+ * `"USD"`, then omitted the field entirely — so the only currency a business
+ * could invoice in was its own, while multi-currency sat on the price list
+ * the whole time. Found 2026-09-28.
  *
  * Driven through the catalogue rather than by typing: React's `onChange`
  * never fires for a text input under happy-dom, so a test that types into

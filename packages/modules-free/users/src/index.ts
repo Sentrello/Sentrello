@@ -29,7 +29,6 @@ import { registerSso } from "./sso";
  */
 export default defineModule({
   id: "users",
-  tier: "free",
   register(ctx) {
     /**
      * One console, eight screens, rather than one page trying to be all of

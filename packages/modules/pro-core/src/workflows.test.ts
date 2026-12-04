@@ -5,11 +5,7 @@ import { and, db, desc, eq, inArray, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { recordChanged } from "@sentrello/db/record-events";
 import { makeOrganization } from "@sentrello/db/testing";
-import {
-  createModuleApp,
-  registerForTest,
-  resetRateLimits,
-} from "@sentrello/module-sdk";
+import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
 import proCore from "./index";
 import {
   STALE_AFTER_MS,
@@ -191,87 +187,6 @@ async function dealWon(extra: Record<string, unknown> = {}) {
   if (!event) throw new Error("the change was not written down");
   return { deal, event };
 }
-
-test("none of the automation routes exist without entitlement", async () => {
-  // The entitled answer is 200 — every test below relies on these routes —
-  // so a 404 here is the gate and nothing else. Checked with `entitled`
-  // forced false: a licence that lapses while the process runs takes the
-  // routes with it, per request, without a restart.
-  const entitled = await app.request("http://localhost/api/workflows", {
-    headers,
-  });
-  expect(entitled.status).toBe(200);
-
-  // A real automation, so the id routes' entitled answers are their own —
-  // the suite below exercises every one of them — and a 404 from the lapsed
-  // app is the gate, not a lookup coming up empty.
-  const madeRes = await post("/api/workflows", {
-    name: `Lapse check ${suffix}`,
-    trigger: {
-      kind: "record",
-      entity: "deal",
-      action: "updated",
-      fields: ["stage"],
-      when: [{ field: "stage", is: "changed-to", value: "won" }],
-    },
-    steps: [],
-  });
-  expect(madeRes.status).toBe(201);
-  const { workflow } = await json<{ workflow: { id: string } }>(madeRes);
-
-  const lapsed = registerForTest(proCore, createModuleApp(), () => false);
-  for (const [method, path] of [
-    ["GET", "/api/workflows"],
-    ["POST", "/api/workflows"],
-    ["GET", `/api/workflows/${workflow.id}`],
-    ["GET", `/api/workflows/${workflow.id}/runs`],
-    ["PUT", `/api/workflows/${workflow.id}/draft`],
-    ["POST", `/api/workflows/${workflow.id}/publish`],
-    ["POST", `/api/workflows/${workflow.id}/pause`],
-    ["POST", `/api/workflows/${workflow.id}/webhook-address`],
-    ["POST", `/api/workflows/${workflow.id}/run`],
-    ["GET", `/api/workflows/runs/${crypto.randomUUID()}`],
-    ["POST", `/api/workflows/runs/${crypto.randomUUID()}/decision`],
-    ["POST", `/api/workflows/runs/${crypto.randomUUID()}/replay`],
-    ["POST", `/api/workflows/hooks/${workflow.id}/no-secret-yet`],
-    ["DELETE", `/api/workflows/${workflow.id}`],
-  ] as const) {
-    const res = await lapsed.request(`http://localhost${path}`, {
-      method,
-      headers,
-      ...(method === "GET" || method === "DELETE"
-        ? {}
-        : { body: JSON.stringify({}) }),
-    });
-    expect(res.status).toBe(404);
-  }
-
-  // And the automation is still there afterwards: the lapsed DELETE above
-  // was refused at the door, not answered.
-  const still = await app.request(
-    `http://localhost/api/workflows/${workflow.id}`,
-    { headers },
-  );
-  expect(still.status).toBe(200);
-});
-
-test("the sweep runs no automations on a lapsed licence", async () => {
-  // The routes go with the licence per request; the job has to go the same
-  // way per run. A schedule registered at boot keeps firing every minute
-  // after a lapse, and an automation that still writes tasks and sends
-  // things is the paid feature working — just unattended.
-  const jobs: { name: string; handler: () => unknown }[] = [];
-  let licensed = true;
-  registerForTest(proCore, createModuleApp(), () => licensed, {
-    registerJob: (job) => jobs.push(job),
-  });
-
-  const sweep = jobs.find((j) => j.name === "sweep-workflows");
-  expect(sweep).toBeDefined();
-
-  licensed = false;
-  expect(await sweep?.handler()).toEqual({ skipped: "not entitled" });
-});
 
 test("a deal being won puts a follow-up on somebody's list", async () => {
   const id = await live([

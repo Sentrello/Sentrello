@@ -72,7 +72,7 @@ export type Meta = {
   }[];
   loaded: string[];
   /**
-   * Every optional module this licence allows, and whether it is set up.
+   * Every optional module on this instance, and whether it is set up.
    *
    * One that is not set up appears nowhere else: it is deliberately absent
    * from the sidebar until somebody turns it on.
@@ -118,7 +118,7 @@ export type LabelledValue = { label: string; value: string };
  * Never stored and never written: the server computes these as it reads, so a
  * figure counting days is right on the day it is read rather than on the day
  * somebody last saved the record. Absent on an instance where nothing
- * registers any, which is what a Free list looks like.
+ * registers any.
  */
 export type ComputedValues = Record<
   string,

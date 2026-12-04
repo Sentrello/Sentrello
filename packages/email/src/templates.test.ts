@@ -73,9 +73,9 @@ test("the seller's details cannot inject markup into an email", () => {
 
 /**
  * "Sent by Sentrello" on a business's own invoice is the product's name where
- * the customer expects the seller's. Free carries it; Pro is paid for.
+ * the customer expects the seller's. A sender can leave it off.
  */
-test("a Free instance credits the product", () => {
+test("an invoice credits the product", () => {
   const mail = invoiceEmail({
     number: "INV-0001",
     totalCents: 1000,
@@ -86,7 +86,7 @@ test("a Free instance credits the product", () => {
   expect(mail.html).toContain("Sent by Sentrello");
 });
 
-test("Pro sends under the business's own name", () => {
+test("without the credit, the business sends under its own name", () => {
   const mail = invoiceEmail({
     number: "INV-0001",
     totalCents: 1000,
@@ -100,7 +100,7 @@ test("Pro sends under the business's own name", () => {
 });
 
 test("a sender that forgets to ask credits the product", () => {
-  // Defaulting the other way would silently white-label every Free instance.
+  // Defaulting the other way would silently white-label every instance.
   const mail = invoiceEmail({
     number: "INV-1",
     totalCents: 1,
@@ -306,9 +306,9 @@ test("a due date does not slip a day west of UTC", () => {
 /**
  * The one email that could not look like the business sending it.
  *
- * `portalLinkEmail` took a name and nothing else, so a business paying for
- * Pro sent its customer a message about money it is owed — signed by us, with
- * no address to reply to and no word on how to pay. Its own invoice emails do
+ * `portalLinkEmail` took a name and nothing else, so a business sent its
+ * customer a message about money it is owed — signed by us, with no address
+ * to reply to and no word on how to pay. Its own invoice emails do
  * the opposite, which is the part that makes it a bug rather than a choice.
  */
 test("the portal link carries the seller, like every other message", () => {

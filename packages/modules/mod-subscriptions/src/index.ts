@@ -5,11 +5,7 @@
  */
 import "./classification";
 import { emailAdapter, mailConfigured } from "@sentrello/email";
-import {
-  defineMiddleware,
-  defineModule,
-  publicBodyLimit,
-} from "@sentrello/module-sdk";
+import { defineModule, publicBodyLimit } from "@sentrello/module-sdk";
 import { registerSubscriptionsAccountSection } from "./account-section";
 import { registerAnalytics } from "./analytics";
 import { SUBSCRIPTIONS_SERVICE, subscriptionsApi } from "./api";
@@ -45,31 +41,20 @@ import { settleUsageOnItsOwnClock } from "./usage-settlement";
  * on a monthly round. None of them sell online.
  *
  * It raises its own invoices — `billing.ts`, at 02:00 — and it is the only
- * thing that raises them. It used to write the profiles and leave the raising
- * to Invoicing's recurring engine, which is Pro: buy this module on a Free
- * instance and nothing ever billed, silently, over subscriptions that looked
- * perfectly healthy. Pro's engine now skips `kind: "subscription"` outright,
- * so there is still one scheduler per renewal — two that each believe they
- * own one is how somebody is charged twice.
+ * thing that raises them. Invoicing's recurring engine skips
+ * `kind: "subscription"` outright, so there is one scheduler per renewal —
+ * two that each believe they own one is how somebody is charged twice.
  *
  * Its own portal link lets a subscriber pause, resume or cancel what they pay
  * — see `subscriber-portal.ts` — so a business with no Shop and no website at
- * all still gets a working self-service surface, not only one sold alongside
- * a storefront. The Shop's own customer accounts read `recurringProfiles` too,
- * for a subscriber who already has a password there; neither depends on the
- * other being installed.
- *
- * What lapsing does: the screens go and the billing stops. The profiles stay
- * — they are rows in the platform's own tables, and every subscription the
- * business sold is still there, with its price, its dates and its history,
- * billing again the day the licence comes back. Until then a Pro business
- * can bill them by hand as invoices. The old note here promised the
- * scheduler "goes on billing what is already agreed"; that was never true of
- * a Free instance and is now true of neither.
+ * all still gets a working self-service surface, not only one that comes
+ * with a storefront. The Shop's own customer accounts read
+ * `recurringProfiles` too, for a subscriber who already has a password there;
+ * neither depends on the other being turned on.
  */
 export default defineModule({
   id: "subscriptions",
-  tier: "module",
+  optional: true,
   // Without this the host never creates the dunning tables: the module loads,
   // and every request against them fails on a relation that does not exist.
   migrations: {
@@ -102,25 +87,6 @@ export default defineModule({
       ctx.app.use(doors, publicBodyLimit());
     }
 
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does these endpoints should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * The predicate is the loader's own: the module's id. If this bundle
-     * ever gains `includedWith`, this check gains it too, or the routes of a
-     * paying customer vanish while their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "subscriptions" })) return c.notFound();
-      await next();
-    });
-
     ctx.registerPermission("subscriptions:read");
     ctx.registerPermission("subscriptions:manage");
     /*
@@ -141,18 +107,13 @@ export default defineModule({
      * somebody hunting for it looks among the other things they sell.
      */
     registerSubscriptionsOnboarding(ctx);
-    registerSubscriptionSettings(ctx, moduleOnly);
+    registerSubscriptionSettings(ctx);
     registerSubscriptionsSummary(ctx);
     /*
      * What this module holds about a person, which is a saved card.
      *
-     * Not a route, so `moduleOnly` has nothing to say about it: the export
-     * and erasure hooks are called by the platform's privacy screen, not by
-     * anything a licence gates. What does gate it is the loader — a bundle
-     * that is not loaded registers nothing — and that is worth knowing about
-     * rather than working around here. An instance whose subscriptions
-     * licence has lapsed still has the rows; reaching them means putting the
-     * licence back, which is also how the business would use them.
+     * Not a route: the export and erasure hooks are called by the platform's
+     * privacy screen.
      */
     registerSubscriptionsPersonalData(ctx);
 
@@ -219,22 +180,14 @@ export default defineModule({
      * 02:00, the hour recurring invoices have always run on, and an hour
      * before the sweep that charges the cards — so the money is collected
      * against documents that already exist and are already in the books.
-     *
-     * Entitlement is re-checked per run and not only at load, like every
-     * other job here. A licence that lapses mid-month stops raising invoices
-     * rather than leaving a scheduler entry doing unpaid-for work; the
-     * profiles are untouched and start billing again the day it comes back.
      */
     ctx.registerJob({
       name: "subscriptions-billing",
       cron: "0 2 * * *",
       handler: async () => {
-        if (!ctx.entitled({ module: "subscriptions" })) {
-          return { issued: 0, sent: 0, ended: 0, skipped: [] };
-        }
         return runSubscriptionBilling(new Date(), {
           mailer: mailConfigured() ? emailAdapter() : null,
-          sentrelloCredit: !ctx.entitled({ tier: "pro" }),
+          sentrelloCredit: false,
         });
       },
     });
@@ -255,9 +208,6 @@ export default defineModule({
       name: "subscriptions-usage-settlement",
       cron: "0 3 * * *",
       handler: async () => {
-        if (!ctx.entitled({ module: "subscriptions" })) {
-          return { issued: 0, carried: 0, skipped: [] };
-        }
         return settleUsageOnItsOwnClock(new Date());
       },
     });
@@ -275,12 +225,6 @@ export default defineModule({
       name: "subscriptions-autopay",
       cron: "0 3 * * *",
       handler: async () => {
-        // Charging saved cards is the paid feature, checked per run: a
-        // lapsed licence means the invoices go back to raise-and-wait, which
-        // is exactly what the platform does without this module.
-        if (!ctx.entitled({ module: "subscriptions" })) {
-          return { skipped: "not entitled" };
-        }
         return runAutopay(new Date(), mailConfigured() ? emailAdapter() : null);
       },
     });
@@ -304,13 +248,6 @@ export default defineModule({
        */
       cron: "0 * * * *",
       handler: async () => {
-        // Re-checked per run, not just at boot: dunning letters under the
-        // business's name are the paid feature, and they stop when the
-        // licence does. So does the 02:00 billing run above, so a lapsed
-        // instance chases nothing because it raised nothing.
-        if (!ctx.entitled({ module: "subscriptions" })) {
-          return { skipped: "not entitled" };
-        }
         const chased = await runDunning(
           new Date(),
           mailConfigured() ? emailAdapter() : null,
@@ -326,13 +263,13 @@ export default defineModule({
       },
     });
 
-    registerAnalytics(ctx, moduleOnly);
-    registerAutopay(ctx, moduleOnly);
-    registerDiscounts(ctx, moduleOnly);
-    registerDunning(ctx, moduleOnly);
-    registerProration(ctx, moduleOnly);
-    registerSubscriptions(ctx, moduleOnly);
-    registerUsage(ctx, moduleOnly);
+    registerAnalytics(ctx);
+    registerAutopay(ctx);
+    registerDiscounts(ctx);
+    registerDunning(ctx);
+    registerProration(ctx);
+    registerSubscriptions(ctx);
+    registerUsage(ctx);
     registerSubscriberPortal(ctx);
     /*
      * What another module may use. The Shop's account page changes a

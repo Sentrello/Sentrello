@@ -82,7 +82,7 @@ export const DEFAULT_COMPANY_SECTORS = [
  * no longer exists.
  */
 /*
- * Kept where every reader can get at them: the paid half, the dashboard and
+ * Kept where every reader can get at them: `pro-core`, the dashboard and
  * this file all need to know which stage means finished, and none of those
  * packages imports another. `decidedStages` beside them is the query.
  */
@@ -289,7 +289,7 @@ async function currentCustomFields(orgId: string): Promise<CustomField[]> {
  * Key order, deliberately ignored. These come back from Postgres as `jsonb`,
  * which stores keys in its own order and hands them back reordered — so
  * comparing `JSON.stringify` of each says "changed" for a list that was sent
- * back exactly as it arrived, and a Free instance saving its pipeline would be
+ * back exactly as it arrived, and a business saving its pipeline would be
  * refused for touching nothing.
  *
  * Order of the *list* is compared, because that is the order the fields appear
@@ -461,7 +461,7 @@ export function registerCrmSettings(ctx: ModuleContext) {
       }
 
       // No `customFields`: this route never writes the column, so the
-      // upsert cannot wipe what the Pro route defined.
+      // upsert cannot wipe what `pro-core`'s route defined.
       const values = {
         dealStages,
         taskTypes,

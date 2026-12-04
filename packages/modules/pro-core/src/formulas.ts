@@ -9,7 +9,6 @@ import { asChoice, asTextOrNothing } from "@sentrello/db/request-values";
 import type { CustomField, ModuleContext } from "@sentrello/module-sdk";
 import { fieldId } from "@sentrello/module-sdk/custom-fields";
 import { fields as formulaFields } from "./formula-schema";
-import type { ProOnly } from "./helpers";
 
 /**
  * A field a business works out instead of typing.
@@ -477,7 +476,7 @@ function offered(custom: CustomField[]) {
   );
 }
 
-export function registerCrmFormulas(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerCrmFormulas(ctx: ModuleContext) {
   ctx.registerNav({
     id: "crm-formulas",
     label: "Formulas",
@@ -528,10 +527,6 @@ export function registerCrmFormulas(ctx: ModuleContext, proOnly: ProOnly) {
    * **Scoped by what it is handed.** Core passes the organization and the rows
    * it has already scoped to it, and the arithmetic is pure: there is no query
    * here that could reach past either.
-   *
-   * **Checked per page as well as at load**, exactly like `proOnly` on the
-   * routes above. A licence that lapses while the process is running takes the
-   * columns off the next list drawn rather than at the next restart.
    */
   for (const subject of CRM_SUBJECTS) {
     ctx.registerComputedColumns?.({
@@ -539,7 +534,6 @@ export function registerCrmFormulas(ctx: ModuleContext, proOnly: ProOnly) {
       entity: subject,
       load: async (organizationId, rows) => {
         const none = { columns: [], values: {} };
-        if (!ctx.entitled({ tier: "pro" })) return none;
 
         const defs = (await stored(organizationId)).filter(
           (def) => def.subject === subject,
@@ -574,7 +568,6 @@ export function registerCrmFormulas(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/crm/formulas",
     requireSession(),
     requirePermission({ crm: ["read"] }),
-    proOnly,
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({
@@ -588,7 +581,6 @@ export function registerCrmFormulas(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/crm/formulas",
     requireSession(),
     requirePermission({ crm: ["update"] }),
-    proOnly,
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -748,7 +740,6 @@ export function registerCrmFormulas(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/crm/formulas/values",
     requireSession(),
     requirePermission({ crm: ["read"] }),
-    proOnly,
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
       const subject = c.req.query("subject") ?? "deal";

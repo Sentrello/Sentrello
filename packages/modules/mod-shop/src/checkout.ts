@@ -1400,10 +1400,9 @@ export async function setLine(
   /**
    * Bought somewhere else, so not bought here.
    *
-   * A product with its own checkout is paid for elsewhere — Sentrello's own
-   * plans go to the licence server, which is the only thing that may issue a
-   * key. Letting one into a basket would take the money twice and leave two
-   * records disagreeing about what was sold.
+   * A product with its own checkout is paid for elsewhere. Letting one into
+   * a basket would take the money twice and leave two records disagreeing
+   * about what was sold.
    */
   if (boughtElsewhere(product)) {
     return { error: "that is bought elsewhere" };

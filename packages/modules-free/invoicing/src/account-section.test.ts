@@ -14,8 +14,8 @@ import invoicing from "./index";
 /**
  * Invoicing's section of the unified customer account page.
  *
- * The gate order itself — entitlement, then `hasAny`, then `load` — is the
- * host's contract and is tested generically in `modules-free/account`. What
+ * The gate order itself — `hasAny`, then `load` — is the host's contract
+ * and is tested generically in `modules-free/account`. What
  * belongs here is invoicing's own answer: which invoices count, whether the
  * figures agree with what `documentTotals` actually charged, and that the
  * vocabulary a customer reads here matches the one on their bill.
@@ -321,11 +321,10 @@ test("a customer invoiced in two currencies is owed two figures, not their sum",
   expect(figures.some((f) => f.label === "You owe")).toBe(false);
 });
 
-test("registers as a section with no entitlement of its own, and its href leads to the real portal", async () => {
+test("registers as a section, and its href leads to the real portal", async () => {
   registerForTest(invoicing);
   const section = allAccountSections().find((s) => s.id === "invoicing");
   expect(section).toBeDefined();
-  expect(section?.entitlement).toBeUndefined();
 
   const orgId = await makeOrg(`Hrefs ${suffix}`);
   const contact = await makeContact(orgId, "Href Customer");

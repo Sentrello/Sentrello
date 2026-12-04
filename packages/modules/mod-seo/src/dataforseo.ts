@@ -18,10 +18,7 @@ import {
  *
  * Used when a business has its own account with them. Their instance calls the
  * provider, the provider bills them, and nothing about what they are looking
- * up passes through us — which is the whole reason this half exists.
- *
- * The same class is what Sentrello SEO Cloud runs behind its own door, so
- * there is one implementation of every endpoint rather than two that drift.
+ * up passes through us.
  */
 export interface Credentials {
   login: string;

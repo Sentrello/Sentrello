@@ -35,8 +35,8 @@ import * as schema from "./schema";
  * organization at all — an invoice's lines, a quote's instalments, a tag's
  * pairings. Both migrations swept the existing orphans first, which was the
  * objection. What is left here is a sweep by `organization_id`, kept because
- * module schemas are created by migrations in other repositories and not all
- * of them have been through this pass yet.
+ * module schemas are created by the modules' own migrations and not all of
+ * them have been through this pass yet.
  *
  * Order does not matter: no business table references another, and the
  * children come away with their documents.

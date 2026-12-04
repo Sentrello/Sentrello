@@ -999,10 +999,10 @@ test("a presale that has ended sells nothing it does not have", async () => {
 });
 
 test("a product bought elsewhere cannot be put in a basket", async () => {
-  // Sentrello's own plans are listed here and paid for on the licence server,
-  // which is the only thing that may issue a key. A basket here would take the
-  // money twice and leave two records disagreeing about what was sold.
-  const { productId, variantId } = await published("Sentrello Pro", 4900);
+  // A product with its own checkout is paid for elsewhere. A basket here
+  // would take the money twice and leave two records disagreeing about what
+  // was sold.
+  const { productId, variantId } = await published("Paid for elsewhere", 4900);
   await app.request(`http://localhost/api/shop/products/${productId}`, {
     method: "PATCH",
     headers,
@@ -1027,7 +1027,7 @@ test("a product bought elsewhere cannot be put in a basket", async () => {
     products: { name: string; externalCheckoutUrl: string | null }[];
   };
   expect(
-    products.find((p) => p.name === "Sentrello Pro")?.externalCheckoutUrl,
+    products.find((p) => p.name === "Paid for elsewhere")?.externalCheckoutUrl,
   ).toBe("https://sentrello.com/buy");
 });
 

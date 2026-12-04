@@ -7,7 +7,6 @@ import { and, asc, db, desc, eq, ilike, inArray, or, sql } from "@sentrello/db";
 import { asNumber } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import {
   campaigns,
   lists,
@@ -256,12 +255,11 @@ export async function audienceIds(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function registerSegments(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerSegments(ctx: ModuleContext) {
   ctx.app.get(
     "/api/newsletter/segments",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const q = (c.req.query("q") ?? "").trim();
@@ -326,7 +324,6 @@ export function registerSegments(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/segments/fields",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await db.execute<{
@@ -378,7 +375,6 @@ export function registerSegments(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/segments/preview",
     requireSession(),
     requirePermission({ newsletter: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {
@@ -415,7 +411,6 @@ export function registerSegments(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/segments",
     requireSession(),
     requirePermission({ newsletter: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {
@@ -447,7 +442,6 @@ export function registerSegments(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/segments/:id",
     requireSession(),
     requirePermission({ newsletter: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -487,7 +481,6 @@ export function registerSegments(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/newsletter/segments/:id",
     requireSession(),
     requirePermission({ newsletter: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

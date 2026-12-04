@@ -60,7 +60,6 @@ beforeAll(async () => {
   registerTransport(fake);
   invoicing.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

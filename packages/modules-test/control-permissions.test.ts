@@ -29,7 +29,7 @@ import proProjects from "../modules/pro-projects/src/index";
  * A control that writes, in front of a route that asks for a permission,
  * with nothing saying so on the control.
  *
- * Core and Pro both carry this check and the reasoning is there. What is
+ * Core carries this check too and the reasoning is there. What is
  * different here is the route table: a module's screens call its own routes
  * *and* Core's — a document is raised against Core's contacts, a campaign
  * reads the same people — so both are read, and a control whose route lives

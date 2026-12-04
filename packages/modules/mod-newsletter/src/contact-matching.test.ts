@@ -2,7 +2,6 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
-import type { ModuleContext } from "@sentrello/module-sdk";
 import { registerForTest } from "@sentrello/module-sdk";
 import { maybeCreateContact } from "./forms";
 import newsletter from "./index";
@@ -67,8 +66,6 @@ async function makeMerged(
   return row;
 }
 
-const entitled = { entitled: () => true } as unknown as ModuleContext;
-
 test("a subscriber signing up from a merged-away address is the contact that kept it", async () => {
   const org = await track();
   const kept = await makeMerged(
@@ -94,7 +91,6 @@ test("a list that feeds the CRM does not mint a second contact for a second addr
   );
 
   const found = await maybeCreateContact(
-    entitled,
     org,
     [{ createContact: true }],
     `crm-second-${org}@example.test`,
@@ -128,7 +124,6 @@ test("an address given in capitals matches the contact that already exists", asy
 
   expect(
     await maybeCreateContact(
-      entitled,
       org,
       [{ createContact: true }],
       `case-${org}@example.test`,
@@ -147,7 +142,6 @@ test("another business's contact is never the one a signup is filed against", as
   expect(person.contactId).toBeNull();
 
   const made = await maybeCreateContact(
-    entitled,
     ours,
     [{ createContact: true }],
     `crossed-second-${theirs}@example.test`,
@@ -169,19 +163,9 @@ test("the two reasons for no contact are both reported as no contact", async () 
   // it in `maybeCreateContact` says so out loud rather than only returning.
   expect(
     await maybeCreateContact(
-      entitled,
       org,
       [{ createContact: false }],
       `a-${org}@example.test`,
-      null,
-    ),
-  ).toBe(null);
-  expect(
-    await maybeCreateContact(
-      { entitled: () => false } as unknown as ModuleContext,
-      org,
-      [{ createContact: true }],
-      `b-${org}@example.test`,
       null,
     ),
   ).toBe(null);

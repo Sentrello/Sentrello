@@ -424,9 +424,9 @@ test("every table carrying money is named as statutory", () => {
  * it.
  */
 test("every table in the schema has been classified, one way or the other", () => {
-  // The ratchet itself lives in the SDK, so the three repositories that have
-  // to hold this property run the same one over their own schemas rather than
-  // writing it three ways. Core's is the first caller.
+  // The ratchet itself lives in the SDK, so every package that has to hold
+  // this property runs the same one over its own schema rather than writing
+  // it again. Core's is the first caller.
   const gaps = classifySchema(schema, NON_STATUTORY_TABLES);
 
   // A new table. Decide whether losing it would stop a business answering an
@@ -454,11 +454,11 @@ test("every table in the schema has been classified, one way or the other", () =
 /**
  * And a schema with nothing in it is refused rather than passed.
  *
- * The assertion above is Core's. This is the half that travels: `Pro` and
- * `Modules` each run the same function over their own schema, and neither of
- * their suites can be edited from here. A caller that hands this an empty
- * object — or anything that is not a schema — gets an exception naming the
- * problem, instead of three empty lists that read exactly like a pass.
+ * The assertion above is Core's. This is the half that travels: a module with
+ * a schema of its own runs the same function over it, from a suite of its
+ * own. A caller that hands this an empty object — or anything that is not a
+ * schema — gets an exception naming the problem, instead of three empty lists
+ * that read exactly like a pass.
  */
 test("a classification that examined no tables is not a pass", () => {
   expect(() => classifySchema({}, [])).toThrow(/no tables/);
@@ -524,13 +524,12 @@ test("the optional modules' records of money taken are refused too", () => {
 });
 
 /**
- * The control plane's own records, by name.
+ * Records of a sale that are not in this schema, by name.
  *
- * They are not in this schema — they belong to the instance that sells
- * licences rather than to a business's own — but the refusal is by table
- * name, so naming them here is what stops a policy being written against them
- * anywhere. Every one is the answer to "what did this customer buy, and what
- * were they billed for it", which is the same question an invoice answers.
+ * The refusal is by table name, so naming them here is what stops a policy
+ * being written against them anywhere. Every one is the answer to "what did
+ * this customer buy, and what were they billed for it", which is the same
+ * question an invoice answers.
  */
 test("what a customer bought and was billed for is statutory too", () => {
   clearRetention();

@@ -27,7 +27,7 @@ import { asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { demandDate } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ProOnly, archivedRefusal, fits, namesADay } from "./helpers";
+import { archivedRefusal, fits, namesADay } from "./helpers";
 import { lockedSettlement, settledOn } from "./purchases";
 
 /**
@@ -45,12 +45,11 @@ import { lockedSettlement, settledOn } from "./purchases";
  * supplier commonly issues a credit before anybody has decided which bill it
  * comes off, and holding one with nothing to put it against is ordinary.
  */
-export function registerVendorCredits(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerVendorCredits(ctx: ModuleContext) {
   ctx.app.get(
     "/api/vendor-credits",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       /**
@@ -118,7 +117,6 @@ export function registerVendorCredits(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/vendor-credits",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -233,7 +231,6 @@ export function registerVendorCredits(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/vendor-credits/:id/apply",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const credit = await creditOf(orgId, c.req.param("id") ?? "");
@@ -404,7 +401,6 @@ export function registerVendorCredits(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/vendor-credits/applications/:id",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db
@@ -446,7 +442,6 @@ export function registerVendorCredits(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/vendor-credits/:id/void",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const credit = await creditOf(orgId, c.req.param("id") ?? "");

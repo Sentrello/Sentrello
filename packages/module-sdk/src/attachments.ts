@@ -151,8 +151,8 @@ export function attachmentFile(
  * A `Content-Disposition` line for a name somebody else chose.
  *
  * Lifted out of the documents module, which had worked this out properly and
- * was the only place that had it — a paid module, so Core and the free ones
- * could not use the good version and had a weaker one of their own.
+ * was the only place that had it, so Core and the other modules could not
+ * use the good version and had a weaker one of their own.
  *
  * Two names, because one cannot serve both ends. The quoted `filename` keeps
  * printable ASCII, which every client can read; `filename*` carries the real

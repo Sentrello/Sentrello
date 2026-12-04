@@ -12,12 +12,7 @@ import {
 } from "@sentrello/db/subscriptions";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import {
-  type ProOnly,
-  asDayOrNothing,
-  asStoredWhole,
-  refuseUnwritable,
-} from "./helpers";
+import { asDayOrNothing, asStoredWhole, refuseUnwritable } from "./helpers";
 import { copyProject, isUuid, ownedProject } from "./projects";
 import { project, projectSchedule } from "./schema";
 
@@ -222,7 +217,7 @@ const SCHEDULE_UNWRITABLE = {
   lastRunOn: "is set by the run",
 };
 
-export function registerRecurring(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerRecurring(ctx: ModuleContext) {
   /**
    * Once a day, early. A schedule is a date, not a time.
    */
@@ -230,9 +225,6 @@ export function registerRecurring(ctx: ModuleContext, proOnly: ProOnly) {
     name: "projects-recurring",
     cron: "10 2 * * *",
     handler: async () => {
-      if (!ctx.entitled({ module: "pro-projects" })) {
-        return { skipped: "not entitled" };
-      }
       /*
        * Each business's own today. The UTC day is tomorrow from five or six
        * in the evening across the US, and this runs at ten past two on a
@@ -264,7 +256,6 @@ export function registerRecurring(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/schedules",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -291,7 +282,6 @@ export function registerRecurring(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/schedules",
     requireSession(),
     requirePermission({ projects: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -337,7 +327,6 @@ export function registerRecurring(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/schedules/:scheduleId",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("scheduleId") ?? "";
@@ -433,7 +422,6 @@ export function registerRecurring(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/schedules/:scheduleId",
     requireSession(),
     requirePermission({ projects: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("scheduleId") ?? "";

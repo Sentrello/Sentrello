@@ -28,12 +28,10 @@ import {
 /**
  * The arithmetic behind the reports, which nothing checked.
  *
- * Four of the seven Pro reports had no screen until 2026-09-05, and the suite
- * covering them asserted one thing: that they answer 404 on a Free instance.
- * Their numbers had never been tested at all — including the tax summary,
- * which is what a return is filed from. Putting a screen on a figure nobody
- * has checked is how a business files a wrong return and believes the
- * software.
+ * Four of the seven reports here had no screen until 2026-09-05, and their
+ * numbers had never been tested at all — including the tax summary, which is
+ * what a return is filed from. Putting a screen on a figure nobody has checked
+ * is how a business files a wrong return and believes the software.
  *
  * These run against rows rather than the database because that is where the
  * arithmetic lives; the HTTP tests below prove the routes reach it.
@@ -261,10 +259,10 @@ test("an account with nothing on it is not a category", () => {
 const suffix = crypto.randomUUID().slice(0, 8);
 
 /**
- * The real Free half beside the bundle, the way an instance runs them.
+ * The real `money` module beside the bundle, the way an instance runs them.
  *
- * `money` is imported by path from the sibling checkout rather than
- * statically, the same reason `banking.test.ts` does.
+ * `money` is imported by path rather than statically, the same reason
+ * `banking.test.ts` does.
  */
 const app = createModuleApp();
 
@@ -528,54 +526,6 @@ test("New York: the export and its period are on the business's days", async () 
 // ---------------------------------------------------------------------------
 // The gate
 // ---------------------------------------------------------------------------
-
-/**
- * Every route this group added, gone on an unentitled instance.
- *
- * `pro.test.ts`'s "none of this exists on a Free instance" covered seven of
- * these paths before the move; it never reached dimensions, custom fields,
- * currency or the journal — the same shape `fixed-assets.test.ts` found for
- * its own gate. Widened here to this group's full route list, following
- * `banking.test.ts`'s pattern: the loader never registers a `tier: "pro"`
- * bundle on an unentitled instance, so these paths do not exist there at
- * all — checked with `entitled` forced false, an entitled-then-lapsed
- * instance, since a never-entitled boot never runs `register()` at all.
- */
-test("none of taxes, currency, dimensions, custom fields, journal entries or the reports exist without entitlement", async () => {
-  const lapsed = registerForTest(proAccounting, createModuleApp(), () => false);
-  for (const path of [
-    "/api/reports/trial-balance",
-    "/api/reports/cash-flow",
-    "/api/reports/tax-summary",
-    "/api/reports/accounts-receivable",
-    "/api/reports/accounts-payable",
-    "/api/reports/by-category",
-    "/api/reports/vat-return",
-    "/api/reports/export.csv",
-    "/api/accounting/taxes/presets",
-    "/api/accounting/currencies",
-    "/api/dimensions",
-    "/api/accounting/custom-fields",
-  ]) {
-    const res = await lapsed.request(`http://localhost${path}`, { headers });
-    expect(res.status).toBe(404);
-  }
-
-  const posts: [string, Record<string, unknown>][] = [
-    ["/api/journal/entries", { memo: "x", lines: [] }],
-    ["/api/accounting/taxes/presets", { regime: "uk" }],
-    ["/api/accounting/currencies", { code: "GBP", rateMicro: 1 }],
-    ["/api/dimensions", { kind: "class", name: "x" }],
-  ];
-  for (const [path, body] of posts) {
-    const res = await lapsed.request(`http://localhost${path}`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
-    expect(res.status).toBe(404);
-  }
-});
 
 // ---------------------------------------------------------------------------
 // The VAT return honours the scheme the business elected
@@ -1123,9 +1073,9 @@ test("tax carried on a jurisdiction's own account is still tax", () => {
  *
  * Core moved ledger aggregation into SQL because a statement over five years
  * of a busy business built 1,192,886 objects to produce twelve numbers. These
- * four reports are Pro's and were still reading lines, so they were the ones
- * left slow — the trial balance most of all, because it is the report an
- * accountant opens over the longest period there is.
+ * four reports are this bundle's and were still reading lines, so they were
+ * the ones left slow — the trial balance most of all, because it is the report
+ * an accountant opens over the longest period there is.
  *
  * The ledger is the source of truth, so a faster report that disagrees with it
  * by a cent is worse than a slow one. This proves it does not: both readers
@@ -1138,7 +1088,7 @@ test("tax carried on a jurisdiction's own account is still tax", () => {
  * answering and starts throwing: `sumCents` is what holds, and the assertion
  * below is what says so rather than leaving it to be discovered in five years.
  */
-test("every Pro report reads the same figures grouped as it did line by line", async () => {
+test("every report here reads the same figures grouped as it did line by line", async () => {
   const bank = await ensureAccount(orgId, {
     code: "1090",
     name: "Bank — deposit",

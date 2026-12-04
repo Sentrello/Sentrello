@@ -22,7 +22,7 @@ import { sumCents } from "@sentrello/db/money";
 import { asText } from "@sentrello/db/text-columns";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ProOnly, archivedRefusal, asDayOrNothing, fits } from "./helpers";
+import { archivedRefusal, asDayOrNothing, fits } from "./helpers";
 
 type Asset = typeof schema.fixedAssets.$inferSelect;
 
@@ -466,7 +466,7 @@ function lastDayOf(month: Date): Date {
   return new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0));
 }
 
-export function registerFixedAssets(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerFixedAssets(ctx: ModuleContext) {
   /**
    * Monthly, on the first, early.
    *
@@ -478,7 +478,6 @@ export function registerFixedAssets(ctx: ModuleContext, proOnly: ProOnly) {
     name: "depreciation",
     cron: "20 3 1 * *",
     handler: async () => {
-      if (!ctx.entitled({ tier: "pro" })) return { skipped: "not entitled" };
       const organizations = await db
         .selectDistinct({ id: schema.fixedAssets.organizationId })
         .from(schema.fixedAssets);
@@ -496,7 +495,6 @@ export function registerFixedAssets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/fixed-assets",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const assets = await db
@@ -560,7 +558,6 @@ export function registerFixedAssets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/fixed-assets/schedule",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const body = (await c.req.json().catch(() => ({}))) as Record<
         string,
@@ -580,7 +577,6 @@ export function registerFixedAssets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/fixed-assets",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -704,7 +700,6 @@ export function registerFixedAssets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/fixed-assets/depreciate",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json(await depreciate(orgId));
@@ -725,7 +720,6 @@ export function registerFixedAssets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/fixed-assets/:id/dispose",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

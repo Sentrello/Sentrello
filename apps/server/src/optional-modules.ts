@@ -36,8 +36,8 @@ export const OPTIONAL_MODULE_PACKAGES = [
  *
  * Absent is the overwhelmingly common case and says nothing worth logging. A
  * bundle that is present and throws is the opposite: a business losing every
- * feature that module brings. The two used to look identical here, and Pro was
- * silently missing from our own instance for it — it could not resolve
+ * feature that module brings. The two used to look identical here, and
+ * `pro-core` was silently missing from our own instance for it — it could not resolve
  * `@sentrello/email`, and the healthz that exists to report exactly that said
  * nothing at all.
  *
@@ -72,8 +72,9 @@ function isModule(value: unknown): value is SentrelloModule {
  * Bundles that were installed but would not load.
  *
  * A bundle that throws on import takes every one of its features with it —
- * deals, reports, bank import and recurring invoices at once, when it is Pro. That used to be a warning in a log nobody reads, which is
- * how a broken import survived several releases. It is now reported by
+ * deals, reports, bank import and recurring invoices at once, when it is
+ * `pro-core`. That used to be a warning in a log nobody reads, which is how a
+ * broken import survived several releases. It is now reported by
  * /healthz and on the settings screen.
  */
 export const failedBundles: { name: string; reason: string }[] = [];
@@ -133,8 +134,8 @@ async function discoverFromBundlesDir(dir: string): Promise<SentrelloModule[]> {
     /*
      * Directories only. A bundle is a directory; a README beside them is not a
      * bundle that failed to load, and saying so put a line on /healthz and on
-     * the settings screen telling a business one of its paid features was
-     * broken when nothing was.
+     * the settings screen telling a business one of its features was broken
+     * when nothing was.
      */
     entries = (await readdir(dir, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())

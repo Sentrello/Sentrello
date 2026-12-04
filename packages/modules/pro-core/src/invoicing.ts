@@ -27,7 +27,6 @@ import { emailAdapter } from "@sentrello/email";
 import { receiptEmail } from "@sentrello/email/templates";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { callerKey, rateLimit } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 import { stripeKeysFor } from "./keys";
 import { createCheckoutSession } from "./payments";
 import {
@@ -445,8 +444,7 @@ export async function recordCardPayment(
             balanceCents: Math.max(0, balanceDue),
             businessName: business.name,
             business,
-            // This module only loads on Pro, so the business always sends
-            // under its own name here.
+            // The business always sends under its own name here.
             sentrelloCredit: false,
             portalUrl: base
               ? `${base}/portal/${contact.portalToken}`
@@ -802,7 +800,7 @@ async function owedOn(
   ).balanceDue;
 }
 
-export function registerInvoicing(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerInvoicing(ctx: ModuleContext) {
   /*
    * Recurring invoices used to be here as well.
    *
@@ -817,14 +815,13 @@ export function registerInvoicing(ctx: ModuleContext, proOnly: ProOnly) {
   /*
    * Credit notes used to be here as well.
    *
-   * `POST /api/invoices/:id/credit-notes`, Pro-gated, amount-only: it posted
-   * Dr Income / Cr AR and wrote a bare `credit_notes` row, but produced no
-   * document a customer could be shown. Core's `POST /api/invoices/:id/credit`
-   * in the free invoicing module does the whole job on every instance, Pro
-   * included — a real credit-note document with lines and its own number,
-   * referencing the invoice, partial amounts. No screen ever called this one,
-   * so the Pro gate was fencing off the worse of the two. Removed 2026-09-15.
-   * No data moves: nothing anywhere reads the `credit_notes` table it wrote.
+   * `POST /api/invoices/:id/credit-notes`, amount-only: it posted Dr Income /
+   * Cr AR and wrote a bare `credit_notes` row, but produced no document a
+   * customer could be shown. `POST /api/invoices/:id/credit` in the invoicing
+   * module does the whole job — a real credit-note document with lines and its
+   * own number, referencing the invoice, partial amounts. No screen ever
+   * called this one. Removed 2026-09-15. No data moves: nothing anywhere reads
+   * the `credit_notes` table it wrote.
    */
 
   // --- online payments (Stripe primary, per-instance keys) ---
@@ -852,17 +849,10 @@ export function registerInvoicing(ctx: ModuleContext, proOnly: ProOnly) {
    * — and a module says it listens. This is invoicing saying so.
    *
    * **Only invoice payments.** Returning true for anything else would be the
-   * same bug the other way round: Pro swallowing the shop's event. A checkout
-   * session with no `invoice_id` on it belongs to somebody else and is left
-   * for them; if nobody takes it, the platform records it unclaimed and says
-   * so, which is what silence cost the first time.
-   *
-   * Not gated on entitlement, deliberately, and the only thing in this file
-   * that is not. The loader never registers this module on an instance that
-   * was never entitled, so the case this covers is a licence lapsing while
-   * money is in flight — and a lapsed licence turning into a customer chased
-   * for an invoice they paid is not a smaller failure than an unlicensed
-   * feature answering.
+   * same bug the other way round: this module swallowing the shop's event. A
+   * checkout session with no `invoice_id` on it belongs to somebody else and
+   * is left for them; if nobody takes it, the platform records it unclaimed
+   * and says so, which is what silence cost the first time.
    */
   ctx.registerPaymentWebhook?.({
     providers: ["stripe"],
@@ -882,8 +872,8 @@ export function registerInvoicing(ctx: ModuleContext, proOnly: ProOnly) {
        * The money going back out.
        *
        * Claimed only when it turns out to be one of ours — a refund against a
-       * charge the Shop took is the Shop's, and answering true for it would
-       * be Pro swallowing another module's event, which is the bug the
+       * charge the Shop took is the Shop's, and answering true for it would be
+       * this module swallowing another module's event, which is the bug the
        * comment above this block describes in the other direction.
        */
       if (refund) {
@@ -937,11 +927,8 @@ export function registerInvoicing(ctx: ModuleContext, proOnly: ProOnly) {
    * the same one the page itself is behind. The invoice must belong to that
    * token's contact, so a valid token cannot be pointed at somebody else's
    * bill by editing the id in the form.
-   *
-   * This lives in Pro because taking card payments is a Pro feature; a Free
-   * instance renders the same page without the button.
    */
-  ctx.app.post("/portal/:token/pay/:invoiceId", proOnly, async (c) => {
+  ctx.app.post("/portal/:token/pay/:invoiceId", async (c) => {
     /*
      * The same limit its neighbours carry, and it had none.
      *
@@ -1036,7 +1023,6 @@ export function registerInvoicing(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/invoices/:id/checkout",
     requireSession(),
     requirePermission({ invoicing: ["send"] }),
-    proOnly,
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [invoice] = await db

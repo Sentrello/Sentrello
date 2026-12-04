@@ -218,7 +218,7 @@ test("a capped list read without a page is found", () => {
 });
 
 /**
- * The two ways Pro's pickers passed: a type argument naming its rows' fields,
+ * The two ways a picker passed: a type argument naming its rows' fields,
  * which the pattern read only one brace deep, and one fixed page with no page
  * number, which it took for paging.
  */

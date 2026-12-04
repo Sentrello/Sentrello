@@ -23,7 +23,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ProOnly, asDayOrNothing, asStoredWhole, fits } from "./helpers";
+import { asDayOrNothing, asStoredWhole, fits } from "./helpers";
 import { jobMoney, priceMinutes, unbilledHour } from "./money";
 import { isUuid, ownedMember, ownedProject } from "./projects";
 import {
@@ -276,14 +276,13 @@ async function eraseBudget(
     .where(and(eq(budget.organizationId, orgId), eq(budget.id, budgetId)));
 }
 
-export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerBudgets(ctx: ModuleContext) {
   // --- what a business buys that is not somebody's time ----------------------
 
   ctx.app.get(
     "/api/projects/cost-types",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -306,7 +305,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/cost-types",
     requireSession(),
     requirePermission({ projects: ["budget"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -378,7 +376,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/costs",
     requireSession(),
     requirePermission({ projects: ["log-time"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -568,7 +565,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/costs",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -609,7 +605,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/budgets",
     requireSession(),
     requirePermission({ projects: ["budget"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -676,7 +671,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/budgets/:budgetId/replace",
     requireSession(),
     requirePermission({ projects: ["budget"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("budgetId") ?? "";
@@ -729,7 +723,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/budgets/:budgetId",
     requireSession(),
     requirePermission({ projects: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("budgetId") ?? "";
@@ -752,7 +745,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/budgets",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -893,7 +885,6 @@ export function registerBudgets(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/money",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 

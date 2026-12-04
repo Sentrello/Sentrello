@@ -143,10 +143,10 @@ test("the user is keyed by us, not as an operating system account", () => {
  * "At least 1 value for license is not hashed."
  *
  * They are right to refuse it. The header identifies which installation
- * submitted, which is all they need; the key itself is a credential and has no
- * reason to leave the building.
+ * submitted, which is all they need; the identifier itself has no reason to
+ * leave the building.
  */
-test("the licence key is hashed, never sent", () => {
+test("the installation's identifier is hashed, never sent", () => {
   const h = fraudPreventionHeaders(client, server);
   expect(h["Gov-Vendor-License-IDs"]).not.toContain("LIC-TEST");
   expect(h["Gov-Vendor-License-IDs"]).toMatch(/^sentrello=[0-9a-f]{64}$/);

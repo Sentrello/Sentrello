@@ -6,7 +6,7 @@ import { MODULES, packageNames } from "./modules";
  *
  * The sweeps that matter most — permission gates, public surface, tenancy —
  * walk a list, and the list was written by hand in each of them. That is how
- * two paid modules came to be in none of it: the POS and Subscriptions were
+ * two modules came to be in none of it: the POS and Subscriptions were
  * added, every test stayed green, and nothing had ever asked whether either
  * answered a member holding no permission or returned another business's rows.
  *

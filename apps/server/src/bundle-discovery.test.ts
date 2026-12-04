@@ -29,15 +29,13 @@ afterEach(() => {
 });
 
 /**
- * A module a customer just bought turns up without anybody editing this repo.
+ * A module dropped into the bundles directory turns up without anybody
+ * editing this repo.
  *
- * This is the mechanism the whole "new modules arrive like any other update"
- * promise rests on: the installer fetches whatever the licence entitles into
- * the bundles directory, and the host finds it there by walking the directory
- * rather than by knowing its name. `OPTIONAL_MODULE_PACKAGES` is the
- * *development* path — `bun link` from a sibling checkout — and a list in this
- * repository naming commercial packages could never be the production one:
- * Core would have to be edited and re-released for every module ever sold.
+ * The host finds a bundle by walking the directory rather than by knowing its
+ * name. `OPTIONAL_MODULE_PACKAGES` names the modules that ship in this
+ * repository, and a list could never cover a bundle written by somebody else:
+ * Core would have to be edited and re-released for every module ever written.
  *
  * It had no test. Four separate bugs this month came from a hardcoded list
  * somebody had to remember, and the check that a directory walk needs no such
@@ -54,7 +52,7 @@ async function bundleDir(name: string, source: string): Promise<string> {
 const A_MODULE = `
   export default {
     id: "mod-something-nobody-here-has-heard-of",
-    tier: "module",
+    optional: true,
     register() {},
   };
 `;
@@ -108,7 +106,7 @@ test("a bundle with no module in it is reported", async () => {
   );
 });
 
-/** No bundles directory at all is a Free instance, and not a failure. */
+/** No bundles directory at all is an ordinary instance, and not a failure. */
 test("no bundles directory is silence, not an error", async () => {
   const before = failedBundles.length;
   const found = await discoverOptionalModules(
@@ -240,7 +238,7 @@ test("a v prefix and build metadata do not defeat the comparison", () => {
  *
  * The walk treated every entry as a directory to import from, so a README next
  * to them became "bundle README.md did not load" — on /healthz and on the
- * settings screen, where that sentence means a paid feature is gone. Telling a
+ * settings screen, where that sentence means a feature is gone. Telling a
  * business one of its modules is broken when nothing is wrong is the fastest
  * way to teach it to ignore the place we report real breakage.
  */

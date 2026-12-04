@@ -533,8 +533,8 @@ test("the same charge under a new event id is still applied once", async () => {
 });
 
 test("a shop event is deliberately not claimed", async () => {
-  // Claiming broadly is the original bug in reverse: Pro swallowing an event
-  // the Shop is waiting for, and the order never shipping.
+  // Claiming broadly is the original bug in reverse: this module swallowing an
+  // event the Shop is waiting for, and the order never shipping.
   const eventId = `evt_order_${suffix}`;
   const res = await deliver(orderPaid(eventId, 4_500));
   expect(res.status).toBe(200);

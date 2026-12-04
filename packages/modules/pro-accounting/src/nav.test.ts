@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import type { EntitlementNeed, SentrelloModule } from "@sentrello/module-sdk";
+import type { SentrelloModule } from "@sentrello/module-sdk";
 import { createModuleApp } from "@sentrello/module-sdk";
 import proAccounting from "./index";
 
 /**
- * The paid pages arrive under Money, in the arrangement Money decides.
+ * This bundle's pages arrive under Money, in the arrangement Money decides.
  *
  * When the screens moved into this bundle their nav entries came with them,
  * and their ids are addresses somebody already relies on — bookmarks in
@@ -14,14 +14,15 @@ import proAccounting from "./index";
  * What is no longer this bundle's business is the *order*. Each half used to
  * number its own pages for a world where it had its own menu, and the two
  * numberings were interleaved by hand: `accounting-bills` deliberately shared
- * 30.05 with the Free half's `accounting-vat`, and the sequence held only
- * because the sort is stable and `money` loads first. That was a real
- * fragility, guarded by a real test, and it is gone — Money assigns every
- * page's order and section now, so there is no tie left to hold.
+ * 30.05 with `money`'s `accounting-vat`, and the sequence held only because
+ * the sort is stable and `money` loads first. That was a real fragility,
+ * guarded by a real test, and it is gone — Money assigns every page's order
+ * and section now, so there is no tie left to hold.
  *
- * So this pins what still matters: every paid page is under Money, none of
- * them collides with another, and each lands in a section somebody chose.
- * Checked against the real Free half through the production loader.
+ * So this pins what still matters: every page of this bundle is under Money,
+ * none of them collides with another, and each lands in a section somebody
+ * chose. Checked against the real `money` module through the production
+ * loader.
  */
 const core = join(import.meta.dir, "../../../..");
 
@@ -42,18 +43,17 @@ async function loadedNav(): Promise<NavRow[]> {
   )) as {
     loadModules: (
       app: ReturnType<typeof createModuleApp>,
-      entitled: (need: EntitlementNeed) => boolean,
       modules: SentrelloModule[],
     ) => { nav: NavRow[] };
   };
-  return loadModules(createModuleApp(), () => true, [money, proAccounting]).nav;
+  return loadModules(createModuleApp(), [money, proAccounting]).nav;
 }
 
-test("every paid page arrives under Money, in a section, with its own order", async () => {
+test("every page of this bundle arrives under Money, in a section, with its own order", async () => {
   const nav = await loadedNav();
   const ours = nav.filter((n) => n.moduleId === "pro-accounting");
 
-  expect(ours.length, "no paid accounting pages loaded at all").toBeGreaterThan(
+  expect(ours.length, "no pro-accounting pages loaded at all").toBeGreaterThan(
     0,
   );
 

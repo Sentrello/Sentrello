@@ -43,7 +43,6 @@ const codes = (results: Response[]) => results.map((r) => r.status);
 beforeAll(async () => {
   invoicing.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

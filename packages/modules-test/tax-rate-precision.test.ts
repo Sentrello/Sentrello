@@ -13,7 +13,7 @@ import { MOD } from "./families";
  * somebody picks from, in the one market the finer unit exists for.
  *
  * The rule from the money notes is `ratePpm ?? rateBp × 100`, everywhere. It
- * held in Core and in Pro and was broken in one module's screen, which is
+ * held everywhere else and was broken in one module's screen, which is
  * exactly the shape a guard is for.
  */
 function screens(dir: string, out: string[] = []): string[] {

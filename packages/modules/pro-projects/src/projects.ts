@@ -23,7 +23,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, Next, RouteContext } from "@sentrello/module-sdk";
 import { shiftWorkingDays } from "./calendar";
-import { type ProOnly, asDayOrNothing, refuseUnwritable } from "./helpers";
+import { asDayOrNothing, refuseUnwritable } from "./helpers";
 import { jobMoneyMany, unbilledHour } from "./money";
 import {
   boardColumn,
@@ -451,12 +451,11 @@ export async function copyProject(
   }
 }
 
-export function registerProjects(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerProjects(ctx: ModuleContext) {
   ctx.app.get(
     "/api/projects",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const archived = c.req.query("archived") === "yes";
@@ -548,7 +547,6 @@ export function registerProjects(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext, next: Next) => {
       const orgId = activeOrganizationId(c.get("session"));
       /**
@@ -628,7 +626,6 @@ export function registerProjects(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects",
     requireSession(),
     requirePermission({ projects: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -705,7 +702,6 @@ export function registerProjects(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const existing = await ownedProject(orgId, c.req.param("id"));
@@ -821,7 +817,6 @@ export function registerProjects(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id",
     requireSession(),
     requirePermission({ projects: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const existing = await ownedProject(orgId, c.req.param("id"));
@@ -1070,7 +1065,6 @@ export function registerProjects(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/copy",
     requireSession(),
     requirePermission({ projects: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<

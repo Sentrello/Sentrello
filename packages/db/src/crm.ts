@@ -8,8 +8,8 @@ import * as schema from "./schema";
  * The extra fields a business keeps on its contacts, companies and deals.
  *
  * Read from the same `crmSettings` row the pipeline lives on, and needed by
- * both halves of the CRM: the Free side stores the values on every record it
- * writes, the paid side owns defining the fields, and neither package imports
+ * both halves of the CRM: the CRM module stores the values on every record it
+ * writes, `pro-core` owns defining the fields, and neither package imports
  * the other. The rule that matters is the platform's, in the module SDK's
  * `coerceCustomValues`: a value is only ever written against a field somebody
  * defined.

@@ -45,7 +45,6 @@ export function registerSeoWatch(ctx: ModuleContext) {
      */
     cron: "40 5 * * *",
     handler: async () => {
-      if (!ctx.entitled({ module: "seo" })) return { skipped: "not entitled" };
       return watchEverything();
     },
   });

@@ -6,7 +6,6 @@ import {
 import { and, asc, db, desc, eq, inArray, schema, sql } from "@sentrello/db";
 import { baseCurrency } from "@sentrello/db/currency";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { shopCustomers } from "./schema";
 import { shopOrders } from "./schema-sales";
 
@@ -120,12 +119,11 @@ export function summarise(
   );
 }
 
-export function registerCustomers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerCustomers(ctx: ModuleContext) {
   ctx.app.get(
     "/api/shop/customers",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 
@@ -323,7 +321,6 @@ export function registerCustomers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/customers/:email",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const email = decodeURIComponent(c.req.param("email") ?? "")

@@ -34,7 +34,6 @@ function fakeSender(status = 200) {
 beforeAll(async () => {
   crm.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

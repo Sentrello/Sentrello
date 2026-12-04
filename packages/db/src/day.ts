@@ -22,7 +22,7 @@
  * depend on where somebody rented a machine.
  *
  * Pure, and importing nothing. `@sentrello/db` pulls in a connection, and the
- * shop's customer pages and the licensing client both need these without one.
+ * shop's customer pages need these without one.
  */
 
 /**

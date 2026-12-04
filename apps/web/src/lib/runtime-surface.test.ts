@@ -105,7 +105,7 @@ test("every export of list-ui.tsx is promised to modules", () => {
  *
  * `FilterGroup.icon` is excluded: the SDK widens it to `string` rather than
  * `IconName`, because typing it precisely would put a dependency on Core's
- * icon set into the SDK, which every module and Pro would then inherit.
+ * icon set into the SDK, which every module would then inherit.
  */
 test("list-ui.tsx still satisfies the declared surface, apart from FilterGroup", () => {
   const surface: Omit<SentrelloListUi, "FilterGroup"> = listUi;
@@ -120,7 +120,7 @@ test("list-ui.tsx still satisfies the declared surface, apart from FilterGroup",
  * *more* props is still assignable to one declaring fewer, because the extra
  * one is optional. So Core worked, and a module writing `needs` on an `Input`
  * got TS2769 with no hint that the implementation had it all along. Found in
- * a paid module the same afternoon the prop was added.
+ * a module the same afternoon the prop was added.
  *
  * Typed through the declared surface rather than through `ui.tsx`, which is
  * the whole point: this fails to compile when the SDK forgets one, and the

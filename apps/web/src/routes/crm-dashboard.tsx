@@ -28,7 +28,7 @@ import {
  * about rather than a number to admire.
  *
  * Its "Welcome" stepper is deliberately not here. A panel explaining the
- * product to somebody who already bought it is a panel they scroll past
+ * product to somebody who already uses it is a panel they scroll past
  * forever, and it takes the space the actual work should occupy.
  */
 

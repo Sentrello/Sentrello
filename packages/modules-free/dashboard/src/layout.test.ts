@@ -18,8 +18,8 @@ import {
  *
  * The decisions worth pinning: what a stored layout is allowed to say, what
  * somebody sees before they have arranged anything, what a response may name
- * to a reader, and how a module bought later reaches the screen. All pure,
- * so none needs an instance.
+ * to a reader, and how a module that arrives later reaches the screen. All
+ * pure, so none needs an instance.
  */
 
 const widget = (
@@ -37,7 +37,7 @@ const widget = (
  */
 const k = (id: string, moduleId = "dashboard") => scopedId(moduleId, id);
 
-/** The dashboard's own Free four, as the loader would have declared them. */
+/** The dashboard's own four, as the loader would have declared them. */
 const FREE_CORE = [
   widget("money"),
   widget("attention"),
@@ -71,9 +71,9 @@ test("the default layout gives each module's widgets a tab of their own", () => 
 });
 
 /**
- * The default is built only from what this reader may have. A Free reader
- * gets no Performance tab of panels that would all refuse — a tab of
- * refusals is worse than no tab.
+ * The default is built only from what this reader may have. A reader with
+ * these four gets no Performance tab of panels that would all refuse — a tab
+ * of refusals is worse than no tab.
  */
 test("the default layout has no tab for widgets the reader cannot have", () => {
   const names = defaultLayout(FREE_CORE).map((t) => t.name);
@@ -124,10 +124,10 @@ test("every widget the default layout places is a widget the module declared", (
 /**
  * Kept even when the module is not loaded right now.
  *
- * A licence that lapses and is renewed, or a module switched off for a week,
- * should find its panel where it was left rather than having been quietly
- * deleted from the layout while it was away. Nothing is shown for it in the
- * meantime — responses go through `shownTabs`, which is the next test.
+ * A module switched off for a week should find its panel where it was left
+ * rather than having been quietly deleted from the layout while it was away.
+ * Nothing is shown for it in the meantime — responses go through `shownTabs`,
+ * which is the next test.
  */
 test("a stored id keeps its place while its module is away", () => {
   const tabs = normalizeLayout([
@@ -161,8 +161,8 @@ test("an empty layout normalizes to nothing rather than to a blank screen", () =
 
 /**
  * The non-disclosure rule itself: whatever is stored, a response only ever
- * names widgets the reader's licence and permissions cover. The tab the
- * business named survives the cut, empty.
+ * names widgets the reader's permissions cover. The tab the business named
+ * survives the cut, empty.
  */
 test("a response never names a widget the reader cannot have", () => {
   const cut = shownTabs(
@@ -179,8 +179,8 @@ test("a response never names a widget the reader cannot have", () => {
 });
 
 /**
- * A module bought on day 200 appends a tab of its own; a widget the business
- * removed on purpose — known, and on no tab — stays removed.
+ * A module that arrives on day 200 appends a tab of its own; a widget the
+ * business removed on purpose — known, and on no tab — stays removed.
  */
 test("a new arrival gets a tab, a deliberate removal stays removed", () => {
   const tabs = [{ name: "Ours", widgets: [k("money")] }];
@@ -231,7 +231,7 @@ test("a widget load that rejects on its own keeps its own reason", async () => {
  * The same, without a database: a stored bare id is a key's worth of meaning
  * that has to survive the scoping. Anything nothing answers to is left alone,
  * which is the rule the rest of this file already keeps — a module switched
- * off or whose licence lapsed finds its panel where it was left.
+ * off finds its panel where it was left.
  */
 test("a layout stored before panels were keyed by module comes forward", () => {
   const declared = [

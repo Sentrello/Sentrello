@@ -355,8 +355,8 @@ const modules: SentrelloModule[] = [
   account,
   ...(await discoverOptionalModules()),
 ];
-const { nav, navVisibility, navPermissions, tiers, loaded, jobs, unmet } =
-  loadModules(app, undefined, modules);
+const { nav, navVisibility, navPermissions, optional, loaded, jobs, unmet } =
+  loadModules(app, modules);
 
 /**
  * Installed, and held back by something it depends on.
@@ -572,7 +572,7 @@ const uiModules = serveModuleUi(app, modules, loaded);
  * What this instance is running, for the shell to build itself from.
  *
  * Behind a session. It names the version and every module the business
- * bought, which is the first thing anyone probing an instance wants and none
+ * runs, which is the first thing anyone probing an instance wants and none
  * of it is any use before signing in — the sign-in page reads `/api/_signin`.
  *
  * Nav entries a module marked as narrower than the instance are dropped here
@@ -781,10 +781,7 @@ app.get("/api/_meta", requireSession(), async (c) => {
 
     // An optional module nobody has set up belongs under Modules with a way
     // to start, not in the sidebar as a screen that half works.
-    if (
-      tiers.get(item.moduleId) === "module" &&
-      !isEnabled(states, item.moduleId)
-    ) {
+    if (optional.has(item.moduleId) && !isEnabled(states, item.moduleId)) {
       return false;
     }
 
@@ -847,7 +844,7 @@ app.get("/api/_meta", requireSession(), async (c) => {
      * defaults to USD — so on a British instance every total the shell drew
      * without naming a currency of its own was in dollars, correctly
      * punctuated, until each person went to their profile and typed GBP. Around
-     * a hundred of the free core's figures are drawn that way: a dashboard, a
+     * a hundred of the platform's figures are drawn that way: a dashboard, a
      * report, a summary card, anything that is not a document with a currency
      * of its own.
      *
@@ -931,7 +928,7 @@ app.get("/api/_meta", requireSession(), async (c) => {
      * first time a module was renamed.
      */
     modules: loaded
-      .filter((id) => tiers.get(id) === "module")
+      .filter((id) => optional.has(id))
       .map((id) => ({
         id,
         label: nav.find((n) => n.moduleId === id)?.label ?? id,
@@ -960,7 +957,7 @@ app.post(
   requirePermission({ settings: ["update"] }),
   async (c) => {
     const id = c.req.param("id");
-    if (tiers.get(id) !== "module") {
+    if (!optional.has(id)) {
       // The modules in this repository are the product. A business that
       // could turn off invoicing would be one support call from an instance
       // that cannot invoice.

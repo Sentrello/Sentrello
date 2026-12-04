@@ -293,9 +293,9 @@ test("a page's canonical is the address its sitemap entry gives", async () => {
 /*
  * Put away, and still read every hour.
  *
- * The hourly sync gated on the instance's licence alone, so a business that
- * put Docs away under Modules kept having its repository fetched with the
- * token it had handed over.
+ * The hourly sync ran for every connected site, so a business that put Docs
+ * away under Modules kept having its repository fetched with the token it had
+ * handed over.
  */
 test("a site whose business put Docs away is not synced", async () => {
   const repository = `acme-${suffix}/away`;

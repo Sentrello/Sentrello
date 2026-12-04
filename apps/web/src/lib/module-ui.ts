@@ -1,10 +1,9 @@
 /**
  * Loading screens that arrived with a module.
  *
- * A module cannot be compiled into this bundle: Pro and the optional modules
- * live in private repos, and their code must never reach the public one. So
- * each ships a prebuilt script, the host serves it at `/modules/<id>/ui.js`
- * while the module is loaded, and the browser fetches it at runtime.
+ * A module's screens are not compiled into this bundle. Each module ships a
+ * prebuilt script, the host serves it at `/modules/<id>/ui.js` while the
+ * module is loaded, and the browser fetches it at runtime.
  *
  * The script is built with React and the query client left out and read from
  * `window.__sentrello` instead. Bundling its own copy of React would give the

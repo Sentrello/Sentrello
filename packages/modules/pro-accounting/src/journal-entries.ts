@@ -10,7 +10,7 @@ import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import { dateFrom } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ProOnly, archivedRefusal, fits, namesADay } from "./helpers";
+import { archivedRefusal, fits, namesADay } from "./helpers";
 
 /**
  * An entry posted by a person, which the journal had no way to accept.
@@ -36,12 +36,11 @@ import { type ProOnly, archivedRefusal, fits, namesADay } from "./helpers";
  *    an auditor expects to find and the only version that survives being
  *    checked.
  */
-export function registerJournalEntries(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerJournalEntries(ctx: ModuleContext) {
   ctx.app.post(
     "/api/journal/entries",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -105,7 +104,6 @@ export function registerJournalEntries(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/journal/entries/:id/reverse",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

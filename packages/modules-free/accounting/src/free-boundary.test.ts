@@ -8,8 +8,8 @@ import accounting from "./index";
 /**
  * What this package answers with nothing else installed.
  *
- * The other half of Accounting is `pro-accounting`, a package in another
- * repository, and nothing here can prove it still answers. What this package
+ * The other half of Accounting is `pro-accounting`, a package of its own,
+ * and nothing here can prove it still answers. What this package
  * can and must prove is its own half: with no other module loaded at all, a
  * business still has its accounts, its money in and out, its journal and its
  * two statements — and is not offered the manual journal entry, whose route

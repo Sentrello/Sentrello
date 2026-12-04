@@ -94,10 +94,10 @@ export function CrmSettings() {
       body: Omit<Settings, "usingDefaults" | "customFields">,
     ) => {
       /*
-       * The fields save first, through the route the Pro bundle registers —
-       * defining them is the paid half of the feature, and the settings
-       * route does not write them. First, so a refused definition stops the
-       * whole save while the screen still holds everything typed.
+       * The fields save first, through the route `pro-core` registers, and
+       * the settings route does not write them. First, so a refused
+       * definition stops the whole save while the screen still holds
+       * everything typed.
        */
       const customFields =
         fields !== null
@@ -674,8 +674,9 @@ export function CrmSettings() {
             ))}
           </ul>
           <p className="mt-2 text-sm" style={muted}>
-            These are still in use and still readable. Changing them, or adding
-            another, is part of Pro.
+            These are still in use and still readable. You can't change them or
+            add another right now, because the module that edits them isn't
+            running.
           </p>
         </Card>
       ) : null}

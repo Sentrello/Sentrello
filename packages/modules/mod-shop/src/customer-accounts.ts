@@ -672,7 +672,7 @@ async function confirmReply(
       state,
       action: new URL(c.req.url).pathname,
       email: found?.email ?? null,
-      credit: found ? await creditFor(found.organizationId, true) : null,
+      credit: found ? await creditFor(found.organizationId) : null,
       logo: found ? await shopLogo(found.organizationId) : null,
     }),
     status,

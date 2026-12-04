@@ -216,10 +216,11 @@ function lastQuarter(): { from: string; to: string } {
  * The return itself, for an instance that cannot file it.
  *
  * Filing needs this instance registered with HMRC; working the return out
- * needs nothing but the books, and the free core has always computed it. The
- * screen said "you can still see the return under Reports", which is Pro, so
- * a Free business in the UK never saw its own nine boxes. It sees them here,
- * for whatever period it says, and can copy them into HMRC's own service.
+ * needs nothing but the books, and the accounting module has always computed
+ * it. The screen said "you can still see the return under Reports", which is
+ * `pro-accounting`'s screen, so a business in the UK without that module
+ * never saw its own nine boxes. It sees them here, for whatever period it
+ * says, and can copy them into HMRC's own service.
  */
 function ReturnWithoutFiling() {
   const [period, setPeriod] = useState(lastQuarter);

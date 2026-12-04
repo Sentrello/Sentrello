@@ -1,8 +1,4 @@
-import {
-  defineMiddleware,
-  defineModule,
-  publicBodyLimit,
-} from "@sentrello/module-sdk";
+import { defineModule, publicBodyLimit } from "@sentrello/module-sdk";
 import { registerCrm } from "./crm";
 import { registerCrmCustomFields } from "./custom-fields";
 import { registerCrmFormulas } from "./formulas";
@@ -22,17 +18,14 @@ import { registerWorkflowRetention } from "./workflow-retention";
 import { registerWorkflows } from "./workflows";
 
 /**
- * The paid tier of the Round-1 features.
+ * The Round-1 features that sit on top of `crm` and `money`.
  *
- * `tier: "pro"` is the first enforcement layer — the host loader registers none
- * of this unless `entitled({ tier: "pro" })`. Every route below still guards
- * with `requirePermission(...)`, which is the second.
+ * Every route below guards with `requirePermission(...)`.
  */
 export default defineModule({
   id: "pro-core",
   // Built, not source: the host serves this file to the browser as-is.
   ui: `${import.meta.dir}/../ui/index.js`,
-  tier: "pro",
   migrations: {
     dir: `${import.meta.dir}/../drizzle`,
     table: "__drizzle_migrations_pro_core",
@@ -43,8 +36,8 @@ export default defineModule({
    * Those two stopped being modules of their own when they merged into one:
    * `money` imports both and registers them itself, so at the loader there is
    * no `invoicing` to depend on. This asked for one anyway, was never
-   * satisfied, and every Pro feature in the product was silently absent —
-   * entitled, installed, and not there.
+   * satisfied, and every feature in this package was silently absent —
+   * installed, and not there.
    */
   requires: ["crm", "money"],
   register(ctx) {
@@ -61,39 +54,23 @@ export default defineModule({
     ctx.app.use("/api/workflows/hooks/*", publicBodyLimit());
 
     /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses a `tier: "pro"` bundle on an unentitled
-     * instance — that is the first layer. This is the second: a licence can
-     * lapse while the process is running, and the moment it does these
-     * endpoints should stop existing rather than answer until the next
-     * restart. 404 rather than 403, so an unlicensed instance looks the same
-     * as one that never had the bundle.
-     */
-    const proOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ tier: "pro" })) return c.notFound();
-      await next();
-    });
-
-    /**
      * No Reports entry, from 2026-08-25.
      *
-     * The report set moved into Accounting on 2026-08-23 — it is the Pro half
-     * of a Free module now — and the screen that drew it has moved onto the
-     * dashboard. A dashboard *is* a collection of reports; a page called
-     * Reports beside a page full of figures was two places to look for one
-     * answer, and the one somebody opened first decided which numbers they
-     * believed.
+     * The report set moved into Accounting on 2026-08-23, and the screen that
+     * drew it has moved onto the dashboard. A dashboard *is* a collection of
+     * reports; a page called Reports beside a page full of figures was two
+     * places to look for one answer, and the one somebody opened first decided
+     * which numbers they believed.
      */
-    registerCrm(ctx, proOnly);
-    registerCrmCustomFields(ctx, proOnly);
-    registerCrmFormulas(ctx, proOnly);
-    registerCrmNotes(ctx, proOnly);
-    registerInvoicing(ctx, proOnly);
-    registerMailbox(ctx, proOnly);
-    registerTrash(ctx, proOnly);
-    registerWorkflows(ctx, proOnly);
-    registerWorkflowRetention(ctx, proOnly);
+    registerCrm(ctx);
+    registerCrmCustomFields(ctx);
+    registerCrmFormulas(ctx);
+    registerCrmNotes(ctx);
+    registerInvoicing(ctx);
+    registerMailbox(ctx);
+    registerTrash(ctx);
+    registerWorkflows(ctx);
+    registerWorkflowRetention(ctx);
 
     /**
      * Everything nobody has looked at yet, and every automation that has
@@ -107,11 +84,7 @@ export default defineModule({
     ctx.registerJob({
       name: "sweep-workflows",
       cron: "* * * * *",
-      // Re-checked per run, like the routes per request: the schedule keeps
-      // firing after a lapse, and an automation that still writes tasks is
-      // the paid feature working unattended.
       handler: async () => {
-        if (!ctx.entitled({ tier: "pro" })) return { skipped: "not entitled" };
         return sweepWorkflows();
       },
     });

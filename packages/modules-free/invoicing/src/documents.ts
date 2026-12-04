@@ -563,7 +563,7 @@ export { creditedAgainst } from "@sentrello/db/documents";
  *
  * The function moved under `@sentrello/db` and is re-exported here. Three
  * things outside these screens need the same answer — the door a module raises
- * an invoice through, Pro's recurring engine, and whatever bills next — and a
+ * an invoice through, the recurring engine, and whatever bills next — and a
  * second copy of this query is the shape that eventually answers differently
  * from the first.
  */

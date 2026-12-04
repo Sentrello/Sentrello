@@ -27,7 +27,6 @@ import { asText } from "@sentrello/db/text-columns";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { workingDaysBetween } from "./calendar";
-import type { ProOnly } from "./helpers";
 import { isUuid, ownedProject } from "./projects";
 import {
   boardColumn,
@@ -125,7 +124,7 @@ function taskIdsFrom(value: unknown): string[] {
   return ids;
 }
 
-export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerViews(ctx: ModuleContext) {
   /**
    * The people who work here, for the pickers on these screens.
    *
@@ -142,7 +141,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/people",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const role = sql`coalesce(${schema.member.baseRole}, split_part(${schema.member.role}, ',', 1))`;
@@ -165,7 +163,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/views",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const projectId = c.req.query("projectId");
@@ -205,7 +202,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/views",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -307,7 +303,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/views/:viewId",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("viewId") ?? "";
@@ -385,7 +380,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/board",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -525,7 +519,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/columns/:columnId/order",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -590,7 +583,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/tasks/order",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json()) as Record<string, unknown>;
@@ -622,7 +614,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/week",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const today = dayIn(new Date(), await timezoneFor(orgId));
@@ -648,7 +639,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/planner",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const from = c.req.query("from") ?? "";
@@ -752,7 +742,6 @@ export function registerViews(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/calendar",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const from = c.req.query("from") ?? "";

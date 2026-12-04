@@ -6,7 +6,7 @@ import {
 import { and, asc, db, eq } from "@sentrello/db";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { posSettingsFor, reliefFor } from "./adjustments";
-import { type ModuleOnly, oneAtATime } from "./helpers";
+import { oneAtATime } from "./helpers";
 import { type BillPart, billParts, tickets } from "./schema";
 import { shop } from "./shop-api";
 
@@ -67,13 +67,9 @@ export async function partsOf(
     .orderBy(asc(billParts.position));
 }
 
-export function registerSplit(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-): void {
+export function registerSplit(ctx: ModuleContext): void {
   ctx.app.get(
     "/api/pos/tickets/:id/parts",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {
@@ -98,7 +94,6 @@ export function registerSplit(
    */
   ctx.app.post(
     "/api/pos/tickets/:id/split",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     (c) =>
@@ -231,7 +226,6 @@ export function registerSplit(
   /** Put it back together, while nobody has paid. */
   ctx.app.delete(
     "/api/pos/tickets/:id/split",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     (c) =>

@@ -29,14 +29,8 @@ export const SENTRELLO_CREDIT: Credit = {
  *
  * Asynchronous and keyed by organization because that is how every page
  * already asks, though the answer is the same for all of them.
- *
- * @param _isPro deprecated and ignored; removed once Pro and Modules stop
- * passing it.
  */
-export async function creditFor(
-  _orgId: string,
-  _isPro?: boolean,
-): Promise<Credit> {
+export async function creditFor(_orgId: string): Promise<Credit> {
   return SENTRELLO_CREDIT;
 }
 

@@ -22,30 +22,21 @@ import {
 /**
  * The run that turns subscriptions into invoices.
  *
- * This module used to have none. It wrote `recurringProfiles` rows with
- * `kind: "subscription"` and left the raising to Invoicing's recurring
- * engine, which is Pro and returns early without it — so a Free instance
- * could buy Subscriptions for $30 a month and get five screens, a dunning
- * round, a charging sweep and plans, over invoices that never existed.
- * Nothing said so: the subscriptions looked healthy, the sweeps ran, and the
- * money simply never appeared. The notes claimed the scheduler was platform
- * code and kept running on a lapsed licence; it was neither.
+ * The module bills its own. It writes `recurringProfiles` rows with
+ * `kind: "subscription"` and this run raises their invoices, because that is
+ * what a subscription system *is*: a business that sells a membership should
+ * not need anything else switched on before the money appears.
  *
- * So the module bills its own. That is also what a subscription system *is*
- * — a business that sells a membership does not first buy a bookkeeping
- * upgrade — and it keeps Pro's 1,000-line recurring engine out of the public
- * core, where it would be given away to fix a packaging mistake.
- *
- * **Nothing else may bill a `kind: "subscription"` profile.** Pro's engine
- * now filters them out at the door (`recurring-invoices.ts`), so on an
- * instance running both there is exactly one thing that raises a
- * subscription's invoice. Two schedulers that each believe they own a
- * renewal is how somebody is charged twice.
+ * **Nothing else may bill a `kind: "subscription"` profile.** The recurring
+ * invoice engine filters them out at the door (`recurring-invoices.ts`), so
+ * there is exactly one thing that raises a subscription's invoice. Two
+ * schedulers that each believe they own a renewal is how somebody is charged
+ * twice.
  *
  * What it deliberately does not do: templates, inline line JSON, copied
  * documents, daily intervals. A subscription bills one line — what they
  * subscribed to, how many, at the price they agreed — and everything richer
- * is a recurring invoice, which is Pro's.
+ * is a recurring invoice.
  */
 
 /**
@@ -77,7 +68,7 @@ export interface BillingOptions {
   organizationId?: string;
   /** Injectable so auto-send can be tested without a transport. */
   mailer?: DunningMailer | null;
-  /** False on Pro; a Free instance's mail carries the platform's line. */
+  /** Whether the mail carries the platform's line. */
   sentrelloCredit?: boolean;
 }
 
@@ -670,11 +661,11 @@ async function billEverything(
     /**
      * Every period that has come round, oldest first, each on its own invoice.
      *
-     * A night the job did not run — a host that was down, a licence that
-     * lapsed for a week — used to leave the subscription one period behind for
-     * every night it missed, catching up at one invoice a night. Now one run
-     * bills each missed period in turn, each claimed and committed on its own,
-     * so a failure part-way leaves the earlier ones billed and the rest due.
+     * A night the job did not run — a host that was down for a week — used
+     * to leave the subscription one period behind for every night it missed,
+     * catching up at one invoice a night. Now one run bills each missed
+     * period in turn, each claimed and committed on its own, so a failure
+     * part-way leaves the earlier ones billed and the rest due.
      */
     let profile: Profile | null = row;
     for (let n = 0; profile && n < CATCH_UP_LIMIT; n += 1) {
@@ -690,9 +681,9 @@ async function billEverything(
  *
  * Written out here rather than shared: a bundle links only against the
  * platform's own packages, so it cannot import the jobs package that sends
- * the overdue reminders, nor Pro's copy of this. What is shared is the part
- * that matters — the template, the portal token and the business identity
- * all come from Core, so the letter is the same letter.
+ * the overdue reminders. What is shared is the part that matters — the
+ * template, the portal token and the business identity all come from Core,
+ * so the letter is the same letter.
  */
 async function deliver(
   orgId: string,

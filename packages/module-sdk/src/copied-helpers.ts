@@ -4,14 +4,14 @@
  * Four of these turned up in one afternoon, and every one had drifted in a
  * different direction from the original:
  *
- * - **Pro's CSV builder** wrote bare newlines, which Excel reads as part of a
+ * - **A second CSV builder** wrote bare newlines, which Excel reads as part of a
  *   field so the file opens as one long row, and had no guard against a cell
  *   beginning `=` — which a spreadsheet runs rather than reads.
  * - **The CRM's attachment headers** had the neutral content type and
  *   `nosniff` but never picked up `default-src 'none'`.
  * - **The documents module's `Content-Disposition`** was the *good* one, with
- *   RFC 5987 encoding the SDK's own lacked — in a paid module, where Core and
- *   the free modules could not reach it.
+ *   RFC 5987 encoding the SDK's own lacked — in one module, where nothing
+ *   else could reach it.
  * - **The SDK's own**, which is the one the other three should have been.
  *
  * None was a mistake anybody made carelessly. A helper is easier to write

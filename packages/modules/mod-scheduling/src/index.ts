@@ -64,7 +64,6 @@ import {
   callerKey,
   corsHeaders,
   customerThemeFor,
-  defineMiddleware,
   defineModule,
   looksAutomated,
   originAllowed,
@@ -385,7 +384,7 @@ async function serviceFieldsFrom(body: Record<string, unknown>, orgId: string) {
 
 export default defineModule({
   id: "scheduling",
-  tier: "module",
+  optional: true,
   requires: ["crm"],
   migrations: {
     dir: `${import.meta.dir}/../drizzle`,
@@ -403,31 +402,6 @@ export default defineModule({
       one: "booking",
       onDelete: "block",
     });
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does these endpoints should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * Only the working side takes it. The booking pages, the embed, the
-     * manage-a-booking links, the calendar feeds and the public booking API
-     * belong to the business's own customers, and a billing lapse must not
-     * turn into a cancelled appointment or a booking page that vanished
-     * overnight.
-     *
-     * The predicate is the loader's own: the module's id. If this bundle
-     * ever gains `includedWith`, this check gains it too, or the routes of a
-     * paying customer vanish while their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "scheduling" })) return c.notFound();
-      await next();
-    });
-
     /*
      * How much a stranger may post, on every door that takes one.
      *
@@ -459,10 +433,9 @@ export default defineModule({
        *
        * "Booking" is the word customers and staff both use, and the word the
        * rebuild is measured against. The id stays `scheduling`: it is the
-       * entitlement on every licence sold, the name of the bundle on disk and
-       * the prefix of every table, and changing it means migrating live
-       * licences and moving files on customers' machines — a separate,
-       * deliberate piece of work rather than a side effect of a label.
+       * name of the bundle on disk and the prefix of every table, and changing
+       * it means moving files on people's machines — a separate, deliberate
+       * piece of work rather than a side effect of a label.
        */
       label: "Booking",
       order: 22,
@@ -566,14 +539,7 @@ export default defineModule({
     ctx.registerJob({
       name: "reminders",
       cron: "*/15 * * * *",
-      // Re-checked per run, not just at boot: the schedule keeps firing
-      // after a licence lapses, and a reminder that still goes out is the
-      // paid feature working unattended. The same for the calendar refresh
-      // below — every read is a call against somebody's Google quota.
       handler: async () => {
-        if (!ctx.entitled({ module: "scheduling" })) {
-          return { skipped: "not entitled" };
-        }
         return sendBookingReminders();
       },
     });
@@ -582,8 +548,7 @@ export default defineModule({
      * A year of appointments an older version of this module left unlinked
      * or untokened. Monthly, and once at boot too — see the doc comment on
      * `backfillBookingAccountLinks` — so a fresh install's own history is
-     * caught up without waiting a month for it. Runs whether or not the
-     * licence is current: it is tidying existing data, not a paid feature.
+     * caught up without waiting a month for it.
      */
     ctx.registerJob({
       name: "backfill-account-links",
@@ -593,10 +558,10 @@ export default defineModule({
     });
 
     // Availability, kept apart from what is being booked.
-    registerSchedules(ctx, moduleOnly);
-    registerQuestions(ctx, moduleOnly);
-    registerHosts(ctx, moduleOnly);
-    registerCalendars(ctx, moduleOnly);
+    registerSchedules(ctx);
+    registerQuestions(ctx);
+    registerHosts(ctx);
+    registerCalendars(ctx);
 
     /**
      * Reading the calendars a business already keeps.
@@ -609,9 +574,6 @@ export default defineModule({
       name: "calendars",
       cron: "*/10 * * * *",
       handler: async () => {
-        if (!ctx.entitled({ module: "scheduling" })) {
-          return { skipped: "not entitled" };
-        }
         return refreshCalendars();
       },
     });
@@ -622,7 +584,6 @@ export default defineModule({
       "/api/scheduling/settings",
       requireSession(),
       requirePermission({ scheduling: ["read"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         return c.json({
@@ -642,7 +603,6 @@ export default defineModule({
       "/api/scheduling/settings",
       requireSession(),
       requirePermission({ scheduling: ["update"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const body = await c.req.json().catch(() => ({}));
@@ -725,7 +685,6 @@ export default defineModule({
       "/api/scheduling/hours",
       requireSession(),
       requirePermission({ scheduling: ["update"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const { hours } = await c.req.json().catch(() => ({}));
@@ -775,7 +734,6 @@ export default defineModule({
       "/api/scheduling/services",
       requireSession(),
       requirePermission({ scheduling: ["read"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         return c.json({
@@ -791,7 +749,6 @@ export default defineModule({
       "/api/scheduling/services",
       requireSession(),
       requirePermission({ scheduling: ["create"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const body = await c.req.json().catch(() => ({}));
@@ -882,7 +839,6 @@ export default defineModule({
       "/api/scheduling/services/:id",
       requireSession(),
       requirePermission({ scheduling: ["update"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const body = await c.req.json().catch(() => ({}));
@@ -979,7 +935,6 @@ export default defineModule({
       "/api/scheduling/services/:id/duplicate",
       requireSession(),
       requirePermission({ scheduling: ["create"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const [original] = await db
@@ -1040,7 +995,6 @@ export default defineModule({
       "/api/scheduling/services/:id",
       requireSession(),
       requirePermission({ scheduling: ["delete"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const id = c.req.param("id");
@@ -1096,7 +1050,6 @@ export default defineModule({
       "/api/scheduling/services/:id/links",
       requireSession(),
       requirePermission({ scheduling: ["read"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const rows = await db
@@ -1116,7 +1069,6 @@ export default defineModule({
       "/api/scheduling/services/:id/links",
       requireSession(),
       requirePermission({ scheduling: ["update"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const body = await c.req.json().catch(() => ({}));
@@ -1175,7 +1127,6 @@ export default defineModule({
       "/api/scheduling/links/:linkId",
       requireSession(),
       requirePermission({ scheduling: ["update"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const [gone] = await db
@@ -1198,7 +1149,6 @@ export default defineModule({
       "/api/scheduling/time-off",
       requireSession(),
       requirePermission({ scheduling: ["create"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const body = await c.req.json().catch(() => ({}));
@@ -1287,7 +1237,6 @@ export default defineModule({
       "/api/scheduling/time-off",
       requireSession(),
       requirePermission({ scheduling: ["read"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const rows = await db
@@ -1320,7 +1269,6 @@ export default defineModule({
       "/api/scheduling/time-off/:id",
       requireSession(),
       requirePermission({ scheduling: ["delete"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const [gone] = await db
@@ -1343,7 +1291,6 @@ export default defineModule({
       "/api/scheduling/bookings",
       requireSession(),
       requirePermission({ scheduling: ["read"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const from = c.req.query("from");
@@ -1485,7 +1432,6 @@ export default defineModule({
       "/api/scheduling/bookings/:id",
       requireSession(),
       requirePermission({ scheduling: ["update"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const body = await c.req.json().catch(() => ({}));
@@ -1780,7 +1726,6 @@ export default defineModule({
       "/api/scheduling/bookings/:id/invoice",
       requireSession(),
       requirePermission({ scheduling: ["update"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const id = c.req.param("id") ?? "";
@@ -1853,7 +1798,6 @@ export default defineModule({
       "/api/scheduling/troubleshoot",
       requireSession(),
       requirePermission({ scheduling: ["read"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const serviceId = c.req.query("serviceId") ?? "";
@@ -1991,7 +1935,6 @@ export default defineModule({
       "/api/scheduling/bookings/:id/history",
       requireSession(),
       requirePermission({ scheduling: ["read"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const [booking] = await db
@@ -2075,7 +2018,7 @@ export default defineModule({
           await businessName(orgId),
           currency,
           moneyLocale(country),
-          await creditFor(orgId, true),
+          await creditFor(orgId),
         ),
       );
     });
@@ -2142,7 +2085,7 @@ export default defineModule({
         slotsPage({
           service,
           businessName: await businessName(orgId),
-          credit: await creditFor(orgId, true),
+          credit: await creditFor(orgId),
           currency: await baseCurrency(orgId),
           locale: moneyLocale(await businessCountry(orgId)),
           timeZone: settings.timeZone,
@@ -2237,7 +2180,7 @@ export default defineModule({
         slotsPage({
           service,
           businessName: await businessName(orgId),
-          credit: await creditFor(orgId, true),
+          credit: await creditFor(orgId),
           currency: await baseCurrency(orgId),
           locale: moneyLocale(await businessCountry(orgId)),
           timeZone: settings.timeZone,
@@ -2284,7 +2227,7 @@ export default defineModule({
         return c.html(
           confirmedPage({
             businessName: await businessName(orgId),
-            credit: await creditFor(orgId, true),
+            credit: await creditFor(orgId),
             serviceName: "your appointment",
             startsAt: new Date().toISOString(),
             timeZone: (await settingsFor(orgId)).timeZone,
@@ -2341,7 +2284,7 @@ export default defineModule({
         return c.html(
           confirmedPage({
             businessName: await businessName(orgId),
-            credit: await creditFor(orgId, true),
+            credit: await creditFor(orgId),
             serviceName: "your appointment",
             startsAt: new Date().toISOString(),
             timeZone: (await settingsFor(orgId)).timeZone,
@@ -2409,7 +2352,7 @@ export default defineModule({
           slotsPage({
             service,
             businessName: await businessName(orgId),
-            credit: await creditFor(orgId, true),
+            credit: await creditFor(orgId),
             timeZone: settings.timeZone,
             date: view.date,
             month: view.month,
@@ -2443,7 +2386,7 @@ export default defineModule({
       return c.html(
         confirmedPage({
           businessName: await businessName(orgId),
-          credit: await creditFor(orgId, true),
+          credit: await creditFor(orgId),
           serviceName: result.serviceName ?? "your appointment",
           startsAt: result.booking.startsAt.toISOString(),
           timeZone: settings.timeZone,
@@ -2645,7 +2588,7 @@ export default defineModule({
 
       return managePage({
         businessName: await businessName(booking.organizationId),
-        credit: await creditFor(booking.organizationId, true),
+        credit: await creditFor(booking.organizationId),
         serviceName: service?.name ?? "your appointment",
         startsAt: booking.startsAt.toISOString(),
         timeZone: settings.timeZone,
@@ -3024,7 +2967,6 @@ export default defineModule({
       "/api/scheduling/calendar",
       requireSession(),
       requirePermission({ scheduling: ["update"] }),
-      moduleOnly,
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const current = await settingsFor(orgId);

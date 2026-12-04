@@ -11,7 +11,7 @@ import { asText } from "@sentrello/db/text-columns";
 import { dayFrom, demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { secrets } from "@sentrello/module-sdk";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import { readHost, readKey, safeDestination } from "./safety";
 import {
   clicks,
@@ -29,12 +29,11 @@ import {
  * none of it is reachable by a stranger. The one route the public sees lives
  * in `redirect.ts` and shares nothing with this but the table.
  */
-export function registerLinks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerLinks(ctx: ModuleContext) {
   ctx.app.get(
     "/api/links",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const folderId = c.req.query("folderId");
@@ -180,7 +179,6 @@ export function registerLinks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links",
     requireSession(),
     requirePermission({ links: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -214,7 +212,6 @@ export function registerLinks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/:id",
     requireSession(),
     requirePermission({ links: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -260,7 +257,6 @@ export function registerLinks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/:id",
     requireSession(),
     requirePermission({ links: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -294,17 +290,16 @@ export function registerLinks(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     },
   );
 
-  registerFolders(ctx, moduleOnly);
-  registerTags(ctx, moduleOnly);
-  registerDomains(ctx, moduleOnly);
+  registerFolders(ctx);
+  registerTags(ctx);
+  registerDomains(ctx);
 }
 
-function registerFolders(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+function registerFolders(ctx: ModuleContext) {
   ctx.app.post(
     "/api/links/folders",
     requireSession(),
     requirePermission({ links: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -325,7 +320,6 @@ function registerFolders(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/folders/:id",
     requireSession(),
     requirePermission({ links: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -351,12 +345,11 @@ function registerFolders(ctx: ModuleContext, moduleOnly: ModuleOnly) {
   );
 }
 
-function registerTags(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+function registerTags(ctx: ModuleContext) {
   ctx.app.get(
     "/api/links/tags",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({
@@ -372,7 +365,6 @@ function registerTags(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/tags",
     requireSession(),
     requirePermission({ links: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -401,7 +393,6 @@ function registerTags(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/tags/:id",
     requireSession(),
     requirePermission({ links: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -423,12 +414,11 @@ function registerTags(ctx: ModuleContext, moduleOnly: ModuleOnly) {
  * decides which hostnames this instance will answer to, and getting it wrong
  * means serving somebody else's domain.
  */
-function registerDomains(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+function registerDomains(ctx: ModuleContext) {
   ctx.app.get(
     "/api/links/domains",
     requireSession(),
     requirePermission({ links: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({
@@ -444,7 +434,6 @@ function registerDomains(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/domains",
     requireSession(),
     requirePermission({ links: ["domains"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -512,7 +501,6 @@ function registerDomains(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/domains/:id",
     requireSession(),
     requirePermission({ links: ["domains"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -562,7 +550,6 @@ function registerDomains(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/domains/:id/verify",
     requireSession(),
     requirePermission({ links: ["domains"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -607,7 +594,6 @@ function registerDomains(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/links/domains/:id",
     requireSession(),
     requirePermission({ links: ["domains"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

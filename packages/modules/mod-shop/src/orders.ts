@@ -1235,8 +1235,7 @@ async function applyLockedPaymentEvent(
           currency: found.currency,
           businessName: shop.name ?? undefined,
           orderUrl,
-          // The seller's figures and footer; and a paid module writes under
-          // the business's own name, not ours.
+          // The seller's figures and footer, under the business's own name.
           business,
           sentrelloCredit: false,
         }),

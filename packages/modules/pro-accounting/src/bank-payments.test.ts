@@ -46,14 +46,13 @@ afterAll(async () => {
 });
 
 /**
- * The real Free half beside the bundle, the way an instance runs them.
+ * The real `money` module beside the bundle, the way an instance runs them.
  *
  * `/api/accounts` is where a test gets an account to post against, and it is
- * the Free half's — so both register on one app, exactly as the host loads
- * them. `money` is imported by path from the sibling checkout rather than
- * statically: a static import across the repository boundary pulls Core into
- * this build's project references, and `tsc -b` starts writing build output
- * into Core's source tree.
+ * `money`'s — so both register on one app, exactly as the host loads them.
+ * `money` is imported by path rather than statically: a static import of
+ * another package's source pulls it into this build's project references, and
+ * `tsc -b` starts writing build output into that package's source tree.
  */
 const app = createModuleApp();
 

@@ -10,10 +10,10 @@ import { copyBill, runRecurringBills } from "./recurring-bills";
 /**
  * Bills that arrive on a schedule, copied into a draft and never posted.
  *
- * These ran beside the rest of the paid half before purchases and recurring
- * bills moved into this bundle; registering the bundle alone is enough here —
- * nothing in this file needs an account, only bills and their schedules,
- * both of which now live in this same package.
+ * These ran beside the rest of the accounting package before purchases and
+ * recurring bills moved into this bundle; registering the bundle alone is
+ * enough here — nothing in this file needs an account, only bills and their
+ * schedules, both of which now live in this same package.
  */
 
 const suffix = crypto.randomUUID().slice(0, 8);

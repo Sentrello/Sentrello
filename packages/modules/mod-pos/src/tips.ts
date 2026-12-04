@@ -18,7 +18,6 @@ import { POS_ACCOUNTS } from "./adjustments";
 import { postingAllowed } from "./books";
 import { cannotTakeOut, holdOpenDrawer, openDrawerFor } from "./drawers";
 import { type Share, splitGratuity } from "./gratuity";
-import type { ModuleOnly } from "./helpers";
 import {
   type Tip,
   drawerEvents,
@@ -271,7 +270,7 @@ export async function tipsForDrawer(
   };
 }
 
-export function registerTips(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerTips(ctx: ModuleContext) {
   /**
    * Who is owed what.
    *
@@ -282,7 +281,6 @@ export function registerTips(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.get(
     "/api/pos/tips",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {
@@ -376,7 +374,6 @@ export function registerTips(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.post(
     "/api/pos/tips/payout",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {

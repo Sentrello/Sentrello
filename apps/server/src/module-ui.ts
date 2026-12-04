@@ -3,13 +3,13 @@ import type { SentrelloApp, SentrelloModule } from "@sentrello/module-sdk";
 /**
  * Serves screens that came with a module.
  *
- * Pro and the optional modules cannot ship their screens inside this repo —
- * Core is public and AGPL — so each bundle carries a prebuilt file and the host
- * hands it to the browser at `/modules/<id>/ui.js`.
+ * A module outside the platform's own keeps its screens out of the shell's
+ * bundle: it carries a prebuilt file, and the host hands that to the browser
+ * at `/modules/<id>/ui.js`.
  *
- * Only loaded modules are served. A module the licence did not grant has no
- * entry in the map, so its script is genuinely absent rather than merely hidden
- * by the interface.
+ * Only loaded modules are served. A module that did not load has no entry in
+ * the map, so its script is genuinely absent rather than merely hidden by the
+ * interface.
  *
  * Returns the ids that have screens, for `/api/_meta` to advertise.
  */

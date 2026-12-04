@@ -8,7 +8,7 @@ import { HealthPanel, WhoOwesPanel, moved } from "./dashboard";
  * Whether this instance is on the current release, said on the screen somebody
  * opens every morning rather than only on Settings.
  *
- * Three states and not two, which is the whole point of testing it. A Free
+ * Three states and not two, which is the whole point of testing it. An
  * instance never phones home unless somebody asks it to, so "there is nothing
  * newer" and "we have not looked" are different answers and only one of them
  * is "up to date". Claiming the wrong one is not hypothetical: an instance sat
@@ -75,9 +75,8 @@ test("an instance that has looked and is current says so", () => {
 /**
  * The state that matters most, and the one a two-state design gets wrong.
  *
- * Free holds no licence to identify itself with and does not phone home until
- * somebody presses for it, so `latest` is null. "Up to date" here would be a
- * claim nobody has earned.
+ * An instance does not phone home until somebody presses for it, so `latest`
+ * is null. "Up to date" here would be a claim nobody has earned.
  */
 test("an instance that has not looked does not claim to be current", () => {
   const html = render({

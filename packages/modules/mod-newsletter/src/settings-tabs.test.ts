@@ -16,7 +16,7 @@ import newsletter from "./index";
  */
 test("every settings tab has a sidebar entry", async () => {
   const registered = new Set<string>();
-  registerForTest(newsletter, undefined, () => true, {
+  registerForTest(newsletter, undefined, {
     registerNav: (entry: { id: string }) => {
       if (entry.id.startsWith("newsletter-settings-")) {
         registered.add(entry.id.slice("newsletter-settings-".length));

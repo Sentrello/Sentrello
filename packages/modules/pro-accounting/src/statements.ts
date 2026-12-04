@@ -22,7 +22,6 @@ import { businessIdentity, moneyLocale } from "@sentrello/db/portal";
 import { timezoneFor } from "@sentrello/db/timezone";
 import { calendarDay } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 
 /**
  * A customer's account over a period.
@@ -321,16 +320,11 @@ async function openingBalance(
   );
 }
 
-export function registerStatements(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerStatements(ctx: ModuleContext) {
   ctx.app.get(
     "/api/invoicing/statements/:contactId",
     requireSession(),
     requirePermission({ invoicing: ["read"] }),
-    // After `requirePermission`, deliberately. Somebody who may not read
-    // invoicing at all is refused for that reason first, on Free and Pro
-    // alike — a caller must never learn what tier an instance is on by being
-    // told a different thing than their permissions warrant.
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const contactId = c.req.param("contactId") ?? "";

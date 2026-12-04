@@ -5,7 +5,7 @@ import { briefMoney, formatMoney, setFormats } from "./ui";
  * A figure with no currency of its own is in the business's money, not dollars.
  *
  * Which sign goes in front of a total came from a *person's* preference, and that
- * preference defaulted to USD. Around a hundred of the free core's figures are
+ * preference defaulted to USD. Around a hundred of the platform's figures are
  * drawn without naming a currency — a dashboard, a report, a summary card,
  * anything that is not a document with one of its own — so on a British or
  * Canadian instance all of them read as dollars until each person went to their

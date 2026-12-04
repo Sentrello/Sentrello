@@ -43,7 +43,7 @@ function Probe() {
  *
  * This is the behavioural half of the contract the runtime declares: the
  * bundle only ever sees the window global, so if `NavigationProvider` stopped
- * publishing its `open` there, every cross-record link in every paid module
+ * publishing its `open` there, every cross-record link in every module
  * would quietly degrade to a full page load — or, worse, to the stale `open`
  * of a provider that no longer exists. Nothing at compile time can catch
  * that; this mounts the real provider and watches the call arrive.

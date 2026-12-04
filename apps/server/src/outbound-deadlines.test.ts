@@ -13,11 +13,11 @@ import { findUntimedFetch } from "@sentrello/module-sdk";
  * requests and the instance answers nothing at all, on every screen of every
  * module, with Postgres perfectly healthy and nothing in any log.
  *
- * Found on 27 September 2026 after two licensed walks were cancelled at
- * their time limit: the SEO settings screen asks the control plane for a
- * balance on every load, on a runner that cannot always reach it. Twelve
- * other calls in this repository had the same shape — PayPal, Plaid, Teller,
- * the mail adapter, HMRC.
+ * Found on 27 September 2026 after two walks were cancelled at their time
+ * limit: a settings screen asked another host for a balance on every load, on
+ * a runner that could not always reach it. Twelve other calls in this
+ * repository had the same shape — PayPal, Plaid, Teller, the mail adapter,
+ * HMRC.
  *
  * A call that genuinely wants to wait says so on the line above with
  * `// outbound-ignore:` and a reason. The point is that it is a decision.

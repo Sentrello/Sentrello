@@ -21,7 +21,6 @@ import {
   themeAttribute,
 } from "@sentrello/module-sdk";
 import type { ModuleContext, Next, RouteContext } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 import { type JobMoney, jobMoney } from "./money";
 import { ownedProject } from "./projects";
 import { project, projectShare, task, taskStatus } from "./schema";
@@ -36,12 +35,11 @@ import { project, projectShare, task, taskStatus } from "./schema";
  * is the whole credential, the page is server-rendered, and it survives a
  * phone on a bad signal.
  */
-export function registerShares(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerShares(ctx: ModuleContext) {
   ctx.app.get(
     "/api/projects/:id/share",
     requireSession(),
     requirePermission({ projects: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -65,7 +63,6 @@ export function registerShares(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/:id/share",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await ownedProject(orgId, c.req.param("id"));
@@ -97,7 +94,6 @@ export function registerShares(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/projects/shares/:shareId",
     requireSession(),
     requirePermission({ projects: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [row] = await db
@@ -126,7 +122,7 @@ export function registerShares(ctx: ModuleContext, proOnly: ProOnly) {
    * segment deep, and a bare `/:token` at the root is how this morning's
    * `/healthz` went missing.
    */
-  ctx.app.get("/p/:token", proOnly, async (c: RouteContext, next: Next) => {
+  ctx.app.get("/p/:token", async (c: RouteContext, next: Next) => {
     /*
      * Limited per caller before anything is read, like every other token
      * page. Not against guessing — 192 bits answers that — but against a
@@ -250,7 +246,7 @@ export function registerShares(ctx: ModuleContext, proOnly: ProOnly) {
         await accountUrlFor(share.organizationId, p.contactId ?? null),
         `/p/${token}`,
         theme,
-        await creditFor(share.organizationId, true),
+        await creditFor(share.organizationId),
       ),
     );
   });

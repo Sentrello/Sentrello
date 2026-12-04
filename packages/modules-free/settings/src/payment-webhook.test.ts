@@ -161,7 +161,6 @@ beforeAll(async () => {
   process.env.SENTRELLO_SECRET_KEY ||= `test-secret-${suffix}`;
   registerPaymentWebhookEndpoint({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

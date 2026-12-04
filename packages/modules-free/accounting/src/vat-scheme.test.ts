@@ -46,7 +46,6 @@ const id = (code: string) => {
 beforeAll(async () => {
   accounting.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

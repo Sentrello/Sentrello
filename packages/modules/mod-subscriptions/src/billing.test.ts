@@ -18,11 +18,9 @@ import { subscriptionDiscounts } from "./schema";
 /**
  * The run that raises a subscription's invoices, proven on the money.
  *
- * There was none until 27 September. The module wrote `recurringProfiles`
- * rows and left the raising to Invoicing's recurring engine, which is Pro —
- * so a Free instance could buy Subscriptions for $30 a month and get five
- * screens, a dunning round and a charging sweep over invoices that never
- * existed. Nothing said so. These tests are the statement that it bills.
+ * The module writes `recurringProfiles` rows and raises their invoices
+ * itself, rather than leaving that to Invoicing's recurring engine. These
+ * tests are the statement that it bills.
  *
  * Every one of them passes `organizationId`, because this database is
  * shared: a run without it picks up profiles another suite created and then
@@ -244,7 +242,7 @@ test("the period on an invoice names the days, not the machine's", () => {
 // It bills at all — the whole defect
 // ---------------------------------------------------------------------------
 
-test("a due subscription raises its invoice, in the books, with no Pro anywhere", async () => {
+test("a due subscription raises its invoice, in the books, with nothing else running", async () => {
   const sub = await subscribe();
 
   const run = await runSubscriptionBilling(new Date("2026-03-02"), {
@@ -332,12 +330,13 @@ test("a period already billed is not billed again when the schedule says it is d
 /**
  * The claim and the invoice arrive together or not at all.
  *
- * Pro's engine claims the period in a transaction of its own and then takes
- * over an unfulfilled claim on the next run, which it has to: a claim it
- * refused would be a subscription that silently stopped billing. Here the
- * claim is written inside the invoice's own transaction, so there is no such
- * state to decide about — a period row exists if and only if its invoice
- * does, which is what the table's own documentation has always promised.
+ * The recurring invoice engine claims the period in a transaction of its own
+ * and then takes over an unfulfilled claim on the next run, which it has to:
+ * a claim it refused would be a subscription that silently stopped billing.
+ * Here the claim is written inside the invoice's own transaction, so there is
+ * no such state to decide about — a period row exists if and only if its
+ * invoice does, which is what the table's own documentation has always
+ * promised.
  */
 test("a period that cannot be billed leaves no claim behind", async () => {
   const sub = await subscribe({
@@ -1017,13 +1016,13 @@ test("tonight's preview lists every invoice the catch-up raises, and what is lef
 
 /**
  * Built, correct, unreachable — this project's most reliable bug class, and
- * exactly the shape the defect took the first time: the billing existed, in
- * Pro, and nothing on a Free instance ever called it. A run nobody schedules
- * is the same silence as a run nobody wrote.
+ * exactly the shape the defect took the first time: the billing existed and
+ * nothing ever called it. A run nobody schedules is the same silence as a run
+ * nobody wrote.
  */
-test("the billing run is on the clock at 02:00, and stops when the licence does", async () => {
+test("the billing run is on the clock at 02:00", async () => {
   const jobs: { name: string; cron?: string; handler: () => unknown }[] = [];
-  registerForTest(subscriptions, undefined, () => true, {
+  registerForTest(subscriptions, undefined, {
     registerJob: (job) => jobs.push(job),
   });
 
@@ -1035,20 +1034,6 @@ test("the billing run is on the clock at 02:00, and stops when the licence does"
   expect(jobs.find((j) => j.name === "subscriptions-autopay")?.cron).toBe(
     "0 3 * * *",
   );
-
-  // Re-checked per run, not only at load: a licence that lapses mid-month
-  // stops raising invoices rather than doing unpaid-for work until restart.
-  const lapsed: { name: string; handler: () => unknown }[] = [];
-  registerForTest(subscriptions, undefined, () => false, {
-    registerJob: (job) => lapsed.push(job),
-  });
-  const refused = lapsed.find((j) => j.name === "subscriptions-billing");
-  expect(await refused?.handler()).toEqual({
-    issued: 0,
-    sent: 0,
-    ended: 0,
-    skipped: [],
-  });
 });
 
 /**

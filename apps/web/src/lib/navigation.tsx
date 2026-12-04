@@ -138,7 +138,8 @@ export function pathOf(view: View): string {
  * A path back into a view, or nothing.
  *
  * Nothing means the module is not one this instance loaded — an old bookmark,
- * a link from somebody with modules this licence does not include, or a typo.
+ * a link from somebody whose instance runs modules this one has put away, or
+ * a typo.
  * The caller lands on the usual first screen instead, which is a better answer
  * than an empty shell.
  */

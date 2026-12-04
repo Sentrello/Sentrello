@@ -3,13 +3,8 @@ import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { and, db, eq, schema, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
-import {
-  createModuleApp,
-  registerForTest,
-  secrets,
-} from "@sentrello/module-sdk";
+import { secrets } from "@sentrello/module-sdk";
 import { catchUpFees } from "./fees";
-import shopModule from "./index";
 import { shopOrders } from "./schema-sales";
 
 /**
@@ -277,25 +272,6 @@ test("an order that was never paid is not revisited", async () => {
   expect(wasPaid?.feeCents).toBe(222);
   // Nothing was taken from this one, so there is no fee to record on it.
   expect(wasPending?.feeCents).toBe(0);
-});
-
-test("the fee job asks Stripe nothing on a lapsed licence", async () => {
-  // The loader never registers this bundle unlicensed; this is the second
-  // layer, per run: the schedule registered at boot keeps firing after a
-  // lapse, and a job that still does the work is the paid feature working
-  // unattended.
-  const jobs: { name: string; handler: () => Promise<unknown> }[] = [];
-  let licensed = true;
-  registerForTest(shopModule, createModuleApp(), () => licensed, {
-    registerJob: (job) => jobs.push(job),
-  });
-
-  licensed = false;
-  for (const name of ["catch-up-fees"]) {
-    const job = jobs.find((j) => j.name === name);
-    expect(job).toBeDefined();
-    expect(await job?.handler()).toEqual({ skipped: "not entitled" });
-  }
 });
 
 // ---------------------------------------------------------------------------

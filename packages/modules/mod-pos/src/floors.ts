@@ -24,7 +24,6 @@ import {
   processImage,
   uploadBodyLimit,
 } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import {
   type Floor,
   floors,
@@ -215,10 +214,7 @@ export function freeSpot(
   return { x: 100, y: 100 };
 }
 
-export function registerFloors(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-): void {
+export function registerFloors(ctx: ModuleContext): void {
   /**
    * The room as a till needs to draw it: every floor, with its tables.
    *
@@ -229,7 +225,6 @@ export function registerFloors(
    */
   ctx.app.get(
     "/api/pos/floors",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {
@@ -338,7 +333,6 @@ export function registerFloors(
 
   ctx.app.post(
     "/api/pos/floors",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {
@@ -370,7 +364,6 @@ export function registerFloors(
 
   ctx.app.patch(
     "/api/pos/floors/:id",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {
@@ -423,7 +416,6 @@ export function registerFloors(
    */
   ctx.app.post(
     "/api/pos/floors/:id/background",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     // Refused while it arrives, at the picture rule's own cap.
@@ -488,7 +480,6 @@ export function registerFloors(
    */
   ctx.app.get(
     "/api/pos/floors/:id/background",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {
@@ -525,7 +516,6 @@ export function registerFloors(
 
   ctx.app.post(
     "/api/pos/tables",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {
@@ -604,7 +594,6 @@ export function registerFloors(
    */
   ctx.app.put(
     "/api/pos/tables/positions",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {
@@ -726,7 +715,6 @@ export function registerFloors(
    */
   ctx.app.put(
     "/api/pos/tickets/:id/tables",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {
@@ -768,7 +756,6 @@ export function registerFloors(
 
   ctx.app.patch(
     "/api/pos/tables/:id",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {
@@ -823,11 +810,10 @@ export function registerFloors(
  * Assignments are the state of the room now, not a history of it. What happened
  * is on the tickets, each carrying the server who rang it.
  */
-export function registerSections(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerSections(ctx: ModuleContext) {
   /** The room, with whoever is on each table. */
   ctx.app.get(
     "/api/pos/sections",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {
@@ -861,7 +847,6 @@ export function registerSections(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.put(
     "/api/pos/sections/:userId",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {

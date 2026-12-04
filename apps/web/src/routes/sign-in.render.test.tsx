@@ -9,8 +9,8 @@ import { SignIn } from "./sign-in";
  * commitments rather than decoration: the AGPL source offer, and the
  * "Powered by Sentrello" credit below the form. The credit is asserted on the
  * static render — before any effect or fetch has run — because that is the
- * fail-safe: a Free instance whose /api/_signin call never returns still
- * shows the branding. Only an explicit answer from a Pro instance moves it.
+ * fail-safe: an instance whose /api/_signin call never returns still
+ * shows the branding. Only an explicit answer from the server moves it.
  */
 test("the sign-in form carries the credit before any request resolves", () => {
   const html = renderToStaticMarkup(<SignIn />);

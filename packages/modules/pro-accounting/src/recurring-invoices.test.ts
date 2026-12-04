@@ -443,12 +443,10 @@ async function scheduled(overrides: Record<string, unknown> = {}) {
 /**
  * The packaging bug, made impossible to reintroduce.
  *
- * This engine billed `kind: "subscription"` profiles until 27 September, and
- * it is Pro — so a Free instance that bought the Subscriptions module got
- * five screens over invoices nothing ever raised. The module raises its own
- * now, which leaves this run one job on a Pro instance: do not raise them a
- * second time. A subscriber billed twice in March is a refund, an apology
- * and a customer who watches the next three invoices.
+ * This engine billed `kind: "subscription"` profiles until 27 September. The
+ * Subscriptions module raises its own now, which leaves this run one job: do
+ * not raise them a second time. A subscriber billed twice in March is a
+ * refund, an apology and a customer who watches the next three invoices.
  */
 test("a subscription is left alone, whatever its schedule says", async () => {
   const [plan] = await db

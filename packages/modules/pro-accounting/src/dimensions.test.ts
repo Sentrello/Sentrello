@@ -13,10 +13,10 @@ import proAccounting from "./index";
  * line.
  *
  * Two independent fixtures, each its own organization. `money` is imported by
- * path from the sibling checkout rather than statically, the same reason
- * `banking.test.ts` does: a static import across the repository boundary
- * pulls Core into this build's project references, and `tsc -b` starts
- * writing build output into Core's source tree.
+ * path rather than statically, the same reason `banking.test.ts` does: a
+ * static import of another package's source pulls it into this build's project
+ * references, and `tsc -b` starts writing build output into that package's
+ * source tree.
  */
 const core = join(import.meta.dir, "../../../..");
 

@@ -10,7 +10,7 @@ import {
  * A checklist whose ticks are derived, never stored.
  *
  * That is the whole design and the reason for it is the day-200 case: a module
- * bought months after a business started must show the steps it already
+ * turned on months after a business started must show the steps it already
  * satisfies as already done. A stored flag cannot — it was never set, because
  * the module was not there when the work happened.
  */

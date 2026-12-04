@@ -29,7 +29,7 @@ import type {
   RouteContext,
 } from "@sentrello/module-sdk";
 import { secrets } from "@sentrello/module-sdk";
-import { type ProOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import {
   type AppCredentials,
   type MailProvider,
@@ -490,7 +490,7 @@ export async function sweepMailboxes(): Promise<{
  *
  * The visibility rule is applied here, once, rather than at each of the two
  * screens that ask — a second copy is a second place to forget it. Read by the
- * mailbox screen and by the Pro contact timeline.
+ * mailbox screen and by the contact timeline.
  */
 export async function contactMailbox(
   organizationId: string,
@@ -591,7 +591,7 @@ async function correspondence(orgId: string, subject: DataSubject) {
     .where(and(eq(entries.organizationId, orgId), or(...tests)));
 }
 
-export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerMailbox(ctx: ModuleContext) {
   // An email filed against a contact goes with them, follows a merge, and is
   // kept once where it was filed against both.
   ctx.registerContactLink?.({
@@ -712,7 +712,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/apps",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -747,7 +746,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/apps/:provider/:mode",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const provider = c.req.param("provider") ?? "";
@@ -848,7 +846,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/connections",
     requireSession(),
     requirePermission(CRM),
-    proOnly,
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);
@@ -889,7 +886,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/connect/:provider",
     requireSession(),
     requirePermission(CRM_WRITE),
-    proOnly,
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);
@@ -952,7 +948,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/callback/:provider",
     requireSession(),
     requirePermission(CRM),
-    proOnly,
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);
@@ -1064,7 +1059,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/connections/:id/test",
     requireSession(),
     requirePermission(CRM_WRITE),
-    proOnly,
     async (c: RouteContext) => {
       const row = await ownConnection(c, c.req.param("id") ?? "");
       if (!row) return c.json({ error: "not found" }, 404);
@@ -1094,7 +1088,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/connections/:id",
     requireSession(),
     requirePermission(CRM_WRITE),
-    proOnly,
     async (c: RouteContext) => {
       const row = await ownConnection(c, c.req.param("id") ?? "");
       if (!row) return c.json({ error: "not found" }, 404);
@@ -1147,7 +1140,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/connections/:id/sync",
     requireSession(),
     requirePermission(CRM_WRITE),
-    proOnly,
     async (c: RouteContext) => {
       const row = await ownConnection(c, c.req.param("id") ?? "");
       if (!row) return c.json({ error: "not found" }, 404);
@@ -1175,7 +1167,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/connections/:id",
     requireSession(),
     requirePermission(CRM_WRITE),
-    proOnly,
     async (c: RouteContext) => {
       const row = await ownConnection(c, c.req.param("id") ?? "");
       if (!row) return c.json({ error: "not found" }, 404);
@@ -1194,7 +1185,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/contacts/:id",
     requireSession(),
     requirePermission(CRM),
-    proOnly,
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);
@@ -1228,7 +1218,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/mailbox/recent",
     requireSession(),
     requirePermission(CRM),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       /*
@@ -1283,7 +1272,6 @@ export function registerMailbox(ctx: ModuleContext, proOnly: ProOnly) {
     name: "sweep-mailboxes",
     cron: "*/15 * * * *",
     handler: async () => {
-      if (!ctx.entitled({ tier: "pro" })) return { skipped: "not entitled" };
       return sweepMailboxes();
     },
   });

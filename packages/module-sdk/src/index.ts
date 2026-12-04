@@ -3,22 +3,6 @@ import type { Context, Next } from "hono";
 import { createMiddleware } from "hono/factory";
 
 /**
- * @deprecated everything is free; removed once Pro and Modules stop declaring
- * it. It no longer decides whether a module loads. The host still reads
- * `"module"` as "an administrator can put this one away".
- */
-export type Tier = "free" | "pro" | "module";
-
-/**
- * @deprecated everything is free; removed once Pro and Modules stop calling
- * `entitled`.
- */
-export interface EntitlementNeed {
-  tier?: "pro";
-  module?: string;
-}
-
-/**
  * The parts of a session every module relies on. Structural on purpose: the SDK
  * is the public contract and must not depend on the auth package (auth depends
  * on the SDK, never the reverse).
@@ -57,12 +41,6 @@ export function defineMiddleware(
 
 export interface ModuleContext {
   app: Hono<SentrelloEnv>;
-  /**
-   * Always true.
-   *
-   * @deprecated everything is free; removed once Pro and Modules stop calling it.
-   */
-  entitled: (need: EntitlementNeed) => boolean;
   registerNav: (item: {
     id: string;
     label: string;
@@ -242,9 +220,9 @@ export interface ModuleContext {
    *
    * A computed field only earns its keep where somebody looks at their
    * records, and that is the list — which Core builds for every module out of
-   * one factory. Core cannot name the modules in other repositories, so each
-   * says what it can add and the factory asks whatever this instance loaded.
-   * A Free instance registers none and its lists are unchanged.
+   * one factory. Core cannot name the other modules, so each says what it can
+   * add and the factory asks whatever this instance loaded. An instance with
+   * none registered has its lists unchanged.
    *
    * Optional, like `registerPaymentWebhook` and for the same reason: a module
    * built against an older host has to keep compiling, and every test harness
@@ -335,17 +313,16 @@ export interface ModuleMigrations {
 export interface SentrelloModule {
   id: string;
   /**
-   * @deprecated everything is free; removed once Pro and Modules stop declaring
-   * it. Every installed module loads whatever this says.
+   * Whether a business may put this module away, under Modules.
+   *
+   * An optional module stays out of the sidebar until an administrator turns
+   * it on, and can be turned off again without losing anything. One without
+   * this is part of the product itself: it is always there, and nothing hides
+   * it.
    */
-  tier: Tier;
+  optional?: boolean;
   /** ids of modules that must load first */
   requires?: string[];
-  /**
-   * @deprecated everything is free; removed once Pro and Modules stop declaring
-   * it. The host ignores it.
-   */
-  includedWith?: string;
   migrations?: ModuleMigrations;
   /**
    * Absolute path to this module's prebuilt browser screens, if it has any.
@@ -426,9 +403,9 @@ export * from "./public-endpoints";
 export * from "./server-access";
 /**
  * Read from disk, so it is imported by tests rather than by a running
- * instance. Exported from here because Core's modules and the commercial ones
- * have the same shape of hole, and a second copy is a copy that gets the
- * matching subtly wrong in one repository only.
+ * instance. Exported from here because Core's modules and the rest have the
+ * same shape of hole, and a second copy is a copy that gets the matching
+ * subtly wrong in one place only.
  */
 export * from "./reachability";
 /*
@@ -523,11 +500,6 @@ export function registerForTest(
   module: SentrelloModule,
   app: Hono<SentrelloEnv> = createModuleApp(),
   /**
-   * @deprecated everything is free; kept so the argument after it stays where
-   * Pro and Modules pass it.
-   */
-  entitled: (need: EntitlementNeed) => boolean = () => true,
-  /**
    * Parts of the context a test wants to watch rather than ignore.
    *
    * Nav entries and jobs are dropped on the floor by default, which is what a
@@ -547,7 +519,6 @@ export function registerForTest(
 ): Hono<SentrelloEnv> {
   module.register({
     app,
-    entitled,
     registerNav: () => {},
     registerPermission: () => {},
     // Registered for real, so a module's own tests can assert its figures.

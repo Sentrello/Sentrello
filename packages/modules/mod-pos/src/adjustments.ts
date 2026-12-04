@@ -28,7 +28,7 @@ import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { postingAllowed } from "./books";
 import { providerFor } from "./collect";
 import { openDrawerFor, recordCash } from "./drawers";
-import { type ModuleOnly, oneAtATime } from "./helpers";
+import { oneAtATime } from "./helpers";
 import { firedByLine, recallFired } from "./kitchen";
 import { once } from "./once";
 import {
@@ -406,10 +406,7 @@ function amountFrom(
   return { error: "say how much, as a percentage or an amount" };
 }
 
-export function registerAdjustments(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerAdjustments(ctx: ModuleContext) {
   /**
    * Cancel something before the sale completes.
    *
@@ -429,7 +426,6 @@ export function registerAdjustments(
     "/api/pos/tickets/:id/void",
     requireSession(),
     requirePermission({ pos: ["void"] }),
-    moduleOnly,
     (c: RouteContext) =>
       oneAtATime(
         activeOrganizationId(c.get("session")),
@@ -644,7 +640,6 @@ export function registerAdjustments(
     "/api/pos/tickets/:id/discount",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     (c: RouteContext) =>
       oneAtATime(
         activeOrganizationId(c.get("session")),
@@ -788,7 +783,6 @@ export function registerAdjustments(
     "/api/pos/tickets/:id/comp",
     requireSession(),
     requirePermission({ pos: ["refund"] }),
-    moduleOnly,
     (c: RouteContext) =>
       oneAtATime(
         activeOrganizationId(c.get("session")),
@@ -900,7 +894,6 @@ export function registerAdjustments(
     "/api/pos/tickets/:id/refund",
     requireSession(),
     requirePermission({ pos: ["refund"] }),
-    moduleOnly,
     (c: RouteContext) =>
       oneAtATime(
         activeOrganizationId(c.get("session")),
@@ -1439,7 +1432,6 @@ export function registerAdjustments(
     "/api/pos/tickets/:id/refundable",
     requireSession(),
     requirePermission({ pos: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [ticket] = await db
@@ -1544,7 +1536,6 @@ export function registerAdjustments(
     "/api/pos/settings",
     requireSession(),
     requirePermission({ pos: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [policy, shopSettings, place] = await Promise.all([
@@ -1589,7 +1580,6 @@ export function registerAdjustments(
     "/api/pos/settings",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await posSettingsFor(orgId);

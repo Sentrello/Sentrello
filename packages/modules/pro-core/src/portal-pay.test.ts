@@ -3,11 +3,7 @@ import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, inArray, schema } from "@sentrello/db";
 import { activePaymentAccount } from "@sentrello/db/payments";
-import {
-  createModuleApp,
-  registerForTest,
-  secrets,
-} from "@sentrello/module-sdk";
+import { registerForTest, secrets } from "@sentrello/module-sdk";
 import proCore from "./index";
 import { recordCardPayment } from "./invoicing";
 import { stripeKeysFor } from "./keys";
@@ -263,52 +259,6 @@ test("a settled invoice sends the customer back rather than charging again", asy
   const res = await pay(myToken, settled);
   expect(res.status).toBe(303);
   expect(res.headers.get("location")).toBe(`/portal/${myToken}`);
-});
-
-test("none of the payment routes exist without entitlement", async () => {
-  // The loader never registers this bundle on a Free instance; this pins the
-  // second layer, per request: a licence that lapses while the process runs
-  // takes the routes with it, customer-facing ones included. Checked with
-  // `entitled` forced false — an entitled-then-lapsed instance, since a
-  // never-entitled boot never runs `register()` at all.
-  const lapsed = registerForTest(proCore, createModuleApp(), () => false);
-
-  // Real records throughout, so each entitled answer is provably not 404 —
-  // the tests around this one answer the portal and webhook routes, and the
-  // check below answers for checkout. A fictional id would be refused by a
-  // route's own lookup, and a gate that had gone would look exactly like one
-  // that refused.
-  expect(
-    (
-      await app.request(
-        `http://localhost/api/invoices/${myInvoiceId}/checkout`,
-        {
-          method: "POST",
-          headers,
-        },
-      )
-    ).status,
-  ).not.toBe(404);
-
-  for (const [path, init] of [
-    [`/portal/${myToken}/pay/${myInvoiceId}`, { method: "POST" }],
-    [`/api/invoices/${myInvoiceId}/checkout`, { method: "POST", headers }],
-  ] as const) {
-    const res = await lapsed.request(`http://localhost${path}`, init);
-    expect(res.status).toBe(404);
-  }
-
-  // Credit notes are not in either list: this module no longer has the
-  // route. `/api/invoices/:id/credit` in the free invoicing module is the
-  // one implementation, on every tier.
-  expect(
-    (
-      await app.request(
-        `http://localhost/api/invoices/${myInvoiceId}/credit-notes`,
-        { method: "POST", headers, body: JSON.stringify({}) },
-      )
-    ).status,
-  ).toBe(404);
 });
 
 test("with no payment provider configured, paying returns to the page", async () => {

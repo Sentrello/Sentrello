@@ -7,14 +7,13 @@ import { readdir } from "node:fs/promises";
  * `docker-entrypoint.sh` symlinks a fixed set of Core packages into each
  * unpacked bundle. Anything else resolves here — where `scripts/link-core.sh`
  * links a whole sibling checkout — and throws inside the container, taking the
- * entire module with it. Pro shipped that way for five releases because
- * nothing checked, so this checks.
+ * entire module with it. One bundle shipped that way for five releases
+ * because nothing checked, so this checks.
  */
 const LINKED_BY_THE_CONTAINER = new Set([
   "@sentrello/module-sdk",
   "@sentrello/auth",
   "@sentrello/db",
-  "@sentrello/licensing-client",
   "@sentrello/email",
 ]);
 

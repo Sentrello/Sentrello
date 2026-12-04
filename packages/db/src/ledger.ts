@@ -590,8 +590,9 @@ export async function closedThrough(
  * The extra fields a business keeps on its bills and its money in and out.
  *
  * Read from the same `ledgerSettings` row `closedThrough` lives on, and
- * needed by both halves of the books: the Free side stores them on a
- * transaction, the paid side on a bill, and neither owns the other's package.
+ * needed by both halves of the books: the accounting module stores them on a
+ * transaction, `pro-accounting` on a bill, and neither owns the other's
+ * package.
  * A purchase-order number, a job reference, which van the fuel went into —
  * none of it worth a migration, and the rule that matters is the platform's,
  * in the module SDK's `coerceCustomValues`: a value is only ever written
@@ -640,9 +641,10 @@ export async function accountingValues(
  * so one bill can cover two jobs.
  *
  * Read from here by both halves of the books for the same reason the custom
- * field helpers above are: a transaction tags itself on the Free side, a bill
- * line tags itself on the paid side, and the check — does this id genuinely
- * belong to this business — has to be one implementation or it drifts.
+ * field helpers above are: a transaction tags itself in the accounting module,
+ * a bill line tags itself in `pro-accounting`, and the check — does this id
+ * genuinely belong to this business — has to be one implementation or it
+ * drifts.
  */
 export const KINDS = ["class", "location"] as const;
 export type DimensionKind = (typeof KINDS)[number];

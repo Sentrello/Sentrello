@@ -11,7 +11,6 @@ import {
 } from "@sentrello/db/list-query";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { scoreFor } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 import { type Block, noteBlocks, noteSnippet } from "./rich-text";
 
 /**
@@ -31,7 +30,7 @@ const NOTE_TEXT: ListSpec = {
  *
  * Two things, and neither of them is a second note editor. Notes are written
  * where they have always been written — on the contact, the company or the
- * deal they are about, by the Free CRM's own route — and this reads them:
+ * deal they are about, by the CRM module's own route — and this reads them:
  *
  * - **A page of all of them**, searchable, with the formatting drawn. Notes
  *   are the one thing in a CRM that is written in sentences, and until now the
@@ -100,7 +99,7 @@ async function namesFor(
   return out;
 }
 
-export function registerCrmNotes(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerCrmNotes(ctx: ModuleContext) {
   ctx.registerNav({
     id: "crm-notes",
     label: "Notes",
@@ -119,7 +118,6 @@ export function registerCrmNotes(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/crm/notes",
     requireSession(),
     requirePermission({ crm: ["read"] }),
-    proOnly,
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
       const q = (c.req.query("q") ?? "").trim();
@@ -208,7 +206,6 @@ export function registerCrmNotes(ctx: ModuleContext, proOnly: ProOnly) {
   ctx.registerSearch({
     requires: { crm: ["read"] },
     find: async ({ organizationId, q, limit }) => {
-      if (!ctx.entitled({ tier: "pro" })) return [];
       const rows = (await db
         .select({
           id: schema.notes.id,

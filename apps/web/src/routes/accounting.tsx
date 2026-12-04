@@ -268,7 +268,7 @@ export function Summary() {
      * Not asked for on an instance that does not have it.
      *
      * The route belongs to `pro-accounting`. `retry: false` below was the
-     * whole of the handling, which meant every Free instance fetched a 404
+     * whole of the handling, which meant an instance without it fetched a 404
      * on the profit and loss and on the trial balance, every time either
      * was opened, and wrote it to the console of whoever had it open. The
      * screen has always coped; it simply had no reason to ask.
@@ -580,9 +580,10 @@ function Figure({
  * the entry, so a row that has one says so and hands it over, and a row that
  * has none offers to take it.
  *
- * Shared with Bills, which is part of the Pro half loaded on demand below —
- * kept here, in the half every instance already has, so opening the money
- * screen never has to fetch the Pro bundle just to attach a receipt.
+ * Shared with Bills, which is part of the `pro-accounting` bundle loaded on
+ * demand below — kept here, in the screens compiled into the application, so
+ * opening the money screen never has to fetch that bundle just to attach a
+ * receipt.
  */
 export function Receipt({
   holder,
@@ -1580,8 +1581,8 @@ function isReversal(entry: JournalEntry): boolean {
  * bill paid, a card taken — so the books cannot normally hold a figure no
  * document explains. The exception is the adjusting entry: depreciation, an
  * accrual, a correction, a debt written off. None of those is an event in the
- * business and all of them are needed, so a Pro instance can post one and
- * every one it posts says so.
+ * business and all of them are needed, so an instance with `pro-accounting`
+ * can post one and every one it posts says so.
  *
  * **Nothing here is ever edited or deleted.** A mistake is reversed, which is
  * what an auditor expects to find and the only version that survives being
@@ -1590,15 +1591,17 @@ function isReversal(entry: JournalEntry): boolean {
 /**
  * A closed period, on an instance with no screen to close one.
  *
- * `PUT /api/accounting/period` is registered by the **free** accounting module,
- * and the screen that drives it is Pro's. So a business that closed its books on
- * Pro and then let the licence lapse has a ledger that refuses every posting on
- * or before that date — an invoice, a payment, an expense — with no way anywhere
- * in the application to move the line back. The only way out was a `curl`.
+ * `PUT /api/accounting/period` is registered by the accounting module, and the
+ * screen that drives it ships with `pro-accounting`. So a business that closed
+ * its books and is now running without that module has a ledger that refuses
+ * every posting on or before that date — an invoice, a payment, an expense —
+ * with no way anywhere in the application to move the line back. The only way
+ * out was a `curl`.
  *
- * So Free gets the half that rescues them: it says a period is closed, and it
- * offers to reopen it. Closing one from a screen stays Pro's, which is where it
- * was sold; this is not a feature so much as the door out of a locked room.
+ * So this screen carries the half that rescues them: it says a period is
+ * closed, and it offers to reopen it. Closing one from a screen stays with
+ * `pro-accounting`; this is not a feature so much as the door out of a locked
+ * room.
  *
  * Drawn only when there is a lock. A business that has never had one is told
  * nothing, because there is nothing to tell it.
@@ -1703,7 +1706,8 @@ export function Journal() {
 
   const entries = asEntries(journal.data?.lines ?? []);
   const total = journal.data?.total ?? entries.length;
-  // Asked of the server: a Free instance has no route to post to, and a person
+  // Asked of the server: an instance without `pro-accounting` has no route to
+  // post to, and a person
   // without `bookkeeping.create` would be offered a button that answers 403.
   const mayPost = journal.data?.mayPost === true;
 

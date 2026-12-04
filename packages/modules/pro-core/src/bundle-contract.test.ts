@@ -5,19 +5,17 @@ import { readdir } from "node:fs/promises";
  * A bundle may only import what the container links into it.
  *
  * `docker-entrypoint.sh` symlinks a fixed set of Core packages into each
- * unpacked bundle. Anything outside that set resolves in this repository —
- * where `scripts/link-core.sh` links the whole sibling checkout — and throws
- * inside the container, which takes the entire module down with it.
+ * unpacked bundle. Anything outside that set resolves in this repository and
+ * throws inside the container, which takes the entire module down with it.
  *
- * That is not a small failure: a customer paying for Pro loses deals, reports,
- * bank import and recurring invoices at once, and the only sign is a line in a
- * log. It shipped once, in v0.1.11 through v0.1.15, because nothing checked.
+ * That is not a small failure: a business loses deals, reports, bank import
+ * and recurring invoices at once, and the only sign is a line in a log. It
+ * shipped once, in v0.1.11 through v0.1.15, because nothing checked.
  */
 const LINKED_BY_THE_CONTAINER = new Set([
   "@sentrello/module-sdk",
   "@sentrello/auth",
   "@sentrello/db",
-  "@sentrello/licensing-client",
   "@sentrello/email",
 ]);
 

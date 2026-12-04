@@ -43,7 +43,6 @@ const call = (path: string, method: string, body?: unknown) =>
 beforeAll(async () => {
   invoicing.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

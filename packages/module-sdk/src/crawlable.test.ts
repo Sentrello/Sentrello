@@ -90,8 +90,8 @@ test("two modules each get a line, in an order a person can read", async () => {
  * A surface that is declared and not open.
  *
  * Both modules that publish one register it the moment they load: the
- * documentation site registers `/docs` when the licence includes it, the shop
- * registers `/shop` whether or not it serves a storefront. So a fresh Pro
+ * documentation site registers `/docs` before anything is published, the shop
+ * registers `/shop` whether or not it serves a storefront. So a fresh
  * instance told every crawler to come into two prefixes that answered 404, and
  * — worse — a business that had marked its documentation site *not indexable*
  * was still advertising its sitemap.

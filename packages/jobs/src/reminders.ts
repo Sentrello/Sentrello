@@ -101,7 +101,7 @@ interface Outcome {
 export async function runReminders(
   now = new Date(),
   options: {
-    /** Free credits the product; Pro sends under the business's own name. */
+    /** False where the business sends under its own name. */
     sentrelloCredit?: boolean;
     /**
      * Where the mail goes.

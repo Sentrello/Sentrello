@@ -725,7 +725,7 @@ async function sendReceipt(
       balanceCents: Math.max(0, await balanceDueCents(orgId, invoice)),
       businessName: business.name,
       business,
-      // A paid module: the business writes under its own name.
+      // The business writes under its own name.
       sentrelloCredit: false,
       portalUrl:
         base && contact.portalToken

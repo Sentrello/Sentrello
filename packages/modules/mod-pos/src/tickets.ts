@@ -16,7 +16,7 @@ import { postingAllowed, rehearsing } from "./books";
 import { collectedFor, liveCollectionFor } from "./collect";
 import { openDrawerFor, recordCash } from "./drawers";
 import { tipSuggestions } from "./gratuity";
-import { type ModuleOnly, oneAtATime } from "./helpers";
+import { oneAtATime } from "./helpers";
 import {
   fireOutstanding,
   firedByLine,
@@ -103,10 +103,7 @@ async function groupsFor(orgId: string, productId: string) {
   }));
 }
 
-export function registerTicketLines(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerTicketLines(ctx: ModuleContext) {
   /**
    * Ring an item onto a ticket.
    *
@@ -119,7 +116,6 @@ export function registerTicketLines(
     "/api/pos/tickets/:id/lines",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [ticket] = await db
@@ -472,7 +468,6 @@ export function registerTicketLines(
     "/api/pos/tickets/:id",
     requireSession(),
     requirePermission({ pos: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [ticket] = await db
@@ -588,12 +583,11 @@ export function registerTicketLines(
  * there. Asking anything to confirm it would be asking a question nobody can
  * answer.
  */
-export function registerTender(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerTender(ctx: ModuleContext) {
   ctx.app.post(
     "/api/pos/tickets/:id/tender",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     (c: RouteContext) =>
       oneAtATime(
         activeOrganizationId(c.get("session")),

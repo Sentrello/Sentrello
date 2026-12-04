@@ -24,7 +24,7 @@ import { project, task } from "./schema";
  */
 const navIds = new Set<string>();
 clearOnboarding();
-registerForTest(projectsModule, undefined, undefined, {
+registerForTest(projectsModule, undefined, {
   registerNav: (entry: { id: string }) => {
     navIds.add(entry.id);
   },

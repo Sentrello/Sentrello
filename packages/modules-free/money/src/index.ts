@@ -18,9 +18,7 @@ type NavEntry = Parameters<ModuleContext["registerNav"]>[0];
  *
  * **It is an arrangement, not a rewrite.** Both halves keep their own package,
  * their own routes and their own tests; this registers them together under one
- * name. That matters beyond tidiness: the free and the paid parts of each half
- * are already decided per request, and a merge that moved code would have had to
- * re-decide every one of those.
+ * name.
  *
  * Nothing about the data moves. Neither half ever owned a migration — every
  * table is the platform's — so this is a name and a menu, and no instance has
@@ -66,7 +64,7 @@ const HEAD = "money";
  * that arranges these two packages, so the arrangement belongs to Money.
  *
  * **Only the pages that come through here.** This wraps invoicing and
- * accounting, the two packages Money composes. The paid half ships as
+ * accounting, the two packages Money composes. The rest of Accounting ships as
  * `pro-accounting`, which the loader registers beside Money rather than
  * through it, so nothing written here can reach those seven pages — they name
  * their own sections, in the same words, and `pro-accounting/src/nav.test.ts`
@@ -86,7 +84,7 @@ const SECTIONS: Record<string, { section: string; order: number }> = {
   "accounting-money": { section: "Spending", order: 20.1 },
 
   /*
-   * Where the money actually is — and nothing of the Free half is.
+   * Where the money actually is — and nothing these two packages hold is.
    *
    * This heading held one page, the chart of accounts, and a chart of
    * accounts is not a bank. James read the panel and said so: "the Banking
@@ -94,10 +92,10 @@ const SECTIONS: Record<string, { section: string; order: number }> = {
    * a business clicking Banking to find its bank found a list of ledger
    * codes.
    *
-   * So the heading now holds what the paid half registers under it, the
-   * screen that actually connects to a bank, and on a Free instance it does
-   * not appear at all. A heading with nothing true under it is worse than a
-   * heading somebody does not have.
+   * So the heading now holds what `pro-accounting` registers under it, the
+   * screen that actually connects to a bank, and where that package did not
+   * load it does not appear at all. A heading with nothing true under it is
+   * worse than a heading somebody does not have.
    */
 
   /*
@@ -193,7 +191,6 @@ function asPagesOfMoney(ctx: ModuleContext): ModuleContext {
 
 export default defineModule({
   id: HEAD,
-  tier: "free",
   register(ctx) {
     ctx.registerNav({
       // Written out rather than as the constant: the guard that checks every

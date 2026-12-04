@@ -195,11 +195,6 @@ export const PUBLIC_BY_DESIGN = new Set([
    * nothing else. 32-byte token, only its SHA-256 stored, rate-limited per
    * caller and per link, disk-guarded, and bounded per link by expiry, file
    * count and total bytes — spent in the same statement that checks them.
-   * Unlike the share page this surface IS entitlement-gated: a share link
-   * honours a read already handed out, while an upload link would keep
-   * accepting anonymous writes onto a lapsed instance's disk, so it closes
-   * with the licence. To a stranger that closure reads as the same 404 an
-   * unknown token gets.
    */
   "GET /documents/upload/:token",
   "POST /documents/upload/:token",
@@ -215,9 +210,6 @@ export const PUBLIC_BY_DESIGN = new Set([
    * page; the second receives them back and believes nothing in the query
    * string: the session is fetched from the processor over an authenticated
    * call and must carry this contact's own id from when it was created.
-   * Deliberately not entitlement-gated: a "save my card" link in a
-   * customer's inbox must not 404 because the business's licence lapsed —
-   * the charging sweep is the paid feature, and it checks per run.
    */
   "GET /portal/:token/autopay",
   "GET /portal/:token/autopay/done",
@@ -232,9 +224,6 @@ export const PUBLIC_BY_DESIGN = new Set([
    * this is trusted alone rather than following the Newsletter's export and
    * erase behind a second, mailed confirmation — nothing here is destroyed,
    * and cancelling is reversible until the period it takes effect at.
-   * Deliberately not entitlement-gated either, for the same reason as the
-   * card link: a subscriber's only way to stop being billed must not depend
-   * on the business's licence.
    */
   "GET /portal/:token/subscriptions",
   "POST /portal/:token/subscriptions/:id",
@@ -272,9 +261,9 @@ export const PUBLIC_BY_DESIGN = new Set([
    * to sign it in — the same situation as the counter display, and the same
    * answer: the address is the credential, 24 bytes of the platform's own
    * minting, unique in the table, revoked by deleting the printer. There is no
-   * session to read a permission from and no organization on the request to check
-   * an entitlement against; the token resolves to exactly one printer row in
-   * exactly one organization, or to nothing.
+   * session to read a permission from and no organization on the request; the
+   * token resolves to exactly one printer row in exactly one organization, or
+   * to nothing.
    *
    * **What it can do** is narrow and worth stating, because a public write is
    * unusual here. The POST records that a printer is alive and what it says about

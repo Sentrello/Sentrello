@@ -1,9 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-  createModuleApp,
-  defineModule,
-  registerForTest,
-} from "@sentrello/module-sdk";
+import { defineModule, registerForTest } from "@sentrello/module-sdk";
 import links from "./index";
 
 /**
@@ -41,7 +37,6 @@ import links from "./index";
  */
 const host = defineModule({
   id: "test-host",
-  tier: "free",
   register(ctx) {
     ctx.app.get("/healthz", (c) => c.json({ status: "ok" }));
     // A second one, so the test is about "paths this module does not own"
@@ -58,24 +53,6 @@ test("a path this module does not own is handed back, not answered", async () =>
   for (const path of ["/healthz", "/robots.txt"]) {
     const res = await app.request(`http://localhost${path}`);
     expect(res.status, `${path} was swallowed by the link redirect`).toBe(200);
-  }
-});
-
-/**
- * The same property on a lapsed licence, where it is easiest to lose.
- *
- * The rest of the module answers 404 per request the moment the licence
- * goes. Applying that same gate to `/:key` would take every single-segment
- * path on the instance with it — the health check first. A lapse has to make
- * the redirect decline, not answer.
- */
-test("a lapsed licence makes the root route decline, not answer", async () => {
-  const app = registerForTest(links, createModuleApp(), () => false);
-  registerForTest(host, app);
-
-  for (const path of ["/healthz", "/robots.txt"]) {
-    const res = await app.request(`http://localhost${path}`);
-    expect(res.status, `${path} was swallowed on a lapsed licence`).toBe(200);
   }
 });
 

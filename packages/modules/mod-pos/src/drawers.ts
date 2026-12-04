@@ -18,7 +18,6 @@ import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { postingAllowed, rehearsing } from "./books";
 import { cashUp, closeShift } from "./cashup";
-import type { ModuleOnly } from "./helpers";
 import { deliver, receiptPrinterFor } from "./printers";
 import { closures, drawerEvents, drawers } from "./schema";
 
@@ -208,13 +207,12 @@ export async function recordCash(
   });
 }
 
-export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerDrawers(ctx: ModuleContext) {
   /** Open a drawer for this shift, with the float that is going in it. */
   ctx.app.post(
     "/api/pos/drawers",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const userId = c.get("session").user.id;
@@ -309,7 +307,6 @@ export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/drawers/current",
     requireSession(),
     requirePermission({ pos: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const drawer = await openDrawerFor(orgId, c.get("session").user.id);
@@ -372,7 +369,6 @@ export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/drawers",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       // A supervisor's list, because closing one of these is a supervisor's
@@ -406,7 +402,6 @@ export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/drawers/:id/cash-up",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [drawer] = await db
@@ -435,7 +430,6 @@ export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/drawers/movement",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const userId = c.get("session").user.id;
@@ -547,7 +541,6 @@ export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/drawers/no-sale",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const userId = c.get("session").user.id;
@@ -627,7 +620,6 @@ export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/drawers/:id/close",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [drawer] = await db
@@ -712,7 +704,6 @@ export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/closures",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const before = asWholeNumberOrNothing(c.req.query("before"), "before");
@@ -739,7 +730,6 @@ export function registerDrawers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/closures/:z",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const z = Number(c.req.param("z"));

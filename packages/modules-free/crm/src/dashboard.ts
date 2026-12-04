@@ -4,7 +4,7 @@
  * Modelled on the reference's, which is a good dashboard because it is short —
  * who is going cold, what is about to land, what happened lately, what is due.
  * Its "Welcome" stepper is deliberately absent: a panel explaining the product
- * to somebody who already bought it is a panel they scroll past forever.
+ * to somebody who already uses it is a panel they scroll past forever.
  *
  * Deliberately separate from the platform dashboard. That one answers "how is
  * the business doing" across every module; this one answers "what is happening

@@ -3,13 +3,13 @@ import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
 import proCore from "./index";
 
 /**
- * Everything Pro answers a stranger on.
+ * Everything `pro-core` answers a stranger on.
  *
- * Core and Modules each have this property; Pro is the paid half and had
- * neither. Its anonymous surface is small, and money runs through it: the
- * button a customer presses to pay an invoice, and the address an outside
- * system starts an automation on. One more appearing unnoticed is the failure
- * this exists to prevent.
+ * Core and Modules each have this property; `pro-core` had neither. Its
+ * anonymous surface is small, and money runs through it: the button a customer
+ * presses to pay an invoice, and the address an outside system starts an
+ * automation on. One more appearing unnoticed is the failure this exists to
+ * prevent.
  *
  * The Stripe webhook used to be on this list. It is not a route here any more
  * — the platform owns one address per processor and this module declares that
@@ -39,7 +39,7 @@ const PUBLIC_BY_DESIGN = new Set([
   "POST /api/workflows/hooks/:id/:secret",
 ]);
 
-test("no Pro route answers a stranger unless it is on the list", async () => {
+test("no pro-core route answers a stranger unless it is on the list", async () => {
   const app = registerForTest(proCore) as unknown as {
     routes?: { method: string; path: string }[];
     request: (url: string, init?: RequestInit) => Promise<Response>;

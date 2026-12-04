@@ -157,7 +157,6 @@ let secret: string;
 beforeAll(async () => {
   crm.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

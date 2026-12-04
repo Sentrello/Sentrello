@@ -370,7 +370,7 @@ test("the seeded defaults are the ones the documentation promises", async () => 
     expect(named).toContain(group.name.toLowerCase());
   }
   // And the totals, because a page can list them all and still miscount out
-  // loud — the Free-versus-Pro table says nine and six, and the two pages
+  // loud — a second page carries its own count, and the two pages
   // disagreeing about one number is the fault this pins.
   expect(named).toContain("five policies");
   expect(named).toContain("seven groups");

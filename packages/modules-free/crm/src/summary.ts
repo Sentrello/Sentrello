@@ -7,7 +7,7 @@ import type { ModuleContext, SummaryFigure } from "@sentrello/module-sdk";
 /**
  * The CRM on the dashboard, which it was not on at all.
  *
- * Every instance has the CRM — it is Free, and it is where a customer exists
+ * Every instance has the CRM — it is where a customer exists
  * before anything can be sold to one — and the dashboard said nothing about
  * it. Storage, the Newsletter, Booking, the Shop and Invoicing all had a
  * panel; the module every business uses did not.

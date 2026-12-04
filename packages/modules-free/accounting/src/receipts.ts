@@ -26,10 +26,10 @@ import { isUuid } from "./chart";
  * that has neither. So a transaction can carry the scan of the document it
  * came from.
  *
- * A bill's receipt is the same idea against a Pro-only table, owned by the
- * paid bundle — not here. It shares `FOLDER`, `packKey` and `unpackKey`
- * through `@sentrello/module-sdk` rather than a second copy, but the query
- * against that table itself never appears in this Free-half file.
+ * A bill's receipt is the same idea against a table `pro-accounting` owns —
+ * not here. It shares `FOLDER`, `packKey` and `unpackKey` through
+ * `@sentrello/module-sdk` rather than a second copy, but the query against
+ * that table itself never appears in this file.
  *
  * The storing is the SDK's, unchanged and for good reasons — the name on disk
  * is generated so nothing a caller sends can climb out of the directory, and
@@ -44,8 +44,8 @@ import { isUuid } from "./chart";
  *
  * Re-exported under this file's own name so nothing here has to change to
  * use it. The real definition lives in `@sentrello/module-sdk`, which
- * `purchases.ts` — a bill's receipt is the same idea against a Pro-only table
- * — can reach and this Free-half file cannot avoid reaching too.
+ * `purchases.ts` — a bill's receipt is the same idea against a table
+ * `pro-accounting` owns — can reach and this file cannot avoid reaching too.
  */
 export const FOLDER = RECEIPTS_FOLDER;
 

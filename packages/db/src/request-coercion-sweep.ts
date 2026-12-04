@@ -1,10 +1,10 @@
 /**
  * Where a request value is still coerced instead of checked.
  *
- * Shared because all three repositories have routes and all three had this
- * bug; a sweep written once per repository is three things to keep right, and
- * the one that drifts is the one nobody is looking at. Each repository's own
- * test says which directories to read and asserts the answer is empty.
+ * Shared because every package with routes had this bug; a sweep written once
+ * per package is several things to keep right, and the one that drifts is the
+ * one nobody is looking at. Each caller's own test says which directories to
+ * read and asserts the answer is empty.
  *
  * `String(body.name ?? "")` hands a text column the words "[object Object]"
  * and refuses nothing — see `asText` in `./text-columns` for the whole of it.
@@ -32,8 +32,9 @@
  * the convention the earlier sweeps enforced and nothing here relaxes.
  *
  * Known limit: not followed — a method call (`thing.save(body)`), a function
- * passed as a value, or a helper in another repository (a Pro route handing a
- * body to a Core function is swept by Core only if Core calls it the same way).
+ * passed as a value, or a helper in another package (a module's route handing
+ * a body to a Core function is swept by Core only if Core calls it the same
+ * way).
  * Query strings are left out on purpose: Hono hands them over as strings, so
  * none of the five shapes can be fooled by a list or an object there.
  */

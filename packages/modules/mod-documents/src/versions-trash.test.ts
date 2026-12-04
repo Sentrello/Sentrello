@@ -499,23 +499,6 @@ test("another organization's trash is not ours to see or restore", async () => {
   await db.delete(documents).where(eq(documents.id, theirs?.id ?? ""));
 });
 
-test("without the licence none of it exists", async () => {
-  const dark = registerForTest(documentsModule, undefined, () => false);
-  for (const [path, method] of [
-    ["/api/documents/trash", "GET"],
-    ["/api/documents/trash", "DELETE"],
-    [`/api/documents/${crypto.randomUUID()}/restore`, "POST"],
-    [`/api/documents/${crypto.randomUUID()}/purge`, "DELETE"],
-    [`/api/documents/${crypto.randomUUID()}/versions`, "GET"],
-  ] as const) {
-    const res = await dark.request(`http://localhost${path}`, {
-      method,
-      headers,
-    });
-    expect(res.status).toBe(404);
-  }
-});
-
 /**
  * A file that is not text can have a second version.
  *

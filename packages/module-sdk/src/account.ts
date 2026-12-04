@@ -44,11 +44,6 @@ export interface AccountSection {
   label: string;
   icon?: string;
   /**
-   * @deprecated everything is free; the account page ignores it. Removed once
-   * Pro and Modules stop setting it.
-   */
-  entitlement?: { tier?: "pro"; module?: string };
-  /**
    * Whether this customer has anything here at all.
    *
    * Checked before `load`, and before the section is offered — a section this

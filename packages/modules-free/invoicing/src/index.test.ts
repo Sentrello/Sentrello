@@ -73,7 +73,6 @@ beforeAll(async () => {
 
   invoicing.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},
@@ -6115,7 +6114,6 @@ test("the portal offers no Pay button until a payment account is connected", asy
     const withPay = new Hono<SentrelloEnv>();
     invoicing.register({
       app: withPay,
-      entitled: () => true,
       registerNav: () => {},
       registerPermission: () => {},
       registerSummary: () => {},

@@ -20,7 +20,6 @@ import { asText } from "@sentrello/db/text-columns";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import {
-  type ProOnly,
   archivedRefusal,
   asDayOrNothing,
   isUuid,
@@ -377,20 +376,14 @@ export async function runRecurringBills(
   return made;
 }
 
-export function registerRecurringBills(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerRecurringBills(ctx: ModuleContext) {
   /**
-   * Once a day, and only where the licence covers it.
-   *
-   * The job is registered on every instance because a module registers its
-   * jobs when it loads, and this module loads everywhere. The entitlement is
-   * checked when it runs, so a licence that lapses stops producing bills
-   * rather than leaving a scheduler entry nobody can see.
+   * Once a day.
    */
   ctx.registerJob({
     name: "recurring-bills",
     cron: "22 5 * * *",
     handler: async () => {
-      if (!ctx.entitled({ tier: "pro" })) return { skipped: "not entitled" };
       const held: { scheduleId: string; reason: string }[] = [];
       return { drafted: await runRecurringBills(new Date(), held), held };
     },
@@ -400,7 +393,6 @@ export function registerRecurringBills(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/recurring-bills",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -426,7 +418,6 @@ export function registerRecurringBills(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/recurring-bills",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json();
@@ -506,7 +497,6 @@ export function registerRecurringBills(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/recurring-bills/:id",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

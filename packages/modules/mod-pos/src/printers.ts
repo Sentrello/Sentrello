@@ -17,7 +17,6 @@ import { isPrivateAddress } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { type Queued, enqueue, newPollToken } from "./cloudprnt";
 import { escpos } from "./escpos";
-import type { ModuleOnly } from "./helpers";
 import { type Printer, printJobs, printers, terminals } from "./schema";
 
 /**
@@ -367,10 +366,7 @@ function readPrinter(body: Record<string, unknown>) {
   } as const;
 }
 
-export function registerPrinters(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-): void {
+export function registerPrinters(ctx: ModuleContext): void {
   /**
    * Every printer, with what happened last time anything was sent to one.
    *
@@ -380,7 +376,6 @@ export function registerPrinters(
    */
   ctx.app.get(
     "/api/pos/printers",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c: RouteContext) => {
@@ -441,7 +436,6 @@ export function registerPrinters(
 
   ctx.app.post(
     "/api/pos/printers",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c: RouteContext) => {
@@ -487,7 +481,6 @@ export function registerPrinters(
 
   ctx.app.patch(
     "/api/pos/printers/:id",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c: RouteContext) => {
@@ -635,7 +628,6 @@ export function registerPrinters(
 
   ctx.app.delete(
     "/api/pos/printers/:id",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c: RouteContext) => {
@@ -666,7 +658,6 @@ export function registerPrinters(
    */
   ctx.app.post(
     "/api/pos/printers/:id/test",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c: RouteContext) => {

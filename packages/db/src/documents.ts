@@ -34,7 +34,7 @@ import { demandDay, timezoneFor } from "./timezone";
  * and whether it reached the books.
  *
  * It sits in the shared data layer rather than in the invoicing module so that
- * a commercial module can drive it without importing a Free one — every module
+ * any module can drive it without importing the invoicing one — every module
  * already has this package, and none of them has each other.
  *
  * Returns null when the quote is not this organization's, so the caller
@@ -550,7 +550,7 @@ export async function copyInvoice(
  *
  * **The one implementation**, here rather than in Invoicing, because
  * `@sentrello/db` is underneath every module and three things outside Invoicing
- * need the answer: this file's raising door, Pro's recurring engine, and
+ * need the answer: this file's raising door, the recurring engine, and
  * whatever bills next. Invoicing re-exports it under its own name, so the
  * screens keep the import they had and there is still one function.
  *

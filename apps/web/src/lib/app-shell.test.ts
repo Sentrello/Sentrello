@@ -286,8 +286,8 @@ test("sections keep the order they are first met, and pages theirs", () => {
 });
 
 test("a heading with nothing under it is never produced", () => {
-  // The Free instance case: a section whose pages are all Pro disappears with
-  // them, rather than leaving a label over empty space.
+  // A section whose pages all belong to a module that is not loaded
+  // disappears with them, rather than leaving a label over empty space.
   const parts = sectionsOf([{ id: "a", label: "A", parent: "m" }]);
   expect(parts.every((p) => p.items.length > 0)).toBe(true);
   expect(parts.map((p) => p.heading)).toEqual([undefined]);
@@ -352,7 +352,7 @@ function first<T>(items: T[], what: string): T {
  *
  * One icon per section of the business, not per module — thirteen equal glyphs
  * said nothing about what belongs with what, and grew by one with every module
- * bought. The panel carries the difference, and carries it by recursion: a
+ * turned on. The panel carries the difference, and carries it by recursion: a
  * level with one occupant is never drawn, so the same code renders a flat list
  * of six, a set of headings, and three levels, without being told which.
  */

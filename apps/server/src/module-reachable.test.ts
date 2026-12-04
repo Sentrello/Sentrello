@@ -13,11 +13,11 @@ import { sourceFiles, unreachableRoutes } from "@sentrello/module-sdk";
  * API, and the API is right. The feature does not exist, because a customer
  * cannot reach it, and the notes say it is done so nobody looks again.
  *
- * Found by hand in four of the commercial modules before it was worth
- * automating, and the first run here found seven more in Free. The matching
- * itself lives in `@sentrello/module-sdk` so that both repositories use one
- * implementation: a second copy is a copy that gets the comparison subtly
- * wrong in one repository only.
+ * Found by hand in four of the optional modules before it was worth
+ * automating, and the first run here found seven more in the platform's own.
+ * The matching itself lives in `@sentrello/module-sdk` so that every sweep
+ * uses one implementation: a second copy is a copy that gets the comparison
+ * subtly wrong in one place only.
  */
 
 const root = join(import.meta.dir, "../../..");
@@ -48,10 +48,10 @@ const CALLED_BY_SOMETHING_ELSE: Record<string, string> = {
   // becoming a second way to write the books. The screens use
   // `/api/transactions`.
   "/api/expenses": "a customer's own scripts, from before the module",
-  // A Free-half route whose control is a paid one: locking the books through
-  // a date sits on the Tax and currency page, which ships in the
-  // pro-accounting bundle — so its caller is real and not in this repository.
-  // Verified against the bundle's screens, which read and write it.
+  // A route here whose control belongs to another module: locking the books
+  // through a date sits on the Tax and currency page, which ships with
+  // `pro-accounting` — so its caller is real and not among the screens read
+  // here. Verified against that module's screens, which read and write it.
   "/api/accounting/period":
     "the pro-accounting bundle's Tax and currency screen",
   // The three below were never reached by a screen and never reported either:

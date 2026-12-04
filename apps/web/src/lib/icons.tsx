@@ -72,8 +72,8 @@ export const GLYPHS: Record<string, string> = { ...FLEX, ...HOUSE };
 /**
  * Names a module may ask for that mean the same thing as a drawn one.
  *
- * A module in another repository was built against whatever name it was
- * built against, and a picture is not worth breaking somebody's nav over.
+ * A module was built against whatever name it was built against, and a
+ * picture is not worth breaking somebody's nav over.
  * Kept small and deliberate rather than growing into a synonym dictionary:
  * each line is a name that shipped before this set existed.
  */

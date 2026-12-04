@@ -20,7 +20,7 @@ import { join, relative, resolve } from "node:path";
  *
  * Two of them, found on 4 October 2026 — the door every module raises an
  * invoice through (a subscription period, a mid-period change, an appointment
- * that was kept) and Pro's inline recurring profile (a retainer). The US was
+ * that was kept) and the inline recurring profile (a retainer). The US was
  * the one market where the default happened to be right, which is the same
  * shape as the `?? "USD"` fallback its sibling in this folder sweeps for.
  *

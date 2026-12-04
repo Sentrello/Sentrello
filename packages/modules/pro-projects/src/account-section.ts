@@ -45,8 +45,6 @@ export function registerProjectsAccountSection(ctx: ModuleContext): void {
     id: "projects",
     label: "Your jobs",
     icon: "clipboard",
-    // Bought separately from Pro itself, so the licence has to say so.
-    entitlement: { module: "pro-projects" },
     hasAny: async (organizationId, contactId) => {
       const [row] = await db
         .select({ id: project.id })

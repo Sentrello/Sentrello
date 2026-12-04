@@ -10,7 +10,7 @@ import {
 /**
  * The rules live in the module SDK; what is the CRM's is its subject list.
  * Parsing through it here keeps every case below exercising exactly what the
- * Pro route enforces when a business defines a field.
+ * `pro-core` route enforces when a business defines a field.
  */
 const parseCustomFields = (input: unknown) => parse(input, [...CRM_SUBJECTS]);
 

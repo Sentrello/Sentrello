@@ -7,7 +7,7 @@ import { readdir } from "node:fs/promises";
  * The same guard `pro-core` carries, pointed at this package. pro-core reached
  * production without `@sentrello/email` on its `requires` list once, and
  * without a module that had stopped existing another time — both silently took
- * the whole paid half of the product down. This bundle will grow to import
+ * the whole of `pro-core` down. This bundle will grow to import
  * `@sentrello/db` and `@sentrello/auth` directly once the moved code arrives;
  * catching an import the container will not resolve is cheaper done here, on
  * every commit, than on a customer's instance.
@@ -16,7 +16,6 @@ const LINKED_BY_THE_CONTAINER = new Set([
   "@sentrello/module-sdk",
   "@sentrello/auth",
   "@sentrello/db",
-  "@sentrello/licensing-client",
   "@sentrello/email",
 ]);
 

@@ -11,8 +11,8 @@ import { join } from "node:path";
  * between a module's nav and the screens the web app registers, and those two
  * are written in different packages by different halves of a change.
  *
- * The commercial repositories have had this check since a module shipped with
- * three doors onto nothing. Core did not, which is the gap this closes — it
+ * The modules under `packages/modules` have had this check since one shipped
+ * with three doors onto nothing. Core did not, which is the gap this closes — it
  * finds nothing today, and that is what a guard is for.
  *
  * Read from source rather than imported: `App.tsx` is a browser bundle and

@@ -36,7 +36,6 @@ beforeAll(async () => {
   const context = {
     // biome-ignore lint/suspicious/noExplicitAny: a host standing in for the real one
     app: app as any,
-    entitled: () => true,
     registerNav: (entry: { id: string }) => void navIds.add(entry.id),
     registerPermission: () => {},
     registerSummary: () => {},

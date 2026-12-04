@@ -20,7 +20,6 @@ const days = (n: number) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
 beforeAll(async () => {
   crm.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},

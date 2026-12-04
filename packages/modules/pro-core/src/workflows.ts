@@ -31,7 +31,7 @@ import type {
   RouteContext,
 } from "@sentrello/module-sdk";
 import { callerKey, rateLimit, readCapped } from "@sentrello/module-sdk";
-import { type ProOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import {
   dispatch,
   replayRun,
@@ -190,7 +190,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerWorkflows(ctx: ModuleContext) {
   ctx.registerNav({
     id: "workflows",
     label: "Automations",
@@ -237,7 +237,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows",
     requireSession(),
     requirePermission(CRM),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const spec: ListSpec = {
@@ -292,7 +291,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/:id",
     requireSession(),
     requirePermission(CRM),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [workflow] = await db
@@ -352,7 +350,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/:id/runs",
     requireSession(),
     requirePermission(CRM),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [workflow] = await db
@@ -411,7 +408,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -458,7 +454,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/:id/draft",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [workflow] = await db
@@ -552,7 +547,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/:id/publish",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [workflow] = await db
@@ -712,7 +706,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/:id/pause",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [paused] = await db
@@ -748,7 +741,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/:id/webhook-address",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -816,7 +808,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/:id",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";
@@ -890,7 +881,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/:id/run",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -935,7 +925,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
    *
    * Inbound and sessionless, so it carries its own thinking:
    *
-   *  - entitlement first: on a lapsed licence the address stops existing;
    *  - rate-limited per caller before anything is read, and per automation
    *    once the secret has been shown, so neither a stranger guessing nor a
    *    runaway integration with the real address can flood the instance;
@@ -947,135 +936,129 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
    *    the caller feeds steps somebody with `crm: manage` published, with
    *    that person's authority, inside their own organization only.
    */
-  ctx.app.post(
-    "/api/workflows/hooks/:id/:secret",
-    proOnly,
-    async (c: RouteContext) => {
-      const byCaller = rateLimit(`workflow-hook:${callerKey(c)}`, 120, 60_000);
-      if (!byCaller.allowed) return c.text("Too many requests", 429);
+  ctx.app.post("/api/workflows/hooks/:id/:secret", async (c: RouteContext) => {
+    const byCaller = rateLimit(`workflow-hook:${callerKey(c)}`, 120, 60_000);
+    if (!byCaller.allowed) return c.text("Too many requests", 429);
 
-      /*
-       * A malformed id is the same not-found as a wrong secret. Without
-       * this the uuid cast in the query answers 500, which tells a prober
-       * they found a real route.
-       */
-      const id = c.req.param("id") ?? "";
-      if (
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          id,
-        )
-      ) {
-        return c.json({ error: "not found" }, 404);
-      }
+    /*
+     * A malformed id is the same not-found as a wrong secret. Without
+     * this the uuid cast in the query answers 500, which tells a prober
+     * they found a real route.
+     */
+    const id = c.req.param("id") ?? "";
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        id,
+      )
+    ) {
+      return c.json({ error: "not found" }, 404);
+    }
 
-      const [workflow] = await db
-        .select()
-        .from(definitions)
-        .where(eq(definitions.id, id))
-        .limit(1);
+    const [workflow] = await db
+      .select()
+      .from(definitions)
+      .where(eq(definitions.id, id))
+      .limit(1);
 
-      if (
-        !secretMatches(
-          c.req.param("secret") ?? "",
-          workflow?.webhookSecret ?? null,
-        ) ||
-        workflow?.status !== "live" ||
-        !workflow.liveVersionId
-      ) {
-        return c.json({ error: "not found" }, 404);
-      }
+    if (
+      !secretMatches(
+        c.req.param("secret") ?? "",
+        workflow?.webhookSecret ?? null,
+      ) ||
+      workflow?.status !== "live" ||
+      !workflow.liveVersionId
+    ) {
+      return c.json({ error: "not found" }, 404);
+    }
 
-      // With the secret shown, a runaway caller can still flood one rule.
-      const byHook = rateLimit(`workflow-hook:${workflow.id}`, 60, 60_000);
-      if (!byHook.allowed) return c.text("Too many requests", 429);
+    // With the secret shown, a runaway caller can still flood one rule.
+    const byHook = rateLimit(`workflow-hook:${workflow.id}`, 60, 60_000);
+    if (!byHook.allowed) return c.text("Too many requests", 429);
 
-      const [version] = await db
-        .select()
-        .from(versions)
-        .where(
-          and(
-            eq(versions.id, workflow.liveVersionId),
-            eq(versions.organizationId, workflow.organizationId),
-          ),
-        )
-        .limit(1);
-      const trigger = (version?.trigger ?? {}) as {
-        kind?: string;
-        when?: Condition[];
-      };
-      if (!version || trigger.kind !== "webhook") {
-        return c.json({ error: "not found" }, 404);
-      }
+    const [version] = await db
+      .select()
+      .from(versions)
+      .where(
+        and(
+          eq(versions.id, workflow.liveVersionId),
+          eq(versions.organizationId, workflow.organizationId),
+        ),
+      )
+      .limit(1);
+    const trigger = (version?.trigger ?? {}) as {
+      kind?: string;
+      when?: Condition[];
+    };
+    if (!version || trigger.kind !== "webhook") {
+      return c.json({ error: "not found" }, 404);
+    }
 
-      /*
-       * Read to the cap, not read and then measured.
-       *
-       * The cap was here already and did its job a moment too late: the whole
-       * body was in memory before its length was looked at, so a stranger —
-       * this route is public by design, authenticated by the secret in the
-       * path — could make the instance hold whatever they sent. The reader
-       * counts as it goes and abandons the stream the moment it is over.
-       */
-      const text = await readCapped(c.req.raw, MAX_HOOK_BODY);
-      if (text === null) {
-        return c.json({ error: "that is too much to read" }, 413);
-      }
-      let payload: Record<string, unknown>;
-      try {
-        const parsed: unknown = JSON.parse(text || "{}");
-        // A bare value or a list is still a record the steps can read.
-        payload =
-          parsed !== null &&
-          typeof parsed === "object" &&
-          !Array.isArray(parsed)
-            ? (parsed as Record<string, unknown>)
-            : { body: parsed };
-      } catch {
-        return c.json({ error: "That could not be read as JSON." }, 400);
-      }
+    /*
+     * Read to the cap, not read and then measured.
+     *
+     * The cap was here already and did its job a moment too late: the whole
+     * body was in memory before its length was looked at, so a stranger —
+     * this route is public by design, authenticated by the secret in the
+     * path — could make the instance hold whatever they sent. The reader
+     * counts as it goes and abandons the stream the moment it is over.
+     */
+    const text = await readCapped(c.req.raw, MAX_HOOK_BODY);
+    if (text === null) {
+      return c.json({ error: "that is too much to read" }, 413);
+    }
+    let payload: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(text || "{}");
+      // A bare value or a list is still a record the steps can read.
+      payload =
+        parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : { body: parsed };
+    } catch {
+      return c.json({ error: "That could not be read as JSON." }, 400);
+    }
 
-      // The trigger's conditions, held against what was posted.
-      const passes = (trigger.when ?? []).every((condition) =>
-        holds(condition, {
-          entity: "",
-          action: "created",
-          changed: [],
-          before: null,
-          after: payload,
-        }),
-      );
-      if (!passes) return c.json({ accepted: false });
+    // The trigger's conditions, held against what was posted.
+    const passes = (trigger.when ?? []).every((condition) =>
+      holds(condition, {
+        entity: "",
+        action: "created",
+        changed: [],
+        before: null,
+        after: payload,
+      }),
+    );
+    if (!passes) return c.json({ accepted: false });
 
-      /*
-       * A provider that did not hear back sends the call again, and says so
-       * with the same `Idempotency-Key`. Without one, every call is its own.
-       * Capped, because it is a stranger's text going into an index.
-       */
-      const idempotencyKey =
-        c.req.header("idempotency-key")?.trim().slice(0, 255) || null;
-      /*
-       * Not one of the keys this product writes for itself.
-       *
-       * A replay is claimed under `replay:<run id>`, in the same column and
-       * the same index. A caller who had been handed a run id by this very
-       * route could send that key first and every later "run it again" on
-       * that run was refused as already done, or send it after and be
-       * answered with the replay's own status and detail.
-       */
-      if (idempotencyKey?.startsWith("replay:")) {
-        return c.json({ error: "that Idempotency-Key is reserved" }, 400);
-      }
-      const outcome = await runFromCall(
-        workflow,
-        version,
-        payload,
-        new Date(),
-        idempotencyKey,
-      );
-      if ("error" in outcome) return c.json(outcome, 409);
-      return c.json({ accepted: true, ...outcome }, 202);
-    },
-  );
+    /*
+     * A provider that did not hear back sends the call again, and says so
+     * with the same `Idempotency-Key`. Without one, every call is its own.
+     * Capped, because it is a stranger's text going into an index.
+     */
+    const idempotencyKey =
+      c.req.header("idempotency-key")?.trim().slice(0, 255) || null;
+    /*
+     * Not one of the keys this product writes for itself.
+     *
+     * A replay is claimed under `replay:<run id>`, in the same column and
+     * the same index. A caller who had been handed a run id by this very
+     * route could send that key first and every later "run it again" on
+     * that run was refused as already done, or send it after and be
+     * answered with the replay's own status and detail.
+     */
+    if (idempotencyKey?.startsWith("replay:")) {
+      return c.json({ error: "that Idempotency-Key is reserved" }, 400);
+    }
+    const outcome = await runFromCall(
+      workflow,
+      version,
+      payload,
+      new Date(),
+      idempotencyKey,
+    );
+    if ("error" in outcome) return c.json(outcome, 409);
+    return c.json({ accepted: true, ...outcome }, 202);
+  });
 
   /**
    * A person answers the approval a run is waiting on.
@@ -1091,7 +1074,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/runs/:runId/decision",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -1161,7 +1143,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/runs/:runId/replay",
     requireSession(),
     requirePermission(MANAGE),
-    proOnly,
     async (c: RouteContext) => {
       const outcome = await replayRun(
         activeOrganizationId(c.get("session")),
@@ -1186,7 +1167,6 @@ export function registerWorkflows(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/workflows/runs/:runId",
     requireSession(),
     requirePermission(CRM),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [run] = await db

@@ -2,20 +2,12 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { auth } from "@sentrello/auth";
 import { memberWith, signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema, watchQueries } from "@sentrello/db";
-import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
+import { registerForTest } from "@sentrello/module-sdk";
 import proCore from "./index";
 
-/**
- * The contact timeline, present on Pro and gone the moment the licence is.
- *
- * The loader is the first layer — it never registers this bundle on a Free
- * instance. This pins the second: a licence that lapses while the process
- * runs takes the route with it, per request, without a restart. Checked with
- * `entitled` forced false, since a never-entitled boot never runs
- * `register()` at all.
- */
+/** The contact timeline. */
 const suffix = crypto.randomUUID().slice(0, 8);
-const email = `crm-lapse-${suffix}@example.test`;
+const email = `crm-timeline-${suffix}@example.test`;
 const app = registerForTest(proCore);
 
 let orgId: string;
@@ -33,7 +25,7 @@ beforeAll(async () => {
   headers = new Headers({ cookie, "content-type": "application/json" });
 
   const org = await auth.api.createOrganization({
-    body: { name: `CRM lapse ${suffix}`, slug: `crm-lapse-${suffix}` },
+    body: { name: `CRM timeline ${suffix}`, slug: `crm-timeline-${suffix}` },
     headers,
   });
   if (!org) throw new Error("could not create organization");
@@ -72,24 +64,6 @@ afterAll(async () => {
     await db.delete(schema.account).where(eq(schema.account.userId, u.id));
     await db.delete(schema.user).where(eq(schema.user.id, u.id));
   }
-});
-
-test("the timeline does not exist without entitlement", async () => {
-  // A real contact, so the entitled answer is 200 — a fictional id would be
-  // refused by the route's own lookup, and a gate that had gone would look
-  // exactly like one that refused.
-  const entitled = await app.request(
-    `http://localhost/api/contacts/${contactId}/timeline`,
-    { headers },
-  );
-  expect(entitled.status).toBe(200);
-
-  const lapsed = registerForTest(proCore, createModuleApp(), () => false);
-  const refused = await lapsed.request(
-    `http://localhost/api/contacts/${contactId}/timeline`,
-    { headers },
-  );
-  expect(refused.status).toBe(404);
 });
 
 /*
@@ -313,10 +287,9 @@ test("a viewer without CRM read is never told the deal exists", async () => {
     `http://localhost/api/contacts/${contactId}/timeline`,
     { headers: theirs },
   );
-  // 403, because they are a member who lacks a permission — not 404, which is
-  // what an unlicensed instance answers. `crm: read` is the same grant the deal
-  // board is behind, so the timeline can disclose nothing the deal itself does
-  // not.
+  // 403, because they are a member who lacks a permission. `crm: read` is the
+  // same grant the deal board is behind, so the timeline can disclose nothing
+  // the deal itself does not.
   expect(res.status).toBe(403);
   expect(await res.text()).not.toContain("41250");
 

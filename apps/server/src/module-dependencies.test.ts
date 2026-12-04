@@ -14,11 +14,11 @@ import { gitLines } from "./git-lines";
  * of their own when they merged into `money`, which imports both and registers
  * them itself. Three modules still named them:
  *
- * - `pro-core`, which is every Pro feature in the product
+ * - `pro-core`
  * - `mod-shop`
  * - `mod-pos`, which requires the Shop and went with it
  *
- * All three were entitled, installed, and simply absent. Nothing on any screen
+ * All three were installed and simply absent. Nothing on any screen
  * said why, and no test failed, because each module's own tests register it
  * directly and never go near the loader.
  *

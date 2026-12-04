@@ -26,11 +26,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import { demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import {
-  defineMiddleware,
-  defineModule,
-  publicBodyLimit,
-} from "@sentrello/module-sdk";
+import { defineModule, publicBodyLimit } from "@sentrello/module-sdk";
 import {
   backfillShopAccountLinks,
   registerShopAccountSection,
@@ -49,7 +45,7 @@ import { registerCustomerSelfService } from "./customer-self-service";
 import { registerCustomers } from "./customers";
 import { httpsOnly } from "./external-checkout";
 import { catchUpFees } from "./fees";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import {
   defaultWarehouse,
   freeToSellFor,
@@ -162,14 +158,13 @@ async function freeSlug(
   return `${base}-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+function registerCatalogue(ctx: ModuleContext) {
   // --- categories and collections -------------------------------------------
 
   ctx.app.get(
     "/api/shop/categories",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -188,7 +183,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/categories",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -246,7 +240,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/categories/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -301,7 +294,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/categories/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -353,7 +345,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/products",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 
@@ -595,7 +586,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/products",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -721,7 +711,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/products/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const product = await productIn(orgId, idFrom(c));
@@ -834,7 +823,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/products/:id/collections",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const product = await productIn(orgId, idFrom(c));
@@ -888,7 +876,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/products/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const product = await productIn(orgId, idFrom(c));
@@ -986,7 +973,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/variants/:id/recipe",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -1017,7 +1003,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/variants/:id/recipe",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -1153,7 +1138,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/variants/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -1280,7 +1264,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/variants/:id/prices",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -1369,7 +1352,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/variants/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -1446,7 +1428,6 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/settings",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       return c.json({
@@ -1554,26 +1535,24 @@ function registerCatalogue(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/settings",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     saveSettings,
   );
   ctx.app.put(
     "/api/shop/settings",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     saveSettings,
   );
 }
 
 export default defineModule({
   id: "shop",
-  tier: "module",
+  optional: true,
   /*
    * `money`, not `invoicing`. Invoicing stopped being a module of its own when
    * it merged into `money`, which imports and registers it — so this asked for
    * something the loader no longer has, and the Shop was silently absent on
-   * every instance that bought it. The POS requires the Shop, so it went too.
+   * every instance. The POS requires the Shop, so it went too.
    */
   requires: ["crm", "money"],
   migrations: {
@@ -1779,45 +1758,20 @@ export default defineModule({
       ctx.registerPermission(`shop:${p}`);
     }
 
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does these endpoints should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * Only the working side takes it. The storefront, the checkout, the
-     * customer accounts, the order-status and download links, the payment
-     * webhooks and the product images belong to the business's own
-     * customers, and a billing lapse must not turn into an abandoned basket
-     * or a paid-for file that will not download.
-     *
-     * The predicate is the loader's own: the module's id. If this bundle
-     * ever gains `includedWith`, this check gains it too, or the routes of a
-     * paying customer vanish while their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "shop" })) return c.notFound();
-      await next();
-    });
-
     // Ahead of the audit trail, which reads a JSON body before any route.
     limitPictureUploads(ctx);
     // First, so everything registered after it is covered.
     registerAudit(ctx);
-    registerAuditReader(ctx, moduleOnly);
-    registerCatalogue(ctx, moduleOnly);
-    registerMedia(ctx, moduleOnly);
+    registerAuditReader(ctx);
+    registerCatalogue(ctx);
+    registerMedia(ctx);
     registerCustomerAccounts(ctx);
     registerCustomerSelfService(ctx);
     registerShopAccountSection(ctx);
-    registerProductTypes(ctx, moduleOnly);
-    registerCustomers(ctx, moduleOnly);
-    registerPrivacy(ctx, moduleOnly);
-    registerWarehouses(ctx, moduleOnly);
+    registerProductTypes(ctx);
+    registerCustomers(ctx);
+    registerPrivacy(ctx);
+    registerWarehouses(ctx);
 
     /**
      * Baskets nobody came back to.
@@ -1868,20 +1822,12 @@ export default defineModule({
     ctx.registerJob({
       name: "catch-up-fees",
       cron: "17 * * * *",
-      // Re-checked per run, not just at boot: this one calls Stripe and
-      // posts to the books, which is the paid feature working unattended
-      // after a lapse. The two sweeps above are different on purpose — they
-      // only delete stale personal data, and a lapse must not turn a privacy
-      // promise off.
       handler: async () => {
-        if (!ctx.entitled({ module: "shop" })) {
-          return { skipped: "not entitled" };
-        }
         return catchUpFees();
       },
     });
-    registerSellingAdmin(ctx, moduleOnly);
-    registerPriceWindowAdmin(ctx, moduleOnly);
+    registerSellingAdmin(ctx);
+    registerPriceWindowAdmin(ctx);
     /*
      * What a plugin may use. Offered rather than exported, because a bundle
      * ships alone and the container links only the platform's packages — one
@@ -1890,9 +1836,9 @@ export default defineModule({
      */
     ctx.provide("shop", shopApi);
     registerStorefrontApi(ctx);
-    registerOrdersApi(ctx, moduleOnly);
+    registerOrdersApi(ctx);
     registerStorefrontHost(ctx);
-    registerShopSummary(ctx, moduleOnly);
+    registerShopSummary(ctx);
     registerShopSearch(ctx);
   },
 });

@@ -27,7 +27,7 @@ import {
 import { record } from "@sentrello/db/security-events";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { callerKey, rateLimit, secrets } from "@sentrello/module-sdk";
-import { type ModuleOnly, asTotal } from "./helpers";
+import { asTotal } from "./helpers";
 import {
   aiMentions,
   aiPrompts,
@@ -361,7 +361,7 @@ const SPENDING_TOOLS = [
   },
 ] as const;
 
-export function registerSeoMcp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerSeoMcp(ctx: ModuleContext) {
   /**
    * The key an agent carries.
    *
@@ -373,7 +373,6 @@ export function registerSeoMcp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/agent-key",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       /*
        * Not for a platform API key. The agent key answers for the whole
@@ -418,7 +417,6 @@ export function registerSeoMcp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/agent-key",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await db
@@ -446,16 +444,6 @@ export function registerSeoMcp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     },
   );
 
-  /*
-   * Deliberately outside `moduleOnly`.
-   *
-   * That gate answers 404 without an entitlement, which is right for a screen's
-   * route: an unlicensed instance should look like one that never had the
-   * bundle. Here the caller is a program holding a key we issued, and it
-   * deserves to be told which of the two things is wrong — an unknown key, or a
-   * lapsed licence — rather than left to guess from a bare not-found. The
-   * licence is checked below, in words.
-   */
   ctx.app.post("/api/seo/mcp", async (c: RouteContext) => {
     /*
      * Before the key is looked up, because looking it up is the expensive part.
@@ -488,16 +476,6 @@ export function registerSeoMcp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
       return c.json(
         fail(null, INVALID_REQUEST, "no key, or not a key this instance knows"),
         401,
-      );
-    }
-    if (!ctx.entitled({ module: "seo" })) {
-      return c.json(
-        fail(
-          null,
-          INVALID_REQUEST,
-          "this instance's search license is not current, so there is nothing to read",
-        ),
-        403,
       );
     }
     // Put away under Modules is put away for a key as well: the screens went,
@@ -662,7 +640,7 @@ export function registerSeoMcp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
 
     if (name === "spending") {
       const [row] = await db
-        .select({ cap: settings.monthlyCapMicros, source: settings.source })
+        .select({ cap: settings.monthlyCapMicros })
         .from(settings)
         .where(eq(settings.organizationId, orgId))
         .limit(1);
@@ -691,7 +669,6 @@ export function registerSeoMcp(ctx: ModuleContext, moduleOnly: ModuleOnly) {
         total: money(total),
         monthlyCapMicros: row?.cap ?? 0,
         monthlyCap: row?.cap ? money(row.cap) : null,
-        source: row?.source ?? "cloud",
         note: "Micros are millionths of a currency unit: 1,000,000 is one. A monthly limit of zero means no limit is set, and nothing but the provider's own balance stops a paid lookup.",
       });
     }

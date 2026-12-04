@@ -13,7 +13,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { DEFAULT_THRESHOLD, cluster as clusterKeywords } from "./clustering";
-import { type ModuleOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 import { ownedProject } from "./projects";
 import { keywords, rankings } from "./schema";
 import { money, sourceFor, spend } from "./source";
@@ -26,7 +26,7 @@ import { money, sourceFor, spend } from "./source";
  * every day for a list nobody reads, and refusing to save the other hundred
  * and eighty-five would mean doing the research again next month.
  */
-export function registerKeywords(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerKeywords(ctx: ModuleContext) {
   /**
    * Research: what else could this business rank for.
    *
@@ -38,7 +38,6 @@ export function registerKeywords(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/keywords/research",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -111,7 +110,6 @@ export function registerKeywords(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/keywords/cluster",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -224,7 +222,6 @@ export function registerKeywords(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/keywords",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const project = await ownedProject(orgId, c.req.query("projectId"));
@@ -352,7 +349,6 @@ export function registerKeywords(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/keywords",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -443,7 +439,6 @@ export function registerKeywords(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/keywords/:id",
     requireSession(),
     requirePermission({ seo: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -495,7 +490,6 @@ export function registerKeywords(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/keywords/:id",
     requireSession(),
     requirePermission({ seo: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

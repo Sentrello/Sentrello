@@ -11,7 +11,6 @@ import {
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { bookingQuestions, services } from "./schema";
 
 /**
@@ -195,12 +194,11 @@ export async function labelledAnswers(
   return out;
 }
 
-export function registerQuestions(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerQuestions(ctx: ModuleContext) {
   ctx.app.get(
     "/api/scheduling/services/:id/questions",
     requireSession(),
     requirePermission({ scheduling: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [service] = await db
@@ -223,7 +221,6 @@ export function registerQuestions(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/services/:id/questions",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [service] = await db
@@ -281,7 +278,6 @@ export function registerQuestions(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/questions/:id",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db

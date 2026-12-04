@@ -14,7 +14,6 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import { partsIn, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { covers } from "./price-windows";
 import { shopPriceWindowItems, shopPriceWindows, shopVariants } from "./schema";
 
@@ -56,15 +55,11 @@ function weekdaysOf(value: unknown): number[] | null {
   return days;
 }
 
-export function registerPriceWindowAdmin(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerPriceWindowAdmin(ctx: ModuleContext) {
   ctx.app.get(
     "/api/shop/price-windows",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const windows = await db
@@ -121,7 +116,6 @@ export function registerPriceWindowAdmin(
     "/api/shop/price-windows",
     requireSession(),
     requirePermission({ shop: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -194,7 +188,6 @@ export function registerPriceWindowAdmin(
     "/api/shop/price-windows/:id",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -258,7 +251,6 @@ export function registerPriceWindowAdmin(
     "/api/shop/price-windows/:id",
     requireSession(),
     requirePermission({ shop: ["delete"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db
@@ -287,7 +279,6 @@ export function registerPriceWindowAdmin(
     "/api/shop/price-windows/:id/items",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const windowId = c.req.param("id") ?? "";

@@ -20,14 +20,14 @@ import proAccounting from "./index";
  */
 const suffix = crypto.randomUUID().slice(0, 8);
 /**
- * The real Free half beside the bundle, the way an instance runs them.
+ * The real `money` module beside the bundle, the way an instance runs them.
  *
- * The bundle's routes lean on the chart the Free half owns — `/api/accounts`
- * is where a test gets an account to post against — so both register on one
- * app, exactly as the host loads them. `money` is imported by path from the
- * sibling checkout rather than statically: a static import across the
- * repository boundary pulls Core into this build's project references, and
- * `tsc -b` starts writing build output into Core's source tree.
+ * The bundle's routes lean on the chart `money` owns — `/api/accounts` is
+ * where a test gets an account to post against — so both register on one app,
+ * exactly as the host loads them. `money` is imported by path rather than
+ * statically: a static import of another package's source pulls it into this
+ * build's project references, and `tsc -b` starts writing build output into
+ * that package's source tree.
  */
 const app = createModuleApp();
 

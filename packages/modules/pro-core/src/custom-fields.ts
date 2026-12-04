@@ -11,7 +11,6 @@ import type {
   RouteContext,
 } from "@sentrello/module-sdk";
 import { parseCustomFields } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 
 /**
  * Defining the extra fields a business keeps on its contacts, companies and
@@ -19,22 +18,20 @@ import type { ProOnly } from "./helpers";
  *
  * The boiler model on a contact, the framework a company buys through, the
  * site access on a deal — none of them worth a migration, every business
- * wanting a different one. Defining them is the paid half of the feature;
- * the Free half stores and returns the values against whatever is already
- * defined, which is why a lapsed licence keeps every field readable and
- * every record intact.
+ * wanting a different one. Defining them is this bundle's half of the feature;
+ * the CRM module stores and returns the values against whatever is already
+ * defined.
  *
  * The rules are the platform's, in the module SDK, and the subject list is
- * shared with the Free half through `@sentrello/db/crm` — the coercion that
- * guards every record write must agree with the parser here about what a
- * field can attach to, and two lists would drift.
+ * shared with the CRM module through `@sentrello/db/crm` — the coercion that
+ * guards every record write must agree with the parser here about what a field
+ * can attach to, and two lists would drift.
  */
-export function registerCrmCustomFields(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerCrmCustomFields(ctx: ModuleContext) {
   ctx.app.put(
     "/api/crm/custom-fields",
     requireSession(),
     requirePermission({ crm: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -57,7 +54,7 @@ export function registerCrmCustomFields(ctx: ModuleContext, proOnly: ProOnly) {
         .onConflictDoUpdate({
           target: schema.crmSettings.organizationId,
           // Only the fields. The pipeline and the labels live on the same row
-          // and are the Free settings route's to change.
+          // and are the CRM settings route's to change.
           set: { customFields, updatedAt: new Date() },
         });
 

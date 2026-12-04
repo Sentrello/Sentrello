@@ -241,12 +241,12 @@ test("a customer who is fully paid up is not shown as overdue", () => {
 /**
  * The statement route, against a real organization's invoices and payments.
  *
- * The Free half's invoice routes register beside the bundle, the way an
- * instance runs them — raising and paying the invoices a statement reads is
- * their job, not this module's. `money` is imported by path from the sibling
- * checkout rather than statically: a static import across the repository
- * boundary pulls Core into this build's project references, and `tsc -b`
- * starts writing build output into Core's source tree.
+ * `money`'s invoice routes register beside the bundle, the way an instance
+ * runs them — raising and paying the invoices a statement reads is their job,
+ * not this module's. `money` is imported by path rather than statically: a
+ * static import of another package's source pulls it into this build's project
+ * references, and `tsc -b` starts writing build output into that package's
+ * source tree.
  */
 const suffix = crypto.randomUUID().slice(0, 8);
 const email = `statements-${suffix}@example.test`;
@@ -512,32 +512,6 @@ test("a statement belongs to one business only", async () => {
 // ---------------------------------------------------------------------------
 // The gate
 // ---------------------------------------------------------------------------
-
-/**
- * The statement route, gone on an unentitled instance.
- *
- * Checked with `entitled` forced false — an entitled-then-lapsed instance,
- * following `pro-reports.test.ts`'s pattern, since a never-entitled boot
- * never runs `register()` at all. 404 rather than 403, so nothing about an
- * instance's licence is inferable from the shape of the refusal.
- */
-test("a statement of account does not exist without entitlement", async () => {
-  const lapsed = registerForTest(proAccounting, createModuleApp(), () => false);
-  const refused = await lapsed.request(
-    `http://localhost/api/invoicing/statements/${contactId}`,
-    { headers },
-  );
-  expect(refused.status).toBe(404);
-
-  // And the same request on the entitled app reaches the statement, so the
-  // refusal above is about the licence rather than about a route that never
-  // worked.
-  const allowed = await app.request(
-    `http://localhost/api/invoicing/statements/${contactId}`,
-    { headers },
-  );
-  expect(allowed.status).toBe(200);
-});
 
 /**
  * A payment inside the window, against an invoice raised before it.

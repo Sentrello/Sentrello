@@ -8,8 +8,7 @@ import { join } from "node:path";
  * written by somebody explaining a real case:
  *
  *   - the marketing site's repository, named in three legal files;
- *   - the instance that mints every customer's licence, in five comments and a
- *     test fixture;
+ *   - our own instance, in five comments and a test fixture;
  *   - the demo's own domain as a worked example in the cookie-scope rules,
  *     twenty-four times, and the web host's real IP address as the vendor
  *     address in an HMRC fraud-header fixture.
@@ -17,9 +16,8 @@ import { join } from "node:path";
  * None of it was carelessness. Each one was somebody making a comment concrete
  * by naming the machine it actually happened on, which is normally the right
  * instinct and is exactly wrong here: a public repository is the one place
- * where "the instance we saw this on" has to stay anonymous. Naming the
- * control plane points at the one host worth attacking, from a page anybody
- * can read.
+ * where "the instance we saw this on" has to stay anonymous. Naming it points
+ * at the one host worth attacking, from a page anybody can read.
  *
  * `get.sentrello.com` is deliberately allowed. It is the address inside every
  * customer's install command and appears in the README on purpose — product

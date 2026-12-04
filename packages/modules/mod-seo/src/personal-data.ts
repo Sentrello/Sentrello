@@ -18,14 +18,14 @@ import { keywords, projects, usage } from "./schema";
  *
  * **The disclosure is the important half.** Article 15(1)(c) entitles somebody
  * to know the recipients of their data, not only what is held. This module is
- * the one place in the platform where data can leave the customer's own server:
- * choosing SEO Cloud sends the keywords and domains to Sentrello's service, and
- * for that traffic Sentrello is a processor rather than a vendor who never sees
- * anything.
+ * the one place in the platform where data once left the customer's own server:
+ * the SEO Cloud, a hosted service since withdrawn, was sent the keywords and
+ * domains, and for that traffic Sentrello was a processor rather than a vendor
+ * who never sees anything.
  *
- * Everywhere else the honest line is "self-hosted, we never see your data".
- * Here it is not, and an export that quietly omitted that would be the platform
- * telling somebody a comfortable thing that is untrue.
+ * Nothing new goes there. The rows that record what did are still disclosed,
+ * because an export that quietly omitted them would be the platform telling
+ * somebody a comfortable thing that is untrue.
  */
 export function registerSeoPersonalData(ctx: ModuleContext) {
   const projectsFor = async (orgId: string, email?: string, id?: string) => {
@@ -136,7 +136,7 @@ export function registerSeoPersonalData(ctx: ModuleContext) {
              * platform can claim, and somebody reading an export deserves to
              * see the exception rather than infer it.
              */
-            note: "Every other part of this platform runs on this business's own server and sends nothing out. The SEO Cloud is the one place data leaves it, and only when a business chooses that source instead of its own provider account.",
+            note: "Every other part of this platform runs on this business's own server and sends nothing out. The SEO Cloud was the one place data left it, and only while a business chose that source instead of its own provider account. The service has been withdrawn and nothing is sent there now.",
           },
         });
       }

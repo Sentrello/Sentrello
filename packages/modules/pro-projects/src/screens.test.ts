@@ -19,7 +19,7 @@ import bundle from "./index";
 const drawn = () => screensDrawn(uiSource(`${import.meta.dir}/../ui/src`));
 const asked = () =>
   navAsked((spy) =>
-    registerForTest(bundle as never, undefined, () => true, {
+    registerForTest(bundle as never, undefined, {
       registerNav: spy,
     } as never),
   );

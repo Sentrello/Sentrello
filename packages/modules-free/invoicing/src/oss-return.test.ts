@@ -86,7 +86,7 @@ async function ownerOf(
 }
 
 beforeAll(async () => {
-  invoicing.register({ app, entitled: () => true, ...noop });
+  invoicing.register({ app, ...noop });
   ({ orgId, headers } = await ownerOf(email, `OSS ${suffix}`, "IE", "EUR"));
   ({ orgId: kronaOrgId, headers: kronaHeaders } = await ownerOf(
     kronaEmail,

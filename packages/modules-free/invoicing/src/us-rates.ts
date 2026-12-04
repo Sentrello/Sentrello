@@ -19,8 +19,8 @@ import { usStateCode } from "./us-nexus-thresholds";
  * business connects on its own account** in settings, the way a card
  * processor is, so the cost and the relationship are theirs; and the
  * **manually maintained rate table stays the free path**, because most of
- * the businesses this is sold to charge one or two jurisdictions' rates and
- * can type them in once.
+ * the businesses this is for charge one or two jurisdictions' rates and can
+ * type them in once.
  *
  * The manual path: name each rate with its jurisdiction — "US-TX" 6.25%,
  * "US-TX-AUSTIN" 2% — and this lookup returns everything that applies to an
@@ -52,8 +52,8 @@ export interface UsRate {
  * Deliberately the same shape as a payment provider: credentials live with
  * the provider's own settings (sealed, never echoed), `configured` says
  * whether this organisation has switched it on, and the lookup route asks
- * providers before falling back to the manual table. Nothing in the free
- * core implements one — this is the socket, not the plug.
+ * providers before falling back to the manual table. Nothing in the
+ * platform implements one — this is the socket, not the plug.
  */
 export interface UsRateProvider {
   id: string;

@@ -36,7 +36,7 @@ const ui = (name: string) =>
 
 const nav = (mod: unknown) =>
   navAsked((spy) =>
-    registerForTest(mod as never, undefined, () => true, {
+    registerForTest(mod as never, undefined, {
       registerNav: spy,
     } as never),
   );

@@ -670,7 +670,7 @@ function PageDetail({
 /**
  * The site itself, and the versions and languages it is published in.
  *
- * All of this was database-only: somebody who bought the module could publish
+ * All of this was database-only: somebody who set the module up could publish
  * their repository and then had no way to name the site, colour it, or add a
  * second version. The rules that keep a site readable — one default version,
  * one default language, neither able to reach zero — are enforced on the
@@ -831,7 +831,7 @@ function Appearance() {
      *
      * This said "Connect a repository on the Settings page and sync once" — and
      * that screen refused, because every door into this module needed a site row
-     * that nothing created. A business that bought the module had all of its
+     * that nothing created. A business that turned the module on had all of its
      * screens and no way to begin. Naming the site is what makes it, so the
      * screen that names it is the one that offers to.
      */

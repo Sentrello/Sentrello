@@ -58,8 +58,8 @@
  * named in, and the ratchet in `packages/db/src/retention.test.ts` that
  * refuses a table missing from both.
  *
- * By table name, so a Pro or optional module's table called `invoices` is
- * refused exactly as Core's is. A name with a schema on it — `seo_cloud.calls`
+ * By table name, so any other module's table called `invoices` is refused
+ * exactly as Core's is. A name with a schema on it — `seo_cloud.calls`
  * — is matched qualified instead, for the handful whose bare name is a word
  * an unrelated module could reasonably use for a log of its own.
  */
@@ -119,15 +119,14 @@ export const STATUTORY_TABLES = [
   "vendor_credits",
 
   /*
-   * What a customer bought from us, and what we billed them for it.
+   * The record of a sale that carries no amount.
    *
-   * These live in the control plane rather than in a business's own instance,
-   * and none of them carries an amount — which is exactly why the column-name
-   * ratchet never saw them. A licence, its subscription and the entitlements
-   * it grants are the record of a sale: the answer to "what did they pay for,
-   * and when did it start" is in dates and identifiers, and it is the evidence
-   * behind every invoice we raise. The usage invoices and the call and credit
-   * ledgers behind them are the metered half of the same thing.
+   * Which is exactly why the column-name ratchet never saw them. A licence,
+   * its subscription and the entitlements it grants are the record of a sale:
+   * the answer to "what did they pay for, and when did it start" is in dates
+   * and identifiers, and it is the evidence behind the invoice raised for it.
+   * The usage invoices and the call and credit ledgers behind them are the
+   * metered half of the same thing.
    */
   "licenses",
   "license_subscriptions",
@@ -552,7 +551,7 @@ const classified = new Set<string>();
  *
  * `classifySchema` was the whole mechanism and it only ever ran where somebody
  * remembered to call it. Core asserts its own coverage in its own suite;
- * nothing in Core could prove that `Pro` or `Modules` did the same, and a
+ * nothing in Core could prove that the modules outside it did the same, and a
  * repository that simply never called it was indistinguishable from one that
  * called it and passed. "Protected where we remembered" is not a guarantee.
  *

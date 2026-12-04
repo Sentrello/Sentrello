@@ -16,7 +16,6 @@ import {
 } from "@sentrello/db";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { resolveOrderType } from "./order-types";
 import { deliver, printersFor } from "./printers";
 import {
@@ -476,7 +475,7 @@ const STAGES = {
   served: "servedAt",
 } as const;
 
-export function registerKitchen(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerKitchen(ctx: ModuleContext) {
   /**
    * Send it.
    *
@@ -485,7 +484,6 @@ export function registerKitchen(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.post(
     "/api/pos/tickets/:id/fire",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {
@@ -556,7 +554,6 @@ export function registerKitchen(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.get(
     "/api/pos/pass",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {
@@ -678,7 +675,6 @@ export function registerKitchen(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.post(
     "/api/pos/pass/:fireId/:stage",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {

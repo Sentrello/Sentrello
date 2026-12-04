@@ -12,9 +12,9 @@ import { stripComments } from "./scan-text";
  * so nobody looks again.
  *
  * Found by hand in four modules before it was worth writing down. It lives in
- * the SDK rather than in either repository's tests because Core's modules and
- * the commercial ones have the same shape of hole, and a second copy of this
- * is a copy that gets the matching subtly wrong in one repository only.
+ * the SDK rather than in one package's tests because Core's modules and the
+ * rest have the same shape of hole, and a second copy of this is a copy that
+ * gets the matching subtly wrong in one place only.
  *
  * Source is read as text on purpose. The screens are compiled for the browser
  * against `window.__sentrello` and cannot be imported into a test.

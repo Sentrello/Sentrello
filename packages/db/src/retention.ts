@@ -56,8 +56,8 @@ import * as schema from "./schema";
  * `crm_webhook_deliveries`, `reminder_log`, `payment_webhook_events`,
  * `archive_runs` — are the ones a policy is actually written against.
  *
- * Core's schema only. A module in another repository keeps its own list
- * against its own schema; what protects the shared names across the boundary
+ * Core's schema only. A module with a schema of its own keeps its own list
+ * against it; what protects the shared names across the boundary
  * is `STATUTORY_TABLES`, which matches by name.
  */
 export const NON_STATUTORY_TABLES = [
@@ -149,7 +149,7 @@ export const NON_STATUTORY_TABLES = [
  * gaps are empty — the declaration returns them — but a repository that skips
  * the declaration entirely no longer looks the same as one that passed it.
  *
- * `Pro` and `Modules` each need one line like this beside their own schema.
+ * A module with a schema of its own needs one line like this beside it.
  */
 declareClassification(schema, NON_STATUTORY_TABLES);
 

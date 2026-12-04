@@ -49,7 +49,7 @@ for (const module of [
   docs,
   links,
 ]) {
-  registerForTest(module, undefined, undefined, {
+  registerForTest(module, undefined, {
     registerNav: (entry: { id: string }) => {
       navIds.add(entry.id);
     },

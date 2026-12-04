@@ -29,7 +29,7 @@ import {
   originAllowed,
 } from "@sentrello/module-sdk";
 import { checkoutByToken } from "./checkout";
-import { type ModuleOnly, asTotal, withSeat } from "./helpers";
+import { asTotal, withSeat } from "./helpers";
 import {
   NOT_OURS,
   type ShopPaymentEvent,
@@ -121,7 +121,7 @@ export function storefrontPages(
     : returnTo;
 }
 
-export function registerOrdersApi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerOrdersApi(ctx: ModuleContext) {
   /**
    * Pay for a basket.
    *
@@ -508,7 +508,6 @@ export function registerOrdersApi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/orders",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
 
@@ -659,7 +658,6 @@ export function registerOrdersApi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/orders/:id",
     requireSession(),
     requirePermission({ shop: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id");
@@ -703,7 +701,6 @@ export function registerOrdersApi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/orders/:id/fulfillments",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);
@@ -748,7 +745,6 @@ export function registerOrdersApi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/orders/:id/refund",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);
@@ -877,7 +873,6 @@ export function registerOrdersApi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/orders/:id/notes",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);
@@ -905,7 +900,6 @@ export function registerOrdersApi(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/shop/orders/:id/cancel",
     requireSession(),
     requirePermission({ shop: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);

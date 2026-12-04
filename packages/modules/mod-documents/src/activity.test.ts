@@ -302,11 +302,3 @@ test("one organization's history is not another's", async () => {
     .delete(documentEvents)
     .where(eq(documentEvents.organizationId, OTHER_ORG));
 });
-
-test("without the licence the feed does not exist", async () => {
-  const dark = registerForTest(documentsModule, undefined, () => false);
-  const res = await dark.request("http://localhost/api/documents/activity", {
-    headers,
-  });
-  expect(res.status).toBe(404);
-});

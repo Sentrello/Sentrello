@@ -16,24 +16,22 @@ import proAccounting from "./index";
 /**
  * Banking: transfers, statements, and the matching that writes the books.
  *
- * These ran beside the rest of the paid half before banking moved into this
- * bundle; the order is kept because it is load-bearing — the statement
- * imported early is the statement the match tests reconcile against.
+ * These ran beside the rest of the accounting package before banking moved
+ * into this bundle; the order is kept because it is load-bearing — the
+ * statement imported early is the statement the match tests reconcile against.
  */
 
 const suffix = crypto.randomUUID().slice(0, 8);
 const email = `pro-banking-${suffix}@example.test`;
 
 /**
- * The real Free half beside the bundle, the way an instance runs them.
+ * The real `money` module beside the bundle, the way an instance runs them.
  *
- * Bills still register from the accounting package's own Pro half, and the
- * chart, the ledger reports and `/api/accounts` are the Free half's — so both
- * halves go on one app, exactly as the host loads them. `money` is imported
- * by path from the sibling checkout rather than statically: a static import
- * across the repository boundary pulls Core into this build's project
- * references, and `tsc -b` starts writing build output into Core's source
- * tree.
+ * The chart, the ledger reports and `/api/accounts` are `money`'s — so both go
+ * on one app, exactly as the host loads them. `money` is imported by path
+ * rather than statically: a static import of another package's source pulls it
+ * into this build's project references, and `tsc -b` starts writing build
+ * output into that package's source tree.
  */
 const app = createModuleApp();
 
@@ -185,23 +183,6 @@ const accountId = async (code: string) => {
 // ---------------------------------------------------------------------------
 // The gate
 // ---------------------------------------------------------------------------
-
-test("none of this exists without entitlement", async () => {
-  // The loader never registers a Pro bundle on a Free instance, so these
-  // paths do not exist there at all. This pins the second layer: a licence
-  // that lapses while the process runs takes the routes with it.
-  const lapsed = registerForTest(proAccounting, createModuleApp(), () => false);
-  for (const path of [
-    "/api/bank-accounts",
-    "/api/bank-transactions",
-    "/api/bank-rules",
-    "/api/bank-feeds",
-    "/api/reconciliations",
-  ]) {
-    const res = await lapsed.request(`http://localhost${path}`, { headers });
-    expect(res.status).toBe(404);
-  }
-});
 
 // ---------------------------------------------------------------------------
 // Transfers and statements

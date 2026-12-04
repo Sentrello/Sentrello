@@ -30,7 +30,6 @@ process.env.SENTRELLO_DATA_DIR = `/tmp/sentrello-test-${crypto.randomUUID().slic
 beforeAll(async () => {
   crm.register({
     app,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},
@@ -2030,8 +2029,8 @@ test("somebody's history holds their deals and nobody else's", async () => {
 });
 
 test("a business's own fields are stored on the record, and nothing else is", async () => {
-  // Defined through the Pro bundle's own route in production. Planted on the
-  // settings row here, because what this file owns is the Free half — the
+  // Defined through `pro-core`'s own route in production. Planted on the
+  // settings row here, because what this file owns is the CRM's half — the
   // values-on-records path, which runs against whatever is defined.
   const defined = [
     {
@@ -2148,8 +2147,8 @@ test("an instance without the custom field editor keeps the fields it has", asyn
   });
 
   // Saving anything else still works, with the fields sent back unchanged the
-  // way the real screen does. Refusing this would take away six free things to
-  // gate one — and it is the case `jsonb` key reordering silently breaks.
+  // way the real screen does. Refusing this would take away six other things
+  // to guard one — and it is the case `jsonb` key reordering silently breaks.
   expect((await save(free, [boiler])).status).toBe(200);
 
   // Adding one is refused, and says why rather than dropping the write.
@@ -2188,7 +2187,6 @@ test("an instance without the custom field editor keeps the fields it has", asyn
   const withEditor = new Hono<SentrelloEnv>();
   crm.register({
     app: withEditor,
-    entitled: () => true,
     registerNav: () => {},
     registerPermission: () => {},
     registerSummary: () => {},
@@ -2386,7 +2384,7 @@ test("a change of consent is written down, and an unchanged one is not", async (
 /**
  * The feed an automation fires on.
  *
- * Nothing in Free reads it, and it is written here anyway: a workflow that
+ * Nothing in the CRM reads it, and it is written here anyway: a workflow that
  * sends a follow-up when a deal is won has to learn that a deal was won, and
  * the fact of a row changing used to exist only for the length of the request.
  *

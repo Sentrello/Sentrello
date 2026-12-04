@@ -12,9 +12,8 @@ import { stripeProvider } from "./stripe";
  * copied is the step that decrypts a secret key and picks a processor. A
  * divergence there is not a cosmetic one.
  *
- * It lives in the SDK rather than in either module because both repositories
- * can reach the SDK and neither can reach the other: the Shop is commercial
- * and Settings is in the public core.
+ * It lives in the SDK rather than in either module because both can reach
+ * the SDK and neither can reach the other.
  *
  * The row is taken by shape rather than by importing its type. This package is
  * the contract modules link against and it depends on nothing but Hono —

@@ -13,9 +13,6 @@ import {
 
 test("every organization's public pages credit Sentrello", async () => {
   expect(await creditFor(crypto.randomUUID())).toEqual(SENTRELLO_CREDIT);
-  // What Pro and Modules still pass as a second argument changes nothing.
-  expect(await creditFor(crypto.randomUUID(), true)).toEqual(SENTRELLO_CREDIT);
-  expect(await creditFor(crypto.randomUUID(), false)).toEqual(SENTRELLO_CREDIT);
 });
 
 test("so does the sign-in page, which has no organization to ask about", async () => {

@@ -21,7 +21,7 @@ import { asFlag } from "@sentrello/db/request-values";
 import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type ProOnly, asDayOrNothing, fits } from "./helpers";
+import { asDayOrNothing, fits } from "./helpers";
 
 /**
  * Adding up what the bank says and refusing to accept a difference.
@@ -35,12 +35,11 @@ import { type ProOnly, asDayOrNothing, fits } from "./helpers";
  *
  * It is the one place in the module that will not take "close enough".
  */
-export function registerReconciliation(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerReconciliation(ctx: ModuleContext) {
   ctx.app.get(
     "/api/reconciliations",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -88,7 +87,6 @@ export function registerReconciliation(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reconciliations",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -192,7 +190,6 @@ export function registerReconciliation(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reconciliations/:id",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await reconciliationOf(orgId, c.req.param("id") ?? "");
@@ -215,7 +212,6 @@ export function registerReconciliation(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reconciliations/:id/lines/:lineId",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await reconciliationOf(orgId, c.req.param("id") ?? "");
@@ -331,7 +327,6 @@ export function registerReconciliation(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reconciliations/:id/finish",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await reconciliationOf(orgId, c.req.param("id") ?? "");
@@ -421,7 +416,6 @@ export function registerReconciliation(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reconciliations/:id",
     requireSession(),
     requirePermission({ bookkeeping: ["delete"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const found = await reconciliationOf(orgId, c.req.param("id") ?? "");

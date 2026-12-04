@@ -90,7 +90,7 @@ async function deletedIds(
  * The notes an earlier delete took with a contact, as the feed kept them.
  *
  * A contact deleted last week took its notes in that delete, and the files on
- * them stayed on the disk — a delete the paid tier can still undo must leave
+ * them stayed on the disk — a delete `pro-core` can still undo must leave
  * them there to come back to. The feed's copy of those notes is the only thing
  * left that says which files were theirs, and the redaction below empties it,
  * so this is read first.

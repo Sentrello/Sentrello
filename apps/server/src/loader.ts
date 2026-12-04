@@ -1,6 +1,5 @@
 import type { ModuleJob } from "@sentrello/jobs";
 import type {
-  EntitlementNeed,
   SentrelloEnv,
   SentrelloModule,
   SentrelloSession,
@@ -33,22 +32,8 @@ import {
 } from "@sentrello/module-sdk";
 import type { Hono } from "hono";
 
-/**
- * What a module is told when it asks whether it has been paid for.
- *
- * Everything is free, so the answer is always yes. A function still exists
- * because Pro and Modules call `ctx.entitled` until their own pass.
- */
-const entitled = (_need: EntitlementNeed): boolean => true;
-
 export function loadModules(
   app: Hono<SentrelloEnv>,
-  /**
-   * @deprecated ignored: every installed module loads. The argument stays so
-   * the tests in Pro and Modules that call this keep compiling until they stop
-   * passing it.
-   */
-  _entitled: unknown,
   modules: SentrelloModule[],
 ) {
   // The nav id is the module's choice and need not match its module id —
@@ -82,10 +67,9 @@ export function loadModules(
   const navVisibility = new Map<string, (s: SentrelloSession) => boolean>();
   /** What each entry's screen needs, for `/api/_meta` to filter by role. */
   const navPermissions = new Map<string, Record<string, string[]>>();
-  // Which module each nav entry belongs to, and what tier that module is.
-  // Optional modules are the only ones a business turns on and off — the Free
-  // ones are the product, not a purchase.
-  const tiers = new Map<string, SentrelloModule["tier"]>();
+  // The modules that declared themselves optional. They are the only ones a
+  // business turns on and off — the rest are the product itself.
+  const optional = new Set<string>();
   const permissions: string[] = [];
   const jobs: ModuleJob[] = [];
   const loaded = new Set<string>();
@@ -101,7 +85,7 @@ export function loadModules(
   /*
    * And the three that were left to whichever test file remembered.
    *
-   * Each outlives a load, so a module the licence stopped granting went on
+   * Each outlives a load, so a module that no longer loaded went on
    * answering the search box and a subject access request, and went on keeping
    * its prefix out of the `noindex` header this instance puts on everything it
    * has not published. Search was the loud one — it deduplicates nothing, so a
@@ -120,14 +104,14 @@ export function loadModules(
   clearServices();
   clearContactLinks();
 
-  /** Entitled and held back by a dependency, as the passes go round. */
+  /** Held back by a dependency, as the passes go round. */
   const blocked = new Map<string, string[]>();
   /**
-   * What did not load for a reason that is nobody's licence.
+   * What did not load because it threw.
    *
    * Reported through `unmet` beside the missing dependencies, because from a
-   * business's side they are one fault: a module that was paid for and is not
-   * there.
+   * business's side they are one fault: a module that was installed and is
+   * not there.
    */
   const broke: { name: string; reason: string }[] = [];
   /** Tried once and threw. Remembered, or the next pass would try it again. */
@@ -148,7 +132,7 @@ export function loadModules(
          * whichever won the race, and half-working is worse to diagnose than
          * dark. What was wrong is that it happened in silence: a renamed
          * bundle the installer left behind, or a module that copied another's
-         * id, took a paid feature away with nothing anywhere naming it.
+         * id, took a feature away with nothing anywhere naming it.
          *
          * Only when it really is a second object: the loop passes over an
          * already-loaded module every round.
@@ -199,7 +183,6 @@ export function loadModules(
       try {
         m.register({
           app,
-          entitled,
           registerNav: ({ visibleTo, requires, ...i }) => {
             /*
              * The one id here that cannot be scoped by module: it is the URL
@@ -231,12 +214,11 @@ export function loadModules(
             addSummary({ ...summary, moduleId: m.id }),
           // One dashboard panel, declared individually. The dashboard arranges
           // whatever this instance's modules registered, and gates each widget
-          // by its own entitlement and permission before offering it.
+          // by its own permission before offering it.
           registerWidget: (widget) => addWidget({ ...widget, moduleId: m.id }),
           // One section of the unified customer account page, declared
-          // individually like a widget. Gated the same two ways: entitlement
-          // decides whether it exists at all, `hasAny` whether this customer's
-          // page ever mentions it.
+          // individually like a widget. `hasAny` decides whether this
+          // customer's page ever mentions it.
           registerAccountSection: (section) =>
             addAccountSection({ ...section, moduleId: m.id }),
           // That this module listens to a payment processor. One endpoint per
@@ -307,7 +289,7 @@ export function loadModules(
         console.error(`[modules] ${m.id} failed while starting up`, err);
         continue;
       }
-      tiers.set(m.id, m.tier);
+      if (m.optional) optional.add(m.id);
       loaded.add(m.id);
       progress = true;
     }
@@ -351,9 +333,8 @@ export function loadModules(
    * screen has its own tabs and the URLs still resolved.
    *
    * Said at boot rather than asserted in a test, because a test can only cover
-   * the modules the repository that holds it can load, and the licence decides
-   * what a given instance runs. This sees whatever actually started, including
-   * a bundle written by somebody else.
+   * the modules it loads, and an instance may run others. This sees whatever
+   * actually started, including a bundle written by somebody else.
    *
    * A warning, not a refusal: the entry is invisible either way, and taking a
    * whole module down over a misplaced menu item would be a worse trade than
@@ -390,7 +371,7 @@ export function loadModules(
     nav,
     navVisibility,
     navPermissions,
-    tiers,
+    optional,
     permissions,
     jobs,
     loaded: [...loaded],

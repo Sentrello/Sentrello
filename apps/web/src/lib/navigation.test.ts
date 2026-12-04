@@ -31,7 +31,7 @@ test("a view has one address, and it round-trips", () => {
 });
 
 test("a module this instance does not have is not opened", () => {
-  // An old bookmark, or a link from somebody whose licence includes more.
+  // An old bookmark, or a link from somebody whose instance runs more.
   expect(viewFromPath("/scheduling", known)).toBeNull();
   expect(viewFromPath("/scheduling/abc", known)).toBeNull();
   expect(viewFromPath("/", known)).toBeNull();

@@ -6,7 +6,7 @@ import { gitLines } from "./git-lines";
 /**
  * Nothing that was written to answer a question stays in the repository.
  *
- * Twice now. `dbg.tmp.ts` was committed in the Pro repository — fifteen lines
+ * Twice now. `dbg.tmp.ts` was committed beside `pro-core` — fifteen lines
  * written to find out what error a unique-constraint violation throws, which
  * ran `create table` at the top level. And a `diag-check.ts` written here to
  * reproduce a lockout survived because the command that would have deleted it
@@ -131,11 +131,8 @@ test("nothing is committed at the root except what belongs there", () => {
 /**
  * Every package says what it is licensed under.
  *
- * Not one of the seventeen packages across the three repositories did. For a
- * product whose free half is copyleft and whose paid half is closed, "no
- * licence stated" is the worst of both: the commercial code carries no stated
- * restriction, and the copyleft terms are not attached to the packages that
- * carry them.
+ * Not one of the packages did, and for a copyleft product "no licence stated"
+ * means the terms are not attached to the packages that carry them.
  *
  * It also matters mechanically. Every tool that assembles a bill of materials —
  * including this repository's own `scripts/sbom.ts` — reads this field, and a

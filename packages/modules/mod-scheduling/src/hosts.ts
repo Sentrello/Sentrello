@@ -12,7 +12,6 @@ import {
   asWholeNumberOrNothing,
 } from "@sentrello/db/request-values";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { schedules, serviceHosts, services } from "./schema";
 
 /**
@@ -136,7 +135,7 @@ export async function namesFor(
   );
 }
 
-export function registerHosts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerHosts(ctx: ModuleContext) {
   /**
    * Who there is to choose from.
    *
@@ -153,7 +152,6 @@ export function registerHosts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/people",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -174,7 +172,6 @@ export function registerHosts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/services/:id/hosts",
     requireSession(),
     requirePermission({ scheduling: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -236,7 +233,6 @@ export function registerHosts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/taxes",
     requireSession(),
     requirePermission({ scheduling: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const taxes = await db
@@ -267,7 +263,6 @@ export function registerHosts(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/scheduling/services/:id/hosts",
     requireSession(),
     requirePermission({ scheduling: ["update"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

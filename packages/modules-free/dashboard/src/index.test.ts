@@ -654,7 +654,7 @@ test("a completed guide is not offered for restoration", async () => {
 });
 
 /**
- * A module bought on day 200 gets its day one.
+ * A module that arrives on day 200 gets its day one.
  *
  * The platform's own setting up may be years finished, or put away half-done
  * — neither is a verdict on a module that did not exist yet. Dismissals are
@@ -835,32 +835,6 @@ test("a panel another package answers is offered only where that package is", as
   expect(all).toContain("dashboard:trial-balance");
 });
 
-/**
- * A panel that still names an entitlement is offered like any other.
- *
- * Packages outside this repository declare one, and everything is free, so
- * the field decides nothing — whatever the module is told about itself.
- */
-test("a panel naming an entitlement is offered whatever the module is told", async () => {
-  const before = allWidgets();
-  addWidget({
-    moduleId: "boutique",
-    id: "boutique-sales",
-    label: "Boutique sales",
-    entitlement: { module: "boutique" },
-    load: async () => [],
-  });
-  try {
-    const told = registerForTest(dashboard, undefined, () => false);
-    const layout = await readLayoutAs(told);
-    expect(layout.widgets.map((w) => w.id)).toContain(
-      "boutique:boutique-sales",
-    );
-  } finally {
-    restoreWidgets(before);
-  }
-});
-
 /** The reader's own gate: a widget they may not read is not theirs to see. */
 test("a widget the reader lacks permission for is not disclosed", async () => {
   const before = allWidgets();
@@ -950,7 +924,7 @@ test("an arrangement persists per organization, not per person", async () => {
 });
 
 /**
- * A module bought on day 200 reaches the screen on day 200.
+ * A module that arrives on day 200 reaches the screen on day 200.
  *
  * The business arranged its tabs long ago; the new module's widget was in
  * nobody's arrangement and never will be unless it puts itself there.

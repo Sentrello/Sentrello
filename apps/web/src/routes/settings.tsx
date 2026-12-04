@@ -337,9 +337,9 @@ export function Settings() {
               {/*
               What the books are kept in, beside where the business is.
               
-              The column defaulted to USD and only Accounting's own Pro route
-              could set it, so every Free instance outside the United States
-              invoiced in dollars — three of the four markets this is sold into,
+              The column defaulted to USD and only a route in `pro-accounting`
+              could set it, so an instance without it outside the United States
+              invoiced in dollars — three of the four markets this is for,
               with no screen able to say otherwise.
 
               Locked once the ledger has an entry, because changing it then does

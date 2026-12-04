@@ -14,7 +14,6 @@ import {
 import { asFlag, asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ProOnly } from "./helpers";
 
 /**
  * Which part of the business a figure belongs to.
@@ -34,18 +33,17 @@ import type { ProOnly } from "./helpers";
  * them stops bothering.
  *
  * `ownedDimension` and `taggingFrom` live in `@sentrello/db/ledger` now, not
- * here: a transaction tags itself on the Free side, a bill line tags itself
- * on this one, and the check has to be one implementation or it drifts.
- * Re-exported so this file's own routes keep working.
+ * here: a transaction tags itself in `money`, a bill line tags itself in this
+ * bundle, and the check has to be one implementation or it drifts. Re-exported
+ * so this file's own routes keep working.
  */
 export { type DimensionKind, KINDS, type Tagging, ownedDimension, taggingFrom };
 
-export function registerDimensions(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerDimensions(ctx: ModuleContext) {
   ctx.app.get(
     "/api/dimensions",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const includeArchived = c.req.query("archived") === "yes";
@@ -67,7 +65,6 @@ export function registerDimensions(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/dimensions",
     requireSession(),
     requirePermission({ bookkeeping: ["create"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -124,7 +121,6 @@ export function registerDimensions(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/dimensions/:id/archive",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<

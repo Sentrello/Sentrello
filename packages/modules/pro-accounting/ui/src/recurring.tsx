@@ -14,7 +14,6 @@ const {
   Input,
   Loading,
   MenuItem,
-  NeedsPro,
   Page,
   PageActions,
   PageSubtitle,
@@ -80,10 +79,6 @@ export function Recurring() {
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
   // Already in the cache from the shell's own fetch, so this costs no request.
-  const tier = useQuery({
-    queryKey: ["meta"],
-    queryFn: () => api<{ tier: string }>("/api/_meta"),
-  }).data?.tier;
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["recurring"],
@@ -107,10 +102,6 @@ export function Recurring() {
     onSuccess: refresh,
   });
 
-  // Before the error, because on Free the error IS the gate answering 404 and
-  // "something went wrong" is the wrong thing to tell somebody about a feature
-  // they have simply not bought.
-  if (tier && tier !== "pro") return <NeedsPro what="Recurring invoicing" />;
   if (error) return <ErrorNote error={error} />;
   if (isLoading) return <Loading />;
 

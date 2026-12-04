@@ -13,7 +13,7 @@ import type {
   RouteContext,
 } from "@sentrello/module-sdk";
 import { secrets } from "@sentrello/module-sdk";
-import { type ProOnly, refuseUnwritable } from "./helpers";
+import { refuseUnwritable } from "./helpers";
 
 /**
  * What a US business has to tell the IRS about who it paid.
@@ -60,11 +60,9 @@ const THIRD_PARTY = ["card", "credit-card", "stripe", "paypal", "square"];
  * to an erasure request is "no, and here is why" — which is what this
  * registers, rather than an `erase`.
  *
- * This used to be registered from the Free half's own `personal-data.ts`,
- * which meant the Free package named a table it does not own. Registered
- * here instead, beside `contractorTaxDetails` itself, so that when this file
- * moves into the paid bundle the registration goes with it rather than being
- * left behind as a reference to a table the Free package can no longer see.
+ * Registered here, beside `contractorTaxDetails` itself, rather than from the
+ * accounting package's `personal-data.ts`: the registration belongs with the
+ * file that owns the table.
  */
 function registerContractorPersonalData(ctx: ModuleContext) {
   ctx.registerPersonalData({
@@ -135,14 +133,13 @@ function registerContractorPersonalData(ctx: ModuleContext) {
   });
 }
 
-export function registerContractors(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerContractors(ctx: ModuleContext) {
   registerContractorPersonalData(ctx);
 
   ctx.app.get(
     "/api/contractors",
     requireSession(),
     requirePermission({ bookkeeping: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const rows = await db
@@ -175,7 +172,6 @@ export function registerContractors(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/contractors/:contactId",
     requireSession(),
     requirePermission({ bookkeeping: ["update"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const contactId = c.req.param("contactId") ?? "";
@@ -293,7 +289,6 @@ export function registerContractors(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/reports/1099",
     requireSession(),
     requirePermission({ reports: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const year = Number(c.req.query("year") ?? new Date().getUTCFullYear());

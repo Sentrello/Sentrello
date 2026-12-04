@@ -91,29 +91,6 @@ test("a section a customer has something in appears, figures and all", async () 
   expect(html).toContain("Dana Customer");
 });
 
-test("a section that still names an entitlement is shown like any other", async () => {
-  const orgId = await makeOrg(`Named ${suffix}`);
-  orgIds.push(orgId);
-  const contact = await makeContact(orgId, "Still Declares It");
-
-  // What a module in Pro or Modules still declares. Everything is free, so
-  // the field decides nothing, whatever the module is told about itself.
-  addAccountSection({
-    id: "names-a-tier",
-    moduleId: "pro-thing",
-    label: "Section naming a tier",
-    entitlement: { tier: "pro" },
-    hasAny: async () => true,
-    load: async () => [{ label: "x", value: 1 }],
-  });
-
-  const app = registerForTest(account, undefined, () => false);
-  const res = await app.request(
-    `http://localhost/account/${contact.portalToken}`,
-  );
-  expect(await res.text()).toContain("Section naming a tier");
-});
-
 test("a customer with nothing in a section never has load called, and never sees it", async () => {
   const orgId = await makeOrg(`Empty ${suffix}`);
   orgIds.push(orgId);

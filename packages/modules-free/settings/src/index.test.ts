@@ -534,8 +534,8 @@ test("changing the key throws away what the last test proved", async () => {
 /**
  * The environment fallback, which was silent and is not any more.
  *
- * Pro charges through `STRIPE_SECRET_KEY` when no connection is saved —
- * deliberately, so an instance taking payments yesterday keeps taking them
+ * `pro-core` charges through `STRIPE_SECRET_KEY` when no connection is saved
+ * — deliberately, so an instance taking payments yesterday keeps taking them
  * today. On 2026-09-05 that meant an instance had been charging cards into a
  * different company's Stripe account with nothing on any screen saying so.
  * Nobody had done anything wrong; there was nowhere to see it.
@@ -846,14 +846,14 @@ test("a webhook body too large to be one is refused before it is read", async ()
 });
 
 /**
- * What the books are kept in, on a tier that could not say.
+ * What the books are kept in, on a screen that could not say.
  *
  * `organizations.base_currency` defaults to `USD` and, until 2026-09-29, the
- * only route that could change it was Accounting's — which is Pro. So a Free
- * instance in London, Toronto or Dublin kept its books in US dollars, offered
+ * only route that could change it was `pro-accounting`'s. So an instance in
+ * London, Toronto or Dublin without it kept its books in US dollars, offered
  * one currency on the invoice form (`currencies: ["USD"]`, checked against a
  * running instance), and had no screen anywhere to say otherwise. Three of this
- * product's four markets, on the tier every new instance starts on.
+ * product's four markets.
  *
  * The lock is the other half and it is why this cannot simply be a field. Every
  * figure in the ledger is base-currency cents converted at the rate that applied

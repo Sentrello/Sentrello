@@ -7,7 +7,6 @@ import {
 import { and, db, desc, eq, gte, inArray, isNull, schema } from "@sentrello/db";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { type Shift, shifts, tickets } from "./schema";
 
 /**
@@ -57,7 +56,7 @@ export function minutesWorked(shift: Shift, now = new Date()): number {
   );
 }
 
-export function registerClock(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerClock(ctx: ModuleContext) {
   /**
    * On.
    *
@@ -72,7 +71,6 @@ export function registerClock(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.post(
     "/api/pos/shifts/clock-in",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {
@@ -116,7 +114,6 @@ export function registerClock(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.post(
     "/api/pos/shifts/clock-out",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {
@@ -176,7 +173,6 @@ export function registerClock(ctx: ModuleContext, moduleOnly: ModuleOnly) {
   /** Am I on, and since when. */
   ctx.app.get(
     "/api/pos/shifts/current",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c) => {
@@ -214,7 +210,6 @@ export function registerClock(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.post(
     "/api/pos/tickets/:id/server",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["sell"] }),
     async (c) => {
@@ -295,7 +290,6 @@ export function registerClock(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.get(
     "/api/pos/shifts",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c) => {

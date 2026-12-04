@@ -6,7 +6,6 @@ import {
 import { and, db, eq, inArray, isNotNull, sql } from "@sentrello/db";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { posSettingsFor } from "./adjustments";
-import type { ModuleOnly } from "./helpers";
 import {
   adjustments,
   closures,
@@ -31,7 +30,7 @@ import { shop } from "./shop-api";
  * `postingAllowed` first and is told no. A sandbox that ran its own cut-down
  * path would teach somebody a till they do not have.
  */
-export function registerSandbox(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerSandbox(ctx: ModuleContext) {
   /** What is in the sandbox, so leaving it and wiping it can say so. */
   const held = async (orgId: string) => {
     const [row] = await db
@@ -67,7 +66,6 @@ export function registerSandbox(ctx: ModuleContext, moduleOnly: ModuleOnly) {
 
   ctx.app.get(
     "/api/pos/sandbox",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["read"] }),
     async (c: RouteContext) => {
@@ -91,7 +89,6 @@ export function registerSandbox(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.post(
     "/api/pos/sandbox",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c: RouteContext) => {
@@ -143,7 +140,6 @@ export function registerSandbox(ctx: ModuleContext, moduleOnly: ModuleOnly) {
    */
   ctx.app.delete(
     "/api/pos/sandbox",
-    moduleOnly,
     requireSession(),
     requirePermission({ pos: ["manage"] }),
     async (c: RouteContext) => {

@@ -20,11 +20,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import { momentAt, partsIn, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import {
-  defineMiddleware,
-  defineModule,
-  publicBodyLimit,
-} from "@sentrello/module-sdk";
+import { defineModule, publicBodyLimit } from "@sentrello/module-sdk";
 import { registerAdjustments } from "./adjustments";
 import { rehearsing } from "./books";
 import { registerClock } from "./clock";
@@ -33,7 +29,6 @@ import { registerCollect } from "./collect";
 import { registerDisplay } from "./display";
 import { registerDrawers } from "./drawers";
 import { registerFloors, registerSections, seat } from "./floors";
-import type { ModuleOnly } from "./helpers";
 import { registerKitchen } from "./kitchen";
 import { registerMerge } from "./merge";
 import { chosenModifiers, unsatisfiedGroups } from "./modifiers";
@@ -89,12 +84,11 @@ const stamp = (parts: { year: number; month: number; day: number }) =>
  * does. See `docs/pos-plugin.md`.
  */
 
-function registerModifiers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+function registerModifiers(ctx: ModuleContext) {
   ctx.app.get(
     "/api/pos/modifier-groups",
     requireSession(),
     requirePermission({ pos: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const groups = await db
@@ -140,7 +134,6 @@ function registerModifiers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/modifier-groups",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -195,7 +188,6 @@ function registerModifiers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/modifier-groups/:id/modifiers",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const groupId = c.req.param("id") ?? "";
@@ -252,7 +244,6 @@ function registerModifiers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/products/:productId/modifier-groups",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -325,12 +316,11 @@ function registerModifiers(ctx: ModuleContext, moduleOnly: ModuleOnly) {
   );
 }
 
-function registerTickets(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+function registerTickets(ctx: ModuleContext) {
   ctx.app.get(
     "/api/pos/tickets",
     requireSession(),
     requirePermission({ pos: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const open = await db
@@ -365,7 +355,6 @@ function registerTickets(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/pos/tickets",
     requireSession(),
     requirePermission({ pos: ["sell"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -572,29 +561,13 @@ function registerTickets(ctx: ModuleContext, moduleOnly: ModuleOnly) {
 
 export default defineModule({
   id: "pos",
-  tier: "module",
+  optional: true,
   /*
    * Useless without Shop, and the loader enforces it: the menu, the prices and
    * the order a sale becomes all live there. A till on an instance with no
    * shop would be a screen with nothing to sell.
    */
   requires: ["shop"],
-  /*
-   * Bought on its own, and it needs the Shop underneath it.
-   *
-   * It was free with Shop for a while, on the reasoning that a shop with a
-   * counter is one shop. What that reasoning left out is that a till is not a
-   * feature of a catalogue — it is a drawer, a card machine, an offline queue
-   * that keeps selling when the line is down, and a shift that counts out to
-   * the penny at the end of the day. That is its own product, and it took its
-   * own months.
-   *
-   * Half the price of a module, because it is not one: it does one job rather
-   * than a subject, and it is useless without something already paid for.
-   *
-   * `requires` rather than `includedWith`: the entitlement is its own, and the
-   * loader will not start it without the Shop it talks to.
-   */
   /*
    * Where the built screens are. The host serves this file at
    * `/modules/pos/ui.js` — without it the module loads, registers its nav
@@ -627,27 +600,6 @@ export default defineModule({
     for (const doors of ["/api/pos/cloudprnt/*"]) {
       ctx.app.use(doors, publicBodyLimit());
     }
-
-    /**
-     * Checked per request as well as at load.
-     *
-     * The loader already refuses this bundle on an unentitled instance — that
-     * is the first layer. This is the second: a licence can lapse while the
-     * process is running, and the moment it does these endpoints should stop
-     * existing rather than answer until the next restart. 404 rather than
-     * 403, so an unlicensed instance looks the same as one that never had
-     * the bundle.
-     *
-     * The predicate is the loader's own: the module's id. `requires:
-     * ["shop"]` is a load-order fact, not a licence, and `includedWith` is
-     * deliberately not how this bundle is sold — if that ever changes, this
-     * check changes with it, or a paying customer's till vanishes while
-     * their licence stands.
-     */
-    const moduleOnly = defineMiddleware(async (c, next) => {
-      if (!ctx.entitled({ module: "pos" })) return c.notFound();
-      await next();
-    });
 
     registerPosRetention(ctx);
     registerPosPersonalData(ctx);
@@ -844,33 +796,33 @@ export default defineModule({
       requires: { pos: ["manage"] },
     });
 
-    registerClock(ctx, moduleOnly);
-    registerKitchen(ctx, moduleOnly);
-    registerOrderTypes(ctx, moduleOnly);
-    registerPrinters(ctx, moduleOnly);
-    registerCloudPrnt(ctx, moduleOnly);
-    registerReaders(ctx, moduleOnly);
-    registerCollect(ctx, moduleOnly);
-    registerFloors(ctx, moduleOnly);
-    registerScan(ctx, moduleOnly);
-    registerSplit(ctx, moduleOnly);
-    registerTips(ctx, moduleOnly);
-    registerWays(ctx, moduleOnly);
-    registerServiceCharge(ctx, moduleOnly);
-    registerSignIn(ctx, moduleOnly);
-    registerSections(ctx, moduleOnly);
-    registerShiftReport(ctx, moduleOnly);
-    registerSandbox(ctx, moduleOnly);
-    registerMerge(ctx, moduleOnly);
-    registerDisplay(ctx, moduleOnly);
-    registerModifiers(ctx, moduleOnly);
-    registerModifierEdits(ctx, moduleOnly);
-    registerTickets(ctx, moduleOnly);
-    registerTicketLines(ctx, moduleOnly);
-    registerTender(ctx, moduleOnly);
-    registerAdjustments(ctx, moduleOnly);
-    registerReceipts(ctx, moduleOnly);
-    registerDrawers(ctx, moduleOnly);
+    registerClock(ctx);
+    registerKitchen(ctx);
+    registerOrderTypes(ctx);
+    registerPrinters(ctx);
+    registerCloudPrnt(ctx);
+    registerReaders(ctx);
+    registerCollect(ctx);
+    registerFloors(ctx);
+    registerScan(ctx);
+    registerSplit(ctx);
+    registerTips(ctx);
+    registerWays(ctx);
+    registerServiceCharge(ctx);
+    registerSignIn(ctx);
+    registerSections(ctx);
+    registerShiftReport(ctx);
+    registerSandbox(ctx);
+    registerMerge(ctx);
+    registerDisplay(ctx);
+    registerModifiers(ctx);
+    registerModifierEdits(ctx);
+    registerTickets(ctx);
+    registerTicketLines(ctx);
+    registerTender(ctx);
+    registerAdjustments(ctx);
+    registerReceipts(ctx);
+    registerDrawers(ctx);
   },
 });
 
@@ -883,15 +835,11 @@ export { chosenModifiers, unsatisfiedGroups };
  * within a minute: a question typed wrongly could be made and never unmade. A
  * screen that only creates is a screen that fills up with mistakes.
  */
-export function registerModifierEdits(
-  ctx: ModuleContext,
-  moduleOnly: ModuleOnly,
-) {
+export function registerModifierEdits(ctx: ModuleContext) {
   ctx.app.patch(
     "/api/pos/modifier-groups/:id",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -949,7 +897,6 @@ export function registerModifierEdits(
     "/api/pos/modifier-groups/:id",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       /*
@@ -976,7 +923,6 @@ export function registerModifierEdits(
     "/api/pos/modifiers/:id",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db
@@ -998,7 +944,6 @@ export function registerModifierEdits(
     "/api/pos/products/:productId/modifier-groups/:groupId",
     requireSession(),
     requirePermission({ pos: ["manage"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db

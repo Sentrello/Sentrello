@@ -237,8 +237,6 @@ export function registerInvoicingAccountSection(ctx: ModuleContext): void {
     id: "invoicing",
     label: "Invoices",
     icon: "receipt",
-    // No `entitlement`: loading the module on Free is the entitlement, same
-    // as the dashboard summary above.
     hasAny: invoicingHasAccountActivity,
     load: invoicingAccountFigures,
     href: async (organizationId, contactId) => {

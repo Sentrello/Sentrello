@@ -82,7 +82,6 @@ let lastChecked: string | null = null;
 
 export default defineModule({
   id: "settings",
-  tier: "free",
   register(ctx) {
     /*
      * A processor reporting that money moved, with a bound on how much it may
@@ -277,9 +276,9 @@ export default defineModule({
             /*
              * What the books are kept in, and whether that is still open.
              *
-             * It defaulted to USD and no screen on any tier but Pro could set
-             * it — so every Free instance outside the United States invoiced in
-             * dollars, permanently, in three of this product's four markets.
+             * It defaulted to USD and this screen could not set it — so an
+             * instance outside the United States invoiced in dollars,
+             * permanently, in three of this product's four markets.
              */
             baseCurrency: org?.baseCurrency ?? "USD",
             baseCurrencyLocked: await baseCurrencyLocked(orgId),
@@ -683,7 +682,7 @@ export default defineModule({
            * business is.
            *
            * Written through `setBaseCurrency` rather than here, because
-           * Accounting has a route for the same column on Pro and two copies of
+           * `pro-accounting` has a route for the same column and two copies of
            * "may this still change" would disagree the week one of them moved,
            * about what somebody's books mean.
            *

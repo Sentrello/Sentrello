@@ -36,10 +36,10 @@ import { loadModules } from "./loader";
  * settings entry three rows up is exactly the thing not seen — which is why
  * this is a test rather than a note in a file.
  *
- * Loaded through the production loader with everything entitled, so it reads
- * the menu a customer reads and not a list written down twice.
+ * Loaded through the production loader, so it reads the menu a customer reads
+ * and not a list written down twice.
  */
-const { nav } = loadModules(new Hono<SentrelloEnv>(), () => true, [
+const { nav } = loadModules(new Hono<SentrelloEnv>(), [
   dashboard,
   crm,
   money,
@@ -66,7 +66,7 @@ const entries = nav as Entry[];
  *
  * The id, because that is the part an author chooses deliberately and the
  * part that cannot be translated away; the section, because a page can be
- * configuration without saying so in its id — the paid half's "Tax and
+ * configuration without saying so in its id — `pro-accounting`'s "Tax and
  * currency" is rates and defaults, and reads as a fifth tax return until it
  * is under the right heading.
  *

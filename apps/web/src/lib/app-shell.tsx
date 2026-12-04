@@ -164,7 +164,7 @@ export function railModules(nav: NavEntry[]): RailModule[] {
  * It was one icon per module for a while, on the argument that somebody
  * arriving with "where is Invoicing" should not have to know which section it
  * was filed under. That answered the question by asking a different one:
- * thirteen equal glyphs, growing by one with every module bought, saying
+ * thirteen equal glyphs, growing by one with every module turned on, saying
  * nothing about what belongs with what. Settings and Users are one idea and
  * were two icons; Money and the POS are one part of the business and were two.
  *
@@ -239,8 +239,8 @@ export function childrenOf(nav: NavEntry[], parentId: string): NavEntry[] {
  * what every module but Money does.
  *
  * A heading with nothing under it is not produced, so a section whose only
- * pages are behind an entitlement disappears with them rather than leaving a
- * label over empty space on a Free instance.
+ * pages belong to a module that is not loaded disappears with them rather
+ * than leaving a label over empty space.
  */
 export function sectionsOf(
   pages: NavEntry[],
@@ -1265,7 +1265,7 @@ export function AppShell({
         carries the two things worth having on every screen in the
         meantime: what this is, and which release it is running — the
         first question of every support conversation, and until now
-        readable only from `/healthz` or the licence screen.
+        readable only from `/healthz` or the updates screen.
         
         Outside the row that holds the rail and the panel, so it sits
         under all three. It is the last row of a fixed frame, which is

@@ -32,7 +32,6 @@ import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { banking, secrets } from "@sentrello/module-sdk";
 import { credentialsFor } from "./bank-feeds";
 import {
-  type ProOnly,
   archivedRefusal,
   asDayOrNothing,
   fits,
@@ -67,7 +66,7 @@ import { billPaymentAmounts, billStatus, lockedSettlement } from "./purchases";
  *  - **Nothing is offered that the provider cannot do.** A bank with no
  *    payments, or no repeating payments, says so, and the screen does not ask.
  */
-export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
+export function registerBankPayments(ctx: ModuleContext) {
   /**
    * Twice an hour, the ones that never reached the books.
    *
@@ -85,7 +84,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     name: "bank-payments",
     cron: "9,39 * * * *",
     handler: async () => {
-      if (!ctx.entitled({ tier: "pro" })) return { skipped: "not entitled" };
       return { checked: await settleOutstanding() };
     },
   });
@@ -94,7 +92,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/payees",
     requireSession(),
     requirePermission({ payments: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       /*
@@ -136,7 +133,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/payees",
     requireSession(),
     requirePermission({ payments: ["connect"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -231,7 +227,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/payees/:id",
     requireSession(),
     requirePermission({ payments: ["connect"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -289,7 +284,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/payees/:id",
     requireSession(),
     requirePermission({ payments: ["connect"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db
@@ -319,7 +313,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-payments",
     requireSession(),
     requirePermission({ payments: ["read"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [payments, schedules] = await Promise.all([
@@ -347,7 +340,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-payments",
     requireSession(),
     requirePermission({ payments: ["send"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -553,7 +545,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-payments/recurring",
     requireSession(),
     requirePermission({ payments: ["send"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -715,7 +706,6 @@ export function registerBankPayments(ctx: ModuleContext, proOnly: ProOnly) {
     "/api/bank-payments/recurring/:id/stop",
     requireSession(),
     requirePermission({ payments: ["send"] }),
-    proOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [stopped] = await db

@@ -6,7 +6,6 @@ import {
 import { and, asc, db, eq, gte, sql } from "@sentrello/db";
 import { putAway } from "@sentrello/db/modules";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import type { ModuleOnly } from "./helpers";
 import { ownedProject } from "./projects";
 import { domainOf } from "./provider";
 import { keywords, projects, rankings } from "./schema";
@@ -21,7 +20,7 @@ import { money, sourceFor, spend } from "./source";
  * are not features — they are that nothing is checked more often than the
  * business asked for, and that a check which fails does not silently stop.
  */
-export function registerTracking(ctx: ModuleContext, moduleOnly: ModuleOnly) {
+export function registerTracking(ctx: ModuleContext) {
   /**
    * Overnight, once.
    *
@@ -34,7 +33,6 @@ export function registerTracking(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     name: "seo-rank-tracking",
     cron: "10 4 * * *",
     handler: async () => {
-      if (!ctx.entitled({ module: "seo" })) return { skipped: "not entitled" };
       return trackEverything();
     },
   });
@@ -43,7 +41,6 @@ export function registerTracking(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/rankings",
     requireSession(),
     requirePermission({ seo: ["read"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const project = await ownedProject(orgId, c.req.query("projectId"));
@@ -96,7 +93,6 @@ export function registerTracking(ctx: ModuleContext, moduleOnly: ModuleOnly) {
     "/api/seo/rankings/check",
     requireSession(),
     requirePermission({ seo: ["create"] }),
-    moduleOnly,
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<

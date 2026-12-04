@@ -49,8 +49,7 @@ test("only self-hosting.md sits at the top of docs", () => {
  * project's licence talk is not only on a marketing site. Each one says the
  * website governs. By 1 October four site-side corrections had failed to reach
  * the copy — a clause describing a collection that never happened, an address,
- * four whole sections of the trademark page, and a licence check still called
- * daily eleven days after the cron changed.
+ * and four whole sections of the trademark page.
  *
  * They are generated now (`scripts/sync-legal.mjs` in the site repository,
  * whose gate refuses a build when the two disagree). This is the half of that

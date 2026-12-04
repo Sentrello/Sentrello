@@ -4,11 +4,7 @@ import { memberWith, signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, inArray, schema, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import shopModule from "@sentrello/mod-shop";
-import {
-  createModuleApp,
-  registerForTest,
-  resetRateLimits,
-} from "@sentrello/module-sdk";
+import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
 import posModule from "./index";
 import type { ReceiptDocument } from "./receipts";
 
@@ -673,38 +669,6 @@ test("the customer can read it from a code, with no account anywhere", async () 
   // And a name nobody was given is not a receipt anybody can read.
   expect(
     (await app.request("http://localhost/api/pos/r/nonsense")).status,
-  ).toBe(404);
-});
-
-/**
- * A receipt link outlives the licence.
- *
- * The customer holding it chose neither the licence nor its lapse, and a link
- * already handed out stays open — the rule the documents share page and the
- * SEO client report follow. The till itself closes; the paper it gave out
- * does not.
- */
-test("a receipt link still answers after the licence lapses", async () => {
-  await shopStandsIn("CA", "BC");
-  const sale = await sell(1000, { method: "cash" });
-  const out = await receipt(sale.ticketId, { channel: "screen" });
-
-  const lapsed = registerForTest(posModule, createModuleApp(), () => false);
-  const seen = await lapsed.request(
-    `http://localhost/api/pos/r/${out.receipt.token}`,
-  );
-  expect(seen.status, "a lapsed licence took a customer's receipt away").toBe(
-    200,
-  );
-  expect(await seen.text()).toContain(out.receipt.number);
-
-  // While the till's own doors are shut.
-  expect(
-    (
-      await lapsed.request("http://localhost/api/pos/receipts", {
-        headers: owner,
-      })
-    ).status,
   ).toBe(404);
 });
 

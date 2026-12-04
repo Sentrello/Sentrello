@@ -12,8 +12,8 @@
  * two `post` and two `add`; `mod-shop` holds six `save`. Keying them into a
  * map gives every control with that name the *last* declaration parsed. The
  * answer is the nearest declaration **above** the control — lexical scope,
- * which is what the compiler would say. Twenty-one of Pro's eighty-four
- * derived answers were wrong this way, and the tell was a route in the
+ * which is what the compiler would say. Twenty-one of eighty-four derived
+ * answers in one sweep were wrong this way, and the tell was a route in the
  * output, `PUT /api/accounting/period`, that exists nowhere.
  *
  * **A path matches its GET before its PATCH.** `/api/subscriptions/proration/
