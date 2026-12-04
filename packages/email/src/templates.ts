@@ -148,12 +148,10 @@ function sellerFooter(b?: BusinessIdentity): string {
 }
 
 /**
- * "Sent by Sentrello" on a business's own invoice is the product's name where
- * the customer expects the seller's. Free instances carry it; Pro is paid for,
- * and a paying business sends documents that look like theirs.
+ * "Sent by Sentrello" at the foot of a message a business sends.
  *
- * Defaults to showing it, so a sender that forgets to ask credits the product
- * rather than silently white-labelling a Free instance.
+ * Defaults to showing it, and nothing in this repository asks otherwise; the
+ * parameter is still read because packages outside it pass one.
  */
 function layout(
   title: string,

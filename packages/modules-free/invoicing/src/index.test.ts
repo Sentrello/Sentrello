@@ -4899,11 +4899,10 @@ test("an item cannot be put on a retired rate, but keeps the one it has", async 
  *
  * The shared invoice and the customer portal are the pages a stranger
  * actually sees — the business's own customer, opening a bill — so they carry
- * the same line every other public page does. This suite runs entitled, so
- * what is pinned here is the Pro half: untouched still shows ours, a
- * replacement is the business's own, and an empty text removes it.
+ * the same line every other public page does, and nothing a business has
+ * stored changes it.
  */
-test("the shared page and the portal carry the credit, and Pro controls it", async () => {
+test("the shared page and the portal carry the credit, whatever is stored", async () => {
   const { url } = await sharedInvoice();
   const minted = await app.request(
     `http://localhost/api/contacts/${contactId}/portal-link`,
@@ -4922,26 +4921,25 @@ test("the shared page and the portal carry the credit, and Pro controls it", asy
     await (await app.request(`http://localhost${path}`)).text();
 
   try {
-    // Untouched: a paying business that has said nothing still shows ours.
-    let share = await page(sharePath);
-    let portal = await page(portalPath);
-    expect(share).toContain("Powered by Sentrello");
-    expect(portal).toContain("Powered by Sentrello");
-
-    // Replaced: the business's line, never ours beside it.
-    await setCredit("Built by Pike & Co", "https://pike.example");
-    share = await page(sharePath);
-    portal = await page(portalPath);
-    for (const html of [share, portal]) {
-      expect(html).toContain("Built by Pike &amp; Co");
-      expect(html).toContain('href="https://pike.example"');
-      expect(html).not.toContain("Powered by Sentrello");
+    for (const path of [sharePath, portalPath]) {
+      expect(await page(path)).toContain("Powered by Sentrello");
     }
 
-    // Removed: no line at all.
+    // A line of its own, stored by a release that offered one, is not drawn
+    // in ours' place.
+    await setCredit("Built by Pike & Co", "https://pike.example");
+    for (const path of [sharePath, portalPath]) {
+      const html = await page(path);
+      expect(html).toContain("Powered by Sentrello");
+      expect(html).not.toContain("Built by Pike");
+      expect(html).not.toContain("pike.example");
+    }
+
+    // Nor does an empty one take the line away.
     await setCredit("");
-    expect(await page(sharePath)).not.toContain('<p class="credit">');
-    expect(await page(portalPath)).not.toContain('<p class="credit">');
+    for (const path of [sharePath, portalPath]) {
+      expect(await page(path)).toContain("Powered by Sentrello");
+    }
   } finally {
     // Back to untouched, so no later test inherits this one's choice.
     await setCredit(null);
@@ -6067,9 +6065,8 @@ test("an invoice with no currency named is the business's own, not the dollar", 
 /**
  * A Pay button is offered only when the business can actually take a card.
  *
- * The portal asked the licence and not the account, so a business that had
- * bought Pro and never finished connecting a processor showed its
- * customers a Pay button that posted and returned them to the same page
+ * The portal did not ask the account, so a business that had never
+ * finished connecting a processor showed its customers a Pay button that posted and returned them to the same page
  * with nothing said. That is the one moment a business cannot afford a
  * broken screen: the customer has decided to pay and been stopped.
  *
@@ -6077,7 +6074,8 @@ test("an invoice with no currency named is the business's own, not the dollar", 
  * "asked before a Pay Now button is drawn" — and until 2026-09-28 it had
  * no callers anywhere in the product.
  *
- * This suite runs entitled, so what it varies is the account.
+ * The button posts to a route `pro-core` registers, so it is drawn only
+ * where that route is — and then only with an account behind it.
  */
 test("the portal offers no Pay button until a payment account is connected", async () => {
   const created = await app.request("http://localhost/api/invoices", {
@@ -6108,7 +6106,30 @@ test("the portal offers no Pay button until a payment account is connected", asy
     secretKey: "sk_test_not_a_real_key",
   });
   try {
-    const after = await app.request(`http://localhost/portal/${token}`);
+    // An account, and nowhere for the button to post: still no button.
+    const nowhere = await app.request(`http://localhost/portal/${token}`);
+    expect(await nowhere.text()).not.toContain(">Pay<");
+
+    // The same module beside the route that takes the payment, stood in for
+    // by a route of the same method and path.
+    const withPay = new Hono<SentrelloEnv>();
+    invoicing.register({
+      app: withPay,
+      entitled: () => true,
+      registerNav: () => {},
+      registerPermission: () => {},
+      registerSummary: () => {},
+      registerWidget: () => {},
+      registerAccountSection: () => {},
+      registerSearch: () => {},
+      registerPersonalData: () => {},
+      registerOnboarding: () => {},
+      registerCrawlable: () => {},
+      provide: () => {},
+      registerJob: () => {},
+    });
+    withPay.post("/portal/:token/pay/:invoiceId", (c) => c.json({}));
+    const after = await withPay.request(`http://localhost/portal/${token}`);
     expect(await after.text()).toContain(">Pay<");
   } finally {
     await db

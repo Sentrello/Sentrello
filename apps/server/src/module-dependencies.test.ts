@@ -47,7 +47,7 @@ function coreIds(): string[] {
     .filter((id) => id !== "sdk");
 }
 
-/** The commercial bundles this host will use if they are on disk. */
+/** The sibling modules this host will use if they are on disk. */
 function bundleIds(): string[] {
   const source = readFileSync(
     join(import.meta.dir, "optional-modules.ts"),
@@ -57,11 +57,9 @@ function bundleIds(): string[] {
     source.indexOf("OPTIONAL_MODULE_PACKAGES"),
     source.indexOf("];", source.indexOf("OPTIONAL_MODULE_PACKAGES")),
   );
-  return [...list.matchAll(/"@sentrello\/(?:mod-)?([a-z0-9-]+)"/g)]
-    .map((m) => m[1] as string)
-    .filter(
-      (id) => !["control-plane", "platform-admin", "seo-cloud"].includes(id),
-    );
+  return [...list.matchAll(/"@sentrello\/(?:mod-)?([a-z0-9-]+)"/g)].map(
+    (m) => m[1] as string,
+  );
 }
 
 interface Declared {

@@ -10,8 +10,7 @@ tags: [pro]
 Pro deepens the modules you already use rather than replacing them. Nothing
 moves. The screens you know stay where they are, and more of them work.
 
-Paste a license key into **Settings → License and updates** and the screen
-fetches what the subscription now covers. Nothing to migrate, and no second
+Nothing to migrate, and no second
 installation in the sense that matters: the database, the data and the screens
 you know stay exactly as they are.
 

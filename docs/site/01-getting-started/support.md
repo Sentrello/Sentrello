@@ -23,9 +23,9 @@ The fuller list, with what each failure actually means, is on
 [When something is wrong](/running/troubleshooting).
 
 **A module is missing from the sidebar.** Check `modules_failed` in `/healthz`,
-then Settings → License and updates. Two different things look identical from the sidebar:
-a module the license does not cover never loads at all, while one that tried
-and failed writes its reason to the log.
+then Settings → Updates. Two different things look identical from the
+sidebar: a module that is not installed never loads at all, while one that
+tried and failed is named on that screen and writes its reason to the log.
 
 **Sign-in is refused with a message about the origin.** `SENTRELLO_BASE_URL`
 does not match the address in the browser. That check is deliberate; correct

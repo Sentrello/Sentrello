@@ -11,7 +11,6 @@ import { expect, test } from "bun:test";
  * 2026.
  */
 test("token pages and API answers say not to keep them", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const token = "x".repeat(43);
   for (const path of [

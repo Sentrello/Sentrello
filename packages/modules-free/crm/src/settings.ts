@@ -17,6 +17,7 @@ import { and, db, eq, schema } from "@sentrello/db";
 import { DEFAULT_LOST_STAGES, DEFAULT_WON_STAGES } from "@sentrello/db/crm";
 import { asTextOrNothing } from "@sentrello/db/request-values";
 import type { CustomField, ModuleContext } from "@sentrello/module-sdk";
+import { routeRegistered } from "@sentrello/module-sdk";
 
 /** What a pipeline looks like before anybody has said otherwise. */
 export const DEFAULT_STAGES = [
@@ -382,11 +383,10 @@ export function registerCrmSettings(ctx: ModuleContext) {
           "lost stages",
         );
         /**
-         * Custom fields are Pro, and their write path is the Pro bundle's
-         * own `PUT /api/crm/custom-fields` — not this route, which carries
-         * the deal stages, statuses, sectors and task types: all free, and
-         * all saved in the same request. Refusing the whole route over one
-         * paid thing would take away six free ones.
+         * Custom fields have their own write path, `pro-core`'s
+         * `PUT /api/crm/custom-fields` — not this route, which carries the
+         * deal stages, statuses, sectors and task types, all saved in the
+         * same request.
          *
          * What stays here is the refusal. A request that would actually
          * **change** the fields is told so rather than having the write
@@ -396,10 +396,10 @@ export function registerCrmSettings(ctx: ModuleContext) {
          * go through either way.
          *
          * Existing definitions are untouched and still returned by the GET
-         * above, so a business whose licence lapsed keeps seeing what it
+         * above, so an instance without that package keeps seeing what it
          * recorded. Nothing is deleted and nothing becomes unreadable — the
-         * only thing withheld is defining more, and on a licensed instance
-         * that lives at the route above.
+         * only thing withheld is defining more, and the message says which
+         * of the two cases this is.
          */
         if (body.customFields !== undefined) {
           const stored = await currentCustomFields(orgId);
@@ -408,7 +408,7 @@ export function registerCrmSettings(ctx: ModuleContext) {
             !sameFields(body.customFields as CustomField[], stored);
           if (changed) {
             return c.json(
-              ctx.entitled({ tier: "pro" })
+              routeRegistered(ctx.app, "PUT", "/api/crm/custom-fields")
                 ? {
                     error:
                       "Custom fields are saved from their own editor, through /api/crm/custom-fields — not with the pipeline.",
@@ -416,7 +416,7 @@ export function registerCrmSettings(ctx: ModuleContext) {
                   }
                 : {
                     error:
-                      "Custom fields are part of Pro. What you have already defined is still here and still readable; adding or changing one needs a license.",
+                      "The custom field editor is not installed on this instance. What you have already defined is still here and still readable.",
                     field: "customFields",
                   },
               403,

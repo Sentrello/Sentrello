@@ -6,16 +6,17 @@ import { registerForTest } from "@sentrello/module-sdk";
 import accounting from "./index";
 
 /**
- * What a business had before a licence, it keeps.
+ * What this package answers with nothing else installed.
  *
- * `pro.ts` is gone — the paid half of Accounting is a bundle in another
- * repository now, and nothing in this package can prove it still answers.
- * What this package can and must prove is its own half: a Free instance,
- * with no bundle loaded at all, still has its accounts, its money in and
- * out, its journal and its two statements.
+ * The other half of Accounting is `pro-accounting`, a package in another
+ * repository, and nothing here can prove it still answers. What this package
+ * can and must prove is its own half: with no other module loaded at all, a
+ * business still has its accounts, its money in and out, its journal and its
+ * two statements — and is not offered the manual journal entry, whose route
+ * is not here.
  */
 const suffix = crypto.randomUUID().slice(0, 8);
-const app = registerForTest(accounting, undefined, () => false);
+const app = registerForTest(accounting);
 
 let orgId: string;
 let headers: Headers;
@@ -59,7 +60,7 @@ afterAll(async () => {
   }
 });
 
-test("the Free half still answers on a Free instance", async () => {
+test("this half answers on its own", async () => {
   for (const path of [
     "/api/accounts",
     "/api/transactions",
@@ -70,4 +71,26 @@ test("the Free half still answers on a Free instance", async () => {
     const res = await app.request(`http://localhost${path}`, { headers });
     expect(res.status).toBe(200);
   }
+});
+
+/**
+ * The journal says whether to draw "post an entry by hand", and the answer is
+ * whether the route that takes one is registered — an owner may create, so
+ * the permission is not what decides it here.
+ */
+test("posting by hand is offered only where its route is", async () => {
+  const mayPost = async (to: typeof app) =>
+    (
+      (await (
+        await to.request("http://localhost/api/journal", { headers })
+      ).json()) as { mayPost: boolean }
+    ).mayPost;
+
+  expect(await mayPost(app)).toBe(false);
+
+  // What `pro-accounting` registers, stood in for by a route of the same
+  // method and path on a second app.
+  const withEntries = registerForTest(accounting);
+  withEntries.post("/api/journal/entries", (c) => c.json({}));
+  expect(await mayPost(withEntries)).toBe(true);
 });

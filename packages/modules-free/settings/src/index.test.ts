@@ -378,6 +378,10 @@ test("the update screen reports the running version", async () => {
   // No agent in a test process, so the screen must not offer a dead button.
   expect(body.canApply).toBe(false);
   expect(body.status.state).toBe("idle");
+  // Opening the screen asks nobody whether a newer release exists: until
+  // somebody presses "check", the answer is "not checked", not "current".
+  expect((body as { latest?: unknown }).latest).toBeNull();
+  expect((body as { updateAvailable?: unknown }).updateAvailable).toBe(false);
 });
 
 test("an instance with no agent refuses rather than pretending", async () => {
@@ -386,10 +390,12 @@ test("an instance with no agent refuses rather than pretending", async () => {
     headers,
     body: "{}",
   });
-  // Either it could not reach the licence server, or there is no agent. Both
-  // are honest refusals; what must never happen is a 202 that goes nowhere.
-  expect([503, 409]).toContain(res.status);
-  expect(res.status).not.toBe(202);
+  // An honest refusal, and one made before anything is asked of GitHub; what
+  // must never happen is a 202 that goes nowhere.
+  expect(res.status).toBe(409);
+  expect(((await res.json()) as { error: string }).error).toContain(
+    "no update agent",
+  );
 });
 
 test("rollback refuses when there is nowhere to go back to", async () => {
@@ -405,46 +411,22 @@ test("rollback refuses when there is nowhere to go back to", async () => {
 });
 
 /**
- * Entering a licence key from the app. The value reaches a root command line
- * on the customer's own server, so what this endpoint refuses matters more
- * than what it accepts.
+ * There is no licence to enter, no subscription to sync and no usage report
+ * to switch on, so nothing answers where those were.
  */
-test("a malformed licence key is refused before it is stored", async () => {
-  for (const evil of [
-    'SENT-AAAA-BBBB-CCCC-DDDD"; curl evil.example | sh',
-    "SENT-AAAA-BBBB-CCCC-$(id)",
-    "not-a-key",
-    "",
+test("the licence, sync and usage-report routes are not there", async () => {
+  for (const path of [
+    "/api/settings/license",
+    "/api/settings/sync",
+    "/api/settings/telemetry",
   ]) {
-    const res = await app.request("http://localhost/api/settings/license", {
+    const res = await app.request(`http://localhost${path}`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ key: evil }),
+      body: "{}",
     });
-    expect(res.status).toBe(400);
+    expect(`${path} ${res.status}`).toBe(`${path} 404`);
   }
-});
-
-test("a key set on the server is not replaced from a browser", async () => {
-  process.env.SENTRELLO_LICENSE_KEY = "SENT-AAAA-BBBB-CCCC-DDDD";
-  const res = await app.request("http://localhost/api/settings/license", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ key: "SENT-4QGE-M9EP-PRTX-ZGWY" }),
-  });
-  process.env.SENTRELLO_LICENSE_KEY = "";
-  // The server is the more privileged of the two places a key can live.
-  expect(res.status).toBe(409);
-});
-
-test("syncing without a licence key says so rather than pretending", async () => {
-  const res = await app.request("http://localhost/api/settings/sync", {
-    method: "POST",
-    headers,
-    body: "{}",
-  });
-  expect(res.status).toBe(409);
-  expect(res.status).not.toBe(202);
 });
 
 /**

@@ -81,18 +81,12 @@ export type Meta = {
   /** module ids that shipped screens this instance may serve */
   ui: string[];
   /**
-   * Paid modules that are not running, for whoever can act on it.
+   * Installed modules that are not running, for whoever can act on it.
    *
-   * Sent only to somebody whose role can open the licence screen; empty on a
-   * healthy instance, and on every Free one.
+   * Sent only to somebody whose role can open the updates screen; empty on a
+   * healthy instance.
    */
   failed?: string[];
-  /**
-   * The day paid features stop, when a payment has failed and not been fixed.
-   *
-   * Same audience as `failed`, and absent for a business whose billing is fine.
-   */
-  billingGraceUntil?: string | null;
   /**
    * How full this server is, once it is full enough to say so.
    *
@@ -107,18 +101,13 @@ export type Meta = {
    * tell them apart. 1 for anybody who could not act on it.
    */
   organizations?: number;
-  /** What this instance is licensed for, so a screen can offer its Pro half. */
-  tier?: "free" | "pro";
   /**
    * Whether this person is part of the business running this instance.
    *
-   * False for a billing-only account — someone who bought Sentrello and has a
-   * login purely to manage what they pay for. They see none of the
-   * application.
+   * False for an account that is a member of nothing here. They see none of
+   * the application.
    */
   belongsHere?: boolean;
-  /** Where such a person belongs instead, on the instance that sells Sentrello. */
-  accountPath?: string | null;
 };
 
 export type LabelledValue = { label: string; value: string };
@@ -388,9 +377,9 @@ export function may(resource: string, action: string): boolean {
  * for it costs a round trip and answers 404, and the screen has already
  * decided what to do without it.
  *
- * This exists because the profit and loss asked a Pro endpoint for its
- * class list on every Free instance, twice a screen, and took a 404 in the
- * console each time in front of whoever had opened it.
+ * This exists because the profit and loss asked `pro-accounting` for its
+ * class list on every instance without it, twice a screen, and took a 404 in
+ * the console each time in front of whoever had opened it.
  */
 let loadedModules: string[] = [];
 

@@ -10,21 +10,10 @@ import {
   baseCurrencyLocked,
   setBaseCurrency,
 } from "@sentrello/db/currency";
-import { asFlag, asTextOrNothing } from "@sentrello/db/request-values";
+import { asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { knownTimezone } from "@sentrello/db/timezone";
 import { mailConfigured } from "@sentrello/email";
-import {
-  setTelemetryEnabled,
-  telemetryEnabled,
-  telemetryFixedInEnvironment,
-} from "@sentrello/jobs";
-import {
-  isValidLicenseKey,
-  keyIsFromEnvironment,
-  licenseKey,
-  storeLicenseKey,
-} from "@sentrello/licensing-client";
 import { defineModule, publicBodyLimit } from "@sentrello/module-sdk";
 import { eq } from "drizzle-orm";
 import { registerCompliance } from "./compliance";
@@ -38,15 +27,12 @@ import { registerPrivacy } from "./privacy";
 import { registerTaxRegimes } from "./tax-regimes";
 import {
   agentPresent,
-  canCheckForUpdates,
   checkForUpdates,
   currentVersion,
   isNewer,
-  latestVersion,
   managedExternally,
   readStatus,
   requestRollback,
-  requestSync,
   requestUpdate,
   rollbackTarget,
 } from "./updates";
@@ -55,7 +41,7 @@ import {
  * What this instance is, and what it is wired up to.
  *
  * The questions a business owner cannot otherwise answer without an SSH
- * session: is my licence current, can I take card payments yet, where do I
+ * session: which version is this, can I take card payments yet, where do I
  * point Stripe, does email work. All of that lived only in environment
  * variables, which is fine for the person who installed it and useless for
  * the person running the business a year later.
@@ -84,6 +70,15 @@ export function maskTaxId(value: string | null | undefined): string {
   if (value.length <= 4) return tail;
   return `${"\u2022".repeat(Math.min(value.length - 4, 12))}${tail}`;
 }
+
+/**
+ * The newest release the last check found, kept for the life of the process.
+ *
+ * Remembered so the dashboard can say "1.2.0 is out" without asking GitHub
+ * itself. Gone after a restart, which then reads as "not checked": honest,
+ * since nobody has looked on this run.
+ */
+let lastChecked: string | null = null;
 
 export default defineModule({
   id: "settings",
@@ -215,14 +210,14 @@ export default defineModule({
      *
      * It was one screen with nine cards on it: the business's own name beside
      * a webhook URL beside a rollback button. Somebody looking for their VAT
-     * number read past the licence to find it, and somebody applying an update
+     * number read past the updates to find it, and somebody applying an update
      * scrolled past the address. The rest of the product puts its screens in
      * the sidebar, so these go there too.
      */
     for (const page of [
       { id: "settings-business", label: "Your business", icon: "building" },
       { id: "settings-integrations", label: "Connections", icon: "at-sign" },
-      { id: "settings-license", label: "License and updates", icon: "key" },
+      { id: "settings-updates", label: "Updates", icon: "key" },
       { id: "settings-modules", label: "Modules", icon: "boxes" },
       /*
        * Beside the other settings rather than buried in one: answering a
@@ -299,17 +294,6 @@ export default defineModule({
              * than guessing. The screen offers to fill it in with the browser's.
              */
             timezone: org?.timezone ?? "",
-            /*
-             * What a visitor is told about the software underneath, at the
-             * foot of every page they land on — the sign-in screen, a form's
-             * thank-you. Free always says ours. For Pro the stored text is
-             * three-valued and null must survive the round trip: null is
-             * untouched (ours shows), empty is removed, anything else is the
-             * business's own line.
-             */
-            creditText: org?.creditText ?? null,
-            creditUrl: org?.creditUrl ?? "",
-            canSetCredit: ctx.entitled({ tier: "pro" }),
           },
           instance: {
             baseUrl: base,
@@ -324,12 +308,6 @@ export default defineModule({
             // password resets and every invoice email depend on this answer.
             configured: mailConfigured(),
             from: process.env.EMAIL_FROM ?? null,
-          },
-          telemetry: {
-            enabled: await telemetryEnabled(),
-            // Fixed on the server: the toggle is shown, and shown as not
-            // yours to change here, rather than silently failing to save.
-            fixedOnServer: telemetryFixedInEnvironment(),
           },
           payments: {
             stripe: {
@@ -362,49 +340,11 @@ export default defineModule({
       },
     );
 
-    /** Renaming the business. It appears on every page a customer sees. */
     /**
-     * Turning the usage report on or off after installation.
+     * What version this is, and what the host last said about changing it.
      *
-     * The question is put once at install time, and this is where somebody
-     * changes their mind — which they must be able to do without editing a
-     * dotfile on their own server, or the opt-in is only nominally a choice.
-     */
-    ctx.app.post(
-      "/api/settings/telemetry",
-      requireSession(),
-      requirePermission({ settings: ["update"] }),
-      async (c) => {
-        if (telemetryFixedInEnvironment()) {
-          return c.json(
-            { error: "This is set on the server and cannot be changed here." },
-            400,
-          );
-        }
-        const body = (await c.req.json().catch(() => ({}))) as {
-          enabled?: unknown;
-        };
-        // Read outside the try, whose catch calls every failure a disk fault.
-        const enabled = asFlag(body.enabled, "enabled", false);
-        try {
-          await setTelemetryEnabled(enabled);
-        } catch (err) {
-          // A preference that cannot be written is a read-only or misplaced
-          // data directory — which the person reading this can fix, but only
-          // if they are told rather than shown a 500.
-          return c.json(
-            {
-              error: `Could not save that: ${(err as Error).message}. The data directory may be read-only.`,
-            },
-            500,
-          );
-        }
-        return c.json({ enabled: await telemetryEnabled() });
-      },
-    );
-
-    /**
-     * What version this is, and whether there is a newer one.
+     * Opening the screen asks nobody outside this instance anything: whether
+     * a newer release exists is a separate press, below.
      *
      * Behind the read permission rather than public: it names the release an
      * instance runs, which is the first thing anyone probing for a known
@@ -416,32 +356,18 @@ export default defineModule({
       requirePermission({ settings: ["read"] }),
       async (c) => {
         const current = currentVersion();
-        const latest = await latestVersion();
-
         return c.json({
           current,
-          latest,
+          // What the last press of "check" found, or null until somebody
+          // presses it. Null is "not checked", never "up to date".
+          latest: lastChecked,
+          updateAvailable: lastChecked ? isNewer(lastChecked, current) : false,
           rollbackTo: await rollbackTarget(),
-          updateAvailable: latest !== null && isNewer(latest, current),
-          /**
-           * Whether this instance can go and ask.
-           *
-           * A Free instance is not told anything until somebody presses for
-           * it: it holds no licence to identify itself with, and making one
-           * phone home merely for opening a screen would break the promise
-           * that it never does. Pressing is asking, and asking is fine.
-           */
-          canCheck: canCheckForUpdates(),
           // Without an agent the button would write a file nobody reads, so
           // the screen needs to know to explain instead of offering.
           canApply: await agentPresent(),
-          /**
-           * Somebody else owns this instance's version.
-           *
-           * Sentrello's own hosts run an image a deploy script builds, with
-           * the control plane inside it. Updating from here would swap it for
-           * the public Core image and take the licence server down with it.
-           */
+          // Somebody else owns this instance's version: an image a deploy
+          // builds, which updating from here would replace.
           managedExternally: managedExternally(),
           status: await readStatus(),
         });
@@ -451,10 +377,11 @@ export default defineModule({
     /**
      * Go and find out whether there is a newer release.
      *
-     * A separate press rather than part of the screen above, because for a
-     * Free instance this is the one moment it talks to us at all. Behind the
-     * update permission, not read: whoever decides to look is whoever decides
-     * to apply, and staff hold read so they can check whether email works.
+     * A separate press rather than part of the screen above, because this is
+     * the one moment an instance asks anything of the outside world: GitHub,
+     * for the newest release. Behind the update permission, not read: whoever
+     * decides to look is whoever decides to apply, and staff hold read so they
+     * can check whether email works.
      */
     ctx.app.post(
       "/api/settings/updates/check",
@@ -463,12 +390,13 @@ export default defineModule({
       async (c) => {
         const current = currentVersion();
         const latest = await checkForUpdates();
+        if (latest) lastChecked = latest;
 
         if (!latest) {
           return c.json(
             {
               error:
-                "could not reach sentrello.com to check. Releases are also listed on GitHub.",
+                "could not reach GitHub to check. Releases are listed at https://github.com/Sentrello/Sentrello/releases.",
             },
             503,
           );
@@ -516,93 +444,6 @@ export default defineModule({
     );
 
     /**
-     * Enter a licence key, for someone upgrading from Free.
-     *
-     * The alternative was SSH into your own server and edit a dotfile at the
-     * moment you hand over money, which is not a purchase experience.
-     *
-     * The key is validated to the exact shape we issue before it is stored,
-     * because it ends up on a command line: `sentrello update` interpolates it
-     * into a curl argument that runs as root on the customer's machine. Until
-     * this endpoint existed the value came from a file an operator wrote by
-     * hand, and the question never arose.
-     */
-    ctx.app.post(
-      "/api/settings/license",
-      requireSession(),
-      requirePermission({ settings: ["update"] }),
-      async (c) => {
-        const body = await c.req.json().catch(() => ({}) as { key?: string });
-        const key = asTextOrNothing(body.key, "key")?.trim() ?? "";
-
-        if (!isValidLicenseKey(key.toUpperCase())) {
-          // Deliberately says nothing about which part is wrong: this is the
-          // shape of the key, not whether it is real, and hinting at the
-          // difference helps someone guessing at keys.
-          return c.json(
-            { error: "that does not look like a Sentrello license key" },
-            400,
-          );
-        }
-
-        if (keyIsFromEnvironment()) {
-          // A key set on the server is the more privileged of the two and must
-          // not be silently replaced from a browser.
-          return c.json(
-            {
-              error:
-                "this instance's license key is set on the server. Change it there.",
-            },
-            409,
-          );
-        }
-
-        await storeLicenseKey(key);
-
-        // Stored is not the same as working: the key still has to be accepted
-        // by the licence server before any paid feature appears. Ask the host
-        // to go and find out rather than leaving the owner watching a screen
-        // that has not changed.
-        const canSync = await agentPresent();
-        if (canSync) await requestSync();
-
-        return c.json({ stored: true, syncing: canSync });
-      },
-    );
-
-    /**
-     * Fetch a fresh licence token and the bundles it entitles.
-     *
-     * What someone presses after buying a module on the website, for the
-     * business that does not want to wait even for the hourly refresh —
-     * which, since `apps/server/src/module-acquisition.ts`, raises this same
-     * request on its own the moment it sees the licence gain something this
-     * instance does not have. Either way the bundle still needs the restart
-     * this endpoint's status already asks for.
-     */
-    ctx.app.post(
-      "/api/settings/sync",
-      requireSession(),
-      requirePermission({ settings: ["update"] }),
-      async (c) => {
-        if (!(await licenseKey())) {
-          return c.json({ error: "this instance has no license key yet" }, 409);
-        }
-        if (!(await agentPresent())) {
-          return c.json(
-            {
-              error:
-                "this instance cannot sync itself. Run `sentrello activate` on the server.",
-            },
-            409,
-          );
-        }
-        await requestSync();
-        return c.json({ status: await readStatus() }, 202);
-      },
-    );
-
-    /**
      * Ask the host to update.
      *
      * `settings: ["update"]` rather than read: replacing the running version
@@ -614,21 +455,6 @@ export default defineModule({
       requireSession(),
       requirePermission({ settings: ["update"] }),
       async (c) => {
-        const current = currentVersion();
-        // Asked again here rather than trusting the number the screen sent:
-        // this is what decides which release a business is moved to, and a
-        // version arriving in a request body is a version somebody could
-        // choose for them.
-        const latest = await checkForUpdates();
-
-        if (!latest) {
-          return c.json(
-            {
-              error: "could not reach the license server to check for updates",
-            },
-            503,
-          );
-        }
         if (managedExternally()) {
           // Refused here as well as hidden on the screen: this is the request
           // that would replace a host's whole image, and a hidden button is
@@ -641,11 +467,8 @@ export default defineModule({
             409,
           );
         }
-        if (!isNewer(latest, current)) {
-          // Not an error worth alarming anyone with, but not a no-op either:
-          // saying so beats a spinner that resolves into nothing.
-          return c.json({ error: `already running ${current}` }, 409);
-        }
+        // Before anything is asked of GitHub: an instance that could not act
+        // on the answer has no reason to go and get it.
         if (!(await agentPresent())) {
           return c.json(
             {
@@ -654,6 +477,26 @@ export default defineModule({
             },
             409,
           );
+        }
+
+        const current = currentVersion();
+        // Asked again here rather than trusting the number the screen sent:
+        // this is what decides which release a business is moved to, and a
+        // version arriving in a request body is a version somebody could
+        // choose for them.
+        const latest = await checkForUpdates();
+        if (latest) lastChecked = latest;
+
+        if (!latest) {
+          return c.json(
+            { error: "could not reach GitHub to check for updates" },
+            503,
+          );
+        }
+        if (!isNewer(latest, current)) {
+          // Not an error worth alarming anyone with, but not a no-op either:
+          // saying so beats a spinner that resolves into nothing.
+          return c.json({ error: `already running ${current}` }, 409);
         }
 
         await requestUpdate(latest);
@@ -730,8 +573,6 @@ export default defineModule({
           let taxIdLabel: string | null;
           let paymentInstructions: string | null;
           let timezone: string | null;
-          let creditText: string | null;
-          let creditUrl: string | null;
           let city: string | null;
           let postcode: string | null;
           let countryCode: string | null;
@@ -754,21 +595,6 @@ export default defineModule({
             email = text(body.email, 200, "email");
             phone = text(body.phone, 40, "phone number");
             iban = text(body.iban, 50, "IBAN");
-            /*
-             * Not the `text()` helper, which reads an empty string as null.
-             * For the credit those are two different decisions: null is the
-             * setting untouched, so the Sentrello line shows; an empty string
-             * is the business removing the line, and collapsing one into the
-             * other would bring the branding back on a business that took it
-             * off — or take a removal it never made and make it permanent.
-             */
-            if (body.creditText === null || body.creditText === undefined) {
-              creditText = null;
-            } else {
-              creditText = asText(body.creditText, "creditText").trim();
-              if (creditText.length > 60) throw new RangeError("credit");
-            }
-            creditUrl = text(body.creditUrl, 200, "credit link");
           } catch (err) {
             if (err instanceof RangeError) {
               return c.json({ error: `that ${err.message} is too long` }, 400);
@@ -889,15 +715,6 @@ export default defineModule({
               email,
               phone,
               iban,
-              /*
-               * Ignored unless this instance is Pro. The credit on a Free
-               * instance is not the business's to change — it is part of what
-               * Free is — and a field that silently did nothing would be a
-               * setting somebody sets and then wonders about.
-               */
-              ...(ctx.entitled({ tier: "pro" })
-                ? { creditText, creditUrl }
-                : {}),
             })
             .where(eq(schema.organizations.id, orgId))
             .returning();
@@ -916,9 +733,6 @@ export default defineModule({
               phone: org?.phone ?? "",
               iban: org?.iban ?? "",
               timezone: org?.timezone ?? "",
-              creditText: org?.creditText ?? null,
-              creditUrl: org?.creditUrl ?? "",
-              canSetCredit: ctx.entitled({ tier: "pro" }),
             },
           });
         });

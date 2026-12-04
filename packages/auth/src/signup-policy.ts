@@ -17,9 +17,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
  * async context of the bootstrap call itself, and a request arriving over HTTP
  * runs in its own context, which never holds it.
  */
-const allowance = new AsyncLocalStorage<
-  { bootstrap: true } | { bootstrap: false; email: string }
->();
+const allowance = new AsyncLocalStorage<{ bootstrap: true }>();
 
 /** Whether this very call is the bootstrap route claiming the instance. */
 export function duringBootstrapNow(): boolean {
@@ -31,48 +29,16 @@ export function duringBootstrap<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /**
- * The server creating an account for one address, inside one call.
- *
- * Scoped to the address and to the call. A process-wide set of addresses was
- * what this held before, so for the milliseconds checkout took to make a
- * billing account, anybody posting to the sign-up endpoint with that same
- * address got the account, with a password they chose. The allowance now
- * lives in the call's own async context, like the bootstrap one above.
- */
-export async function allowSignupFor<T>(
-  email: string,
-  fn: () => Promise<T>,
-): Promise<T> {
-  return allowance.run(
-    { bootstrap: false, email: email.trim().toLowerCase() },
-    fn,
-  );
-}
-
-function allowedAddressNow(email: string | undefined): boolean {
-  const held = allowance.getStore();
-  return (
-    !!email &&
-    held?.bootstrap === false &&
-    held.email === email.trim().toLowerCase()
-  );
-}
-
-/**
  * Who may create an account on this instance.
  *
  * Left open, every deployed instance is a public sign-up form. Sign-up is
- * closed by default, with exactly four ways through:
+ * closed by default, with exactly three ways through:
  *
  *  1. **The first-run owner**, and only via `/api/bootstrap` — never by calling
  *     the sign-up endpoint directly.
  *  2. **An invitation.** The address holds a pending invitation from someone
  *     who already has the right to invite.
  *  3. **An explicit opt-in**, for anyone genuinely running open registration.
- *  4. **The server creating one itself**, for a named address, through
- *     {@link allowSignupFor} — how sentrello.com makes a billing account at
- *     checkout. A request that merely arrives at the sign-up endpoint can
- *     never reach this.
  */
 export async function signUpAllowed(
   email: string | undefined,
@@ -82,9 +48,6 @@ export async function signUpAllowed(
 > {
   if (duringBootstrapNow()) {
     return { allowed: true, reason: "first-run owner via /api/bootstrap" };
-  }
-  if (allowedAddressNow(email)) {
-    return { allowed: true, reason: "created by the server for this address" };
   }
   if (openRegistration) {
     return { allowed: true, reason: "open registration is enabled" };

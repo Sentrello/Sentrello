@@ -1,7 +1,7 @@
 import { CRM_RESOURCE, WEBHOOK_ENTITIES } from "@sentrello/module-crm/entities";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Meta, api, may } from "../lib/api";
+import { api, hasModule, may } from "../lib/api";
 import type { CustomField } from "../lib/crm-settings";
 import { CustomFieldEditor } from "../lib/custom-fields";
 import { TAG_COLOURS } from "../lib/tags";
@@ -87,11 +87,6 @@ export function CrmSettings() {
   const [lost, setLost] = useState<string[] | null>(null);
   const [fields, setFields] = useState<CustomField[] | null>(null);
 
-  // Already in the cache from the shell's own fetch, so this costs no request.
-  const tier = useQuery({
-    queryKey: ["meta"],
-    queryFn: () => api<Meta>("/api/_meta"),
-  }).data?.tier;
   const [newTag, setNewTag] = useState("");
 
   const save = useMutation({
@@ -657,11 +652,11 @@ export function CrmSettings() {
         {removeTag.error ? <ErrorNote error={removeTag.error} /> : null}
       </Card>
 
-      {/* Pro. Whatever a business already defined stays on screen and stays
-          readable — that is the promise a lapsed licence has to keep — but the
-          editor is not offered, because the route refuses a change and a form
-          that cannot save is worse than one that is not there. */}
-      {tier === "pro" ? (
+      {/* The editor saves through `pro-core`. Without it, whatever a business
+          already defined stays on screen and stays readable, but the editor
+          is not offered: a form that cannot save is worse than one that is
+          not there. */}
+      {hasModule("pro-core") ? (
         <CustomFieldEditor
           needs={{ crm: ["update"] }}
           subjects={CRM_SUBJECTS}

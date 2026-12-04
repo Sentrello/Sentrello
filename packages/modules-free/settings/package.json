@@ -12,8 +12,6 @@
     "@sentrello/db": "*",
     "drizzle-orm": "^0.45.0",
     "hono": "^4.13.5",
-    "@sentrello/licensing-client": "*",
-    "@sentrello/jobs": "*",
     "@sentrello/email": "*"
   },
   "license": "AGPL-3.0-or-later"

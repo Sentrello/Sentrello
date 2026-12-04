@@ -2,9 +2,17 @@ import { Hono, type MiddlewareHandler } from "hono";
 import type { Context, Next } from "hono";
 import { createMiddleware } from "hono/factory";
 
+/**
+ * @deprecated everything is free; removed once Pro and Modules stop declaring
+ * it. It no longer decides whether a module loads. The host still reads
+ * `"module"` as "an administrator can put this one away".
+ */
 export type Tier = "free" | "pro" | "module";
 
-/** What a running module can ask about the instance's entitlement. */
+/**
+ * @deprecated everything is free; removed once Pro and Modules stop calling
+ * `entitled`.
+ */
 export interface EntitlementNeed {
   tier?: "pro";
   module?: string;
@@ -49,7 +57,11 @@ export function defineMiddleware(
 
 export interface ModuleContext {
   app: Hono<SentrelloEnv>;
-  /** True if the instance's license satisfies `need`. */
+  /**
+   * Always true.
+   *
+   * @deprecated everything is free; removed once Pro and Modules stop calling it.
+   */
   entitled: (need: EntitlementNeed) => boolean;
   registerNav: (item: {
     id: string;
@@ -151,8 +163,7 @@ export interface ModuleContext {
    *
    * The dashboard arranges panels into tabs; a module declares each of its
    * panels here — what it is called, what a reader needs before it is offered
-   * (`requires`), what the licence must grant beyond loading the module at
-   * all (`entitlement`), and how it draws (`load` figures for the host's
+   * (`requires`), and how it draws (`load` figures for the host's
    * generic card, or a renderer the web shell ships under the widget's id).
    *
    * A summary registered with `registerSummary` is a panel too, without any
@@ -311,7 +322,7 @@ export interface ModuleContext {
  *
  * Each module keeps its migrations to itself, tracked in its own table, so
  * installing or removing a module never disturbs another's history. The host
- * applies them at boot for modules the licence actually loads.
+ * applies them at boot for the modules that loaded.
  */
 export interface ModuleMigrations {
   /** absolute path to the drizzle output folder, usually `${import.meta.dir}/../drizzle` */
@@ -320,28 +331,19 @@ export interface ModuleMigrations {
   table: string;
 }
 
-/** Every Free, Pro, and optional module implements exactly this. */
+/** Every module implements exactly this. */
 export interface SentrelloModule {
   id: string;
+  /**
+   * @deprecated everything is free; removed once Pro and Modules stop declaring
+   * it. Every installed module loads whatever this says.
+   */
   tier: Tier;
   /** ids of modules that must load first */
   requires?: string[];
   /**
-   * A module that comes free with another one.
-   *
-   * A bundle sold as part of another one would otherwise need its own entry in
-   * every licence token, and the day one was signed without it a paying
-   * customer would lose a feature they were told came with what they bought.
-   * Saying it here instead means the rule lives in the module, where somebody
-   * reading it can see what it costs, and no licence has to carry it.
-   *
-   * It grants entitlement only. `requires` is still what decides load order and
-   * whether the host is present at all, and the two are not the same claim: a
-   * module that needs another one to run says `requires` and nothing else
-   * unless it is genuinely bought as part of it. Nothing ships with this set
-   * today, so there is no example to point at — which is the reason to be
-   * precise about what it means rather than to name a module that merely
-   * depends on one.
+   * @deprecated everything is free; removed once Pro and Modules stop declaring
+   * it. The host ignores it.
    */
   includedWith?: string;
   migrations?: ModuleMigrations;
@@ -352,8 +354,8 @@ export interface SentrelloModule {
    * because the same code runs from a linked checkout in development and from
    * an unpacked bundle in production, and only the module knows where its own
    * files are. The host serves it at `/modules/<id>/ui.js`, and only while the
-   * module is loaded: a screen for a feature the licence does not grant is
-   * never served, not merely hidden.
+   * module is loaded: a module that is not running has no screens served,
+   * not merely hidden ones.
    *
    * The file is built, not source. Customers' servers have no build tools.
    */
@@ -361,10 +363,8 @@ export interface SentrelloModule {
   /**
    * Whether this module belongs on this host at all.
    *
-   * The licence decides what a business has bought. This decides something the
-   * licence cannot express: that a module is Sentrello's own and runs on one
-   * machine — the platform's own admin screens, and the control plane we sell
-   * our own subscriptions from.
+   * For a module that is installed everywhere and meant to run on some hosts
+   * only, by a flag in the environment.
    *
    * Refusing inside `register` is not enough. A module that loads and
    * registers nothing still has its tables migrated and its screens served,
@@ -499,17 +499,32 @@ export function createModuleApp(): Hono<SentrelloEnv> {
   return new Hono<SentrelloEnv>();
 }
 
-/** Registers a module against a bare app, with entitlement forced on. */
+/**
+ * Whether some module on this instance registered a route.
+ *
+ * How a module offers a control whose route lives in another package without
+ * importing it: the pay button on a customer's portal is drawn here and
+ * answered by a module in a sibling repository, and a button that answers 404
+ * is worse than no button. Ask at request time, once every module has
+ * registered, with the path exactly as it was registered.
+ */
+export function routeRegistered(
+  app: Hono<SentrelloEnv>,
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  path: string,
+): boolean {
+  return app.routes.some(
+    (route) => route.method === method && route.path === path,
+  );
+}
+
+/** Registers a module against a bare app. */
 export function registerForTest(
   module: SentrelloModule,
   app: Hono<SentrelloEnv> = createModuleApp(),
   /**
-   * What the licence is pretending to allow.
-   *
-   * Entitled to everything by default, which is what a module's own tests
-   * want. Overridable because a module that behaves differently on Free than
-   * on Pro — the dashboard does — has no way to test the Free half otherwise,
-   * and the Free half is the one every new instance sees.
+   * @deprecated everything is free; kept so the argument after it stays where
+   * Pro and Modules pass it.
    */
   entitled: (need: EntitlementNeed) => boolean = () => true,
   /**

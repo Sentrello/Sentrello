@@ -6,7 +6,6 @@ import {
   moneyLocale,
 } from "@sentrello/db/portal";
 import type {
-  EntitlementNeed,
   ModuleContext,
   RouteContext,
   SummaryFigure,
@@ -99,24 +98,21 @@ export interface SectionView {
  * Every section this customer may be shown, and nothing else.
  *
  * The whole of the non-disclosure rule lives here, in the order the checks
- * run: a section whose entitlement the business lacks is dropped before
- * `hasAny` is ever called, and one this contact has nothing in is dropped
- * before `load` is. Neither a missing module nor an empty one leaves a trace
- * in the response — both look exactly like a section that does not exist.
+ * run: a module that is not loaded never registered its section, and a
+ * section this contact has nothing in is dropped before `load` is. Neither a
+ * missing module nor an empty one leaves a trace in the response — both look
+ * exactly like a section that does not exist.
  *
  * A section that throws is left out rather than taking the page with it, the
  * same choice the dashboard's widgets make: a customer's page should not go
  * blank because one module's query failed.
  */
 export async function visibleSections(
-  entitled: (need: EntitlementNeed) => boolean,
   organizationId: string,
   contactId: string,
 ): Promise<SectionView[]> {
   const views = await Promise.all(
     allAccountSections().map(async (section) => {
-      if (section.entitlement && !entitled(section.entitlement)) return null;
-
       let present: boolean;
       try {
         present = await section.hasAny(organizationId, contactId);
@@ -425,7 +421,7 @@ export default defineModule({
           .where(eq(schema.organizations.id, contact.organizationId))
           .limit(1)
           .then((rows) => rows[0]),
-        visibleSections(ctx.entitled, contact.organizationId, contact.id),
+        visibleSections(contact.organizationId, contact.id),
       ]);
 
       /*

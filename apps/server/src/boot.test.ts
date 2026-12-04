@@ -20,7 +20,6 @@ import {
   searchProviders,
 } from "@sentrello/module-sdk";
 import { Hono } from "hono";
-import { resolveLicense } from "./license";
 import { loadModules } from "./loader";
 import { failedBundles } from "./optional-modules";
 
@@ -134,9 +133,12 @@ afterAll(async () => {
   }
 });
 
-const freeGate = () => false;
-const proGate = (need: { tier?: "pro"; module?: string }) =>
-  need.tier === "pro" || need.module === "scheduling";
+/**
+ * What the loader's second argument is given here: an answer of "no" to every
+ * question about what was paid for. The loader ignores the argument, so every
+ * test below is also a test that it does.
+ */
+const refuseAll = () => false;
 
 function mod(id: string, tier: "free" | "pro" | "module", requires?: string[]) {
   return defineModule({
@@ -151,9 +153,9 @@ function mod(id: string, tier: "free" | "pro" | "module", requires?: string[]) {
   });
 }
 
-test("free modules load without any license", () => {
+test("a module loads", () => {
   const app = new Hono<SentrelloEnv>();
-  const { loaded, nav, permissions } = loadModules(app, freeGate, [
+  const { loaded, nav, permissions } = loadModules(app, refuseAll, [
     mod("crm", "free"),
   ]);
   expect(loaded).toEqual(["crm"]);
@@ -204,7 +206,7 @@ test("a nav id another module already has is refused rather than replacing it", 
   console.error = (...args: unknown[]) => said.push(args.join(" "));
   let loaded: ReturnType<typeof loadModules>;
   try {
-    loaded = loadModules(new Hono<SentrelloEnv>(), freeGate, [first, second]);
+    loaded = loadModules(new Hono<SentrelloEnv>(), refuseAll, [first, second]);
   } finally {
     console.error = wasError;
   }
@@ -221,33 +223,36 @@ test("a nav id another module already has is refused rather than replacing it", 
   expect(said.join(" ")).toContain("invoicing");
 });
 
-test("pro + entitled optional modules load only when the gate allows", () => {
-  const modules = [
+test("every installed module loads, whatever tier it declares", () => {
+  const { loaded } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
     mod("crm", "free"),
     mod("pro-core", "pro"),
     mod("scheduling", "module"),
     mod("documents", "module"),
-  ];
+  ]);
+  expect(loaded).toEqual(["crm", "pro-core", "scheduling", "documents"]);
+});
 
-  const proLoaded = loadModules(
-    new Hono<SentrelloEnv>(),
-    proGate,
-    modules,
-  ).loaded;
-  expect(proLoaded).toContain("pro-core");
-  expect(proLoaded).toContain("scheduling");
-  expect(proLoaded).not.toContain("documents");
-
-  const freeLoaded = loadModules(
-    new Hono<SentrelloEnv>(),
-    freeGate,
-    modules,
-  ).loaded;
-  expect(freeLoaded).toEqual(["crm"]);
+test("a module is told it is entitled to whatever it asks about", () => {
+  const answers: boolean[] = [];
+  loadModules(new Hono<SentrelloEnv>(), refuseAll, [
+    defineModule({
+      id: "asks",
+      tier: "pro",
+      register(ctx) {
+        answers.push(
+          ctx.entitled({ tier: "pro" }),
+          ctx.entitled({ module: "anything" }),
+          ctx.entitled({}),
+        );
+      },
+    }),
+  ]);
+  expect(answers).toEqual([true, true, true]);
 });
 
 test("module with an unmet `requires` is skipped", () => {
-  const { loaded } = loadModules(new Hono<SentrelloEnv>(), freeGate, [
+  const { loaded } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
     mod("reports", "free", ["pro-core"]),
     mod("crm", "free"),
   ]);
@@ -255,7 +260,7 @@ test("module with an unmet `requires` is skipped", () => {
 });
 
 test("dependency order is respected regardless of array order", () => {
-  const { loaded } = loadModules(new Hono<SentrelloEnv>(), freeGate, [
+  const { loaded } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
     mod("c", "free", ["b"]),
     mod("b", "free", ["a"]),
     mod("a", "free"),
@@ -279,12 +284,8 @@ test("a module's job reaches the host with its handler intact", async () => {
     },
   });
 
-  const boughtScheduling = (need: { tier?: "pro"; module?: string }) =>
-    need.module === "scheduling";
-
-  const { jobs } = loadModules(new Hono<SentrelloEnv>(), boughtScheduling, [
+  const { jobs } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
     withJob,
-    // this one was not bought, so its job must not be scheduled either
     defineModule({
       id: "documents",
       tier: "module",
@@ -294,18 +295,22 @@ test("a module's job reaches the host with its handler intact", async () => {
   ]);
 
   // namespaced, so two modules asking for "reminders" cannot collide
-  expect(jobs.map((j) => j.name)).toEqual(["scheduling:reminders"]);
+  expect(jobs.map((j) => j.name)).toEqual([
+    "scheduling:reminders",
+    "documents:reminders",
+  ]);
   expect(jobs[0]?.cron).toBe("*/15 * * * *");
 
   await jobs[0]?.handler();
   expect(ran).toBe(1);
 });
 
-test("a job from an unentitled module is never scheduled", () => {
-  const { jobs } = loadModules(new Hono<SentrelloEnv>(), freeGate, [
+test("a job from a module that declined this host is never scheduled", () => {
+  const { jobs } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
     defineModule({
       id: "scheduling",
       tier: "module",
+      available: () => false,
       register: (ctx) =>
         ctx.registerJob({
           name: "reminders",
@@ -319,51 +324,38 @@ test("a job from an unentitled module is never scheduled", () => {
 });
 
 /**
- * Some modules are ours and belong on one machine — the platform's own admin
- * screens, and the control plane that issues licences. They say so themselves, and the loader takes
- * their word for it before anything is registered: a module that only refused
- * inside `register` would still have its tables migrated and its screens
- * served.
+ * Some modules belong on one machine only, by a flag in its environment. They
+ * say so themselves, and the loader takes their word for it before anything is
+ * registered: a module that only refused inside `register` would still have
+ * its tables migrated and its screens served.
  */
 test("a module that declines this host is not loaded at all", async () => {
   const app = new Hono<SentrelloEnv>();
   const ours = defineModule({
-    ...mod("platform-admin", "free"),
+    ...mod("one-host-only", "free"),
     available: () => false,
   });
 
-  const { loaded, nav } = loadModules(app, freeGate, [
+  const { loaded, nav } = loadModules(app, refuseAll, [
     ours,
     mod("crm", "free"),
   ]);
 
   expect(loaded).toEqual(["crm"]);
   expect(nav.map((n) => n.id)).toEqual(["crm"]);
-  expect(
-    (await app.request("http://localhost/api/platform-admin")).status,
-  ).toBe(404);
+  expect((await app.request("http://localhost/api/one-host-only")).status).toBe(
+    404,
+  );
 });
 
 test("a skipped module registers no routes", async () => {
   const app = new Hono<SentrelloEnv>();
-  loadModules(app, freeGate, [mod("scheduling", "module")]);
-  const res = await app.request("http://localhost/api/hr");
+  loadModules(app, refuseAll, [mod("scheduling", "module", ["absent"])]);
+  const res = await app.request("http://localhost/api/scheduling");
   expect(res.status).toBe(404);
 });
 
-test("resolveLicense falls back to Free when the token file is missing", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
-  const { state, gate, tokenPresent } = await resolveLicense();
-  expect(state.valid).toBe(false);
-  expect(state.claims).toBeNull();
-  expect(gate({ tier: "pro" })).toBe(false);
-  // No token is plain Free, not a failed verification — the licence screen
-  // shows a neutral "Free" for this, never "not verified".
-  expect(tokenPresent).toBe(false);
-});
-
-test("/healthz boots and reports Free when no token is present", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
+test("/healthz boots and says what loaded", async () => {
   const server = (await import("./index")).default;
   const res = await server.fetch(new Request("http://localhost/healthz"));
   expect(res.status).toBe(200);
@@ -375,8 +367,6 @@ test("/healthz boots and reports Free when no token is present", async () => {
     // Baked into the image at build time; "unknown" outside a released one,
     // which is the honest answer when running from a checkout.
     version: "unknown",
-    tier: "free",
-    license_valid: false,
     modules_loaded: [
       "dashboard",
       "crm",
@@ -386,8 +376,7 @@ test("/healthz boots and reports Free when no token is present", async () => {
       "settings",
       "profile",
       "users",
-      // Taking old records off this server: Free, because the business most
-      // likely to fill a disk is the one on the smallest machine.
+      // Taking old records off this server.
       "archive",
       "account",
     ],
@@ -396,7 +385,7 @@ test("/healthz boots and reports Free when no token is present", async () => {
     modules_failed: [],
     // And a job the queue would not have, which is the same fault one process
     // further in: the module loads, its screens work, and the nightly thing it
-    // was bought for never happens. `monitor.sh` alerts on both.
+    // is there for never happens.
     jobs_unusable: [],
     // Null until the nightly sweep has run in this process — which after a
     // restart is simply true. Once it has, monitoring reads the backlog and
@@ -429,7 +418,6 @@ test("/healthz reports degraded when the database has not been migrated", async 
   // described: the demo's reset emptied its database on 2026-08-22, the
   // migration that should have refilled it was killed part-way, and /healthz
   // went on answering "ok" for seven hours while every sign-in returned 500.
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   await db.execute(sql`alter table "user" rename to "user__healthz_test"`);
@@ -451,7 +439,6 @@ test("/healthz reports degraded when the database has not been migrated", async 
 test("/healthz reports the version the image was built with", async () => {
   // "Which version are you on?" is the first question of every support
   // conversation, and the only way to answer it used to be docker inspect.
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   process.env.SENTRELLO_VERSION = "9.9.9";
 
   // A fresh module registry, because index.ts reads the variable once at load.
@@ -464,7 +451,6 @@ test("/healthz reports the version the image was built with", async () => {
 });
 
 test("/api/_meta exposes only the nav the loaded modules registered", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   // Anonymous callers are told nothing at all.
@@ -487,7 +473,7 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
   // groups by parent (`childrenOf` in `app-shell.tsx`), and the order within
   // a parent is asserted by the console test further down. What this list is
   // for is the set: every entry the loaded modules registered and nothing
-  // else, with the Pro entries absent because this instance has no licence.
+  // else, with Pro's entries absent because it is not installed here.
   expect(body.nav.map((n) => n.id)).toEqual([
     "dashboard",
     "crm-dashboard",
@@ -530,9 +516,9 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
     "invoicing",
     // Where the business stands against each state's economic-nexus line,
     // its exemption certificates, and a period's filing figures.
-    // No "recurring" and no "subscriptions": this instance has no licence, and
-    // both are the Pro half of Invoicing. The routes behind them answer 404
-    // here, so the sidebar must not offer either door.
+    // No "recurring" and no "subscriptions": both are the Pro half of
+    // Invoicing, which is not installed here. The routes behind them answer
+    // 404, so the sidebar must not offer either door.
     /*
      * From here the sequence is Money's, not each half's.
      *
@@ -547,14 +533,14 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
      * sections begin at 19 rather than 10 — below them and the module sorted
      * after its own pages.
      */
-    // Spending, and the Pro bills page absent with no licence.
+    // Spending, and Pro's bills page absent because Pro is.
     "accounting-money",
     /*
      * No "accounting-accounts" under Banking, and no Banking heading here at
      * all. The chart of accounts is a list of ledger codes and was read as a
      * list of bank accounts for as long as it sat there; it is under the
-     * books now, where it is. The paid half's banking screen is the only
-     * thing under that heading, and this instance has no licence.
+     * books now, where it is. Pro's banking screen is the only thing under
+     * that heading, and Pro is not installed here.
      */
     /*
      * The books. No "accounting" entry: it was this module's head before
@@ -588,10 +574,10 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
      */
     "invoicing-settings",
     "settings",
-    // Settings' own pages, so nobody hunts for a VAT number past the licence.
+    // Settings' own pages, so nobody hunts for a VAT number past the updates.
     "settings-business",
     "settings-integrations",
-    "settings-license",
+    "settings-updates",
     "settings-modules",
     // Answering somebody who asks what is held about them, which has a legal
     // deadline — so it sits beside the other settings rather than inside one.
@@ -605,23 +591,25 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
   ]);
   expect(body.loaded).not.toContain("pro-core");
 
+  // The shell is told what loaded, and nothing about a tier or a bill.
+  expect(body).not.toHaveProperty("tier");
+  expect(body).not.toHaveProperty("billingGraceUntil");
+
   /**
-   * And nothing about dashboard widgets, entitled or otherwise. The layout
-   * endpoint is where widgets are offered, filtered per reader; _meta
-   * carrying them too would be a second copy to leak from. On this
-   * unlicensed instance a Pro panel's id must appear nowhere at all.
+   * And nothing about dashboard widgets. The layout endpoint is where
+   * widgets are offered, filtered per reader; _meta carrying them too would
+   * be a second copy to leak from.
    */
   const meta = JSON.stringify(body);
   /*
-   * The ledger charts are Free as of 2026-09-20 — Core computes every figure
-   * in them. `who-owes` is the one to assert on now: its route lives in the
-   * Pro bundle, so on a Free instance there is nothing to answer and naming
-   * it would put a 404 on a tab.
+   * Core computes every figure in the ledger charts. `who-owes` is the one to
+   * assert on: its route lives in `pro-accounting`, so on an instance without
+   * it there is nothing to answer and naming it would put a 404 on a tab.
    */
   expect(meta).not.toContain("who-owes");
 
   // The same discipline on the layout endpoint itself, through the real
-  // loader: the Free reader is offered the panels this instance can draw and
+  // loader: the reader is offered the panels this instance can draw and
   // never told about the ones it cannot.
   const layoutRes = await server.fetch(
     new Request("http://localhost/api/dashboard/layout", { headers }),
@@ -642,19 +630,17 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
  * `visibleWidgets` in the dashboard module decides what a reader is told
  * about; for the four report panels, what actually answers lives in a
  * different module's routes (Core's own accounting bundle for
- * `balance-sheet`, Pro's for the rest) — not in the dashboard's own
- * `/api/dashboard/widgets`. The two bugs this guards against were both the
- * same shape: the widget was offered (no `entitlement: needsPro`) while the
- * route behind it did not exist on this instance at all.
+ * `balance-sheet`, `pro-accounting`'s for the rest) — not in the dashboard's
+ * own `/api/dashboard/widgets`. The two bugs this guards against were both
+ * the same shape: the widget was offered while the route behind it did not
+ * exist on this instance at all.
  *
- * Core cannot hold a list of which report widgets are "Pro" — that is
- * exactly the fact Pro's internals must not be named from here. So this
- * checks the two sides against each other instead of against a label:
- * whatever the layout endpoint discloses, the matching route must actually
- * answer; whatever it withholds, the route must not. Run against the real
- * unlicensed boot, with the real accounting module's real routes, not a
- * fake or a stub — so a widget's `entitlement` and its route only ever
- * drift apart in a way this test can see.
+ * So this checks the two sides against each other: whatever the layout
+ * endpoint discloses, the matching route must actually answer; whatever it
+ * withholds, the route must not. Run against the real boot, with the real
+ * accounting module's real routes, not a fake or a stub — so the route a
+ * widget names in `ANSWERED_ELSEWHERE` and the route its renderer fetches
+ * only ever drift apart in a way this test can see.
  *
  * What this cannot catch: a route that answers 200 but returns the wrong
  * data (a widget pointed at somebody else's report), or a fifth report
@@ -665,7 +651,6 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
  * "disclosed and broken," which is the one that has shipped twice.
  */
 test("a report widget is disclosed to a reader if and only if its own route can answer them", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
 
@@ -678,7 +663,7 @@ test("a report widget is disclosed to a reader if and only if its own route can 
   // The path each report widget's own renderer fetches, from
   // apps/web/src/routes/dashboard.tsx. Every id matches its own
   // `/api/reports/<id>` except "who-owes", which reads the aged-debt report
-  // under its Pro name.
+  // under its own name.
   const REPORT_ROUTE: Record<string, string> = {
     "balance-sheet": "/api/reports/balance-sheet",
     "cash-flow": "/api/reports/cash-flow",
@@ -702,7 +687,6 @@ test("a report widget is disclosed to a reader if and only if its own route can 
 });
 
 test("a business sees only the tax regimes it has chosen, and turning one off never breaks an old report", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
   headers.set("content-type", "application/json");
@@ -772,15 +756,10 @@ test("a business sees only the tax regimes it has chosen, and turning one off ne
 });
 
 /**
- * The failure a real customer met.
- *
- * sentrello.com creates a billing account for every buyer, on the same
- * instance that runs the business's own books. Being a member of no
- * organization, that account was shown the entire sidebar — every screen
- * offered, every route refusing them after the click.
+ * An account that is a member of no organization was once shown the entire
+ * sidebar — every screen offered, every route refusing them after the click.
  */
 test("somebody who belongs to no business is offered nothing at all", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   const { headers, email, cleanUp } = await signedIn();
@@ -795,14 +774,14 @@ test("somebody who belongs to no business is offered nothing at all", async () =
   expect(before.nav.length).toBeGreaterThan(0);
   expect(before.belongsHere).toBe(true);
 
-  // What a billing account is: a real login, a member of no business. Scoped
-  // to this user, because other tests are entitled to their own memberships.
+  // A real login, a member of no business. Scoped to this user, because
+  // other tests are entitled to their own memberships.
   await db
     .delete(schema.member)
     .where(eq(schema.member.userId, user?.id as string));
   // And a session pointed at no business, which is what signing in gives an
   // account with no membership. One still pointed at a business it has left
-  // is refused outright: that is somebody removed, not a billing account.
+  // is refused outright: that is somebody removed.
   await db
     .update(schema.session)
     .set({ activeOrganizationId: null })
@@ -810,25 +789,18 @@ test("somebody who belongs to no business is offered nothing at all", async () =
 
   const after = (await (
     await server.fetch(new Request("http://localhost/api/_meta", { headers }))
-  ).json()) as {
-    nav: { id: string }[];
-    belongsHere: boolean;
-    accountPath: string | null;
-  };
+  ).json()) as { nav: { id: string }[]; belongsHere: boolean };
   expect(after.nav).toEqual([]);
   expect(after.belongsHere).toBe(false);
-  // Nothing to send them to on an instance that does not sell Sentrello.
-  expect(after.accountPath).toBeNull();
 
   await cleanUp();
 });
 
 test("a module's screens are not served when the module did not load", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
-  // Free instance: scheduling is not loaded, so its script must 404 rather
-  // than merely be hidden by the interface.
+  // Scheduling is not installed here, so its script must 404 rather than
+  // merely be hidden by the interface.
   const res = await server.fetch(
     new Request("http://localhost/modules/scheduling/ui.js"),
   );
@@ -843,7 +815,6 @@ test("a module's screens are not served when the module did not load", async () 
 });
 
 test("a module id cannot be used to reach a file off the map", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   for (const id of [
@@ -860,17 +831,31 @@ test("a module id cannot be used to reach a file off the map", async () => {
   }
 });
 
-test("the licence is not readable without a session", async () => {
-  // It names the licence and the modules bought: not something to hand to
-  // the internet, unlike /healthz which only says free or pro.
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
+test("why a module failed is not readable without a session", async () => {
+  // The reason can quote an import error: not something to hand to the
+  // internet, unlike /healthz which only names the module.
   const server = (await import("./index")).default;
-  const res = await server.fetch(new Request("http://localhost/api/license"));
+  const res = await server.fetch(
+    new Request("http://localhost/api/modules/failed"),
+  );
   expect(res.status).toBe(401);
 });
 
+test("nothing answers at the address the licence used to have", async () => {
+  const server = (await import("./index")).default;
+  const { headers, cleanUp } = await signedIn();
+  try {
+    const res = await server.fetch(
+      new Request("http://localhost/api/license", { headers }),
+    );
+    // The shell answers unclaimed paths outside `/api`; inside it, nothing.
+    expect(res.status).toBe(404);
+  } finally {
+    await cleanUp();
+  }
+});
+
 test("a business route is 401 without a session", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const res = await server.fetch(new Request("http://localhost/api/contacts"));
   expect(res.status).toBe(401);
@@ -887,7 +872,6 @@ test("a business route is 401 without a session", async () => {
  * rather than "something went wrong".
  */
 test("an impossible date is a 400 that names it, not a 500", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
   try {
@@ -916,7 +900,6 @@ test("an impossible date is a 400 that names it, not a 500", async () => {
  * fault to report as a crash.
  */
 test("an address with a bad escape is a 404, not a 500", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
   try {
@@ -957,7 +940,6 @@ test("an address with a bad escape is a 404, not a 500", async () => {
  * So the second one is refused instead, with the reason.
  */
 test("a second business is refused at the door", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
   try {
@@ -981,7 +963,6 @@ test("a second business is refused at the door", async () => {
 });
 
 test("a patch with nothing in it is a 400, not a 500", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
   try {
@@ -1022,7 +1003,6 @@ test("a patch with nothing in it is a 400, not a 500", async () => {
  * what is proved is the floor and its answer rather than one handler.
  */
 test("an object where text belongs is a 400 that names the field", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
   try {
@@ -1051,7 +1031,6 @@ test("a body that is not JSON is a 400, not a crash", async () => {
   // Routes parse with `c.req.json()`; before the onError mapping, a stray
   // byte in the body answered "something went wrong" with a 500 and a stack
   // trace in the log, for what is the caller's typo.
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
   try {
@@ -1073,25 +1052,21 @@ test("a body that is not JSON is a 400, not a crash", async () => {
 });
 
 /**
- * Owning a module and using it are different things.
+ * Having a module and using it are different things.
  *
- * A business that buys Pro with four modules on a Friday should not find four
- * half-configured screens in its sidebar on Monday. The licence decides what
- * may run; this decides what has been set up, and until somebody says so the
- * answer is "not yet" rather than "no".
+ * An instance that arrives with four optional modules on a Friday should not
+ * show four half-configured screens in its sidebar on Monday. Being installed
+ * decides what may run; this decides what has been set up, and until somebody
+ * says so the answer is "not yet" rather than "no".
  */
 test("an optional module stays out of the nav until it is turned on", async () => {
-  const boughtScheduling = (need: { tier?: "pro"; module?: string }) =>
-    need.module === "scheduling";
+  const { nav, tiers } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
+    mod("crm", "free"),
+    mod("scheduling", "module"),
+  ]);
 
-  const { nav, tiers } = loadModules(
-    new Hono<SentrelloEnv>(),
-    boughtScheduling,
-    [mod("crm", "free"), mod("scheduling", "module")],
-  );
-
-  // The loader still loads it — its routes and jobs are real, and the licence
-  // is what decides that. Only the way in is withheld.
+  // The loader still loads it — its routes and jobs are real. Only the way
+  // in is withheld.
   expect(nav.map((n) => n.id)).toContain("scheduling");
   expect(tiers.get("scheduling")).toBe("module");
   expect(tiers.get("crm")).toBe("free");
@@ -1106,7 +1081,7 @@ test("an optional module stays out of the nav until it is turned on", async () =
   );
   expect(shown.map((n) => n.id)).toEqual(["crm"]);
 
-  // A Free module is the product, not a purchase: nothing can hide it.
+  // A module of Core's own is the product: nothing can hide it.
   expect(isEnabled(new Map(), "crm")).toBe(false);
   expect(shown.some((n) => n.id === "crm")).toBe(true);
 });
@@ -1136,7 +1111,7 @@ test("nav entries declare what they need, and the roles agree", () => {
 
   const { nav, navPermissions } = loadModules(
     new Hono<SentrelloEnv>(),
-    freeGate,
+    refuseAll,
     [withPermission],
   );
 
@@ -1169,7 +1144,6 @@ test("nav entries declare what they need, and the roles agree", () => {
  * ended up as five siblings of the Shop.
  */
 test("/api/_meta says which entries are a module's own pages", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   const { headers, cleanUp } = await signedIn();
@@ -1205,7 +1179,6 @@ test("/api/_meta says which entries are a module's own pages", async () => {
 });
 
 test("Users opens out into the screens of a console, not one page", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   const { headers, cleanUp } = await signedIn();
@@ -1254,7 +1227,6 @@ test("Users opens out into the screens of a console, not one page", async () => 
  * puts a menu item in front of somebody the route will answer 403.
  */
 test("a caller with settings:read alone is offered none of the Users console", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   const owner = await signedIn();
@@ -1337,7 +1309,6 @@ test("a caller with settings:read alone is offered none of the Users console", a
  * role lookup was added to fix.
  */
 test("a caller in a group is still offered only what their roles allow", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   const owner = await signedIn();
@@ -1448,7 +1419,6 @@ test("security.txt says where to report a vulnerability, without a session", asy
  * its own source; publishing ours discharges nothing on their behalf.
  */
 test("the source offer answers anybody, and can name the operator's own repository", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   const anonymous = await server.fetch(
@@ -1491,7 +1461,6 @@ test("the source offer answers anybody, and can name the operator's own reposito
  * a rule with a hole in it is worth testing at the hole.
  */
 test("every response refuses to be framed, except the one meant to be embedded", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   const guarded = await server.fetch(new Request("http://localhost/healthz"));
@@ -1512,46 +1481,6 @@ test("every response refuses to be framed, except the one meant to be embedded",
   const embed = await server.fetch(new Request("http://localhost/embed.js"));
   expect(embed.headers.get("x-frame-options")).toBeNull();
   expect(embed.headers.get("x-content-type-options")).toBe("nosniff");
-});
-
-/**
- * A module that comes free with another loads when that one is licensed.
- *
- * The till is the case: free for anybody who has bought Shop. Without this it
- * would need its own entry in every licence token, and the day one was signed
- * without it a paying customer would quietly lose a feature they were told came
- * with what they bought.
- */
-test("a module included with another is entitled by it", () => {
-  const host = defineModule({
-    id: "host-module",
-    tier: "module",
-    register() {},
-  });
-  const guest = defineModule({
-    id: "guest-module",
-    tier: "module",
-    requires: ["host-module"],
-    includedWith: "host-module",
-    register() {},
-  });
-
-  const boughtTheHost = (need: { tier?: "pro"; module?: string }) =>
-    need.tier === "pro" || need.module === "host-module";
-
-  const withHost = loadModules(new Hono<SentrelloEnv>(), boughtTheHost, [
-    host,
-    guest,
-  ]);
-  expect(withHost.loaded.sort()).toEqual(["guest-module", "host-module"]);
-
-  // And without the one it comes with, neither loads — the guest is free, not
-  // free-standing.
-  const without = loadModules(new Hono<SentrelloEnv>(), () => false, [
-    host,
-    guest,
-  ]);
-  expect(without.loaded).toEqual([]);
 });
 
 /**
@@ -1677,19 +1606,18 @@ test("a path a module shut inside its own prefix says noindex", async () => {
 });
 
 /**
- * A paid module that did not start is reported everywhere somebody might be
+ * A module that did not start is reported everywhere somebody might be
  * looking: the health endpoint monitoring watches, and the meta answer the
  * shell draws its banner from. `pro-core` was dark for weeks, twice, while
  * only /healthz knew — reported is not the same as noticed, so the fault now
  * travels to the screen an administrator is actually on.
  */
 test("a bundle that did not start reaches /healthz and the shell's meta", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
 
   // The list the boot filled, plus one: the fixture stands in for any of the
-  // three ways a bundle goes missing — import threw, dependency unmet, or
-  // entitled and simply absent — all of which land in this same list.
+  // ways a bundle goes missing — import threw, dependency unmet, tables that
+  // would not build — all of which land in this same list.
   failedBundles.push({ name: "pro-accounting", reason: "it broke, in a test" });
   const { headers, cleanUp } = await signedIn();
   try {
@@ -1702,9 +1630,19 @@ test("a bundle that did not start reaches /healthz and the shell's meta", async 
     );
     const body = (await meta.json()) as { failed: string[] };
     // Names only — the reason stays behind the settings permission on
-    // /api/license, where the licence screen reads it.
+    // /api/modules/failed, where the updates screen reads it.
     expect(body.failed).toContain("pro-accounting");
     expect(JSON.stringify(body)).not.toContain("it broke, in a test");
+
+    const reasons = await server.fetch(
+      new Request("http://localhost/api/modules/failed", { headers }),
+    );
+    expect(reasons.status).toBe(200);
+    expect(await reasons.json()).toEqual({
+      failed: expect.arrayContaining([
+        { name: "pro-accounting", reason: "it broke, in a test" },
+      ]),
+    });
   } finally {
     failedBundles.splice(
       failedBundles.findIndex((f) => f.name === "pro-accounting"),
@@ -1716,7 +1654,6 @@ test("a bundle that did not start reaches /healthz and the shell's meta", async 
 
 /** And a healthy instance's shell hears nothing at all. */
 test("no failures means an empty list in the shell's meta", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, cleanUp } = await signedIn();
   try {
@@ -1753,7 +1690,7 @@ test("a module that throws while registering does not stop the others", () => {
     },
   });
 
-  const { loaded, unmet } = loadModules(app, freeGate, [
+  const { loaded, unmet } = loadModules(app, refuseAll, [
     angry,
     mod("crm", "free"),
   ]);
@@ -1785,7 +1722,7 @@ test("a module that throws is not asked again on the next pass", () => {
 
   // `late` cannot load until `early` has, so the loop is guaranteed a second
   // pass after `angry` has already failed in the first.
-  loadModules(new Hono<SentrelloEnv>(), freeGate, [
+  loadModules(new Hono<SentrelloEnv>(), refuseAll, [
     angry,
     mod("late", "free", ["early"]),
     mod("early", "free"),
@@ -1815,7 +1752,7 @@ test("a module that throws leaves no nav, permission or job behind", () => {
 
   const { nav, permissions, jobs } = loadModules(
     new Hono<SentrelloEnv>(),
-    freeGate,
+    refuseAll,
     [halfway, mod("crm", "free")],
   );
 
@@ -1833,7 +1770,7 @@ test("a module that throws leaves no nav, permission or job behind", () => {
  * feature dark with nothing anywhere naming it.
  */
 test("a second module with the same id is refused and reported", () => {
-  const { loaded, unmet } = loadModules(new Hono<SentrelloEnv>(), freeGate, [
+  const { loaded, unmet } = loadModules(new Hono<SentrelloEnv>(), refuseAll, [
     mod("crm", "free"),
     defineModule({
       id: "crm",
@@ -1908,7 +1845,7 @@ test("loading modules starts every registry from empty", () => {
     export: async () => [],
   });
 
-  loadModules(new Hono<SentrelloEnv>(), freeGate, [mod("crm", "free")]);
+  loadModules(new Hono<SentrelloEnv>(), refuseAll, [mod("crm", "free")]);
 
   expect(searchProviders()).toEqual([]);
   expect(allCrawlable()).toEqual([]);
@@ -1934,7 +1871,7 @@ test("a page hung off another page is reported, not drawn", () => {
     said.push(args.join(" "));
   };
   try {
-    loadModules(new Hono<SentrelloEnv>(), freeGate, [
+    loadModules(new Hono<SentrelloEnv>(), refuseAll, [
       defineModule({
         id: "deep",
         tier: "free",
@@ -1968,7 +1905,7 @@ test("and an ordinary page is not reported", () => {
     said.push(args.join(" "));
   };
   try {
-    loadModules(new Hono<SentrelloEnv>(), freeGate, [
+    loadModules(new Hono<SentrelloEnv>(), refuseAll, [
       defineModule({
         id: "flat",
         tier: "free",
@@ -2051,7 +1988,6 @@ test("a period it cannot read is still a 400 about the period", async () => {
  * browser reads as UTC, as the server does.
  */
 test("/api/_meta names the business's timezone", async () => {
-  process.env.SENTRELLO_LICENSE_TOKEN_PATH = "secrets/does-not-exist.jwt";
   const server = (await import("./index")).default;
   const { headers, organizationId, cleanUp } = await signedIn();
   const zone = async () => {

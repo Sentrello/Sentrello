@@ -22,8 +22,7 @@ import { lastRetentionSweep } from "@sentrello/db/retention";
 import { NAV_TAX_REGIME, taxRegimesFor } from "@sentrello/db/tax-regimes";
 import { UnreadableDateError, knownTimezone } from "@sentrello/db/timezone";
 import { mailConfigured } from "@sentrello/email";
-import { lastLicenseRefresh, startJobs, unusableJobs } from "@sentrello/jobs";
-import { billingGraceUntil } from "@sentrello/licensing-client";
+import { startJobs, unusableJobs } from "@sentrello/jobs";
 import account from "@sentrello/module-account";
 import archive from "@sentrello/module-archive";
 import crm from "@sentrello/module-crm";
@@ -45,21 +44,13 @@ import settings from "@sentrello/module-settings";
 import users, { resolveAccess } from "@sentrello/module-users";
 import { Hono } from "hono";
 import { diskState, diskWarning } from "./disk";
-import {
-  currentLicenseState,
-  currentTokenPresent,
-  refreshLicenseState,
-  resolveLicense,
-} from "./license";
 import { loadModules } from "./loader";
-import { pursueGainedModules } from "./module-acquisition";
 import { serveModuleUi } from "./module-ui";
 import { hoistOrphans } from "./nav-orphans";
 import {
   discoverOptionalModules,
   failedBundles,
   migrateLoadedModules,
-  missingEntitledBundles,
 } from "./optional-modules";
 import { serveWeb } from "./static";
 
@@ -87,7 +78,7 @@ import { serveWeb } from "./static";
  * in SIGKILL. Now the queue is given a few seconds to let a running job finish
  * and the process leaves on its own, inside the engine's ten.
  *
- * Before anything else boots. Resolving the licence and migrating the modules'
+ * Before anything else boots. Finding the modules and migrating their
  * tables take seconds, and a stop that arrived in them was still ignored and
  * ended in the same kill, mid-migration; the demo's reset, which restarts and
  * stops again soon after, hit it every time.
@@ -347,14 +338,8 @@ app.use("*", async (c, next) => {
 mountAuth(app);
 registerBootstrapRoutes(app);
 
-// `state` here is the boot snapshot: right for the one-time decisions below
-// (which bundles this build shipped with, what tier to log and hand the
-// jobs process). Anything a request or a screen reads goes through
-// `currentLicenseState()`/`gate` instead, which follow the hourly refresh.
-const { state, gate } = await resolveLicense();
-
-// Free modules ship in this repo; commercial bundles are discovered at runtime
-// only if installed. The loader then drops any this instance is not entitled to.
+// The modules in this repository always load; the ones from the sibling
+// repositories are discovered at runtime and load when they are installed.
 const modules: SentrelloModule[] = [
   dashboard,
   crm,
@@ -362,11 +347,7 @@ const modules: SentrelloModule[] = [
   settings,
   profile,
   users,
-  /*
-   * Taking old records off this server. Free, because the business most likely
-   * to fill a disk is the one on the smallest machine, and a business that
-   * cannot archive safely deletes unsafely instead.
-   */
+  // Taking old records off this server.
   archive,
   // The unified customer account page: no screens of its own, only the
   // `/account/:token` surface that arranges whatever this instance's other
@@ -375,39 +356,18 @@ const modules: SentrelloModule[] = [
   ...(await discoverOptionalModules()),
 ];
 const { nav, navVisibility, navPermissions, tiers, loaded, jobs, unmet } =
-  loadModules(app, gate, modules);
+  loadModules(app, undefined, modules);
 
 /**
- * Entitled, installed, and held back by something it depends on.
+ * Installed, and held back by something it depends on.
  *
  * Reported beside the bundles that would not import, because from a business's
- * side they are the same fault: a module that was paid for and is not there.
+ * side they are the same fault: a module that was installed and is not there.
  * The loader used to skip these in silence, which hid `pro-core`, the Shop and
  * the POS for weeks after `invoicing` merged into `money` and stopped being a
  * module anything could depend on.
  */
 for (const failure of unmet) {
-  failedBundles.push(failure);
-  console.error(`[modules] ${failure.name} did not load: ${failure.reason}`);
-}
-
-/**
- * And the bundles the licence pays for that are not on this machine at all.
- *
- * The two failures above are bundles that arrived and went wrong. This is the
- * quieter one: the installer did not unpack a bundle, or unpacked it
- * somewhere the host is not looking, and until now absence was read as "not
- * bought" and said nothing — on an instance whose licence says otherwise.
- * Since the paid half of Bookkeeping lives in `pro-accounting`, that silence
- * is a customer's recurring invoices not going out, which is revenue quietly
- * not happening. Reported the same way as a broken bundle — the log, the
- * health check, the licence screen, the banner — because from the business's
- * side it is the same fault.
- */
-for (const failure of missingEntitledBundles(
-  state,
-  modules.map((m) => m.id),
-)) {
   failedBundles.push(failure);
   console.error(`[modules] ${failure.name} did not load: ${failure.reason}`);
 }
@@ -545,9 +505,6 @@ app.get("/robots.txt", async (c) => {
 
 app.get("/healthz", async (c) => {
   const database = await databaseHealth();
-  // Read live rather than the boot snapshot, so a licence that lapses shows
-  // up here — where monitoring is watching — within a day, not at restart.
-  const license = currentLicenseState();
   return c.json({
     // Monitoring alerts on anything that is not "ok". Still HTTP 200: the
     // reset script waits on this endpoint before it migrates, so a fresh,
@@ -555,8 +512,6 @@ app.get("/healthz", async (c) => {
     status: database === "ok" ? "ok" : "degraded",
     database,
     version: VERSION,
-    tier: license.claims?.tier ?? "free",
-    license_valid: license.valid,
     modules_loaded: loaded,
     // Named, not detailed: enough for monitoring to alert on, without
     // publishing an error message to anyone who can reach /healthz.
@@ -568,7 +523,7 @@ app.get("/healthz", async (c) => {
      * parse means that job never runs on this instance again. The boot logs a
      * line, and after that a box whose nightly work has stopped looks exactly
      * like a healthy one — the module loaded, its screens work, and the thing
-     * it was bought for does not happen. `modules_failed` is here for the same
+     * it is there for does not happen. `modules_failed` is here for the same
      * reason a layer up.
      */
     jobs_unusable: unusableJobs(),
@@ -776,10 +731,9 @@ app.get("/api/_meta", requireSession(), async (c) => {
   /**
    * Somebody signed in who belongs to no business on this instance.
    *
-   * They are not staff who have lost a permission — they are not staff at all.
-   * sentrello.com creates exactly such an account for every customer who buys
-   * Pro, on the same instance that runs our own books, and the first one of
-   * those was shown the whole sidebar: every screen offered, every route
+   * They are not staff who have lost a permission — they are not staff at all:
+   * somebody removed from the business whose account remains, say. Such a
+   * person was once shown the whole sidebar: every screen offered, every route
    * refusing them after the click.
    *
    * So the answer for a member of nothing is nothing, and the shell says so
@@ -804,8 +758,8 @@ app.get("/api/_meta", requireSession(), async (c) => {
   /**
    * Whether this person is somebody who can act on an instance-level fault.
    *
-   * The shell shows a banner when a paid module did not start, and it goes to
-   * whoever can open the licence screen it points at. For everyone else it
+   * The shell shows a banner when a module did not start, and it goes to
+   * whoever can open the settings screen it points at. For everyone else it
    * would be an alarm on every screen, all day, about something they cannot
    * fix. With no role to check it against, the entry stays — same rule as the
    * nav above: hiding a fault from somebody entitled to see it is the worse
@@ -825,8 +779,8 @@ app.get("/api/_meta", requireSession(), async (c) => {
     const regime = NAV_TAX_REGIME.get(item.id);
     if (regime && !taxRegimes.includes(regime)) return false;
 
-    // A module the licence grants but nobody has set up belongs under Modules
-    // with a way to start, not in the sidebar as a screen that half works.
+    // An optional module nobody has set up belongs under Modules with a way
+    // to start, not in the sidebar as a screen that half works.
     if (
       tiers.get(item.moduleId) === "module" &&
       !isEnabled(states, item.moduleId)
@@ -941,26 +895,15 @@ app.get("/api/_meta", requireSession(), async (c) => {
      */
     resources: Object.keys(statement),
     /**
-     * Paid modules that are not running, for the shell to say so where an
-     * administrator actually looks. A licence screen deep in Settings and a
-     * health endpoint nobody reads were how `pro-core` stayed dark for weeks,
-     * twice. Names only — the same names /healthz already publishes to
-     * anybody; the reasons stay behind the settings permission on
-     * /api/license.
+     * Installed modules that are not running, for the shell to say so where
+     * an administrator actually looks. A screen deep in Settings and a health
+     * endpoint nobody reads were how `pro-core` stayed dark for weeks, twice.
+     * Names only — the same names /healthz already publishes to anybody; the
+     * reasons stay behind the settings permission on /api/modules/failed.
      */
     failed: seesFaults ? failedBundles.map((f) => f.name) : [],
-    /**
-     * A payment that did not go through, on every screen while it matters.
-     *
-     * The licence carries `grace_until` when the card failed: fourteen days in
-     * which everything keeps working and then Pro stops. Until now it was said
-     * on one line of Settings → Licence and updates, so the whole of the warning period
-     * could pass with nobody looking and the first anyone knew of it was
-     * features disappearing. Same audience as `failed` above — somebody who can
-     * act on it — and absent entirely when there is nothing wrong.
-     */
     /*
-     * The disk, to the same people, for the same reason: they can act on it and
+     * The disk, to the same people, for the same reason as `failed` above: they can act on it and
      * nobody else can. Archive takes old records off the machine, and the
      * backups page says where a dump is written.
      */
@@ -971,31 +914,21 @@ app.get("/api/_meta", requireSession(), async (c) => {
      * so the sentence can say how many.
      */
     organizations: seesFaults ? ((await organizationCount()) ?? 1) : 1,
-    billingGraceUntil: seesFaults
-      ? billingGraceUntil(currentLicenseState())
-      : null,
     loaded,
     /**
      * Whether this person is part of the business running this instance.
      *
-     * False for a billing-only account, which exists so somebody can manage
-     * what they pay us and reaches nothing else here. The shell shows them a
-     * way out rather than an empty application.
+     * False for an account that is a member of no business here. The shell
+     * shows them a way out rather than an empty application.
      */
     belongsHere,
     /**
-     * Where such a person should be instead, when this instance is the one
-     * selling Sentrello. Absent everywhere else, which is every customer's own
-     * server — there is nothing to send them to there.
-     */
-    accountPath: loaded.includes("control-plane") ? "/account" : null,
-    /**
-     * Every optional module this licence allows, and whether it is set up.
+     * Every optional module installed here, and whether it is set up.
      *
      * The Modules screen is built from this. It carries the state rather than
      * only the unused ones, so the screen never has to work out which of the
      * loaded modules are optional — a guess the browser would get wrong the
-     * first time a Free module was renamed.
+     * first time a module was renamed.
      */
     modules: loaded
       .filter((id) => tiers.get(id) === "module")
@@ -1005,19 +938,6 @@ app.get("/api/_meta", requireSession(), async (c) => {
         enabled: isEnabled(states, id),
       })),
     ui: uiModules,
-    /**
-     * What this instance is licensed for.
-     *
-     * The screens read it to decide what to offer — Accounting's Pro half, for
-     * one, which is registered on every instance and answered only here. It is
-     * a claim about the instance rather than about the person, so it is safe
-     * for anybody signed in: the routes still gate every request.
-     *
-     * Read live, not from the boot snapshot — a screen still offering a Pro
-     * feature after the licence behind it lapsed is its own bug, distinct
-     * from (and cheaper to avoid than) the 404 the route itself now answers.
-     */
-    tier: currentLicenseState().claims?.tier === "pro" ? "pro" : "free",
     version: VERSION,
   });
 });
@@ -1041,9 +961,9 @@ app.post(
   async (c) => {
     const id = c.req.param("id");
     if (tiers.get(id) !== "module") {
-      // Free modules are the product, not a purchase. A business that could
-      // turn off invoicing would be one support call from an instance that
-      // cannot invoice.
+      // The modules in this repository are the product. A business that
+      // could turn off invoicing would be one support call from an instance
+      // that cannot invoice.
       return c.json({ error: "that module is not optional" }, 400);
     }
     const body = (await c.req.json().catch(() => ({}))) as {
@@ -1067,15 +987,12 @@ app.post(
  * the host command instead.
  *
  * And the credit at the foot of the page. The sign-in screen is a page a
- * visitor sees, so it carries the same line every other public page does —
- * Sentrello's on Free, the business's own or none on Pro. `instanceCredit`
- * fails safe to ours, so nothing going wrong here can take the branding off
- * a Free instance's front door.
+ * visitor sees, so it carries the same line every other public page does.
  */
 app.get("/api/_signin", async (c) =>
   c.json({
     mailConfigured: mailConfigured(),
-    credit: await instanceCredit(gate({ tier: "pro" })),
+    credit: await instanceCredit(),
   }),
 );
 
@@ -1109,65 +1026,17 @@ app.get("/api/_source", (c) =>
 );
 
 /**
- * What this instance is licensed for.
+ * Why a module that is installed is not running.
  *
- * The first question anyone asks when a feature disappears is "has something
- * expired?", and until now the only way to answer it was to read a JWT off the
- * server. Behind a session and the settings permission: it names the licence
- * and the modules bought, which is not something to hand to the internet.
+ * `/healthz` and `/api/_meta` name the modules that failed; this carries the
+ * reasons, which can quote an import error and so sit behind a session and
+ * the settings permission rather than in front of the internet.
  */
 app.get(
-  "/api/license",
+  "/api/modules/failed",
   requireSession(),
   requirePermission({ settings: ["read"] }),
-  (c) => {
-    // Live, not the boot snapshot: this is the screen somebody opens to ask
-    // "has something expired?", and it must answer for right now.
-    const license = currentLicenseState();
-    const claims = license.claims;
-    const expiresAt =
-      typeof claims?.exp === "number"
-        ? new Date(claims.exp * 1000).toISOString()
-        : null;
-
-    return c.json({
-      tier: claims?.tier ?? "free",
-      valid: license.valid,
-      // A Free instance that never had a token is not a failed verification.
-      // This is what lets the screen keep the warning for the case that
-      // earns one: a token that is present and not verifying.
-      tokenPresent: currentTokenPresent(),
-      // Present when the licence failed to verify, so the screen can say why
-      // rather than only that something is wrong.
-      reason: license.reason ?? null,
-      modules: claims?.modules ?? [],
-      instanceId: claims?.instance_id ?? null,
-      // The token is short-lived and refreshed hourly; this is the deadline
-      // for that refresh, not the end of the subscription.
-      tokenExpiresAt: expiresAt,
-      graceUntil: billingGraceUntil(license),
-      modulesLoaded: loaded,
-      // Behind the settings permission, so this one carries the reason.
-      failedBundles,
-      /**
-       * What the licence server last said, and where to act on it.
-       *
-       * `reason` above is what `jose` thought of the token on disk. It cannot
-       * describe the case where no usable token was ever fetched — and the
-       * commonest of those is a business that moved to a new server, whose
-       * licence is still counted against the old install. The server says so in
-       * as many words; until now nothing carried it to a screen.
-       *
-       * `manageUrl` is the licence server's own page, where a customer lists
-       * their installs and releases one. Built months ago and linked from
-       * nowhere at all.
-       */
-      lastRefresh: lastLicenseRefresh(),
-      manageUrl: process.env.SENTRELLO_LICENSE_SERVER_URL
-        ? `${process.env.SENTRELLO_LICENSE_SERVER_URL.replace(/\/+$/, "")}/license`
-        : null,
-    });
-  },
+  (c) => c.json({ failed: failedBundles }),
 );
 
 // last: everything unclaimed is the SPA
@@ -1192,47 +1061,20 @@ const jobsEnabled =
 
 // Jobs run only in the real server process, never when a test imports this file.
 if (import.meta.main && jobsEnabled) {
-  // The tier decides whether the overdue chase goes out under Sentrello's name
-  // or the business's own; a job has no request to read the licence from.
-  queue = await startJobs(jobs, {
-    tier: state.claims?.tier === "pro" ? "pro" : "free",
-    // Only reaches anywhere if this instance was asked at install time and
-    // said yes; the job checks that itself.
-    modules: loaded,
-    // After the hourly token refresh (whatever it did or did not fetch), make
-    // the live licence state — and therefore `gate` — reflect what is on
-    // disk now. This is the one line that makes a lapsed licence take effect
-    // without a restart.
-    //
-    // `before` is read first because it is about to become stale: once
-    // `refreshLicenseState` runs, `currentLicenseState()` is `after`. Handing
-    // both to `pursueGainedModules` is what lets a newly bought module fetch
-    // itself — see that file for why comparing the two, rather than asking
-    // what is missing right now, is what keeps it to one request per
-    // purchase.
-    onLicenseRefresh: async () => {
-      const before = currentLicenseState();
-      await refreshLicenseState();
-      await pursueGainedModules(
-        before,
-        currentLicenseState(),
-        modules.map((m) => m.id),
-      );
-    },
-  });
+  queue = await startJobs(jobs);
 }
 
 const port = Number(process.env.PORT ?? 3000);
 console.log(
-  `Sentrello on :${port} (tier=${state.claims?.tier ?? "free"}, modules=${loaded.join(",")}${
+  `Sentrello on :${port} (modules=${loaded.join(",")}${
     jobsEnabled ? "" : ", jobs=off"
   })`,
 );
 // On the same line of the log everyone reads first, not only in the errors
-// above it: a bundle that is paid for and absent is the headline, not a detail.
+// above it: a module that is installed and absent is the headline, not a detail.
 if (failedBundles.length) {
   console.error(
-    `Sentrello is MISSING PAID MODULES: ${failedBundles.map((f) => f.name).join(", ")} — see /healthz and Settings -> License`,
+    `Sentrello is MISSING MODULES: ${failedBundles.map((f) => f.name).join(", ")} — see /healthz and Settings -> Updates`,
   );
 }
 /**

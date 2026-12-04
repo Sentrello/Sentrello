@@ -815,10 +815,7 @@ export function registerShare(ctx: ModuleContext) {
             taxIdLabel: business.taxIdLabel ?? null,
           },
           customer,
-          credit: await creditFor(
-            row.organizationId,
-            ctx.entitled({ tier: "pro" }),
-          ),
+          credit: await creditFor(row.organizationId),
           template: await templateFor(
             row.organizationId,
             (row as { templateId?: string | null }).templateId ?? null,

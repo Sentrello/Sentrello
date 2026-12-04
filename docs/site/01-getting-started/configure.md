@@ -96,16 +96,11 @@ and the customer can pay it online.
 can see. Every module uses the same accounts and the same permissions; nothing
 keeps a separate list of logins. See [Users and access](/core/users-and-access).
 
-## License
+## Updates
 
-**Settings → License and updates** shows which tier this instance is running and which
-modules it is entitled to. Paste a key here to turn on Pro or a module. The
-features appear in the application you already have, with no second install and
-nothing to migrate.
-
-If the license server cannot be reached, the instance keeps working on the last
-good token for a grace period, then falls back to the free tier. It never
-stops.
+**Settings → Updates** shows the version this instance is running and checks
+for a newer one when you ask. It also names any installed module that did not
+start, with the reason.
 
 **Lost the key?** [sentrello.com/license](https://sentrello.com/license) looks
 it up, emails it to the address you bought with, and shows which servers the

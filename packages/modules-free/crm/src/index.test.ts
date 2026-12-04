@@ -2099,7 +2099,7 @@ test("a business's own fields are stored on the record, and nothing else is", as
   expect(after.contact.customValues).toEqual({ units: 30 });
 });
 
-test("custom fields are Pro, and a Free instance keeps the ones it has", async () => {
+test("an instance without the custom field editor keeps the fields it has", async () => {
   // The pipeline is sent back exactly as it stands, which is what the settings
   // screen does and what keeps this test from removing a stage other tests in
   // this file have deals standing in.
@@ -2120,8 +2120,8 @@ test("custom fields are Pro, and a Free instance keeps the ones it has", async (
     appliesTo: "contact",
   };
 
-  // Defined while entitled — through the Pro bundle's own route in
-  // production — which is the state a lapsed licence leaves behind.
+  // Defined through `pro-core`'s own route in production — which is the
+  // state an instance is in after that package is taken away.
   await db
     .insert(schema.crmSettings)
     .values({ organizationId: orgId, customFields: [boiler] })
@@ -2130,25 +2130,11 @@ test("custom fields are Pro, and a Free instance keeps the ones it has", async (
       set: { customFields: [boiler] },
     });
 
-  const free = new Hono<SentrelloEnv>();
-  crm.register({
-    app: free,
-    entitled: (need) => !("tier" in need && need.tier === "pro"),
-    registerNav: () => {},
-    registerPermission: () => {},
-    registerSummary: () => {},
-    registerWidget: () => {},
-    registerAccountSection: () => {},
-    registerSearch: () => {},
-    registerPersonalData: () => {},
-    registerOnboarding: () => {},
-    registerCrawlable: () => {},
-    provide: () => {},
-    registerJob: () => {},
-  });
+  // This suite's `app` is the CRM alone: nothing here registers the editor's
+  // route, which is what an instance without `pro-core` looks like.
+  const free = app;
 
-  // Still readable. This is the promise a lapsed licence has to keep, and the
-  // half a gate most easily breaks by accident.
+  // Still readable, which is the half a gate most easily breaks by accident.
   const read = await free.request("http://localhost/api/crm/settings", {
     headers,
   });
@@ -2173,7 +2159,9 @@ test("custom fields are Pro, and a Free instance keeps the ones it has", async (
     },
   ]);
   expect(added.status).toBe(403);
-  expect(((await added.json()) as { error: string }).error).toContain("Pro");
+  expect(((await added.json()) as { error: string }).error).toContain(
+    "not installed",
+  );
 
   // Renaming one is a change too, and the label is the tempting thing to let
   // through because nothing about the shape of the data moves.
@@ -2190,10 +2178,27 @@ test("custom fields are Pro, and a Free instance keeps the ones it has", async (
       .customFields,
   ).toEqual([expect.objectContaining({ label: "Boiler model" })]);
 
-  // A licensed instance is refused here too, and pointed at the route that
-  // does write them — the Pro bundle's, which this repository does not
-  // carry. The pipeline route never writes the column, whoever asks.
-  const licensed = await save(app, [
+  // Where the editor's route is registered the request is refused here too,
+  // and pointed at the route that does write them. The pipeline route never
+  // writes the column, whoever asks.
+  const withEditor = new Hono<SentrelloEnv>();
+  crm.register({
+    app: withEditor,
+    entitled: () => true,
+    registerNav: () => {},
+    registerPermission: () => {},
+    registerSummary: () => {},
+    registerWidget: () => {},
+    registerAccountSection: () => {},
+    registerSearch: () => {},
+    registerPersonalData: () => {},
+    registerOnboarding: () => {},
+    registerCrawlable: () => {},
+    provide: () => {},
+    registerJob: () => {},
+  });
+  withEditor.put("/api/crm/custom-fields", (c) => c.json({}));
+  const licensed = await save(withEditor, [
     boiler,
     {
       id: "site_access",

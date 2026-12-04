@@ -7,12 +7,10 @@ import { timezoneFor } from "@sentrello/db/timezone";
 import { and, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 
 /**
- * The half of the dashboard a licence pays for.
+ * How the business is doing, beside what needs doing today.
  *
- * Free answers "what needs doing today". This answers "how is the business
- * doing", which is a different question and a slower one — twelve months of
- * ledger rather than a list of what is late. The arranging of it is not paid
- * and lives in `layout.ts`; what Pro sells is these panels.
+ * A different question from the attention list and a slower one — twelve
+ * months of ledger rather than a list of what is late.
  *
  * Charts are computed here and drawn as plain SVG on the client. A charting
  * library would be a dependency in a public repo for what amounts to a

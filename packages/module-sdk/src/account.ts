@@ -8,7 +8,7 @@ import type { SummaryFigure } from "./summaries";
  * an invoicing portal token — four surfaces, four credentials, no single
  * place that says "here is what you have with this business." This is that
  * place, built the way `registerWidget` built the dashboard a few hours
- * earlier: a module declares a section with its own entitlement, the host
+ * earlier: a module declares a section, the host
  * arranges whatever this instance loaded, and every response is filtered
  * through one check before it is ever sent — so a section nobody may see is
  * never *disclosed*, not merely left off the page somebody could still probe
@@ -26,12 +26,8 @@ import type { SummaryFigure } from "./summaries";
  * is handed but must still name both in every query, because a copied id is
  * exactly what `contactId` scoping exists to catch.
  *
- * ## Two gates, one of them new
+ * ## One gate
  *
- * - **Entitlement**, the business's — `entitlement` is the same shape as a
- *   dashboard widget's: what the licence must grant beyond loading the module
- *   at all. A business without Booking has no Booking section for anyone,
- *   because the module is never loaded and never registers one.
  * - **Presence**, the customer's — `hasAny` replaces the permission check a
  *   staff surface would use, because none applies here. It answers whether
  *   *this* contact has anything in this section at all, and is checked before
@@ -48,9 +44,8 @@ export interface AccountSection {
   label: string;
   icon?: string;
   /**
-   * What the licence must grant beyond loading the module at all.
-   *
-   * Most sections leave this off: loading the module was the entitlement.
+   * @deprecated everything is free; the account page ignores it. Removed once
+   * Pro and Modules stop setting it.
    */
   entitlement?: { tier?: "pro"; module?: string };
   /**

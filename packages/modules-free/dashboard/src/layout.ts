@@ -13,9 +13,7 @@ import { and, eq, sql } from "drizzle-orm";
  * The dashboard arranges widgets modules declared — it holds no list of its
  * own. What it adds is the arranging: tabs the business names, a default
  * good enough that most businesses never touch it, and the discipline that
- * nothing is ever named to a reader whose licence or permission does not
- * cover it. Arranging is not a paid feature (James, 2026-09-13): Free and
- * Pro get the same screen, and Free additionally carries the upgrade block.
+ * nothing is ever named to a reader whose permission does not cover it.
  *
  * The arrangement belongs to the organization, not to whoever saved it —
  * "look at the Shop tab" has to mean the same thing to everyone in a twelve
@@ -82,19 +80,19 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  * Pro, because the route that answers is in the Pro bundle — never because
  * the panel is worth money.
  *
- * James, 2026-09-20: **the Free dashboard is the Pro dashboard.** The ledger
- * charts below used to be what a licence bought; they are Core's own figures,
- * computed in `pro.ts` from tables every instance has, so they are now
- * answered on every instance. What is still gated is the three panels whose
- * data comes from `pro-accounting` — on a Free instance there is no route to
- * ask, and a panel that 404s is worse than one that is not offered. That is a
- * fact about where the code lives, and it stops being true when those reports
- * move into Core.
- *
- * The only thing Free has that Pro does not is the upgrade block at the top,
- * which appears once onboarding is done.
+ * The ledger charts below are Core's own figures, computed in `pro.ts` from
+ * tables every instance has. Three panels are different: their data comes
+ * from `pro-accounting`, and on an instance without it there is no route to
+ * ask. A panel that 404s is worse than one that is not offered, so each of
+ * those names the route it reads and is offered only where that route is
+ * registered. That is a fact about where the code lives, and it stops being
+ * true when those reports move into Core.
  */
-const answeredByPro = { tier: "pro" as const };
+export const ANSWERED_ELSEWHERE: Record<string, string> = {
+  "cash-flow": "/api/reports/cash-flow",
+  "trial-balance": "/api/reports/trial-balance",
+  "who-owes": "/api/reports/accounts-receivable",
+};
 const needsReports = { reports: ["read"] };
 /*
  * The books, for the panels made of money.
@@ -146,29 +144,11 @@ export const CORE_WIDGETS: ModuleWidget[] = [
   { id: "invoice-aging", label: "How late the money is", requires: needsBooks },
   // The reports, drawn from the ledger; a reader needs the books.
   { id: "balance-sheet", label: "Balance sheet", requires: needsReports },
-  // Cash flow and the trial balance are answered by Pro's accounting bundle,
-  // not by Core — unlike Balance sheet, which Core answers itself. Missing
-  // `entitlement` here left both declared, offered and placed on a Free
-  // instance's default Reports tab with nothing behind them to answer, a 404
-  // on the very first Reports tab anybody opened.
-  {
-    id: "cash-flow",
-    label: "Cash in and out",
-    requires: needsReports,
-    entitlement: answeredByPro,
-  },
-  {
-    id: "trial-balance",
-    label: "Trial balance",
-    requires: needsReports,
-    entitlement: answeredByPro,
-  },
-  {
-    id: "who-owes",
-    label: "Who owes you",
-    requires: needsReports,
-    entitlement: answeredByPro,
-  },
+  // These three are answered by `pro-accounting`, not by Core — unlike
+  // Balance sheet, which Core answers itself. See `ANSWERED_ELSEWHERE`.
+  { id: "cash-flow", label: "Cash in and out", requires: needsReports },
+  { id: "trial-balance", label: "Trial balance", requires: needsReports },
+  { id: "who-owes", label: "Who owes you", requires: needsReports },
 ];
 
 /**

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   type Account,
-  type Meta,
   type ProfitAndLoss,
   api,
   hasModule,
@@ -700,22 +699,19 @@ export function Money() {
   const [occurredAt, setOccurredAt] = useState("");
 
   /**
-   * The business's own fields, where a licence defines them.
+   * The business's own fields, where there are any.
    *
-   * The definitions live behind a route in the paid bundle, so they are only
-   * asked for on a Pro instance — on Free there are no fields and no request.
+   * The definitions live behind a route in `pro-accounting`, so they are only
+   * asked for where it is loaded — without it there are no fields and no
+   * request.
    * Only the ones scoped to money in and out appear here; the bill-scoped
    * ones belong to the bundle's own screens. Defining a field for
    * "transaction" and never seeing it on the one form that records a
    * transaction was the gap.
    */
-  const tier = useQuery({
-    queryKey: ["meta"],
-    queryFn: () => api<Meta>("/api/_meta"),
-  }).data?.tier;
   const customFields = useQuery({
     queryKey: ["accounting-custom-fields"],
-    enabled: tier === "pro",
+    enabled: hasModule("pro-accounting"),
     queryFn: () =>
       api<{ customFields: CustomField[] }>("/api/accounting/custom-fields"),
   });

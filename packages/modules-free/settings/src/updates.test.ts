@@ -3,7 +3,6 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  canCheckForUpdates,
   checkForUpdates,
   isNewer,
   managedExternally,
@@ -148,9 +147,9 @@ test("it does not offer a rollback the host would refuse", async () => {
 });
 
 /**
- * Our own hosts run an image a deploy script builds, with the control plane
- * inside it. Updating from Settings there would swap it for the public Core
- * image and take sentrello.com's licence server down with it.
+ * A host whose image is built by its own deploy script may carry more than
+ * the published one. Updating from Settings there would swap it for the
+ * published image.
  */
 test("a host whose version is set by its deploy says so", () => {
   const saved = process.env.SENTRELLO_MANAGED;
@@ -166,55 +165,56 @@ test("a host whose version is set by its deploy says so", () => {
 });
 
 /**
- * A Free instance has no licence to identify itself with, so it asks for the
- * public release number instead — and only when somebody presses for it. This
- * is the whole of item one: without it, Free has no way to be told an update
+ * Whether a newer release exists is asked of GitHub, and only when somebody
+ * presses for it. Without it an instance has no way to be told an update
  * exists, and therefore no way to decide to wait until Friday.
  */
-test("an instance with no licence is told the public release when it asks", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "sentrello-updates-"));
-  const saved = {
-    data: process.env.SENTRELLO_DATA_DIR,
-    key: process.env.SENTRELLO_LICENSE_KEY,
-    server: process.env.SENTRELLO_LICENSE_SERVER_URL,
-  };
-
-  // A stand-in control plane, so this asks something real rather than a mock:
-  // the request shape is the contract between the two repositories.
-  const asked: { path: string; body: string }[] = [];
-  const server = Bun.serve({
-    port: 0,
-    async fetch(req) {
-      asked.push({ path: new URL(req.url).pathname, body: await req.text() });
-      return Response.json({ version: "0.9.9" });
-    },
+test("the newest release is asked of GitHub, and nothing about this instance goes with the question", async () => {
+  const asked: { url: string; init: RequestInit }[] = [];
+  const latest = await checkForUpdates(async (url, init) => {
+    asked.push({ url, init });
+    return Response.json({ tag_name: "v1.17.15" });
   });
 
-  try {
-    process.env.SENTRELLO_DATA_DIR = dir; // no key file in it
-    process.env.SENTRELLO_LICENSE_KEY = undefined;
-    process.env.SENTRELLO_LICENSE_SERVER_URL = `http://localhost:${server.port}`;
+  // The tag without its `v`: this is what the host is handed to update to,
+  // and it accepts digits and dots only.
+  expect(latest).toBe("1.17.15");
+  expect(isNewer(latest ?? "", "v1.17.14+e4e88f1")).toBe(true);
 
-    expect(canCheckForUpdates()).toBe(true);
-    expect(await checkForUpdates()).toBe("0.9.9");
-    // Nothing about this instance travels with the question.
-    expect(asked).toEqual([{ path: "/api/distribution/version", body: "" }]);
-  } finally {
-    server.stop(true);
-    process.env.SENTRELLO_DATA_DIR = saved.data;
-    process.env.SENTRELLO_LICENSE_KEY = saved.key;
-    process.env.SENTRELLO_LICENSE_SERVER_URL = saved.server;
-  }
+  expect(asked).toHaveLength(1);
+  expect(asked[0]?.url).toBe(
+    "https://api.github.com/repos/Sentrello/Sentrello/releases/latest",
+  );
+  // A question, with no body, and nothing in the headers but what GitHub
+  // requires of any client.
+  expect(asked[0]?.init.method).toBeUndefined();
+  expect(asked[0]?.init.body).toBeUndefined();
+  expect(asked[0]?.init.headers).toEqual({
+    accept: "application/vnd.github+json",
+    "user-agent": "sentrello",
+  });
+  // And a deadline: a request that waits for ever holds the screen with it.
+  expect(asked[0]?.init.signal).toBeInstanceOf(AbortSignal);
 });
 
-test("an instance with nowhere to ask says so rather than failing", async () => {
-  const saved = process.env.SENTRELLO_LICENSE_SERVER_URL;
-  try {
-    process.env.SENTRELLO_LICENSE_SERVER_URL = undefined;
-    expect(canCheckForUpdates()).toBe(false);
-    expect(await checkForUpdates()).toBeNull();
-  } finally {
-    process.env.SENTRELLO_LICENSE_SERVER_URL = saved;
+test("no usable answer is no answer, rather than a failure or a guess", async () => {
+  const answers: (() => Response | Promise<Response>)[] = [
+    // GitHub is rate-limiting, or the repository has no release yet.
+    () => new Response("{}", { status: 403 }),
+    () => new Response("{}", { status: 404 }),
+    // An answer of a shape nobody expected.
+    () => Response.json({}),
+    () => Response.json({ tag_name: 42 }),
+    () => new Response("<html>a proxy's own page</html>"),
+    // A release candidate: not something this button offers a business.
+    () => Response.json({ tag_name: "v2.0.0-rc1" }),
+    // A tag that would be handed to a command line on the host.
+    () => Response.json({ tag_name: "v1.0.0; rm -rf /" }),
+    // No network at all.
+    () => Promise.reject(new Error("getaddrinfo ENOTFOUND api.github.com")),
+  ];
+  for (const answer of answers) {
+    expect(await checkForUpdates(async () => answer())).toBeNull();
   }
 });
 

@@ -80,6 +80,7 @@ import {
   defineModule,
   publicBodyLimit,
   rateLimit,
+  routeRegistered,
 } from "@sentrello/module-sdk";
 import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import {
@@ -145,8 +146,6 @@ async function sendReceipt(
   },
   amountCents: number,
   balanceCents: number,
-  /** False on Pro: a paying business sends under its own name. */
-  sentrelloCredit = true,
 ): Promise<void> {
   try {
     if (!invoice.contactId) return;
@@ -177,7 +176,6 @@ async function sendReceipt(
         balanceCents,
         businessName: business.name,
         business,
-        sentrelloCredit,
         portalUrl: `${base}/portal/${token}`,
         // Same token, same recipient, same email — already theirs to have.
         accountUrl: `${base}/account/${token}`,
@@ -1101,13 +1099,7 @@ export default defineModule({
           });
         if (!payment) return c.json({ error: MOVED }, 409);
 
-        await sendReceipt(
-          orgId,
-          invoice,
-          amountCents,
-          balanceDue,
-          !ctx.entitled({ tier: "pro" }),
-        );
+        await sendReceipt(orgId, invoice, amountCents, balanceDue);
 
         return c.json(
           { payment, status, balanceDue, creditGrantedCents: overCents },
@@ -1405,7 +1397,6 @@ export default defineModule({
               currency: quote.currency,
               businessName: org?.name,
               business: await businessIdentity(orgId),
-              sentrelloCredit: !ctx.entitled({ tier: "pro" }),
               portalUrl: `${base}/portal/${token}`,
             }),
           });
@@ -2460,10 +2451,8 @@ export default defineModule({
                   currency: b.currency,
                 })),
                 // The same as the invoice email beside it: an email about
-                // money owed carries the seller's address and how to pay, and
-                // a business paying for Pro sends it under its own name.
+                // money owed carries the seller's address and how to pay.
                 business: await businessIdentity(orgId),
-                sentrelloCredit: !ctx.entitled({ tier: "pro" }),
               }),
             });
           } catch (err) {
@@ -2597,7 +2586,7 @@ export default defineModule({
         portalPage({
           zone,
           businessName: org?.name ?? "Invoices",
-          // On a Free instance with no card payments this footer is the only
+          // On an instance with no card payments this footer is the only
           // thing telling the customer where to send the money.
           business: {
             name: org?.name ?? "Invoices",
@@ -2620,28 +2609,25 @@ export default defineModule({
           quotes,
           quotePath: `/portal/${supplied}/quotes`,
           /*
-           * Paying online is a Pro feature; a Free instance shows the bill
-           * and leaves the customer to pay however they already do.
+           * Paying online is answered by `pro-core`, which owns the route
+           * the button posts to; without it the page shows the bill and
+           * leaves the customer to pay however they already do.
            *
-           * And a Pro instance that has connected no payment account
-           * cannot take one either. This asked the licence and not the
-           * account, so a business that had bought Pro and never finished
-           * connecting a processor showed its customers a Pay button that
-           * posted and returned them to the same page with nothing said.
+           * And an instance that has connected no payment account cannot
+           * take one either. This once asked only the first question, so a
+           * business that had never finished connecting a processor showed
+           * its customers a Pay button that posted and returned them to the
+           * same page with nothing said.
            *
            * `canTakeCards` was written for this — its own comment says
-           * "asked before a Pay Now button is drawn", and until 2026-09-28
-           * it had no callers anywhere in the product.
+           * "asked before a Pay Now button is drawn".
            */
           payPath:
-            ctx.entitled({ tier: "pro" }) &&
+            routeRegistered(ctx.app, "POST", "/portal/:token/pay/:invoiceId") &&
             (await canTakeCards(contact.organizationId))
               ? `/portal/${supplied}/pay`
               : undefined,
-          credit: await creditFor(
-            contact.organizationId,
-            ctx.entitled({ tier: "pro" }),
-          ),
+          credit: await creditFor(contact.organizationId),
           invoices: rows.map((invoice) => ({
             ...invoice,
             paidCents: paid.get(invoice.id) ?? 0,
@@ -2906,7 +2892,6 @@ export default defineModule({
               // The copy the customer keeps: it carries the seller's address
               // and how to pay, as the portal page does.
               business: await businessIdentity(orgId),
-              sentrelloCredit: !ctx.entitled({ tier: "pro" }),
               portalUrl: `${base}/portal/${token}`,
             }),
           });

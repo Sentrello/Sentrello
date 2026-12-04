@@ -71,15 +71,13 @@ test("a bundle nobody named is found and loaded", async () => {
 });
 
 /**
- * And it does not need to be entitled to be found.
+ * And nothing has to vouch for it before it is found.
  *
- * Discovery and entitlement are two steps on purpose — the loader gates what
- * it registers — so a bundle present on disk is expected to be *discovered*
- * whatever the licence says. Asserting it here keeps somebody from "fixing"
- * discovery by filtering it, which would move the gate somewhere with no test.
+ * Discovery is not a filter: a bundle present on disk is *discovered*,
+ * whatever else is true of it, and the loader decides what runs.
  */
-test("discovery does not decide entitlement", async () => {
-  const dir = await bundleDir("mod-not-paid-for", A_MODULE);
+test("discovery finds whatever is there", async () => {
+  const dir = await bundleDir("mod-anything", A_MODULE);
   const found = await discoverOptionalModules([], dir);
   expect(found).toHaveLength(1);
 });
@@ -328,8 +326,8 @@ test("one module's broken tables do not stop the next module's", async () => {
   expect(loaded).toEqual(["shop"]);
 });
 
-test("a module the licence never loaded is not migrated at all", async () => {
-  // Someone else's schema has no business in this customer's database.
+test("a module that did not load is not migrated at all", async () => {
+  // A module that is not running has no business in this database.
   const loaded = ["shop"];
   const seen: string[] = [];
 

@@ -4,7 +4,6 @@ import { type Meta, api, setGrants, setLoadedModules } from "./lib/api";
 import { AppShell } from "./lib/app-shell";
 import { signOut, useSession } from "./lib/auth";
 import {
-  BillingWarning,
   DiskWarning,
   ModuleFailures,
   PublicPagesOff,
@@ -42,8 +41,8 @@ import { Quotes } from "./routes/quotes";
 import {
   Settings,
   SettingsIntegrations,
-  SettingsLicence,
   SettingsModules,
+  SettingsUpdates,
 } from "./routes/settings";
 import { Setup } from "./routes/setup";
 import { SignIn } from "./routes/sign-in";
@@ -113,7 +112,7 @@ const SCREENS: Record<string, () => React.ReactElement | null> = {
   settings: Settings,
   "settings-business": Settings,
   "settings-integrations": SettingsIntegrations,
-  "settings-license": SettingsLicence,
+  "settings-updates": SettingsUpdates,
   "settings-modules": SettingsModules,
   "settings-privacy": Privacy,
   "settings-archive": Archive,
@@ -423,7 +422,7 @@ function CurrentScreen({
  * The instance could not say what it is running.
  *
  * `/api/_meta` is the one call the shell cannot draw without: it carries the
- * nav, the tier, the modules that loaded and the ones that did not. When it
+ * nav, the modules that loaded and the ones that did not. When it
  * fails there is no landing page to choose, and this returned `null` — a white
  * page, in a browser tab, with no way for the person looking at it to tell
  * "loading" from "broken" from "my wifi".
@@ -621,22 +620,14 @@ export default function App() {
   /**
    * Signed in, but not part of this business.
    *
-   * A billing-only account: somebody who bought Sentrello and has a login here
-   * solely to manage their subscription. They get sent straight to it and see
-   * none of the application — not an empty shell, and certainly not a sidebar
-   * full of screens that would refuse them.
+   * An account that is a member of nothing here. They see none of the
+   * application — not an empty shell, and certainly not a sidebar full of
+   * screens that would refuse them.
    */
-  if (data && data.belongsHere === false) {
-    if (data.accountPath) {
-      window.location.replace(data.accountPath);
-      return <Loading />;
-    }
-    return <NoAccess />;
-  }
+  if (data && data.belongsHere === false) return <NoAccess />;
 
-  // Whatever the server put first, rather than a hard-coded module: a Core
-  // instance and a Pro one with a dashboard should each land somewhere that
-  // exists, and neither should land on a module the licence did not load.
+  // Whatever the server put first, rather than a hard-coded module: every
+  // instance should land somewhere that exists, whatever it has installed.
   const chosen = profile.data?.preferences.landingPage;
   const landing =
     (chosen ? nav.find((n) => n.id === chosen) : undefined) ??
@@ -675,13 +666,10 @@ export default function App() {
         user={session.data?.user ?? { name: null, email: "" }}
         version={data?.version}
       >
-        {/* A paid module that is not running is said here, on every screen,
-            to whoever can fix it — not only on /healthz and the licence
-            screen, which both require somebody to go and look. */}
+        {/* A module that is not running is said here, on every screen, to
+            whoever can fix it — not only on /healthz and the updates screen,
+            which both require somebody to go and look. */}
         <ModuleFailures names={data?.failed ?? []} />
-        {/* And a card that did not go through, for the same reason: fourteen
-            days of grace are no use to somebody who never hears about them. */}
-        <BillingWarning until={data?.billingGraceUntil ?? null} />
         {/* And the disk, because the next thing it does is refuse a write. */}
         <DiskWarning percentUsed={data?.diskFull} />
         {/* And a second business, which takes every public page down in

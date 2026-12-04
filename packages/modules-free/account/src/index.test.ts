@@ -91,32 +91,27 @@ test("a section a customer has something in appears, figures and all", async () 
   expect(html).toContain("Dana Customer");
 });
 
-test("a section whose entitlement the business lacks is never evaluated, let alone shown", async () => {
-  const orgId = await makeOrg(`Lacking ${suffix}`);
+test("a section that still names an entitlement is shown like any other", async () => {
+  const orgId = await makeOrg(`Named ${suffix}`);
   orgIds.push(orgId);
-  const contact = await makeContact(orgId, "No Pro Here");
+  const contact = await makeContact(orgId, "Still Declares It");
 
-  let hasAnyCalled = false;
+  // What a module in Pro or Modules still declares. Everything is free, so
+  // the field decides nothing, whatever the module is told about itself.
   addAccountSection({
-    id: "pro-only",
+    id: "names-a-tier",
     moduleId: "pro-thing",
-    label: "Pro-only section",
+    label: "Section naming a tier",
     entitlement: { tier: "pro" },
-    hasAny: async () => {
-      hasAnyCalled = true;
-      return true;
-    },
+    hasAny: async () => true,
     load: async () => [{ label: "x", value: 1 }],
   });
 
-  // Entitled to nothing beyond Free — the instance this business is on.
   const app = registerForTest(account, undefined, () => false);
   const res = await app.request(
     `http://localhost/account/${contact.portalToken}`,
   );
-  const html = await res.text();
-  expect(html).not.toContain("Pro-only section");
-  expect(hasAnyCalled).toBe(false);
+  expect(await res.text()).toContain("Section naming a tier");
 });
 
 test("a customer with nothing in a section never has load called, and never sees it", async () => {
@@ -279,13 +274,12 @@ test("a section whose load throws is left out entirely, not shown empty", async 
   expect(html).not.toContain("Flaky Section");
 });
 
-test("visibleSections: gate order — entitlement, then presence, then load", async () => {
+test("visibleSections: gate order — presence, then load", async () => {
   const calls: string[] = [];
   addAccountSection({
     id: "a",
     moduleId: "m",
     label: "A",
-    entitlement: { tier: "pro" },
     hasAny: async () => {
       calls.push("hasAny:a");
       return true;
@@ -309,10 +303,11 @@ test("visibleSections: gate order — entitlement, then presence, then load", as
     },
   });
 
-  const views = await visibleSections(() => false, "org", "contact");
-  expect(views).toEqual([]);
-  // "a" was refused on entitlement alone; "b" was asked and said no.
-  expect(calls).toEqual(["hasAny:b"]);
+  const views = await visibleSections("org", "contact");
+  expect(views.map((v) => v.id)).toEqual(["a"]);
+  // "a" had something and was loaded; "b" was asked, said no, and was never
+  // loaded.
+  expect(calls.sort()).toEqual(["hasAny:a", "hasAny:b", "load:a"]);
 });
 
 /**

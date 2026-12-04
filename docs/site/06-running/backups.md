@@ -175,8 +175,7 @@ people skip, and they are steps 1 and 4.
    install.** To your license the new machine is a second install, and a license
    allows a set number. Open [the license page](https://sentrello.com/license),
    paste your key, release the install you no longer run, then `sentrello
-   activate` on the new server. Until you do, the new instance runs as Free and
-   Settings → License and updates says why.
+   activate` on the new server. Until you do, the new instance runs as Free.
 
 Leave the old instance stopped rather than deleted until you are satisfied. Two
 instances writing to one database is the one arrangement to avoid.
