@@ -62,7 +62,25 @@ if (!process.env.DATABASE_URL && ours) {
 
 const url = process.env.DATABASE_URL ?? "";
 
-if (!/localhost|127\.0\.0\.1|\[::1\]/.test(url)) {
+/*
+ * The host, read as a host: matching "localhost" anywhere in the string let a
+ * remote URL through if its password or path happened to contain the word.
+ * Inside a Gitea Actions job the database is the job's own service container,
+ * reachable only from that job as `postgres`, so the name counts there and
+ * nowhere else.
+ */
+const host = (() => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+})();
+const local =
+  ["localhost", "127.0.0.1", "[::1]"].includes(host) ||
+  (host === "postgres" && process.env.GITEA_ACTIONS === "true");
+
+if (!local) {
   refuse([
     "refusing to run tests against a database that is not local:",
     `  ${url || "(nothing set)"}`,
