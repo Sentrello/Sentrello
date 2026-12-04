@@ -159,16 +159,9 @@ export function ResetPassword() {
               subscription.
             </p>
             {/*
-             * Always "/", never a guess at "/account": this screen has no
-             * session, so it cannot itself tell a billing-only account
-             * (sentrello.com, no organization here) from an ordinary one
-             * apart. Sending everyone to "/account" would be a dead link on
-             * every self-hosted instance, which has no such route at all.
-             * "/" re-enters the shell (`App.tsx`), and the shell already
-             * knows how to tell them apart — `belongsHere`/`accountPath`
-             * from `/api/_meta` — once they sign in there, so it sends a
-             * billing-only account on to its account page rather than the
-             * empty application a member of nothing would otherwise see.
+             * Always "/": it re-enters the shell (`App.tsx`), which knows
+             * from `/api/_meta` what this person may see once they sign in
+             * there.
              */}
             <a
               href="/"

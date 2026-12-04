@@ -1073,10 +1073,7 @@ export function registerForms(ctx: ModuleContext) {
             thanksPage(
               form.name,
               await businessName(form.organizationId),
-              await creditFor(
-                form.organizationId,
-                ctx.entitled({ tier: "pro" }),
-              ),
+              await creditFor(form.organizationId),
             ),
           )
         : c.json({ ok: true }, 202, corsHeaders(decision.echo));
@@ -1204,10 +1201,7 @@ export function registerForms(ctx: ModuleContext) {
             thanksPage(
               form.name,
               await businessName(form.organizationId),
-              await creditFor(
-                form.organizationId,
-                ctx.entitled({ tier: "pro" }),
-              ),
+              await creditFor(form.organizationId),
             ),
             201,
           );
@@ -1224,10 +1218,7 @@ export function registerForms(ctx: ModuleContext) {
          * arrived with JavaScript saw no credit and one without it did, on the
          * same form, on the same site.
          */
-        credit: await creditFor(
-          form.organizationId,
-          ctx.entitled({ tier: "pro" }),
-        ),
+        credit: await creditFor(form.organizationId),
       },
       201,
       corsHeaders(decision.echo),

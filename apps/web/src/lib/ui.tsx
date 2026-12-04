@@ -1437,27 +1437,15 @@ export function Empty({
 }
 
 /**
- * What a Pro screen says on a Free instance.
+ * What a screen says when the module that answers it is not here.
  *
- * Reachable by a bookmark or a typed address even though the sidebar does not
- * offer it — and after a licence lapses, by a link that worked yesterday. The
- * routes behind these screens answer 404, so without this the answer to "where
- * did Recurring go" is a red error box, which reads as something broken rather
- * than something not bought.
- *
- * It says the data is still there because that is the promise the Pro page
- * makes, and it is the first thing somebody whose licence has just lapsed
- * wants to know.
+ * @deprecated everything is free; kept because module screens in Pro and
+ * Modules still import it, and removed once they stop.
  */
 export function NeedsPro({ what }: { what: string }) {
   return (
-    <Empty title={`${what} is part of Pro`}>
-      Nothing has been lost — whatever you set up is still here and starts
-      working again as soon as a license is in place. Add one under{" "}
-      <a className="link" href="/settings-license">
-        Settings &rarr; License and updates
-      </a>
-      .
+    <Empty title={`${what} is not available on this instance`}>
+      Nothing has been lost — whatever you set up is still here.
     </Empty>
   );
 }

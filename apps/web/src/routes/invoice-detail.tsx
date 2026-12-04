@@ -2,7 +2,7 @@ import { lineAmountCents } from "@sentrello/db/money";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { announce } from "../lib/announce";
-import { type Meta, api } from "../lib/api";
+import { api, hasModule } from "../lib/api";
 import { RelatedLink, useNavigation, useRecordTitle } from "../lib/navigation";
 import { type TagChip, TagChips } from "../lib/tags";
 import {
@@ -111,12 +111,6 @@ export function InvoiceDetail() {
     queryFn: () => api<Detail>(`/api/invoices/${id}`),
     enabled: Boolean(id),
   });
-
-  // Already in the cache from the shell's own fetch, so this costs no request.
-  const tier = useQuery({
-    queryKey: ["meta"],
-    queryFn: () => api<Meta>("/api/_meta"),
-  }).data?.tier;
 
   // The document's own number, so a refreshed page still says INV-0023.
   useRecordTitle(data?.invoice.number);
@@ -277,10 +271,10 @@ export function InvoiceDetail() {
                   </RelatedLink>
                   {/* Their whole account, not just this document — the thing
                       asked for on the phone when somebody queries one bill.
-                      Pro, so the link is not offered on Free: an endpoint that
-                      answers 404 is the enforcement, and a link that leads to
-                      one is just a dead end somebody reports as a bug. */}
-                  {tier === "pro" ? (
+                      Answered by `pro-accounting`, so the link is offered
+                      only where that is loaded: a link that leads to a 404
+                      is just a dead end somebody reports as a bug. */}
+                  {hasModule("pro-accounting") ? (
                     <a
                       className="link ml-2 text-xs"
                       href={`/api/invoicing/statements/${contact.id}?format=html`}

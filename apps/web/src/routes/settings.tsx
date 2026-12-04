@@ -26,91 +26,9 @@ import {
   muted,
 } from "../lib/ui";
 
-interface LicenseResponse {
-  tier: string;
-  valid: boolean;
-  /** False on an instance that has no licence token at all — plain Free. */
-  tokenPresent: boolean;
-  reason: string | null;
-  modules: string[];
-  instanceId: string | null;
-  tokenExpiresAt: string | null;
-  graceUntil: string | null;
-  modulesLoaded: string[];
-  failedBundles: { name: string; reason: string }[];
-  /** What the licence server last told the hourly refresh, if anything. */
-  lastRefresh: { at: string; error?: string } | null;
-  /** The licence server's own page for listing and releasing installs. */
-  manageUrl: string | null;
-}
-
-/**
- * `reason` on `/api/license` is whatever `jose` said while verifying the
- * token — "Invalid Compact JWS", `"exp" claim timestamp check failed`,
- * "signature verification failed". Exactly right for a log line, and
- * meaningless to the business owner it was being shown to verbatim: "Running
- * as Free: Invalid Compact JWS" answers nothing for someone who did not write
- * the verifier. Matched by substring rather than exact string, because the
- * library's wording is not a contract this screen can pin to a release.
- */
-export function friendlyLicenseReason(reason: string | null): string | null {
-  if (!reason) return null;
-  const r = reason.toLowerCase();
-  if (r.includes('"exp"') || r.includes("expired")) {
-    return "this license has expired";
-  }
-  if (r.includes('"iss"') || r.includes("issuer")) {
-    return "this token was not issued by sentrello.com";
-  }
-  if (r.includes("signature")) {
-    return "this license does not check out — it may be for a different instance, or damaged in transit";
-  }
-  return "this does not look like a valid license token";
-}
-
-/**
- * What the licence *server* said, as against what the token looked like.
- *
- * `friendlyLicenseReason` explains a token that failed to verify. This explains
- * the case where no usable token arrived at all, and the commonest of those is
- * the one nothing in the product had ever mentioned: a business that moved to a
- * new server, whose licence is still counted against the machine they left.
- *
- * The server has said so in as many words since it was written — "this licence
- * is already in use on 1 of 1 permitted installs" — and there has been a page
- * for releasing the old install for just as long. Neither reached a screen.
- */
-export function refreshRefusal(
-  error: string | undefined,
-): { text: string; offerManage: boolean } | null {
-  switch (error) {
-    case "instance_limit":
-      return {
-        text: "This license is already in use on another install. If you have moved to a new server, release the old one and then check again.",
-        offerManage: true,
-      };
-    case "not_entitled":
-      return {
-        text: "The license server says this license is not active. Check the subscription is paid and current.",
-        offerManage: true,
-      };
-    case "invalid_license":
-      return {
-        text: "The license server did not recognize this key.",
-        offerManage: false,
-      };
-    case "malformed_key":
-      return {
-        text: "The key on this server is not a license key. It should read SENT-XXXX-XXXX-XXXX-XXXX.",
-        offerManage: false,
-      };
-    // "unreachable" is deliberately not here. A renewal that could not reach
-    // the server is normal, harmless and already explained by the line about
-    // the grace period; a warning for it would cry wolf every time a network
-    // blinked.
-    default:
-      return null;
-  }
+/** Modules that are installed and did not start, with the reason for each. */
+interface FailedModulesResponse {
+  failed: { name: string; reason: string }[];
 }
 
 /** The editable half of the business card, held and saved as one. */
@@ -127,9 +45,6 @@ interface BusinessDetails {
   phone: string;
   iban: string;
   timezone: string;
-  /** Null is untouched, empty is removed, anything else is the business's. */
-  creditText: string | null;
-  creditUrl: string;
 }
 
 interface SettingsResponse {
@@ -157,17 +72,8 @@ interface SettingsResponse {
     phone: string;
     iban: string;
     timezone: string;
-    /**
-     * Three-valued on purpose: null is untouched (the Sentrello line shows),
-     * empty is removed, anything else is the business's own line.
-     */
-    creditText: string | null;
-    creditUrl: string;
-    /** Free carries ours and cannot change it. */
-    canSetCredit: boolean;
   };
   instance: { baseUrl: string; baseUrlMatchesRequest: boolean };
-  telemetry: { enabled: boolean; fixedOnServer: boolean };
   email: { configured: boolean; from: string | null };
   payments: {
     stripe: {
@@ -191,14 +97,8 @@ interface SettingsResponse {
  * Two states was one too few. Off is usually something to go and fix — mail
  * not set up, payments not connected — and the warning colour is right for
  * those. It is wrong for a setting somebody has deliberately left alone:
- * usage reporting sends nothing until you allow it, and colouring the
- * private default as a problem tells a customer they have something to
- * correct when they have the opposite.
- *
- * The licence card had already worked this out in a comment of its own —
- * "no token at all is not a failure: the instance is simply Free, which is
- * a tier and not a warning" — and solved it by lying about `ok`. This is the
- * same idea with a name.
+ * colouring a chosen default as a problem tells somebody they have something
+ * to correct when they have the opposite.
  */
 function State({
   ok,
@@ -269,12 +169,8 @@ function Copyable({ label, value }: { label: string; value: string }) {
 
 interface UpdatesResponse {
   current: string;
-  latest: string | null;
   rollbackTo: string | null;
-  updateAvailable: boolean;
   canApply: boolean;
-  /** Whether this instance has somewhere to ask. Free asks only when pressed. */
-  canCheck: boolean;
   /** Something other than this screen owns the version — a deploy script. */
   managedExternally: boolean;
   status: { state: string; message?: string; version?: string; at?: string };
@@ -285,7 +181,7 @@ interface UpdatesResponse {
  *
  * It was one screen with nine cards on it: the business's own name beside a
  * webhook URL beside a rollback button. Somebody looking for their VAT number
- * had to read past the licence, and somebody applying an update had to scroll
+ * had to read past the updates, and somebody applying an update had to scroll
  * past the address. Four pages, in the sidebar, because that is where the rest
  * of the product puts its screens.
  */
@@ -299,13 +195,6 @@ export function Settings() {
   const settings = useQuery({
     queryKey: ["settings"],
     queryFn: () => api<SettingsResponse>("/api/settings"),
-  });
-  // No error branch on purpose: the one thing this draws here is the instance
-  // identifier under "This instance", and a line of small grey text that goes
-  // missing tells nobody anything false. The settings query above has a note.
-  const licence = useQuery({
-    queryKey: ["license"],
-    queryFn: () => api<LicenseResponse>("/api/license"),
   });
 
   const rename = useMutation({
@@ -338,8 +227,6 @@ export function Settings() {
     phone: data.business.phone,
     iban: data.business.iban,
     timezone: data.business.timezone,
-    creditText: data.business.creditText,
-    creditUrl: data.business.creditUrl,
   };
   const form = details ?? saved;
   const patch = (change: Partial<BusinessDetails>) =>
@@ -576,81 +463,12 @@ export function Settings() {
               />
             </Field>
 
-            {/*
-            The line at the foot of a page a visitor lands on.
-
-            Free carries "Powered by Sentrello" and cannot change it — that is
-            part of what Free is, and for most people it is the only place they
-            will ever see the product named. Pro is paid for, so it is the
-            business's: their own credit, or an empty one to say nothing at all.
-
-            Offered only where it does something. A field that silently did
-            nothing is a setting somebody sets and then wonders about.
-          */}
-            {data.business.canSetCredit ? (
-              <>
-                <Field
-                  label="Credit on your public pages"
-                  hint="The line at the foot of your sign-in and thank-you pages."
-                >
-                  <Select
-                    value={
-                      form.creditText === null
-                        ? "sentrello"
-                        : form.creditText === ""
-                          ? "none"
-                          : "own"
-                    }
-                    onChange={(e) => {
-                      const mode = e.target.value;
-                      if (mode === "sentrello") {
-                        patch({ creditText: null, creditUrl: "" });
-                      } else if (mode === "none") {
-                        patch({ creditText: "" });
-                      } else {
-                        // Seeded with the business's name so "your own line" is
-                        // never an empty box — an empty line is a removed one.
-                        patch({ creditText: data.business.name });
-                      }
-                    }}
-                  >
-                    <option value="sentrello">Powered by Sentrello</option>
-                    <option value="own">Your own line</option>
-                    <option value="none">No line at all</option>
-                  </Select>
-                </Field>
-                {form.creditText !== null ? (
-                  <div className="grid gap-(--gap-toolbar) sm:grid-cols-2">
-                    <Field
-                      label="Your line"
-                      hint="Clearing it removes the line entirely."
-                    >
-                      <Input
-                        value={form.creditText}
-                        placeholder="Built by Pike & Co"
-                        onChange={(e) => patch({ creditText: e.target.value })}
-                      />
-                    </Field>
-                    <Field
-                      label="Where it links"
-                      hint="Optional. Opens in a new tab."
-                    >
-                      <Input
-                        value={form.creditUrl ?? ""}
-                        placeholder="https://pike.example"
-                        onChange={(e) => patch({ creditUrl: e.target.value })}
-                      />
-                    </Field>
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <p className="text-sm" style={muted}>
-                Your sign-in and thank-you pages carry{" "}
-                <strong>Powered by Sentrello</strong>. Pro replaces it with your
-                own line, or removes it.
-              </p>
-            )}
+            {/* The line at the foot of a page a visitor lands on. Every
+                instance carries it, so it is said rather than offered. */}
+            <p className="text-sm" style={muted}>
+              Your sign-in and thank-you pages carry{" "}
+              <strong>Powered by Sentrello</strong>.
+            </p>
 
             {/*
             Where the business is, in time.
@@ -726,11 +544,6 @@ export function Settings() {
         <p className="text-sm" style={muted}>
           Links in emails are built from {data.instance.baseUrl}.
         </p>
-        {licence.data?.instanceId ? (
-          <p className="mt-1 text-xs" style={muted}>
-            Instance {licence.data.instanceId}
-          </p>
-        ) : null}
         {!data.instance.baseUrlMatchesRequest ? (
           // The reason a customer receives a link pointing at localhost.
           <p className="mt-1 text-sm" style={{ color: "var(--text-warning)" }}>
@@ -1449,41 +1262,15 @@ function Connection({
 }
 
 /**
- * What happens right after a key is saved.
+ * What version this instance runs, and what to do about a newer one.
  *
- * `POST /api/settings/license` only ever asks the host to go fetch a token
- * when an update agent is listening; without one, storing the key does
- * nothing else on its own. Before this note existed, the input just cleared
- * and the card sat exactly as it was — a business with no agent installed had
- * no way to learn that saving the key was not the whole job, only the answer
- * `sync.error` already gives, and only once a licence is already Pro (see the
- * button beneath this branch). Read straight from what `enterKey` itself was
- * told, since that is the one place that already knows.
+ * And, above it, any module that is installed and did not start: the two are
+ * one question in practice, because a module that will not start is usually
+ * one built for a release this instance is not on yet.
  */
-export function LicenseSyncNote({ syncing }: { syncing: boolean }) {
-  return (
-    <p className="mt-2 text-sm" style={muted}>
-      {syncing
-        ? "Key saved. Checking your subscription — this can take a minute; the Updates panel below will show progress."
-        : "Key saved, but this instance has no update agent to fetch your license automatically. Run `sentrello activate` on the server, then reload this page."}
-    </p>
-  );
-}
-
-/**
- * What this instance is licensed for, and what version it runs.
- *
- * Together because they are one question in practice: a licence decides which
- * releases an instance is offered, and a release that will not start is
- * usually a licence that has expired.
- */
-export function SettingsLicence() {
+export function SettingsUpdates() {
   const qc = useQueryClient();
 
-  const settings = useQuery({
-    queryKey: ["settings"],
-    queryFn: () => api<SettingsResponse>("/api/settings"),
-  });
   const updates = useQuery({
     queryKey: ["updates"],
     queryFn: () => api<UpdatesResponse>("/api/settings/updates"),
@@ -1495,21 +1282,11 @@ export function SettingsLicence() {
         ? 5_000
         : false,
   });
-  const licence = useQuery({
-    queryKey: ["license"],
-    queryFn: () => api<LicenseResponse>("/api/license"),
-    // Entering a key or pressing "check my subscription" only *asks* the host
-    // to go fetch a token — the fetch itself finishes on the host's own time,
-    // outside this request. Without this, the only way to see the result was
-    // to reload the page: the Updates card above already polls while the host
-    // is working, and this rides the same signal so the Licence card catches
-    // up the moment that work is done, not only when somebody happens to know
-    // to refresh.
-    refetchInterval: () =>
-      updates.data &&
-      ["requested", "running"].includes(updates.data.status.state)
-        ? 5_000
-        : false,
+  // No error branch on purpose: the shell's banner already names a module
+  // that is not running, and this only adds the reason beside it.
+  const failed = useQuery({
+    queryKey: ["failed-modules"],
+    queryFn: () => api<FailedModulesResponse>("/api/modules/failed"),
   });
 
   const applyUpdate = useMutation({
@@ -1518,9 +1295,8 @@ export function SettingsLicence() {
   });
 
   /**
-   * A Free instance is told nothing until it is asked to look, so the answer
-   * lives here rather than in the screen's own data. Once looked, it is
-   * offered exactly the button a licensed instance gets.
+   * An instance is told nothing until it is asked to look, so the answer
+   * lives here rather than in the screen's own data.
    */
   const check = useMutation({
     mutationFn: () =>
@@ -1542,271 +1318,28 @@ export function SettingsLicence() {
     },
   });
 
-  const [keyInput, setKeyInput] = useState("");
-  const enterKey = useMutation({
-    mutationFn: () =>
-      api<{ stored: true; syncing: boolean }>("/api/settings/license", {
-        method: "POST",
-        body: JSON.stringify({ key: keyInput }),
-      }),
-    onSuccess: () => {
-      setKeyInput("");
-      qc.invalidateQueries({ queryKey: ["license"] });
-      qc.invalidateQueries({ queryKey: ["updates"] });
-    },
-  });
-
-  const sync = useMutation({
-    mutationFn: () => api("/api/settings/sync", { method: "POST" }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["license"] });
-      qc.invalidateQueries({ queryKey: ["updates"] });
-    },
-  });
-
-  const latest = check.data?.latest ?? updates.data?.latest ?? null;
-  const updateAvailable =
-    check.data?.updateAvailable ?? updates.data?.updateAvailable ?? false;
-
-  const data = settings.data;
+  const latest = check.data?.latest ?? null;
+  const updateAvailable = check.data?.updateAvailable ?? false;
 
   return (
     <Page width="prose">
-      {licence.data?.failedBundles?.length ? (
-        // Paid features vanishing without explanation is the worst way to
-        // find out about this, so it goes at the top and stays red.
+      {failed.data?.failed.length ? (
+        // Features vanishing without explanation is the worst way to find
+        // out about this, so it goes at the top and stays red.
         <Card>
-          <Warning className="font-medium">A paid module did not start</Warning>
-          {licence.data.failedBundles.map((f) => (
+          <Warning className="font-medium">A module did not start</Warning>
+          {failed.data.failed.map((f) => (
             <p key={f.name} className="mt-1 text-sm">
               <strong>{f.name}</strong> — {f.reason}
             </p>
           ))}
           <p className="mt-2 text-sm" style={muted}>
             Everything that module provides is unavailable until this is fixed.
-            Reinstalling it with <code>sentrello update</code> is the usual
-            remedy; if it persists, the release is at fault rather than your
-            instance.
+            Updating is the usual remedy; if it persists, the release is at
+            fault rather than your instance.
           </p>
         </Card>
       ) : null}
-
-      <Card>
-        <SectionHeading
-          trailing={
-            licence.data ? (
-              <State
-                // No token at all is not a failure: the instance is simply
-                // Free, which is a tier and not a warning.
-                ok={licence.data.valid || !licence.data.tokenPresent}
-                yes={
-                  licence.data.valid && licence.data.tier === "pro"
-                    ? "Pro"
-                    : "Free"
-                }
-                no="not verified"
-              />
-            ) : null
-          }
-        >
-          License
-        </SectionHeading>
-        {/*
-          A failed fetch says so, rather than drawing an empty card.
-
-          Every sentence that would name a tier sits inside the guard below,
-          so this was never going to state something false — but an empty
-          card is indistinguishable from one still loading, and a Pro
-          customer whose licence call fails also loses the "Check my
-          subscription" button that would fix it. A dead end is its own kind
-          of wrong answer.
-        */}
-        {licence.error ? (
-          <>
-            <ErrorNote error={licence.error} />
-            <div className="mt-(--gap-toolbar)">
-              <button
-                type="button"
-                onClick={() => licence.refetch()}
-                disabled={licence.isFetching}
-                className="text-sm link-muted"
-              >
-                {licence.isFetching ? "Asking again…" : "Try again"}
-              </button>
-            </div>
-          </>
-        ) : null}
-        {licence.data ? (
-          <>
-            {!licence.data.valid && licence.data.tokenPresent ? (
-              // The answer to "why did my features disappear?" — a licence is
-              // installed and not verifying. A fresh Free instance never sees
-              // this: with no token there is nothing to warn about.
-              <p
-                className="mt-1 text-sm"
-                style={{ color: "var(--text-warning)" }}
-              >
-                Running as Free
-                {(() => {
-                  const friendly = friendlyLicenseReason(licence.data.reason);
-                  return friendly ? `: ${friendly}.` : ".";
-                })()} Paid features stay dark until a valid license is in place.
-                Your data is untouched and returns when it is.
-              </p>
-            ) : null}
-
-            {/*
-              Upgrading from Free. Without this, buying Pro means SSH into your
-              own server and editing a dotfile at the moment you hand over
-              money — so the purchase ends in a support ticket rather than a
-              working instance.
-            */}
-            {!licence.data.valid || licence.data.tier !== "pro" ? (
-              <div className="mt-3 border-t pt-3 border-line">
-                {/*
-                  Activating asks `settings:["update"]` and the box did not, so
-                  a reader could paste a licence key and be refused by the
-                  button beside it. The link to look the key up again is
-                  outside this, because reading your own licence is a read.
-                */}
-                <Writable needs={{ settings: ["update"] }}>
-                  <Field
-                    label="License key"
-                    hint="From the email you were sent after buying. Paid features appear once it is checked."
-                  >
-                    <Input
-                      value={keyInput}
-                      placeholder="SENT-XXXX-XXXX-XXXX-XXXX"
-                      onChange={(e) => setKeyInput(e.target.value)}
-                    />
-                  </Field>
-                  <div className="mt-2">
-                    <Button
-                      needs={{ settings: ["update"] }}
-                      onClick={() => enterKey.mutate()}
-                      disabled={
-                        enterKey.isPending || keyInput.trim().length < 24
-                      }
-                    >
-                      {enterKey.isPending ? "Checking…" : "Activate"}
-                    </Button>
-                  </div>
-                </Writable>
-                {/*
-                  Where to get the key again.
-
-                  The ordinary case is somebody who no longer has the email, and
-                  the page that will send it back has existed as long as the
-                  control plane with nothing linking to it. This is the screen
-                  they are standing on when they need it.
-                */}
-                {licence.data.manageUrl ? (
-                  <p className="mt-2 text-sm" style={muted}>
-                    Lost it?{" "}
-                    <a
-                      href={licence.data.manageUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="link"
-                    >
-                      Look it up or have it emailed again
-                    </a>
-                    .
-                  </p>
-                ) : null}
-                {enterKey.error ? <ErrorNote error={enterKey.error} /> : null}
-                {enterKey.data ? (
-                  <LicenseSyncNote syncing={enterKey.data.syncing} />
-                ) : null}
-              </div>
-            ) : (
-              // Bought a module on the website a minute ago? This is what makes
-              // it appear now rather than whenever the daily refresh runs.
-              <div className="mt-3">
-                <MenuItem
-                  needs={{ settings: ["update"] }}
-                  onClick={() => sync.mutate()}
-                  disabled={sync.isPending}
-                  className="text-sm link-muted"
-                >
-                  {sync.isPending
-                    ? "Checking your subscription…"
-                    : "Check my subscription for changes"}
-                </MenuItem>
-                {sync.error ? <ErrorNote error={sync.error} /> : null}
-              </div>
-            )}
-
-            {(() => {
-              const refusal = refreshRefusal(licence.data.lastRefresh?.error);
-              if (!refusal) return null;
-              return (
-                <p
-                  className="mt-1 text-sm"
-                  style={{ color: "var(--text-warning)" }}
-                >
-                  {refusal.text}
-                  {refusal.offerManage && licence.data.manageUrl ? (
-                    <>
-                      {" "}
-                      <a
-                        href={licence.data.manageUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="link"
-                      >
-                        Manage your installs
-                      </a>
-                      .
-                    </>
-                  ) : null}
-                </p>
-              );
-            })()}
-
-            {licence.data.modules.length > 0 ? (
-              <p className="mt-1 text-sm" style={muted}>
-                Modules: {licence.data.modules.join(", ")}
-              </p>
-            ) : null}
-
-            {licence.data.tokenExpiresAt ? (
-              <p className="mt-1 text-sm" style={muted}>
-                License token renews automatically; this one is valid until{" "}
-                {new Date(licence.data.tokenExpiresAt).toLocaleString()}. A
-                renewal that cannot reach the license server is not urgent —
-                there is a grace period before anything changes.
-              </p>
-            ) : null}
-
-            {licence.data.graceUntil ? (
-              <p
-                className="mt-1 text-sm"
-                style={{ color: "var(--text-warning)" }}
-              >
-                A payment did not go through. Paid features stop on{" "}
-                {new Date(licence.data.graceUntil).toLocaleDateString()}.{" "}
-                {/*
-                  Somewhere to act, which this said nothing about: a warning
-                  with a deadline and no remedy is a warning that reads as
-                  somebody else's problem. The billing page is where the card
-                  is changed.
-                */}
-                {licence.data.manageUrl ? (
-                  <a
-                    href={licence.data.manageUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="link"
-                  >
-                    Update the card
-                  </a>
-                ) : null}
-              </p>
-            ) : null}
-          </>
-        ) : null}
-      </Card>
 
       <Card>
         <SectionHeading
@@ -1879,12 +1412,12 @@ export function SettingsLicence() {
               so run <code>sentrello update</code> on the server.
             </p>
           )
-        ) : latest !== null ? null : updates.data?.canCheck ? (
+        ) : latest !== null ? null : (
           /*
-            The Free path. Nothing has been asked of anyone yet: this instance
-            holds no licence to identify itself with, and it does not contact
-            us until somebody presses this. What comes back is a version
-            number and nothing else.
+            Nothing has been asked of anyone yet: this instance contacts
+            nobody until somebody presses this, and then it asks GitHub for
+            the newest release. What comes back is a version number and
+            nothing else.
           */
           <>
             <p className="mt-1 text-sm" style={muted}>
@@ -1904,7 +1437,7 @@ export function SettingsLicence() {
             </div>
             {check.error ? <ErrorNote error={check.error} /> : null}
           </>
-        ) : null}
+        )}
 
         {/* Looked, and there was nothing. Worth saying once. */}
         {latest !== null && !updateAvailable && check.data ? (
@@ -1983,21 +1516,12 @@ export function SettingsLicence() {
         ) : null}
 
         {applyUpdate.error ? <ErrorNote error={applyUpdate.error} /> : null}
-
-        {updates.data && !updates.data.canCheck && latest === null ? (
-          <p className="mt-1 text-sm" style={muted}>
-            This instance has nowhere to check with, so it cannot tell you
-            whether a newer version exists. Releases are published on GitHub.
-          </p>
-        ) : null}
       </Card>
-
-      {data ? <Telemetry telemetry={data.telemetry} /> : null}
     </Page>
   );
 }
 
-/** What the licence includes, and which of it this business has set up. */
+/** The optional modules installed here, and which this business has set up. */
 export function SettingsModules() {
   return (
     <Page width="prose">
@@ -2007,72 +1531,13 @@ export function SettingsModules() {
 }
 
 /**
- * The usage report, and the ability to change your mind about it.
+ * The optional modules on this instance, and what has actually been set up.
  *
- * Says exactly what is sent, because a claim that something is anonymous is
- * worth nothing next to a list somebody can read. Opt-in at install; this is
- * where it goes off again without editing a dotfile on your own server.
- */
-function Telemetry({
-  telemetry,
-}: {
-  telemetry: { enabled: boolean; fixedOnServer: boolean };
-}) {
-  const qc = useQueryClient();
-  const toggle = useMutation({
-    mutationFn: (enabled: boolean) =>
-      api("/api/settings/telemetry", {
-        method: "POST",
-        body: JSON.stringify({ enabled }),
-      }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings"] }),
-  });
-
-  return (
-    <Card>
-      <SectionHeading>Usage reporting</SectionHeading>
-      <p className="text-sm" style={muted}>
-        Once a day, if you allow it, this instance sends: the version it runs,
-        whether it is Free or Pro, which modules are loaded, the instance id the
-        installer made up for it, and a band for how many people use it (1, 2–5,
-        6–10, 11–20, 21+). Nothing else — no customer records, no names, no
-        figures, no business identifier.
-      </p>
-      <Toolbar className="mt-2">
-        <State
-          ok={telemetry.enabled}
-          yes="sending"
-          no="not sending anything"
-          quiet
-        />
-        {telemetry.fixedOnServer ? (
-          <span className="text-sm" style={muted}>
-            Set on the server, so it cannot be changed here.
-          </span>
-        ) : (
-          <Button
-            variant="secondary"
-            needs={{ settings: ["update"] }}
-            onClick={() => toggle.mutate(!telemetry.enabled)}
-            disabled={toggle.isPending}
-          >
-            {telemetry.enabled ? "Stop sending" : "Start sending"}
-          </Button>
-        )}
-      </Toolbar>
-      {toggle.error ? <ErrorNote error={toggle.error} /> : null}
-    </Card>
-  );
-}
-
-/**
- * What this licence includes, and what has actually been set up.
- *
- * Owning a module and using it are different things. Somebody buys Pro with
- * four modules and configures two; the other two are theirs, paid for, and
- * belong here waiting rather than in the sidebar as screens nobody has filled
- * in. Turning one off later hides it and deletes nothing — a diary switched
- * off in the winter is still there in the spring.
+ * Having a module and using it are different things. An instance arrives with
+ * several and a business configures two; the others belong here waiting
+ * rather than in the sidebar as screens nobody has filled in. Turning one off
+ * later hides it and deletes nothing — a diary switched off in the winter is
+ * still there in the spring.
  */
 export function Modules() {
   const qc = useQueryClient();
@@ -2093,12 +1558,12 @@ export function Modules() {
 
   if (meta.isLoading) return <Loading />;
   /*
-   * A call that failed is not a licence with nothing in it.
+   * A call that failed is not an instance with no modules on it.
    *
    * This screen read `meta.data?.modules ?? []` and then said, in as many
-   * words, "your licence includes no modules yet" — so a customer with three
-   * of them, on the one occasion the call did not come back, was told
-   * plainly that they had bought nothing. A blank screen is a poor answer;
+   * words, that there were no modules — so a business with three of them,
+   * on the one occasion the call did not come back, was told plainly that
+   * it had none. A blank screen is a poor answer;
    * a confident wrong one is worse, and this is the screen somebody opens
    * *because* a module is missing.
    */
@@ -2122,14 +1587,13 @@ export function Modules() {
 
   // The server says which modules are optional and how each stands. The
   // browser working that out from the nav would get it wrong the first time a
-  // Free module was renamed.
+  // module was renamed.
   const modules = meta.data?.modules ?? [];
   /*
-   * A licence that includes no optional modules says so.
+   * An instance with no optional modules says so.
    *
    * This returned null, and it is the whole of its own screen — so Settings →
-   * Modules drew the word "Modules" and nothing underneath it, on every Free
-   * instance and on any Pro one that has not bought a module. A page with a
+   * Modules drew the word "Modules" and nothing underneath it. A page with a
    * title and no body reads as a page that failed, which is the worst first
    * impression a screen can make on somebody who went looking for it.
    */
@@ -2138,11 +1602,10 @@ export function Modules() {
       <Card>
         {/* No heading: this card is the whole of a page already titled
             Modules, and Empty carries its own. */}
-        <Empty title="Your license includes no modules yet">
+        <Empty title="No optional modules are installed">
           Modules are the optional halves of Sentrello — a shop, a booking
-          diary, a newsletter. Each is bought on its own and appears here once
-          your license carries it. Settings → License and updates shows what
-          this instance is running on.
+          diary, a newsletter. Each appears here once it is installed on this
+          instance.
         </Empty>
       </Card>
     );
@@ -2156,22 +1619,8 @@ export function Modules() {
       {/* Same here: the page's own title says Modules, and saying it twice
           reads as two sections rather than one. */}
       <p className="text-sm" style={muted}>
-        What your license includes. Set one up when you are ready for it —
-        nothing is lost by leaving it until then.
-      </p>
-      {/*
-        What happens at the other end, which nothing said.
-        
-        A module dropped from a subscription simply vanishes from this list on
-        the next licence check: no screens, no nav entry, no sentence. The
-        obvious conclusion is that the orders or the diary went with it, and
-        they did not — putting a module away deletes nothing, and neither does
-        a licence that stops carrying it.
-      */}
-      <p className="mt-1 text-sm" style={muted}>
-        Stop paying for one and it disappears from here, taking its screens with
-        it. Its records stay in your database and come back the day the module
-        does.
+        What is installed here. Set one up when you are ready for it — nothing
+        is lost by leaving it until then.
       </p>
       {/*
         And what "put away" does to the public side, which nothing said.

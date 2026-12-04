@@ -67,8 +67,8 @@ In order:
 
 1. **`modules_failed` in `/healthz`.** If it is named there, the log explains
    it.
-2. **Settings → License and updates.** A module that is not entitled does not load, and
-   does not complain. That is the design.
+2. **Settings → Updates.** A module that is installed and did not start is
+   named there, with the reason.
 3. **`sentrello status`.** Confirms which tier the instance believes it is.
 
 A module can also be entitled and not downloaded yet, which an update fixes.
@@ -157,11 +157,7 @@ spam filter.
 The instance keeps working on its last good license, which lasts up to three
 days from its last successful check, then falls back to Free. It does not stop.
 
-Check the server can reach `sentrello.com` over HTTPS. If it can and the
-message persists, look at Settings → License and updates, which shows what the
-license server last said. A key typed with the wrong shape is named there as
-exactly that, and a key the server refused says why, so you are not left
-chasing a network fault that isn't there.
+Check the server can reach `sentrello.com` over HTTPS.
 
 ## Everything is slow
 

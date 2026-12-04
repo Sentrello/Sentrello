@@ -91,8 +91,7 @@ export function registerUnsubscribe(ctx: ModuleContext): void {
         });
   };
 
-  const credit = (orgId: string) =>
-    creditFor(orgId, ctx.entitled({ tier: "pro" }));
+  const credit = (orgId: string) => creditFor(orgId);
 
   ctx.app.get("/unsubscribe/:token", async (c) => {
     const refused = limited(c);

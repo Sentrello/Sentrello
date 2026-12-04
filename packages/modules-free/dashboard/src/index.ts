@@ -16,6 +16,7 @@ import {
   allOnboarding,
   defineModule,
   resolveGuide,
+  routeRegistered,
 } from "@sentrello/module-sdk";
 import type { SQL } from "drizzle-orm";
 import {
@@ -32,6 +33,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { readHealth } from "./health";
 import {
+  ANSWERED_ELSEWHERE,
   CORE_WIDGETS,
   WIDGET_LOAD_TIMEOUT_MS,
   clearStored,
@@ -47,7 +49,6 @@ import {
   writeStored,
 } from "./layout";
 import { readInsights } from "./pro";
-import { upgradeBlock } from "./upgrade";
 
 /**
  * The first screen after signing in.
@@ -58,10 +59,8 @@ import { upgradeBlock } from "./upgrade";
  * has gone past its date, a quote nobody answered, a follow-up that was due
  * yesterday.
  *
- * One module, two dashboards, decided by entitlement rather than by shipping
- * two of them. The figures come from the modules Core owns, so a Free instance
- * lands somewhere useful — and a Pro instance sees the same figures without
- * the upgrade prompt, because not being sold to is part of what was bought.
+ * The figures come from the modules Core owns, so an instance with nothing
+ * else installed lands somewhere useful.
  */
 
 /**
@@ -79,28 +78,6 @@ interface Attention {
   summary: string;
   detail: string;
   amountCents?: number;
-}
-
-/**
- * Whether there is anything left to set up, anywhere in the business.
- *
- * The same guides the Setting up card draws, resolved the same way, so the
- * upgrade block appears exactly when the checklist leaves — and reappears as
- * the checklist does if a module bought later brings new steps, or undoing
- * something brings one back. Done is derived, never stored, so there is no
- * second flag here to drift from the card.
- *
- * Deliberately blind to dismissals: hiding the checklist part-way is not
- * finishing it, and a business that just asked for the block to go away
- * should not find the upgrade block standing in its place. It waits for the
- * steps to actually be done, which they become anyway as the business uses
- * the product.
- */
-async function onboardingComplete(organizationId: string): Promise<boolean> {
-  const guides = await Promise.all(
-    allOnboarding().map((guide) => resolveGuide(guide, organizationId)),
-  );
-  return guides.every((guide) => guide.remaining === 0);
 }
 
 export default defineModule({
@@ -375,8 +352,6 @@ export default defineModule({
           })),
         ];
 
-        const pro = ctx.entitled({ tier: "pro" });
-
         /**
          * Whether this business has started using it yet.
          *
@@ -393,7 +368,6 @@ export default defineModule({
           contacts === 0 && anyInvoice.length === 0 && dealCount === 0;
 
         return c.json({
-          tier: pro ? "pro" : "free",
           /** Where to send somebody who has just arrived. */
           startHere: nothingYet
             ? {
@@ -402,28 +376,6 @@ export default defineModule({
                   "https://docs.sentrello.com/docs/intro",
               }
             : null,
-          /**
-           * What Free says about Pro, at the top of the screen.
-           *
-           * Free only. A business that has paid should not be advertised to on
-           * the first screen it opens every morning — that is a large part of
-           * what paying is for, and showing it anyway would make the purchase
-           * feel unfinished.
-           *
-           * And nothing while the business is still setting up. Set by James:
-           * it takes the onboarding checklist's place once there is nothing
-           * left on it — not before. A business still putting its address in
-           * and raising its first invoice should not find an advertisement as
-           * the only other call to action on the screen. Once setting up is
-           * done the offer stands until they take it: not a campaign with an
-           * end, but what Free says about Pro.
-           *
-           * Asked of the whole organization rather than of this reader: the
-           * checklist a reader sees is filtered by what they may act on, but
-           * a block that appears for one colleague and not another would look
-           * broken rather than polite.
-           */
-          ad: pro || !(await onboardingComplete(orgId)) ? null : upgradeBlock(),
           health: runsIt ? await readHealth() : null,
           // Omitted rather than zeroed: a zero is an answer, and "the business
           // is owed nothing" is a different thing to say than "this is not
@@ -481,15 +433,29 @@ export default defineModule({
      * Everything the dashboard answers is cut down to this list — the
      * offered widgets, every tab, the figures feed — so no response ever
      * names a widget the reader cannot have. Being told a panel exists is
-     * being told what the business is hiding from you, or what we are
-     * selling; the first is a leak and the second is advertising done by
-     * error message.
+     * being told what the business is hiding from you.
      */
+    /**
+     * The panels this instance can draw, whoever is asking.
+     *
+     * A panel whose figures another package answers is one of them only when
+     * that package's route is here: see `ANSWERED_ELSEWHERE`. That is a fact
+     * about the instance and not about a reader, which is why it is asked
+     * apart from permission — a reset is refused to somebody who cannot see
+     * every panel, and a panel nobody can see must not refuse it to everyone.
+     */
+    const answerableWidgets = () =>
+      declaredWidgets().filter((widget) => {
+        const route =
+          widget.moduleId === "dashboard"
+            ? ANSWERED_ELSEWHERE[widget.id]
+            : undefined;
+        return !route || routeRegistered(ctx.app, "GET", route);
+      });
+
     const visibleWidgets = async (headers: Headers) => {
       const mine = await Promise.all(
-        declaredWidgets().map(async (widget) => {
-          if (widget.entitlement && !ctx.entitled(widget.entitlement))
-            return null;
+        answerableWidgets().map(async (widget) => {
           if (widget.requires && !(await mayAccess(headers, widget.requires)))
             return null;
           return widget;
@@ -604,9 +570,8 @@ export default defineModule({
      * it appears on its own, however long ago the others were finished or
      * put away.
      *
-     * Per organization, like the upgrade gate above and for the same reason: a
-     * checklist that is hidden for one colleague and showing for another
-     * looks broken rather than polite.
+     * Per organization: a checklist that is hidden for one colleague and
+     * showing for another looks broken rather than polite.
      */
     const dismissedIds = async (orgId: string) => {
       const rows = await db
@@ -744,14 +709,8 @@ export default defineModule({
     );
 
     /*
-     * Answered on every instance, Free included.
-     *
-     * It was the paid half of this module — twelve months of ledger against
-     * Free's "what needs doing today" — and James settled it on 2026-09-20:
-     * the Free dashboard is the Pro dashboard, and the only difference is the
-     * upgrade block Free carries at the top once onboarding is done. Every
-     * figure here is computed by Core from tables every instance already has,
-     * so there was never anything to install, only something to allow.
+     * Twelve months of ledger beside "what needs doing today". Every figure
+     * here is computed by Core from tables every instance already has.
      */
     ctx.app.get(
       "/api/dashboard/insights",
@@ -795,13 +754,6 @@ export default defineModule({
       },
     );
 
-    /*
-     * Arranging is not a paid feature. James, 2026-09-13: the Free and the Pro
-     * dashboard are the same screen, and Free additionally carries the upgrade
-     * block. Deciding which of your own panels you look at first is not
-     * something to charge for — what Pro sells is the panels there are to
-     * arrange.
-     */
     /**
      * What this reader's dashboard looks like, cut down to what they may see.
      *
@@ -866,7 +818,7 @@ export default defineModule({
            * The same rule as the merge, then, rather than a new permission:
            * resetting is allowed to whoever the reset would be about.
            */
-          const everything = new Set(declaredWidgets().map((w) => w.key));
+          const everything = new Set(answerableWidgets().map((w) => w.key));
           const seen = new Set(visible.map((w) => w.key));
           if ([...everything].some((key) => !seen.has(key))) {
             return c.json(

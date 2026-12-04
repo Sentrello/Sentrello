@@ -14,7 +14,7 @@ import {
 } from "@sentrello/db/list-query";
 import type { ListSpec } from "@sentrello/db/list-query";
 import { timezoneFor } from "@sentrello/db/timezone";
-import { defineModule } from "@sentrello/module-sdk";
+import { defineModule, routeRegistered } from "@sentrello/module-sdk";
 import { registerCaReturns } from "./ca-returns";
 import { registerChart } from "./chart";
 import { registerFxRevaluation } from "./fx-revaluation";
@@ -29,18 +29,16 @@ import { registerVatScheme } from "./vat-scheme";
 /**
  * Accounting — the books, and everything that posts into them.
  *
- * The Free half is what a business genuinely cannot do without: a chart of
+ * This half is what a business genuinely cannot do without: a chart of
  * accounts, money in and money out, and the two statements everybody is asked
- * for. The Pro half — bills and vendors, bank accounts and reconciliation,
+ * for. The other half — bills and vendors, bank accounts and reconciliation,
  * budgets, multi-currency, dimensions, custom fields, the manual journal entry
- * and the rest of the report set — lives in `pro-accounting`, a bundle in the
- * commercial repository, and hangs off the same ledger and the same nav entry
- * so there is one place a customer looks and the licence decides how far it
- * goes. Nothing in this package gates a route behind `entitled({ tier: "pro"
- * })` any more; the one check left below decides what a screen *offers*, not
- * what the instance *answers* — the bundle's own `proOnly` middleware is what
- * actually refuses a request, and it is not here to refuse. The paid pages'
- * nav entries live with the bundle too, beside the screens they open.
+ * and the rest of the report set — lives in `pro-accounting`, a package in a
+ * sibling repository, and hangs off the same ledger and the same nav entry so
+ * there is one place a business looks. The one check below about that package
+ * decides what a screen *offers*: a control whose route is not installed is
+ * not drawn. Its pages' nav entries live with it too, beside the screens they
+ * open.
  *
  * The permission resource stays `bookkeeping`. It is on every role a business
  * has already saved, and renaming it would lock people out of the module it
@@ -327,13 +325,14 @@ export default defineModule({
         /**
          * Whether this person can post one by hand, answered here.
          *
-         * Two things have to be true — the instance is Pro, and this person
-         * may create — and the browser can check neither without a second copy
-         * of both rules. A control that answers 403 or 404 is worse than no
-         * control.
+         * Two things have to be true — the route that takes a manual entry
+         * is here, which it is when `pro-accounting` is installed, and this
+         * person may create — and the browser can check neither without a
+         * second copy of both rules. A control that answers 403 or 404 is
+         * worse than no control.
          */
         const mayPost =
-          ctx.entitled({ tier: "pro" }) &&
+          routeRegistered(ctx.app, "POST", "/api/journal/entries") &&
           (await mayAccess(c.req.raw.headers, { bookkeeping: ["create"] }));
 
         return c.json({

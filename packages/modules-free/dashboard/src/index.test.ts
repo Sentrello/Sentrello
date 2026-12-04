@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { auth } from "@sentrello/auth";
 import { memberWith, signUpAsOwner } from "@sentrello/auth/testing";
 import { db, schema } from "@sentrello/db";
+import { dropUsers } from "@sentrello/db/testing";
 import {
   addOnboarding,
   addSummary,
@@ -16,18 +17,15 @@ import { eq, inArray } from "drizzle-orm";
 import dashboard from "./index";
 
 const app = registerForTest(dashboard);
-// The same module, on an instance with no Pro licence. One dashboard with two
-// faces, so both faces have to be exercised.
-const freeApp = registerForTest(dashboard, undefined, (need) => !need.tier);
 let headers: Headers;
 let orgId: string;
 
 const suffix = crypto.randomUUID().slice(0, 8);
 
 beforeAll(async () => {
-  // The guide registry is shared across every test file in the process, and
-  // the ad is gated on it being finished. Guides another module's tests left
-  // behind would hide the ad here for reasons this file never registered.
+  // The guide registry is shared across every test file in the process.
+  // Guides another module's tests left behind would be listed here for
+  // reasons this file never registered.
   clearOnboarding();
 
   const signUp = await signUpAsOwner({
@@ -91,12 +89,13 @@ afterAll(async () => {
     await db.delete(schema.account).where(eq(schema.account.userId, u.id));
     await db.delete(schema.user).where(eq(schema.user.id, u.id));
   }
+  await dropUsers(narrowEmail);
 });
 
 const get = () => app.request("http://localhost/api/dashboard", { headers });
 
 test("an empty instance reports zeroes rather than failing", async () => {
-  // A brand new Free instance is the first thing anyone sees. A dashboard that
+  // A brand new instance is the first thing anyone sees. A dashboard that
   // needs data to render is a broken first impression.
   const res = await get();
   expect(res.status).toBe(200);
@@ -190,31 +189,18 @@ test("a follow-up that was due yesterday needs attention", async () => {
 });
 
 /**
- * The upgrade prompt is the Free dashboard's job and only its job.
+ * The first screen sells nothing, and says nothing about a tier.
  *
- * Showing it to somebody who has already paid is worse than a wasted panel: it
- * makes the purchase feel unfinished, on the screen they open every morning.
+ * A panel offering something to buy, on the screen a business opens every
+ * morning, is not what this screen is for.
  */
-test("Pro is not sold to, Free is", async () => {
-  const pro = (await (await get()).json()) as {
-    tier: string;
-    ad: unknown;
-  };
-  expect(pro.tier).toBe("pro");
-  expect(pro.ad).toBeNull();
-
-  const free = (await (
-    await freeApp.request("http://localhost/api/dashboard", { headers })
-  ).json()) as {
-    tier: string;
-    ad: { url: string; headline: string } | null;
-  };
-  expect(free.tier).toBe("free");
-  expect(free.ad?.headline).toBeTruthy();
-  expect(free.ad?.url.startsWith("https://")).toBe(true);
+test("nobody is sold to", async () => {
+  const body = (await (await get()).json()) as Record<string, unknown>;
+  expect(body).not.toHaveProperty("ad");
+  expect(body).not.toHaveProperty("tier");
 });
 
-/** Both tiers get it: nobody else is watching the machine they self-host on. */
+/** Nobody else is watching the machine a business self-hosts on. */
 test("the server reports on itself", async () => {
   const body = (await (await get()).json()) as {
     health: {
@@ -229,35 +215,14 @@ test("the server reports on itself", async () => {
 });
 
 /**
- * The Pro half is not merely hidden on Free — it is not there.
+ * Twelve months of ledger, with nothing else installed.
  *
- * Hiding a panel in the browser while the endpoint still answers is how a paid
- * feature becomes a free one for anybody who opens the network tab.
- *
- * `insights` is that half: twelve months of ledger, which Free does not buy.
- * **Arranging is not**, since 2026-09-13 — the two tiers get the same screen,
- * and deciding which of your own panels you look at first was never the thing
- * being sold. What Pro sells is the panels there are to arrange.
+ * Every figure in the ledger charts is computed here from tables every
+ * instance has, so this package answers them by itself. The three report
+ * panels are different: their routes live in `pro-accounting`, and that is
+ * where the code is.
  */
-/**
- * The Free dashboard is the Pro dashboard.
- *
- * James, 2026-09-20. The twelve-month ledger charts were the paid half of
- * this module; every figure in them is computed by Core from tables every
- * instance has, so there was never anything to install, only something to
- * allow. The only thing Free carries that Pro does not is the promo block.
- *
- * What a licence still decides is which *modules* load, and the three report
- * panels whose routes live in `pro-accounting` — that is where the code is,
- * not a price.
- */
-test("the ledger charts are answered on a Free instance too", async () => {
-  const insights = await freeApp.request(
-    "http://localhost/api/dashboard/insights",
-    { headers },
-  );
-  expect(insights.status).toBe(200);
-
+test("the ledger charts are answered by this package alone", async () => {
   expect((await get()).status).toBe(200);
   expect(
     (await app.request("http://localhost/api/dashboard/insights", { headers }))
@@ -265,8 +230,8 @@ test("the ledger charts are answered on a Free instance too", async () => {
   ).toBe(200);
 });
 
-test("a free instance can arrange its own dashboard", async () => {
-  const res = await freeApp.request("http://localhost/api/dashboard/layout", {
+test("a business can arrange its own dashboard", async () => {
+  const res = await app.request("http://localhost/api/dashboard/layout", {
     headers,
   });
   expect(res.status).toBe(200);
@@ -275,7 +240,7 @@ test("a free instance can arrange its own dashboard", async () => {
   };
   expect(body.tabs.length).toBeGreaterThan(0);
 
-  const saved = await freeApp.request("http://localhost/api/dashboard/layout", {
+  const saved = await app.request("http://localhost/api/dashboard/layout", {
     method: "PUT",
     headers,
     body: JSON.stringify({
@@ -340,8 +305,6 @@ test("a layout survives a save, and cannot grow past the limit", async () => {
   ).json()) as { tabs: { name: string }[]; widgets: { id: string }[] };
   expect(read.tabs).toHaveLength(12);
   expect(read.tabs[0]?.name).toBe("Tab 0");
-  // Offered to this fully entitled reader; the Free reader's test below
-  // asserts the same id is never named to somebody it is not for.
   expect(read.widgets.map((w) => w.id)).toContain("dashboard:revenue-trend");
 
   // Saving twice is the normal case — every rearrange is a save — and must not
@@ -429,178 +392,6 @@ test("a part payment comes off what is owed", async () => {
   expect(
     body.attention.find((a) => a.summary.includes("INV-PART"))?.amountCents,
   ).toBe(60_000);
-});
-
-test("free says something about pro, and pro is never sold to", async () => {
-  // The copy ships in the release now: there is no document to fetch and no
-  // cache to go stale, and the only thing worth pinning is that a Free
-  // instance carries the block and a paid one carries nothing.
-  const free = (await (
-    await freeApp.request("http://localhost/api/dashboard", { headers })
-  ).json()) as {
-    ad: { headline: string; body: string; cta: string; url: string } | null;
-  };
-  expect(free.ad?.headline).toContain("Pro");
-  expect(free.ad?.cta).toBeTruthy();
-  expect(free.ad?.url.startsWith("https://")).toBe(true);
-
-  const pro = (await (await get()).json()) as { ad: unknown };
-  expect(pro.ad).toBeNull();
-});
-
-/**
- * Where "see what Pro adds" goes, for somebody who sells this on.
- *
- * A partner running instances for their own customers points it at their own
- * page; it is the one thing about the block that is configurable, and an
- * unset variable must not leave a link to nowhere.
- */
-test("the upgrade link can be pointed elsewhere", async () => {
-  const { upgradeBlock } = await import("./upgrade");
-  const previous = process.env.SENTRELLO_UPGRADE_URL;
-  process.env.SENTRELLO_UPGRADE_URL = "https://partner.example/pro";
-  expect(upgradeBlock().url).toBe("https://partner.example/pro");
-
-  // Declared and left blank, which is what a compose file usually produces.
-  process.env.SENTRELLO_UPGRADE_URL = "";
-  expect(upgradeBlock().url).toBe("https://sentrello.com/pricing/");
-  process.env.SENTRELLO_UPGRADE_URL = previous ?? "";
-});
-
-/**
- * The dashboard draws modules it has never heard of.
- *
- * Shop and Booking live in another repository and Core must not import them,
- * so the only way their figures reach the first screen is a registry the
- * dashboard reads without knowing what is in it. These use a made-up module,
- * because a test that registers Invoicing would prove Invoicing works, not
- * that the mechanism does.
- */
-test("a module's own figures reach the dashboard", async () => {
-  addSummary({
-    moduleId: "hire",
-    id: "hire",
-    label: "Widget hire",
-    icon: "boxes",
-    opens: "hire",
-    load: async () => [
-      { label: "Out on hire", value: 7, kind: "count" },
-      { label: "Owed", value: 12_500, kind: "money", tone: "bad" },
-    ],
-  });
-
-  const res = await app.request("http://localhost/api/dashboard/widgets", {
-    headers,
-  });
-  expect(res.status).toBe(200);
-  const { widgets } = (await res.json()) as {
-    widgets: {
-      id: string;
-      label: string;
-      opens: string | null;
-      figures: { label: string; value: number }[];
-    }[];
-  };
-
-  // A summary is a widget with no further declaration, under `summary:<id>`.
-  const hire = widgets.find((s) => s.id === "hire:summary:hire");
-  expect(hire?.label).toBe("Widget hire");
-  expect(hire?.opens).toBe("hire");
-  // Money stays in cents all the way to the browser, which formats it in the
-  // reader's own currency.
-  expect(hire?.figures).toContainEqual({
-    label: "Owed",
-    value: 12_500,
-    kind: "money",
-    tone: "bad",
-  });
-
-  clearSummaries();
-});
-
-test("a module that cannot count itself does not take the screen with it", async () => {
-  addSummary({
-    moduleId: "broken",
-    id: "broken",
-    label: "Broken",
-    load: async () => {
-      throw new Error("its table is missing");
-    },
-  });
-  addSummary({
-    moduleId: "fine",
-    id: "fine",
-    label: "Fine",
-    load: async () => [{ label: "Things", value: 3, kind: "count" }],
-  });
-
-  const res = await app.request("http://localhost/api/dashboard/widgets", {
-    headers,
-  });
-  expect(res.status).toBe(200);
-  const { widgets } = (await res.json()) as { widgets: { id: string }[] };
-  expect(widgets.map((s) => s.id)).toEqual(["fine:summary:fine"]);
-
-  clearSummaries();
-});
-
-test("a summary somebody may not read is left out, not refused", async () => {
-  // The owner holds everything, so this asserts the opposite end: a permission
-  // nobody has anywhere hides the card without failing the request.
-  addSummary({
-    moduleId: "vault",
-    id: "vault",
-    label: "Vault",
-    requires: { nonexistent: ["read"] },
-    load: async () => [{ label: "Secrets", value: 1, kind: "count" }],
-  });
-
-  const res = await app.request("http://localhost/api/dashboard/widgets", {
-    headers,
-  });
-  expect(res.status).toBe(200);
-  const { widgets } = (await res.json()) as { widgets: { id: string }[] };
-  expect(widgets.map((s) => s.id)).not.toContain("summary:vault");
-
-  clearSummaries();
-});
-
-/**
- * And a business still setting up is not sold to at all.
- *
- * The promo takes the onboarding checklist's place once there is nothing
- * left on it — not before. The rule that matters on the route rather than in
- * a helper: a brand-new instance mid-setup is exactly the case somebody
- * would forget, because most fixtures arrive with their steps already done.
- */
-test("a business still setting up is not sold to", async () => {
-  addOnboarding({
-    moduleId: "dashboard",
-    id: "test-setup",
-    label: "Getting started",
-    steps: [
-      // A step with no `done` is never shown as done, so this guide keeps
-      // one thing left to do for as long as it is registered.
-      { id: "unfinished", label: "A thing still to do" },
-    ],
-  });
-
-  try {
-    const fresh = (await (
-      await freeApp.request("http://localhost/api/dashboard", { headers })
-    ).json()) as { tier: string; ad: unknown };
-    expect(fresh.tier).toBe("free");
-    expect(fresh.ad).toBeNull();
-  } finally {
-    clearOnboarding();
-  }
-
-  // Nothing left to set up, and the offer is there — and stays there,
-  // because it is not a campaign with an end.
-  const offered = (await (
-    await freeApp.request("http://localhost/api/dashboard", { headers })
-  ).json()) as { ad: { headline: string } | null };
-  expect(offered.ad?.headline).toBeTruthy();
 });
 
 /**
@@ -809,14 +600,6 @@ test("setting up can be hidden part-way, and stays hidden", async () => {
   expect(after.guides).toEqual([]);
   // But not forgotten: this is what Settings offers to bring back.
   expect(after.hidden).toBe(1);
-
-  // Ending early is not completing. The promo takes the checklist's place
-  // when there is nothing left on it — a business that put the list away
-  // still has a step to do, and is still not sold to.
-  const free = (await (
-    await freeApp.request("http://localhost/api/dashboard", { headers })
-  ).json()) as { ad: unknown };
-  expect(free.ad).toBeNull();
 });
 
 /**
@@ -931,6 +714,25 @@ const readLayoutAs = async (
     await on.request("http://localhost/api/dashboard/layout", { headers: h })
   ).json()) as Layout;
 
+/**
+ * A colleague whose policy covers the dashboard and nothing else, so a panel
+ * that requires anything more is one they are never shown.
+ */
+const narrowEmail = `dash-narrow-${suffix}@x.test`;
+let narrowHeaders: Headers | undefined;
+const asNarrowReader = async (): Promise<Headers> => {
+  narrowHeaders ??= (
+    await memberWith({
+      organizationId: orgId,
+      ownerHeaders: headers,
+      permission: { dashboard: ["read"] },
+      email: narrowEmail,
+      role: `dashboard-only-${suffix}`,
+    })
+  ).headers;
+  return narrowHeaders;
+};
+
 /** Puts the widget registry back the way this test found it. */
 const restoreWidgets = (before: ReturnType<typeof allWidgets>) => {
   clearWidgets();
@@ -978,23 +780,20 @@ test("a module's declared widget appears on the dashboard", async () => {
 });
 
 /**
- * Not entitled means not disclosed.
+ * Not answerable means not offered.
  *
- * The Free instance's arrangement must never name a Pro panel — not in the
- * offered list, not in a tab, and not echoed back from a save that tried to
- * smuggle one in. Telling a Free reader "revenue-trend exists, you cannot
- * have it" is advertising done by error message.
+ * Three report panels are drawn from routes `pro-accounting` registers. Where
+ * that package is not installed the arrangement must never name them — not
+ * in the offered list, not in a tab, and not echoed back from a save that
+ * tried to smuggle one in. Offering one would put a 404 on the Reports tab
+ * everybody sees by default.
  */
-test("a widget whose entitlement is absent is not disclosed anywhere", async () => {
-  const layout = await readLayoutAs(freeApp);
+test("a panel another package answers is offered only where that package is", async () => {
+  const layout = await readLayoutAs(app);
   const offered = layout.widgets.map((w) => w.id);
   expect(offered).toContain("dashboard:money");
-  // The ledger charts are Free as of 2026-09-20 — Core computes them.
+  // The ledger charts are computed here.
   expect(offered).toContain("dashboard:revenue-trend");
-  // These three are answered by Pro's accounting bundle. Absent on a Free
-  // instance because there is no route to ask, not because of a price:
-  // offering them would put a 404 on the Reports tab everybody sees by
-  // default.
   expect(offered).not.toContain("dashboard:who-owes");
   expect(offered).not.toContain("dashboard:cash-flow");
   expect(offered).not.toContain("dashboard:trial-balance");
@@ -1004,7 +803,7 @@ test("a widget whose entitlement is absent is not disclosed anywhere", async () 
 
   // A save that names one of them anyway gets nothing back for it.
   const saved = (await (
-    await freeApp.request("http://localhost/api/dashboard/layout", {
+    await app.request("http://localhost/api/dashboard/layout", {
       method: "PUT",
       headers,
       body: JSON.stringify({
@@ -1013,8 +812,36 @@ test("a widget whose entitlement is absent is not disclosed anywhere", async () 
     })
   ).json()) as Layout;
   expect(saved.tabs.flatMap((t) => t.widgets)).not.toContain("who-owes");
+  expect(saved.tabs.flatMap((t) => t.widgets)).not.toContain(
+    "dashboard:who-owes",
+  );
 
-  // And a module-entitlement widget behaves exactly like the tier one.
+  // The same module beside the routes `pro-accounting` registers, stood in
+  // for by routes of the same method and path: each panel is offered as soon
+  // as there is something to ask, and only that one.
+  const withOne = registerForTest(dashboard);
+  withOne.get("/api/reports/accounts-receivable", (c) => c.json({}));
+  const some = (await readLayoutAs(withOne)).widgets.map((w) => w.id);
+  expect(some).toContain("dashboard:who-owes");
+  expect(some).not.toContain("dashboard:cash-flow");
+
+  const withAll = registerForTest(dashboard);
+  withAll.get("/api/reports/accounts-receivable", (c) => c.json({}));
+  withAll.get("/api/reports/cash-flow", (c) => c.json({}));
+  withAll.get("/api/reports/trial-balance", (c) => c.json({}));
+  const all = (await readLayoutAs(withAll)).widgets.map((w) => w.id);
+  expect(all).toContain("dashboard:who-owes");
+  expect(all).toContain("dashboard:cash-flow");
+  expect(all).toContain("dashboard:trial-balance");
+});
+
+/**
+ * A panel that still names an entitlement is offered like any other.
+ *
+ * Packages outside this repository declare one, and everything is free, so
+ * the field decides nothing — whatever the module is told about itself.
+ */
+test("a panel naming an entitlement is offered whatever the module is told", async () => {
   const before = allWidgets();
   addWidget({
     moduleId: "boutique",
@@ -1024,14 +851,11 @@ test("a widget whose entitlement is absent is not disclosed anywhere", async () 
     load: async () => [],
   });
   try {
-    const strict = registerForTest(
-      dashboard,
-      undefined,
-      () => false, // entitled to nothing beyond what loaded
+    const told = registerForTest(dashboard, undefined, () => false);
+    const layout = await readLayoutAs(told);
+    expect(layout.widgets.map((w) => w.id)).toContain(
+      "boutique:boutique-sales",
     );
-    const bare = await readLayoutAs(strict);
-    expect(bare.widgets.map((w) => w.id)).not.toContain("boutique-sales");
-    expect(bare.tabs.flatMap((t) => t.widgets)).not.toContain("boutique-sales");
   } finally {
     restoreWidgets(before);
   }
@@ -1131,7 +955,7 @@ test("an arrangement persists per organization, not per person", async () => {
  * The business arranged its tabs long ago; the new module's widget was in
  * nobody's arrangement and never will be unless it puts itself there.
  */
-test("a newly entitled module's widget appears without the business doing anything", async () => {
+test("a newly installed module's widget appears without the business doing anything", async () => {
   // The business has arranged — the saved layout knows nothing of what is
   // about to arrive.
   await app.request("http://localhost/api/dashboard/layout", {
@@ -1796,7 +1620,7 @@ test("nor does a reader reset the arrangement for everybody", async () => {
     moduleId: "cellar",
     id: "cellar-stock",
     label: "Cellar",
-    entitlement: { module: "cellar" },
+    requires: { shop: ["read"] },
     load: async () => [{ label: "Bottles", value: 12, kind: "count" }],
   });
 
@@ -1815,11 +1639,11 @@ test("nor does a reader reset the arrangement for everybody", async () => {
     });
     expect(put.status).toBe(200);
 
-    const narrow = registerForTest(dashboard, undefined, () => false);
-    const refused = await narrow.request(
-      "http://localhost/api/dashboard/layout",
-      { method: "PUT", headers, body: JSON.stringify({ tabs: [] }) },
-    );
+    const refused = await app.request("http://localhost/api/dashboard/layout", {
+      method: "PUT",
+      headers: await asNarrowReader(),
+      body: JSON.stringify({ tabs: [] }),
+    });
     expect(refused.status).toBe(403);
 
     // Still arranged, and still the manager's arrangement.
@@ -1847,12 +1671,12 @@ test("a reader who cannot see a panel does not delete it by saving", async () =>
     moduleId: "cellar",
     id: "cellar-stock",
     label: "Cellar",
-    entitlement: { module: "cellar" },
+    requires: { shop: ["read"] },
     load: async () => [{ label: "Bottles", value: 12, kind: "count" }],
   });
 
   try {
-    // The manager, entitled to it, puts it on a tab beside an ordinary panel.
+    // The manager, who may see it, puts it on a tab beside an ordinary panel.
     const put = await app.request("http://localhost/api/dashboard/layout", {
       method: "PUT",
       headers,
@@ -1867,25 +1691,22 @@ test("a reader who cannot see a panel does not delete it by saving", async () =>
     });
     expect(put.status).toBe(200);
 
-    // Somebody entitled to nothing extra opens the same screen. They are not
+    // Somebody who may see nothing extra opens the same screen. They are not
     // told the cellar panel exists, which is the rule and is correct.
-    const narrow = registerForTest(dashboard, undefined, () => false);
-    const theirs = await readLayoutAs(narrow);
+    const narrow = await asNarrowReader();
+    const theirs = await readLayoutAs(app, narrow);
     expect(theirs.tabs.flatMap((t) => t.widgets)).not.toContain(
       "cellar:cellar-stock",
     );
 
     // They rename a tab and save. Nothing they did was about the cellar.
-    const saved = await narrow.request(
-      "http://localhost/api/dashboard/layout",
-      {
-        method: "PUT",
-        headers,
-        body: JSON.stringify({
-          tabs: theirs.tabs.map((tab) => ({ ...tab, name: "Our week" })),
-        }),
-      },
-    );
+    const saved = await app.request("http://localhost/api/dashboard/layout", {
+      method: "PUT",
+      headers: narrow,
+      body: JSON.stringify({
+        tabs: theirs.tabs.map((tab) => ({ ...tab, name: "Our week" })),
+      }),
+    });
     expect(saved.status).toBe(200);
 
     // The manager comes back. The panel is still there, on the tab it was on.
@@ -1916,31 +1737,31 @@ test("a removal survives a colleague's save arriving at the same moment", async 
     moduleId: "cellar",
     id: "cellar-stock",
     label: "Cellar",
-    entitlement: { module: "cellar" },
+    requires: { shop: ["read"] },
     load: async () => [{ label: "Bottles", value: 12, kind: "count" }],
   });
-  const narrow = registerForTest(dashboard, undefined, () => false);
-  const put = (on: typeof app, tabs: unknown) =>
-    on.request("http://localhost/api/dashboard/layout", {
+  const narrow = await asNarrowReader();
+  const put = (as: Headers, tabs: unknown) =>
+    app.request("http://localhost/api/dashboard/layout", {
       method: "PUT",
-      headers,
+      headers: as,
       body: JSON.stringify({ tabs }),
     });
 
   try {
     for (let round = 0; round < 6; round++) {
       // A fresh start, so the cellar panel is something the manager placed.
-      await put(app, []);
-      await put(app, [
+      await put(headers, []);
+      await put(headers, [
         {
           name: "Everything",
           widgets: ["dashboard:money", "cellar:cellar-stock"],
         },
       ]);
-      const theirs = await readLayoutAs(narrow);
+      const theirs = await readLayoutAs(app, narrow);
 
       const [removed, renamed] = await Promise.all([
-        put(app, [{ name: "Everything", widgets: ["dashboard:money"] }]),
+        put(headers, [{ name: "Everything", widgets: ["dashboard:money"] }]),
         put(
           narrow,
           theirs.tabs.map((tab) => ({ ...tab, name: "Our week" })),

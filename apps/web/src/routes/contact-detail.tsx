@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Contact, type Meta, api, may } from "../lib/api";
+import { type Contact, api, hasModule, may } from "../lib/api";
 import { isDecided, useCrmSettings } from "../lib/crm-settings";
 import { CustomValues } from "../lib/custom-fields";
 import { Icon } from "../lib/icons";
@@ -719,23 +719,16 @@ export function HistoryPanel({
     enabled: query !== "",
   });
 
-  // Already in the cache from the shell's own fetch, so this costs no request.
-  const tier = useQuery({
-    queryKey: ["meta"],
-    queryFn: () => api<Meta>("/api/_meta"),
-  }).data?.tier;
-
   /**
-   * The money half, which the Free history does not have.
+   * The money half, which the history here does not have.
    *
    * `/api/crm/history` reads notes, activities, tasks and deals. What the
    * person was billed and what they paid is the other half of a full
-   * 360° timeline, and it lives behind a Pro route that nothing has
-   * ever called — so the panel has been three-quarters of itself since it was
-   * written, on instances paying for the other quarter.
+   * 360° timeline, and `pro-core` answers it.
    *
-   * Asked for only on Pro, and only for a contact: the route is per contact,
-   * and on Free there is nothing behind it but a 404 on every contact opened.
+   * Asked for only where that module is loaded, and only for a contact: the
+   * route is per contact, and without the module there is nothing behind it
+   * but a 404 on every contact opened.
    */
   const money = useQuery({
     queryKey: ["contact-timeline", contactId],
@@ -743,7 +736,7 @@ export function HistoryPanel({
       api<{
         timeline: TimelineEntry[];
       }>(`/api/contacts/${contactId}/timeline`),
-    enabled: Boolean(contactId) && tier === "pro",
+    enabled: Boolean(contactId) && hasModule("pro-core"),
   });
 
   /**

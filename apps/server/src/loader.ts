@@ -33,9 +33,22 @@ import {
 } from "@sentrello/module-sdk";
 import type { Hono } from "hono";
 
+/**
+ * What a module is told when it asks whether it has been paid for.
+ *
+ * Everything is free, so the answer is always yes. A function still exists
+ * because Pro and Modules call `ctx.entitled` until their own pass.
+ */
+const entitled = (_need: EntitlementNeed): boolean => true;
+
 export function loadModules(
   app: Hono<SentrelloEnv>,
-  entitled: (need: EntitlementNeed) => boolean,
+  /**
+   * @deprecated ignored: every installed module loads. The argument stays so
+   * the tests in Pro and Modules that call this keep compiling until they stop
+   * passing it.
+   */
+  _entitled: unknown,
   modules: SentrelloModule[],
 ) {
   // The nav id is the module's choice and need not match its module id —
@@ -150,42 +163,21 @@ export function loadModules(
         }
         continue;
       }
-      /*
-       * A module that comes free with another is entitled when that one is.
-       *
-       * Nothing shipped uses it today — the till was the example this comment
-       * gave for a while and it is not one: it sells on its own entitlement
-       * and only *depends* on Shop, which is `requires`, a load-order fact.
-       * The two are worth keeping apart. `requires` says a module cannot run
-       * without another; `includedWith` says a customer does not pay for it
-       * twice. A bundle sold as part of another one would otherwise need its
-       * own entry in every licence token, and the day one was signed without
-       * it a paying customer would quietly lose a feature they were told came
-       * with what they bought.
-       */
-      const licensed =
-        entitled({ module: m.id }) ||
-        (m.includedWith !== undefined && entitled({ module: m.includedWith }));
-      const tierOk =
-        m.tier === "free" ||
-        (m.tier === "pro" && entitled({ tier: "pro" })) ||
-        (m.tier === "module" && licensed);
       const depsOk = (m.requires ?? []).every((d) => loaded.has(d));
       // A module may decline the host itself — ours do, on the flag that says
       // which machine this is. Checked before anything is registered, so a
       // declined module has no tables, no screens and no place in /healthz.
       const declined = m.available?.() === false;
       /*
-       * Entitled, willing, and held back only by something it depends on.
+       * Willing, and held back only by something it depends on.
        *
        * Tracked rather than worked out afterwards, because afterwards cannot
-       * tell the two apart: a module absent for want of a licence is correctly
+       * tell the two apart: a module that declined this host is correctly
        * absent and its dependencies are beside the point, while one that is
-       * paid for and still missing is a fault. Reporting both would fill a
-       * Free instance's health check with modules it never bought.
+       * installed and still missing is a fault.
        */
-      if (tierOk && !declined && !depsOk) blocked.set(m.id, m.requires ?? []);
-      if (!tierOk || !depsOk || declined) continue;
+      if (!declined && !depsOk) blocked.set(m.id, m.requires ?? []);
+      if (!depsOk || declined) continue;
       blocked.delete(m.id);
       /*
        * How far the host's own lists had got before this module spoke.
@@ -321,14 +313,14 @@ export function loadModules(
     }
   }
   /**
-   * A module that was entitled, installed, and never loaded anyway.
+   * A module that was installed and never loaded anyway.
    *
    * The loop above repeats until it stops making progress, and anything still
    * unloaded is then dropped in silence. That silence hid three modules for
    * weeks: `invoicing` and `accounting` stopped being modules of their own when
    * they merged into `money`, and everything that named them as a dependency —
    * `pro-core`, and the Shop, and the POS behind the Shop — could no longer be
-   * satisfied. Each was bought, installed, entitled and simply absent, with
+   * satisfied. Each was installed and simply absent, with
    * nothing anywhere saying why.
    *
    * A missing dependency is the one failure the loader can describe exactly, so

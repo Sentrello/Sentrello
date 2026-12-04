@@ -10,9 +10,6 @@
       "path": "../../packages/module-sdk"
     },
     {
-      "path": "../../packages/licensing-client"
-    },
-    {
       "path": "../../packages/db"
     },
     {

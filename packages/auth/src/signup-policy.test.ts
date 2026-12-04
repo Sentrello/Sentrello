@@ -2,7 +2,6 @@ import { afterAll, afterEach, expect, test } from "bun:test";
 import { db, eq, schema } from "@sentrello/db";
 import { auth } from "./index";
 import {
-  allowSignupFor,
   duringBootstrap,
   setupTokenAccepted,
   setupTokenRequired,
@@ -140,48 +139,12 @@ test("a fresh instance still refuses a direct sign-up: claiming goes through boo
 });
 
 /**
- * How sentrello.com creates a billing account at checkout: the server itself
- * asks for one address, and the endpoint stays closed to everyone else — both
- * during that call and after it.
- */
-test("the server can create an account for one named address, and only that one", async () => {
-  await withOrganization(async () => {
-    const buyer = `buyer-${suffix}@example.test`;
-
-    await allowSignupFor(buyer, async () => {
-      expect((await signUpAllowed(buyer, false)).allowed).toBe(true);
-      // Same window, different address: still closed. A plain flag would have
-      // opened registration to the whole internet for these few milliseconds.
-      expect(
-        (await signUpAllowed("stranger@example.test", false)).allowed,
-      ).toBe(false);
-    });
-
-    // And it closes behind itself, even for the address it was opened for.
-    expect((await signUpAllowed(buyer, false)).allowed).toBe(false);
-  });
-});
-
-test("the allowance is released even when creating the account throws", async () => {
-  await withOrganization(async () => {
-    const buyer = `throws-${suffix}@example.test`;
-    await expect(
-      allowSignupFor(buyer, async () => {
-        throw new Error("Stripe said no");
-      }),
-    ).rejects.toThrow("Stripe said no");
-
-    expect((await signUpAllowed(buyer, false)).allowed).toBe(false);
-  });
-});
-
-/**
  * The allowance belongs to the call, not to the moment.
  *
- * Both of these used to be held by the process: a flag while the first owner
- * was created, and a set of addresses while checkout made an account. Anybody
- * whose sign-up landed in that window was let in with it. Here the window is
- * held open on purpose, and a request from outside it is made meanwhile.
+ * It used to be held by the process: a flag while the first owner was
+ * created. Anybody whose sign-up landed in that window was let in with it.
+ * Here the window is held open on purpose, and a request from outside it is
+ * made meanwhile.
  */
 test("a sign-up arriving while the owner is created is still refused", async () => {
   await withOrganization(async () => {
@@ -219,33 +182,5 @@ test("a sign-up arriving while the owner is created is still refused", async () 
       .from(schema.user)
       .where(eq(schema.user.email, stranger));
     expect(rows).toHaveLength(0);
-  });
-});
-
-test("an address held for the server is refused to anybody else who sends it", async () => {
-  await withOrganization(async () => {
-    const buyer = `held-${suffix}@example.test`;
-    createdEmails.push(buyer);
-    let release = () => {};
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    let entered = () => {};
-    const inside = new Promise<void>((resolve) => {
-      entered = resolve;
-    });
-
-    const checkout = allowSignupFor(buyer, async () => {
-      entered();
-      await held;
-      return signUpAllowed(buyer, false);
-    });
-    await inside;
-
-    // Same address, posted from outside the call that asked for it.
-    expect((await signUpAllowed(buyer, false)).allowed).toBe(false);
-
-    release();
-    expect((await checkout).allowed).toBe(true);
   });
 });

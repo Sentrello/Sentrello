@@ -16,7 +16,6 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { licenseKey } from "@sentrello/licensing-client";
 
 /** Where the app and the host agent meet. Nothing else is shared. */
 const dataDir = () => resolve(process.env.SENTRELLO_DATA_DIR ?? "/data");
@@ -43,79 +42,46 @@ export function currentVersion(): string {
   return process.env.SENTRELLO_VERSION ?? "unknown";
 }
 
-/**
- * The newest public release, for an instance with no licence.
- *
- * Carries nothing — no key, no instance id, no version — so it tells us only
- * that somebody, somewhere, pressed a button. That matters: never phoning home
- * is a promise Free makes, and this is only ever called from
- * {@link checkForUpdates} when a person asked, never on a timer and never
- * merely because a screen was opened.
- */
-async function publicLatestVersion(): Promise<string | null> {
-  const server = process.env.SENTRELLO_LICENSE_SERVER_URL?.trim();
-  if (!server) return null;
+/** Where the releases are published. */
+const LATEST_RELEASE =
+  "https://api.github.com/repos/Sentrello/Sentrello/releases/latest";
 
+/**
+ * The newest published release, when somebody asks.
+ *
+ * Asked of GitHub, where the releases are, and it carries nothing about this
+ * instance — no id, no version — so it says only that somebody, somewhere,
+ * pressed a button. Never on a timer and never merely because a screen was
+ * opened: an update takes the business offline for a minute, and that minute
+ * belongs to the business.
+ *
+ * The tag is `v1.17.15`; the answer is `1.17.15`, because this string is what
+ * `requestUpdate` hands the host, which accepts digits and dots only. Anything
+ * else — a tag that is not a plain release — is no answer.
+ *
+ * `ask` is the request itself, so a test can stand in for GitHub.
+ */
+export async function checkForUpdates(
+  ask: (url: string, init: RequestInit) => Promise<Response> = fetch,
+): Promise<string | null> {
   try {
-    const res = await fetch(`${server}/api/distribution/version`, {
+    const res = await ask(LATEST_RELEASE, {
+      headers: {
+        accept: "application/vnd.github+json",
+        // GitHub refuses a request that does not name its client.
+        "user-agent": "sentrello",
+      },
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
-    const body = (await res.json()) as { version?: string };
-    return body.version ?? null;
+    const body = (await res.json()) as { tag_name?: unknown };
+    if (typeof body.tag_name !== "string") return null;
+    const version = body.tag_name.trim().replace(/^v/i, "");
+    return release(version) ? version : null;
   } catch {
-    return null;
-  }
-}
-
-/** Whether asking is even possible — an instance may have no server to ask. */
-export function canCheckForUpdates(): boolean {
-  return (process.env.SENTRELLO_LICENSE_SERVER_URL ?? "").trim() !== "";
-}
-
-/**
- * What this instance could update to, when somebody asks.
- *
- * A licensed instance is told what its licence entitles; a Free one is told
- * the public release. Both then get the same button, the same wait, and the
- * same right to sit on the version they have until a quiet afternoon — which
- * is the whole point: an update takes the business offline for a minute, and
- * that minute belongs to the business, not to us.
- */
-export async function checkForUpdates(): Promise<string | null> {
-  return (await licenseKey())
-    ? await latestVersion()
-    : await publicLatestVersion();
-}
-
-/**
- * The release the licence server is offering.
- *
- * Asked of the control plane rather than a registry, because the control plane
- * is the thing that decides what this instance is entitled to — the newest
- * image on a registry may be one whose bundles this licence cannot have.
- *
- * Returns nothing for a Free instance, so opening the Settings screen makes no
- * outbound request. Free asks through {@link checkForUpdates}, on a press.
- */
-export async function latestVersion(): Promise<string | null> {
-  const key = await licenseKey();
-  const server = process.env.SENTRELLO_LICENSE_SERVER_URL?.trim();
-  if (!key || !server) return null;
-
-  try {
-    const res = await fetch(`${server}/api/distribution/bundles`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ license_key: key, arch: "amd64" }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { version?: string };
-    return body.version ?? null;
-  } catch {
-    // An instance that cannot reach us keeps working; it simply does not know
-    // whether an update exists, and says so rather than claiming to be current.
+    // An instance that cannot reach GitHub keeps working; it simply does not
+    // know whether an update exists, and says so rather than claiming to be
+    // current.
     return null;
   }
 }
@@ -123,11 +89,10 @@ export async function latestVersion(): Promise<string | null> {
 /**
  * Whether something other than this button is responsible for the version.
  *
- * Sentrello's own hosts run an image built by a deploy script, with the
- * control plane and Master inside it. Pressing "update" there would swap that
- * image for the public Core one and take sentrello.com's licence server down
- * with it — so the button has to know, and say so, rather than being quietly
- * unavailable because the version string happens to be unreadable.
+ * A host whose image is built by its own deploy script may carry more than
+ * the published one does. Pressing "update" there would swap that image for
+ * the published one — so the button has to know, and say so, rather than being
+ * quietly unavailable because the version string happens to be unreadable.
  */
 export function managedExternally(): boolean {
   return (process.env.SENTRELLO_MANAGED ?? "").trim() !== "";
@@ -229,8 +194,8 @@ export async function rollbackTarget(): Promise<string | null> {
     // side happens to spell it.
     if (!version || sameRelease(version, currentVersion())) return null;
 
-    // A Free instance follows the `latest` tag, so after a rollback the
-    // recorded target is the word "latest" rather than a number. The agent
+    // An instance that follows the `latest` tag has, after a rollback, a
+    // recorded target that is the word "latest" rather than a number. The agent
     // accepts only digits and dots — rightly, since that string reaches a root
     // command line — so a button offering this would always fail. The terminal
     // path handles it; the button says nothing rather than lying.
@@ -316,32 +281,6 @@ export async function requestUpdate(version: string): Promise<void> {
  * promise an update that never comes. The agent writes this marker when it
  * starts, so the UI can offer instructions instead of a dead button.
  */
-/**
- * Ask the host to fetch a fresh licence token and the bundles that go with it.
- *
- * Carries no parameter at all, which makes it the safest of these requests:
- * there is no value for a form to smuggle anything into. The host decides what
- * to fetch from the licence it already holds.
- *
- * Two callers raise this exact signal: someone pressing "Check for updates"
- * here, and `apps/server/src/module-acquisition.ts` doing the same thing on
- * its own the moment an hourly refresh shows a newly bought module this
- * instance does not have yet.
- */
-export async function requestSync(): Promise<void> {
-  await mkdir(dataDir(), { recursive: true });
-  await writeFile(`${dataDir()}/sync-requested`, "sync\n", "utf8");
-  await writeFile(
-    statusPath(),
-    JSON.stringify({
-      state: "requested",
-      message: "Checking your subscription.",
-      at: new Date().toISOString(),
-    } satisfies UpdateStatus),
-    "utf8",
-  );
-}
-
 export async function agentPresent(): Promise<boolean> {
   try {
     await readFile(`${dataDir()}/update-agent`, "utf8");

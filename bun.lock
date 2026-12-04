@@ -10,7 +10,6 @@
       "devDependencies": {
         "@biomejs/biome": "^1.9.4",
         "@types/bun": "latest",
-        "jose": "^6.0.0",
         "typescript": "^5.6.0",
       },
     },
@@ -22,7 +21,6 @@
         "@sentrello/db": "*",
         "@sentrello/email": "*",
         "@sentrello/jobs": "*",
-        "@sentrello/licensing-client": "*",
         "@sentrello/module-account": "*",
         "@sentrello/module-accounting": "*",
         "@sentrello/module-archive": "*",
@@ -35,9 +33,6 @@
         "@sentrello/module-settings": "*",
         "@sentrello/module-users": "*",
         "hono": "^4.13.5",
-      },
-      "devDependencies": {
-        "jose": "^6.0.0",
       },
     },
     "apps/web": {
@@ -113,17 +108,8 @@
       "dependencies": {
         "@sentrello/db": "*",
         "@sentrello/email": "*",
-        "@sentrello/licensing-client": "*",
         "drizzle-orm": "^0.45.0",
         "pg-boss": "^10.1.5",
-      },
-    },
-    "packages/licensing-client": {
-      "name": "@sentrello/licensing-client",
-      "version": "0.0.0",
-      "dependencies": {
-        "@sentrello/module-sdk": "*",
-        "jose": "^6.0.0",
       },
     },
     "packages/module-sdk": {
@@ -235,8 +221,6 @@
         "@sentrello/auth": "*",
         "@sentrello/db": "*",
         "@sentrello/email": "*",
-        "@sentrello/jobs": "*",
-        "@sentrello/licensing-client": "*",
         "@sentrello/module-sdk": "*",
         "drizzle-orm": "^0.45.0",
         "hono": "^4.13.5",
@@ -529,8 +513,6 @@
     "@sentrello/email": ["@sentrello/email@workspace:packages/email"],
 
     "@sentrello/jobs": ["@sentrello/jobs@workspace:packages/jobs"],
-
-    "@sentrello/licensing-client": ["@sentrello/licensing-client@workspace:packages/licensing-client"],
 
     "@sentrello/module-account": ["@sentrello/module-account@workspace:packages/modules-free/account"],
 

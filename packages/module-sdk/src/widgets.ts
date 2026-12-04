@@ -10,14 +10,8 @@ import type { SummaryFigure } from "./summaries";
  * whatever this instance loaded. The same shape as `registerSummary` and
  * `registerOnboarding`, and for the same reason.
  *
- * Two gates, applied per widget rather than per screen:
+ * One gate, applied per widget rather than per screen:
  *
- * - **Entitlement.** Loading the module is the licence's first say — a widget
- *   from a module the licence did not load is never registered at all. A
- *   module whose panels are worth different amounts says so per widget with
- *   `entitlement`; the dashboard offers and draws it only when the licence
- *   agrees. The dashboard's own ledger charts are the case: the module is
- *   Free, the charts are what Pro buys.
  * - **Permission.** `requires` is the reader's gate. A widget somebody may
  *   not read is not offered, not drawn, and not named to them — being told a
  *   panel exists is being told what the business is hiding from you.
@@ -36,10 +30,8 @@ export interface ModuleWidget {
   /** What a reader needs before this panel is offered or drawn for them. */
   requires?: Record<string, string[]>;
   /**
-   * What the licence must grant beyond loading the module at all.
-   *
-   * Most widgets leave this off: loading the module was the entitlement. It
-   * exists for a module that always loads but sells some of its panels.
+   * @deprecated everything is free; the dashboard ignores it. Removed once Pro
+   * and Modules stop setting it.
    */
   entitlement?: { tier?: "pro"; module?: string };
   /**
