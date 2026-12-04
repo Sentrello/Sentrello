@@ -1,14 +1,24 @@
 # Weekly, for the actions every workflow here pins by commit and for the
 # packages in bun.lock. A pinned SHA never moves on its own, so without this
 # a fixed action stays unfixed until somebody remembers to look.
+#
+# Grouped, so one package used by several workspaces moves in one pull
+# request. Bumped one workspace at a time, zod sat at two versions in one
+# tree and the typecheck failed on both halves.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
 
   - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

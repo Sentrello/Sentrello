@@ -35,5 +35,8 @@
   "dependencies": {
     "sharp": "^0.35.4"
   },
-  "license": "AGPL-3.0-or-later"
+  "license": "AGPL-3.0-or-later",
+  "overrides": {
+    "zod": "4.6.7"
+  }
 }

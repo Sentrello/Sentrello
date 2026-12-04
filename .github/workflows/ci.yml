@@ -75,6 +75,9 @@ jobs:
         run: |
           missing=0
           while read -r sha; do
+            # Dependabot's own commits: a bot can't certify the DCO, and what
+            # it changes is a version number a maintainer reviews and merges.
+            [ "$(git show -s --format='%an' "$sha")" = "dependabot[bot]" ] && continue
             # The author's own line, not merely any sign-off: a message carrying
             # somebody else's would pass a plain grep for the phrase.
             author="$(git show -s --format='Signed-off-by: %an <%ae>' "$sha")"
