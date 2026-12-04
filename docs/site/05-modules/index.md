@@ -40,8 +40,14 @@ Putting one away shuts its front door as well as hiding its screens. A shop
 switched off stops selling, a diary stops taking appointments, a signup form
 stops collecting addresses — otherwise the orders keep arriving somewhere you
 can no longer see. Links you have already sent out are untouched: a receipt
-still opens, a booking can still be moved or canceled, and an unsubscribe
-link still works.
+still opens, a booking can still be canceled, and an unsubscribe link still
+works. Moving a booking is the exception, since a new time is a new
+appointment.
+
+What you have already sold carries on, too. Put Subscriptions away and every
+subscription still bills on its date, and subscribers can still pause or
+cancel from their own page. To stop the billing, end or pause the
+subscriptions first.
 
 **Your records stay in your database.** A module you put away keeps its data.
 It is still in your backups, still in an export you take, and the day you turn
