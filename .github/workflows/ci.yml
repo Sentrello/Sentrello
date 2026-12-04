@@ -93,6 +93,9 @@ jobs:
   build:
     # Pinned for the reason given on the job above.
     runs-on: ubuntu-24.04
+    # It reads the code and nothing else, so the token may do no more.
+    permissions:
+      contents: read
     # A hung job is billed like a working one. Sixty, since the optional
     # modules' suites and a browser walk run here too.
     timeout-minutes: 60

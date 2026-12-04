@@ -119,7 +119,7 @@ function catchMail() {
   process.env.EMAIL_FROM = "Sentrello <tests@example.test>";
   sent.length = 0;
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    if (String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname === "api.resend.com") {
       const body = JSON.parse(String(init?.body ?? "{}")) as {
         to?: string;
         subject?: string;

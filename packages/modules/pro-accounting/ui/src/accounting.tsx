@@ -5543,7 +5543,7 @@ const AGE_BUCKETS: [keyof Payable["aging"], string][] = [
 export function Reports() {
   const [from, setFrom] = useState(`${ui.businessToday().slice(0, 4)}-01-01`);
   const [to, setTo] = useState(ui.businessToday());
-  const range = `from=${from}&to=${to}`;
+  const range = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
 
   const tax = useQuery({
     queryKey: ["tax-summary", from, to],

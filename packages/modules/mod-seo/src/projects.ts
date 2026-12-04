@@ -85,7 +85,7 @@ export function registerProjects(ctx: ModuleContext, moduleOnly: ModuleOnly) {
                 eq(schema.contacts.organizationId, orgId),
                 ilike(
                   schema.contacts.name,
-                  `%${query.replace(/[%_]/g, "\\$&")}%`,
+                  `%${query.replace(/[\\%_]/g, "\\$&")}%`,
                 ),
               )
             : eq(schema.contacts.organizationId, orgId),

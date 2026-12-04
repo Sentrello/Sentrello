@@ -4596,7 +4596,7 @@ function Maintenance() {
             <a
               className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm"
               style={border}
-              href={`/api/newsletter/maintenance/export.csv?what=${exportWhat}&from=${exportFrom}`}
+              href={`/api/newsletter/maintenance/export.csv?what=${encodeURIComponent(exportWhat)}&from=${encodeURIComponent(exportFrom)}`}
             >
               Export
             </a>

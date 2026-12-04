@@ -97,8 +97,16 @@ const INDEX_NAMES = new Set(["index", "readme"]);
 /** Title from the first heading, when the frontmatter does not give one. */
 export function titleFromBody(body: string): string | undefined {
   for (const line of body.split("\n")) {
-    const heading = line.match(/^#\s+(.+?)\s*#*\s*$/);
-    if (heading?.[1]) return heading[1].trim();
+    // Read by hand. As a pattern, the lazy text and the three optional tails
+    // each try every split of a long run of `#` or spaces.
+    if (line[0] !== "#" || line.length < 2 || line[1]?.trim() !== "") continue;
+    const text = line.slice(1).trim();
+    // A closing run of `#` is decoration, unless it is all there is.
+    let end = text.length;
+    while (end > 0 && text[end - 1] === "#") end--;
+    const title = text.slice(0, end).trimEnd() || text.slice(0, 1);
+    // A line break other than the one split on is not part of a heading.
+    if (title && !/[\r\u2028\u2029]/.test(title)) return title;
   }
   return undefined;
 }

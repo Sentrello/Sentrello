@@ -137,6 +137,12 @@ describe("addresses", () => {
   test("the base path joins without doubling slashes", () => {
     expect(url("/docs", "", "install")).toBe("/docs/install");
     expect(url("/docs/", "/next/", "/a/b/")).toBe("/docs/next/a/b");
+    // A long run of slashes that stops short of the end: as a pattern this
+    // was a step for every pair of them.
+    const started = performance.now();
+    const run = "/".repeat(200_000);
+    expect(url(`${run}a${run}b${run}`)).toBe(`/a${run}b`);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });
 

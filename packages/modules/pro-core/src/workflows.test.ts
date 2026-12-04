@@ -2351,7 +2351,7 @@ test("marketing email carries an unsubscribe link and headers, or is not sent", 
     url: string | URL | Request,
     init?: RequestInit,
   ) => {
-    if (String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname === "api.resend.com") {
       sent.push(JSON.parse(String(init?.body ?? "{}")));
       return new Response("{}", { status: 200 });
     }

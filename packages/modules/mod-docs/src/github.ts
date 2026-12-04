@@ -8,6 +8,7 @@ import {
   rewriteImages,
 } from "./images";
 import type { SourceFile } from "./import";
+import { trimSlashes, withoutTrailingSlashes } from "./render";
 
 /**
  * Reading a customer's documentation out of their own repository.
@@ -194,7 +195,7 @@ async function listTree(connection: Connection): Promise<TreeEntry[]> {
     );
   }
 
-  const prefix = connection.path.replace(/^\/+|\/+$/g, "");
+  const prefix = trimSlashes(connection.path);
   return tree.tree.filter(
     (entry) =>
       entry.type === "blob" && (!prefix || entry.path.startsWith(`${prefix}/`)),
@@ -320,7 +321,7 @@ export async function fetchRepository(
 ): Promise<FetchedRepository> {
   const tree = await listTree(connection);
   const files = await readPages(connection, pagesIn(tree));
-  const prefix = connection.path.replace(/^\/+|\/+$/g, "");
+  const prefix = trimSlashes(connection.path);
   const relative = (path: string) =>
     prefix ? path.slice(prefix.length + 1) : path;
 
@@ -397,7 +398,7 @@ async function readPages(
   connection: Connection,
   entries: TreeEntry[],
 ): Promise<SourceFile[]> {
-  const prefix = connection.path.replace(/^\/+|\/+$/g, "");
+  const prefix = trimSlashes(connection.path);
   const out: SourceFile[] = [];
 
   // Sequential, not all at once. A repository with three hundred pages would
@@ -432,10 +433,7 @@ async function readPages(
 
 /** owner/repo, from whatever a person pasted into the box. */
 export function normaliseRepository(input: string): string | null {
-  const trimmed = input
-    .trim()
-    .replace(/\.git$/, "")
-    .replace(/\/+$/, "");
+  const trimmed = withoutTrailingSlashes(input.trim().replace(/\.git$/, ""));
   // A full URL is what people paste, because it is what the address bar holds.
   const url = trimmed.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/(.+)$/i);
   const candidate = url?.[1] ?? trimmed;

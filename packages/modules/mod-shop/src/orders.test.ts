@@ -1447,7 +1447,7 @@ test("the order confirmation is written as the seller, not as us", async () => {
   process.env.RESEND_API_KEY = "re_test_not_a_real_key";
   process.env.EMAIL_FROM = "shop@example.test";
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    if (String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname === "api.resend.com") {
       sent.push(String(JSON.parse(String(init?.body ?? "{}")).html ?? ""));
       return new Response(JSON.stringify({ id: "test" }), { status: 200 });
     }

@@ -63,7 +63,7 @@ function capture(): { sent: Record<string, unknown>[] } {
   process.env.RESEND_API_KEY = "test-key-not-a-real-one";
   process.env.EMAIL_FROM = "fallback@example.test";
   globalThis.fetch = (async (url: string, init: RequestInit) => {
-    if (String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname === "api.resend.com") {
       sent.push(JSON.parse(String(init.body)));
       return new Response("{}", { status: 200 });
     }

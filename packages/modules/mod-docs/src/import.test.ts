@@ -130,6 +130,19 @@ describe("names and titles", () => {
     expect(titleFromBody("## Only a subheading\n")).toBeUndefined();
   });
 
+  test("a closing run of # is not the title, and a long one is not slow", () => {
+    expect(titleFromBody("# The Title ##  \r\n")).toBe("The Title");
+    expect(titleFromBody("# C# and F#\n")).toBe("C# and F");
+    expect(titleFromBody("# ###\n")).toBe("#");
+    expect(titleFromBody("#NoSpace\n#\n# \n# Real\n")).toBe("Real");
+    // A hundred thousand of each, and a letter after them so nothing matches
+    // at the end: quadratic or worse as a pattern, and this never returned.
+    const started = performance.now();
+    const long = `# x${" ".repeat(100_000)}${"#".repeat(100_000)}${" ".repeat(100_000)}y`;
+    expect(titleFromBody(long)).toBe(long.slice(2));
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   test("a label falls back to the file name, made readable", () => {
     expect(labelFromName("getting-started")).toBe("Getting started");
   });

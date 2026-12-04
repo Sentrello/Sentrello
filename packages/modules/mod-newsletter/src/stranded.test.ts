@@ -46,7 +46,7 @@ beforeAll(async () => {
   process.env.RESEND_API_KEY = "re_test_not_a_real_key";
   process.env.EMAIL_FROM = "Sentrello <tests@example.test>";
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    if (!String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname !== "api.resend.com") {
       return realFetch(url as string, init);
     }
     const body = JSON.parse(String(init?.body ?? "{}")) as { to: string };

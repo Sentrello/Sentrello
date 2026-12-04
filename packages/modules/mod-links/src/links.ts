@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import {
   activeOrganizationId,
   requirePermission,
@@ -976,6 +976,10 @@ async function readLink(
  */
 function randomKey(): string {
   const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = randomBytes(7);
-  return [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
+  // `randomInt`, not a byte modulo the length: 256 is not a multiple of 57,
+  // so the first 28 characters came up more often than the rest.
+  return Array.from(
+    { length: 7 },
+    () => alphabet[randomInt(alphabet.length)],
+  ).join("");
 }

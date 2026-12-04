@@ -658,7 +658,7 @@ test("subscribing through the public page asks again, and that is allowed", asyn
   process.env.RESEND_API_KEY = "test-key-not-a-real-one";
   process.env.EMAIL_FROM = "fallback@example.test";
   globalThis.fetch = (async (url: string, init: RequestInit) => {
-    if (!String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname !== "api.resend.com") {
       throw new Error(`a test asked the real network for ${url}`);
     }
     sent.push(JSON.parse(String(init.body)));

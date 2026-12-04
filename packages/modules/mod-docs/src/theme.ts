@@ -1,4 +1,4 @@
-import type { Rendered, TocEntry } from "./render";
+import { type Rendered, type TocEntry, trimSlashes } from "./render";
 import type { SidebarItem } from "./sidebar";
 import { TABS_FALLBACK_CSS, themeCss } from "./theme-css";
 import { COLOR_MODE_SCRIPT, THEME_SCRIPT } from "./theme-script";
@@ -89,9 +89,7 @@ export function safeHref(href: string): string {
 
 /** Joins a site's base path to a page's address without doubling the slash. */
 export function url(basePath: string, ...parts: string[]): string {
-  const all = [basePath, ...parts]
-    .map((p) => p.replace(/^\/+|\/+$/g, ""))
-    .filter(Boolean);
+  const all = [basePath, ...parts].map((p) => trimSlashes(p)).filter(Boolean);
   return `/${all.join("/")}`;
 }
 

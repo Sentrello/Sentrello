@@ -246,6 +246,19 @@ test("the same letter as words, for a reader who takes no HTML", () => {
   );
 });
 
+test("plain text has no tag left by a tag, and decodes an entity once", () => {
+  // One tag written inside another: taking the inner one out must not leave
+  // the outer two halves standing as a tag.
+  expect(plainTextOf("a<scr<script>ipt>b</scr</script>ipt>c")).not.toMatch(
+    /<\/?script/i,
+  );
+  expect(plainTextOf("<sty<style>x</style>le>p{}</style>kept")).toBe("kept");
+  // Somebody writing about markup: `&amp;lt;` is the text `&lt;`, not `<`.
+  expect(plainTextOf("<p>Write &amp;lt; for &lt;</p>")).toBe(
+    "Write &lt; for <",
+  );
+});
+
 /**
  * An unsigned tracked link is not signed at all.
  *

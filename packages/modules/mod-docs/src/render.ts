@@ -309,7 +309,7 @@ export function slug(text: string): string {
  * the base path has been through here.
  */
 function onBasePath(html: string, basePath: string): string {
-  const base = basePath.replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(basePath);
   if (!base) return html;
   // A picture's `src` too: a synced page's pictures are written from the root
   // of the site (`/_assets/images/…`), exactly as its links are.
@@ -320,6 +320,25 @@ function onBasePath(html: string, basePath: string): string {
         ? whole
         : `${attr}="${base}/${rest}"`,
   );
+}
+
+/**
+ * Slashes off the end. A loop and not `/\/+$/`: the pattern starts again at
+ * every slash of a long run that stops short of the end, so a path of ten
+ * thousand slashes and a letter costs a hundred million steps.
+ */
+export function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end--;
+  return text.slice(0, end);
+}
+
+/** Slashes off both ends, for the same reason and the same way. */
+export function trimSlashes(text: string): string {
+  const cut = withoutTrailingSlashes(text);
+  let start = 0;
+  while (start < cut.length && cut[start] === "/") start++;
+  return cut.slice(start);
 }
 
 let parser: MarkdownIt | undefined;

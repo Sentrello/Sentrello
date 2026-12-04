@@ -352,17 +352,32 @@ export function wrap(args: {
 
 /** The same message as words, for a reader who does not take HTML. */
 export function plainTextOf(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+  // Until nothing more comes out: taking a tag from inside another can leave
+  // the two halves around it standing as a tag of their own.
+  // Stylesheets first and to the end, or the tags of one put together that
+  // way are stripped and its rules left behind as words.
+  let text = html;
+  let before: string;
+  do {
+    before = text;
+    text = text.replace(/<style[\s\S]*?<\/style>/gi, "");
+  } while (text !== before);
+  do {
+    before = text;
+    text = text
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
+      .replace(/<[^>]+>/g, "");
+  } while (text !== before);
+  // The ampersand last. Decoded first, `&amp;lt;` (somebody writing about
+  // `&lt;`) was decoded a second time and arrived as a bare `<`.
+  return text
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

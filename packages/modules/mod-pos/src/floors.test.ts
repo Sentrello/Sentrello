@@ -411,14 +411,16 @@ test("an edit with a wrongly typed value is refused and changes nothing", async 
  * empty list still unseats them.
  */
 test("seating a sale without the tables is refused, not read as unseating it", async () => {
-  const [first] = (await plan())[0]?.tables ?? [];
-  if (!first) throw new Error("the room needs a table");
+  // A free table: an earlier test may have left a party sitting at the first.
+  const first = ((await plan())[0]?.tables ?? []).find((t) => !t.sale);
+  if (!first) throw new Error("the room needs a free table");
   const ticket = await json<{ ticket: { id: string } }>(
     await post("/api/pos/tickets", { terminalId: "T1" }),
   );
-  await put(`/api/pos/tickets/${ticket.ticket.id}/tables`, {
+  const seated = await put(`/api/pos/tickets/${ticket.ticket.id}/tables`, {
     tableIds: [first.id],
   });
+  expect(seated.status).toBe(200);
 
   const res = await put(`/api/pos/tickets/${ticket.ticket.id}/tables`, {});
   expect(res.status).toBe(400);

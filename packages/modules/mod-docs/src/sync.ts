@@ -3,6 +3,7 @@ import { putAway } from "@sentrello/db/modules";
 import { fetchRepository } from "./github";
 import type { Connection, SyncedImage } from "./github";
 import { type ImportResult, importFiles } from "./import";
+import { trimSlashes } from "./render";
 import {
   docCategories,
   docImages,
@@ -58,7 +59,7 @@ export function connectionFor(
     version?.repositoryPath ?? site.repositoryPath,
     locale?.repositoryPath,
   ]
-    .map((part) => (part ?? "").replace(/^\/+|\/+$/g, ""))
+    .map((part) => trimSlashes(part ?? ""))
     .filter(Boolean);
   return {
     repository: site.repository ?? "",

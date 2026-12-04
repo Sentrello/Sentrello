@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync } from "node:fs";
 
 /**
  * Where a visitor is, worked out on this machine and nowhere else.
@@ -49,9 +49,12 @@ function database(): Range[] {
   const path = process.env.SENTRELLO_GEOIP_CSV;
   if (!path) return [];
 
-  let mtimeMs: number;
+  // Opened once, and both questions asked of what was opened: the file whose
+  // time is read is then the file that is parsed, whatever replaces it at
+  // that path in between.
+  let fd: number;
   try {
-    mtimeMs = statSync(path).mtimeMs;
+    fd = openSync(path, "r");
   } catch {
     // Named once rather than on every click: a missing file is a
     // configuration mistake, and a log line per visitor is a disk full.
@@ -65,14 +68,19 @@ function database(): Range[] {
     return [];
   }
 
-  if (ranges && loadedFrom?.path === path && loadedFrom.mtimeMs === mtimeMs) {
-    return ranges;
-  }
+  try {
+    const { mtimeMs } = fstatSync(fd);
+    if (ranges && loadedFrom?.path === path && loadedFrom.mtimeMs === mtimeMs) {
+      return ranges;
+    }
 
-  ranges = parse(readFileSync(path, "utf8"));
-  loadedFrom = { path, mtimeMs };
-  console.log(`[links] geo database loaded: ${ranges.length} ranges`);
-  return ranges;
+    ranges = parse(readFileSync(fd, "utf8"));
+    loadedFrom = { path, mtimeMs };
+    console.log(`[links] geo database loaded: ${ranges.length} ranges`);
+    return ranges;
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /** Rows into ranges, sorted, so a lookup is a binary search. */
