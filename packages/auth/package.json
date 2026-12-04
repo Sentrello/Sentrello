@@ -16,17 +16,17 @@
     "./providers": "./src/providers.ts"
   },
   "dependencies": {
-    "@better-auth/sso": "1.6.26",
+    "@better-auth/sso": "1.7.29",
     "@sentrello/db": "*",
     "@sentrello/email": "*",
     "@sentrello/module-sdk": "*",
-    "better-auth": "^1.6.0",
-    "hono": "^4.13.5",
+    "better-auth": "^1.7.29",
+    "hono": "^4.13.23",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@better-auth/utils": "0.4.2",
-    "drizzle-orm": "^0.45.0"
+    "@better-auth/utils": "0.5.1",
+    "drizzle-orm": "^0.45.4"
   },
   "license": "AGPL-3.0-or-later"
 }

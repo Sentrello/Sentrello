@@ -9,13 +9,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@better-auth/sso": "1.6.26",
+    "@better-auth/sso": "1.7.29",
     "@sentrello/auth": "*",
-    "@tanstack/react-query": "^5.62.0",
-    "better-auth": "^1.6.0",
+    "@tanstack/react-query": "^5.108.4",
+    "better-auth": "^1.7.29",
     "qrcode-generator": "2.0.4",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "4.6.7",
     "@sentrello/module-sdk": "*"
   },
@@ -24,9 +24,9 @@
     "@sentrello/db": "*",
     "@sentrello/module-crm": "*",
     "@sentrello/module-sdk": "*",
-    "@tailwindcss/vite": "^4.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.0.0",
     "vite": "^8.4.0"

@@ -9,8 +9,8 @@
     "@sentrello/module-sdk": "*",
     "@sentrello/auth": "*",
     "@sentrello/db": "*",
-    "drizzle-orm": "^0.45.0",
-    "hono": "^4.13.5",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.23",
     "@sentrello/jobs": "*"
   },
   "license": "AGPL-3.0-or-later"
