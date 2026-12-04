@@ -1,0 +1,139 @@
+name: release
+
+# Cut a release: tag the current main, then build, sign and attest the image
+# and the install scripts, and upload them as a draft GitHub release, which a
+# maintainer reads over and publishes.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without the v (for example 2.0.0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Only main can deploy to this environment.
+    environment: release
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ inputs.version }}
+      IMAGE: ghcr.io/sentrello/core
+    steps:
+      - name: Check the version
+        run: |
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \
+            || { echo "version must look like 2.0.0 or 2.1.0-rc.1" >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the tag is free
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "v$VERSION already exists; tags are never moved" >&2; exit 1
+          fi
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # Built and pushed before the tag, so a build that fails burns no
+      # version: tags are protected and never deleted.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ inputs.version }}
+          provenance: false
+          build-args: |
+            SENTRELLO_VERSION=${{ inputs.version }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - name: Sign the image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Gather the release files
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir dist-release
+          cp deploy/install.sh deploy/sentrello deploy/update-agent.sh dist-release/
+          syft "$IMAGE@$DIGEST" -o spdx-json="dist-release/sentrello_${VERSION}.sbom.spdx.json"
+          (cd dist-release && sha256sum install.sh sentrello update-agent.sh "sentrello_${VERSION}.sbom.spdx.json" > checksums.txt)
+          cosign sign-blob --yes --bundle dist-release/checksums.txt.sigstore.json dist-release/checksums.txt
+      - id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist-release/install.sh
+            dist-release/sentrello
+            dist-release/update-agent.sh
+            dist-release/checksums.txt
+      - name: Tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA" >/dev/null
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" "dist-release/sentrello_${VERSION}.intoto.jsonl"
+          notes="docs/releases/v$VERSION.md"
+          [ -f "$notes" ] || { echo "write $notes before releasing" >&2; exit 1; }
+          gh release create "v$VERSION" dist-release/* \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Sentrello $VERSION" --notes-file "$notes"
+
+  # `latest` moves when a maintainer publishes the draft, never before: an
+  # install that asks for the newest release must get the image that release
+  # describes, and a draft isn't a release yet.
+  latest:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # No environment: it holds no secrets, and a published release runs on
+    # its tag, which the release environment (main only) would refuse.
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Point latest at this release
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          docker buildx imagetools create \
+            -t ghcr.io/sentrello/core:latest "ghcr.io/sentrello/core:${TAG#v}"
