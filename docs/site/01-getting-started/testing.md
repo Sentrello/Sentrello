@@ -21,8 +21,6 @@ curl -s https://example.com/healthz
   "status": "ok",
   "database": "ok",
   "version": "0.14.3",
-  "tier": "pro",
-  "license_valid": true,
   "modules_loaded": ["dashboard", "crm", "invoicing", "accounting"],
   "modules_failed": [],
   "jobs_unusable": []

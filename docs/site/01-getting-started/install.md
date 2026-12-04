@@ -29,9 +29,8 @@ If both are installed, Docker is used by default. To choose Podman instead, set
 curl -fsSL https://get.sentrello.com | bash
 ```
 
-The installer asks four things: your license key (leave it blank for the free
-tier), the domain this instance will answer on, an administrator email address,
-and whether to send usage reports. Then it does the rest by itself. Images come
+The installer asks two things: the domain this instance will answer on, and an
+administrator email address. Then it does the rest by itself. Images come
 down, the database is sized for the machine it is on, migrations run, and the
 whole thing starts.
 
@@ -104,22 +103,18 @@ The installer leaves a `sentrello` command on the server. Run it with `sudo` —
 it reads the instance's secrets file, which only root can open.
 
 ```bash
-sudo sentrello status      # version, tier, which modules loaded
+sudo sentrello status      # version, which modules loaded
 sudo sentrello update      # to the latest release, backing up first
 sudo sentrello rollback    # back to the previous version
 sudo sentrello backup      # an immediate database dump
 sudo sentrello restore <f> # put a dump back
-sudo sentrello activate    # fetch what your subscription now entitles
-sudo sentrello add <mod>   # fetch one module you have just bought
 sudo sentrello unlock <e>  # let a locked-out address try again
 sudo sentrello reset-password <e> [pw]
 sudo sentrello logs        # follow the application log
 ```
 
-`activate` is the one you will meet without expecting to. Buying Pro, or adding
-a module, changes what your license entitles — and an instance has to go and
-fetch the code for it. The License screen does that itself where the update
-agent is installed; where it is not, the screen says so and names this command.
+Every module is in the image already. You turn an optional one on from
+**Settings → Modules**, so none of these commands is needed to add one.
 
 ## Next
 

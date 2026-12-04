@@ -14,6 +14,6 @@ contact_links:
     url: https://docs.sentrello.com/docs/running/troubleshooting
     about: Installing, upgrading, backups, and what each module does. The troubleshooting page covers most of what goes wrong on a first install.
 
-  - name: Commercial support, Pro and the paid modules
+  - name: Anything that is not about the code
     url: https://sentrello.com/contact/
-    about: This repository is the free core. Anything about a license, a paid module or an invoice is quicker by email than by issue.
+    about: Sponsorship, press, or a question about your own instance that you would rather not ask in public. Email is quicker than an issue for those.

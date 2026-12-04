@@ -1,13 +1,10 @@
 # Running Sentrello yourself
 
-Everything here applies to the Free tier, which is this repository.
-
 ```bash
 curl -fsSL https://get.sentrello.com | bash
 ```
 
-The installer asks four questions — a licence key (blank for Free), the
-domain, an administrator email, and whether to send usage reports — then
+The installer asks two questions, the domain and an administrator email, then
 generates its own database password and signing secrets, starts PostgreSQL and
 the app, and runs the migrations. It prints a **setup token** at the end — the
 first screen asks for it, which is what stops somebody who finds your address
@@ -189,16 +186,14 @@ session cookie is marked `Secure`, so a browser will not send it back over
 HTTP: sign-in appears to succeed and then does nothing, which is a confusing
 enough failure that the Authentication screen warns about it explicitly.
 
-An on-premise instance also has no route to `sentrello.com`, which for the Free
-tier costs nothing at all — there is nothing to check in with. A Pro instance
-needs to reach it to refresh its licence token, and runs for 72 hours between
-refreshes before degrading to Free.
+An on-premise instance also has no route to `sentrello.com`, and loses nothing
+by it. There is nothing to check in with.
 
 ---
 
 ## What it talks to
 
-A Free instance can run forever without contacting us at all. There is no
+An instance can run forever without contacting us at all. There is no
 registration, no key, and nothing that expires.
 
 | Call | Where it goes | Whose account |
@@ -206,18 +201,12 @@ registration, no key, and nothing that expires.
 | Everything the app does | your own instance | yours |
 | Email, if you configure it | Resend or your SMTP server | yours |
 | Card payments, if you enable them | Stripe or PayPal | yours |
-| Asking whether a newer release exists — at install, on `sentrello status`, or when you press Check for updates | sentrello.com | ours |
-| Usage report, **only if you say yes** | sentrello.com | ours |
+| Asking whether a newer release exists, when you press Check for updates | GitHub's releases API | nobody's |
 
-That version check carries nothing but the question, and it happens only when
-somebody asks for it: there is no timer behind it and opening a screen does not
-trigger one. Apart from that, the usage report is the only thing that reaches
-us. It is off unless you
-answer yes at install, and you can turn it off afterwards in Settings. It
-sends: the version you run, whether you are Free or Pro, which modules are
-loaded, and a band for how many people use it (`1`, `2-5`, `6-10`, `11-20`,
-`21+`). It never sends customer records, names, addresses, figures, or anything
-that identifies your business.
+That version check carries nothing but the question: no instance id, no
+version. It happens only when somebody presses the button. There is no timer
+behind it, and opening a screen does not trigger one. Nothing the instance
+sends reaches us.
 
 Your database is on your server. Query it, back it up, move it. If this project
 disappeared tomorrow your instance keeps running.
@@ -518,8 +507,8 @@ curl -s localhost:3000/healthz
 sentrello logs
 ```
 
-`healthz` answers without a login and tells you the version, whether the
-licence is valid, which modules loaded, and — importantly — which ones
+`healthz` answers without a login and tells you the version, which modules
+loaded, and — importantly — which ones
 **failed**. A module that will not load takes all of its features with it, so
 `modules_failed` being empty is the first thing to check — and `jobs_unusable`
 beside it, which is the same fault for scheduled work: a job this instance could
@@ -574,19 +563,13 @@ you were doing.
 repository, or email `security@sentrello.com`, with what you found and how to
 reproduce it.
 
-## What the Free dashboard says about Pro
+## Where our name appears
 
-A Free instance shows one block at the top of its dashboard, once there is
-nothing left on the setting-up checklist: a line about what Pro adds, and a
-link to the pricing page. The other place our name appears is the "Powered by
-Sentrello" line at the foot of the pages your customers see — the sign-in
-screen, a form's thank-you page, an invoice somebody opens from a link. Pro
-replaces it with your own or removes it. Both ship in the release.
+The pages your customers see carry a "Powered by Sentrello" line at the foot:
+the sign-in screen, a form's thank-you page, an invoice somebody opens from a
+link. The emails your business sends from it, such as invoices and order
+confirmations, carry "Sent by Sentrello". There is no setting to change
+either.
 
-**Nothing is fetched to fill it.** Until 21 September 2026 it was a document
-pulled from `sentrello.com` every hour, which made a free instance call home
-for a sentence. It does not any more: no request, no cache file, and no
-setting to turn off.
-
-If you run instances for other people and want that link pointing at your own
-page, set `SENTRELLO_UPGRADE_URL`. Pro instances show no block at all.
+**Nothing is fetched to show it.** The line is part of the release, so
+displaying it makes no request and keeps no cache file.

@@ -22,18 +22,14 @@ What software can do is give you the tools and the evidence.
 The database runs on a server you choose: your own building, or any host, in
 whatever jurisdiction your obligations require. Business data stays on that
 server unless you connect something that needs it: the mail provider that
-delivers what you send, a payment processor, a bank feed. A free instance
-contacts Sentrello only when somebody presses **Check for updates**, or once a
-day if its owner said yes to usage reports. A paid
-instance sends one license check an hour, carrying a key and an instance id, and
-asks which release it may update to; see [Security](/platform/security) for
-exactly what each call carries.
+delivers what you send, a payment processor, a bank feed. An instance never
+contacts Sentrello. When somebody presses **Check for updates**, it asks GitHub
+for the latest release number and sends nothing about itself; see
+[Security](/platform/security) for exactly what that call carries.
 
-There is one exception, and it is worth stating before anybody else finds it.
-The SEO module can look keywords up through SEO Cloud instead of through a
-provider account of your own. Chosen, that makes Sentrello a processor for the
-domains and keywords being researched, and nothing else. Every other module
-sends nothing to Sentrello.
+The SEO module looks keywords up through a search-data provider account of
+your own, so that provider is your processor for the domains and keywords you
+research. Sentrello is not a processor for any of it.
 
 ## Retention and access belong to you
 
@@ -75,7 +71,7 @@ evidence is named rather than implied.
 
 ## The source is auditable
 
-Anything asserted about how the free core handles data can be verified
+Anything asserted about how Sentrello handles data can be verified
 directly, because the code is public under the AGPLv3. When a customer, an
 accountant or a regulator asks where the data is and who can reach it, the
 answer is short: on your own server, reachable by the accounts you created.

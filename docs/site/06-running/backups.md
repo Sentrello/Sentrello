@@ -164,18 +164,13 @@ people skip, and they are steps 1 and 4.
    - `SENTRELLO_SECRET_KEY`, if you ever set one. It takes the place of
      `BETTER_AUTH_SECRET` for the credentials, so the same thing happens
      without it.
-   - `SENTRELLO_INSTANCE_ID` — how your license knows this is the same install
-     rather than a second one. Carry it and step 7 is already done.
+   - `SENTRELLO_INSTANCE_ID`, the id this install gives HMRC with every UK
+     VAT submission. Carry it and the new machine reports as the same install.
 
    Not the whole file. The new install generated its own database password and
    its own address, and both of those belong to the new machine.
 5. Restore the dump you took in step 1.
 6. Point your domain at the new address.
-7. **If you did not carry `SENTRELLO_INSTANCE_ID` over, release the old
-   install.** To your license the new machine is a second install, and a license
-   allows a set number. Open [the license page](https://sentrello.com/license),
-   paste your key, release the install you no longer run, then `sentrello
-   activate` on the new server. Until you do, the new instance runs as Free.
 
 Leave the old instance stopped rather than deleted until you are satisfied. Two
 instances writing to one database is the one arrangement to avoid.

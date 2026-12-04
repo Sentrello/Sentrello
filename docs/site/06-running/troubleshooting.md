@@ -10,7 +10,7 @@ tags: [operations, support]
 ## Start here
 
 ```bash
-sudo sentrello status     # version, tier, modules, license
+sudo sentrello status     # version and modules
 sudo sentrello logs       # what the application is actually saying
 curl -s localhost:3000/healthz
 ```
@@ -28,8 +28,6 @@ Most problems announce themselves in one of those three.
   "status": "ok",
   "database": "ok",
   "version": "0.16.0",
-  "tier": "pro",
-  "license_valid": true,
   "modules_loaded": ["dashboard", "crm", "invoicing"],
   "modules_failed": [],
   "jobs_unusable": [],
@@ -69,9 +67,9 @@ In order:
    it.
 2. **Settings → Updates.** A module that is installed and did not start is
    named there, with the reason.
-3. **`sentrello status`.** Confirms which tier the instance believes it is.
-
-A module can also be entitled and not downloaded yet, which an update fixes.
+3. **Settings → Modules.** An optional module that nobody has set up yet, or
+   that somebody put away, has no screens in the sidebar. Press **Set up** to
+   turn it on.
 
 ## Sign-in is refused, and mentions the origin
 
@@ -151,13 +149,6 @@ provider and the recipient — usually SPF or DKIM on your domain.
 Send it to an address at a different provider from your own. A message that
 reaches your own domain proves much less than one that survives somebody else's
 spam filter.
-
-## The license says the server cannot be reached
-
-The instance keeps working on its last good license, which lasts up to three
-days from its last successful check, then falls back to Free. It does not stop.
-
-Check the server can reach `sentrello.com` over HTTPS.
 
 ## Everything is slow
 

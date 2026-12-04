@@ -6,8 +6,7 @@ description: What every installation comes with.
 
 # Core
 
-Every installation has all of this. Free, open source under the AGPL, and with
-no expiry on any of it.
+Every installation has all of this, open source under the AGPL.
 
 | Module | What it is for |
 |---|---|
@@ -18,11 +17,4 @@ no expiry on any of it.
 | [Dashboard](/core/dashboard) | The first screen, and what each module puts on it |
 | [Finding things](/core/finding-things) | One box that searches everything, from anywhere |
 | [Working a list](/core/lists) | Search, filters, sorting, columns and saved views: the same on every list |
-| [Automations](/core/automations) **Pro** | Rules your business writes about its own records: when this happens, do that |
-
-Pro goes deeper into several of these rather than replacing them. See
-[Pro](/pro).
-
-Automations is the one row above that the free tier does not carry. It sits
-here because it is written about the records these pages describe, and a reader
-looking for it will look here first.
+| [Automations](/core/automations) | Rules your business writes about its own records: when this happens, do that |

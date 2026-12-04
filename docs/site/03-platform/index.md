@@ -17,12 +17,12 @@ Read that diagram top to bottom, because that is the order a request meets
 things.
 
 Two of those rows are the ones people get wrong, and they are next to each
-other on purpose. `entitled()` asks whether this instance has paid for the tier
-or the module, and a module that fails it is never loaded at all. Then
+other on purpose. The loader decides at startup which modules run on this
+instance, and a module that did not load has no routes at all. Then
 `requirePermission()` asks whether the person making the request may do this
 particular thing. **They are separate checks in separate places**, and passing
-one says nothing about the other: a fully licensed instance still refuses a
-member of staff who tries to open the ledger.
+one says nothing about the other: an instance running every module still
+refuses a member of staff who tries to open the ledger.
 
 Underneath both, `postJournalEntry()` throws unless the two sides of the entry
 agree. There is no code path that writes an unbalanced one — which is why every
@@ -31,8 +31,8 @@ it.
 
 | Page | What it answers |
 |---|---|
-| [Open source](/platform/open-source) | What the AGPLv3 lets you do, and where the commercial line sits |
+| [Open source](/platform/open-source) | What the AGPLv3 lets you do, including with a module of your own |
 | [Extending Sentrello](/platform/extensible) | The module contract, and writing a module of your own |
 | [The API](/platform/api) | The stack, how routes are guarded, and where the reference stands |
-| [Security](/platform/security) | Where data lives, what the license check sends, how it fails |
+| [Security](/platform/security) | Where data lives, what an instance sends, and to whom |
 | [Compliance](/platform/compliance) | What self-hosting puts in your hands, framework by framework |

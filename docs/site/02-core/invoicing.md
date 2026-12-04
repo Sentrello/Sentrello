@@ -106,17 +106,17 @@ tick the box that takes the saving off, and it posts to the books as a sales
 discount.
 
 Connect a card processor and an invoice can carry a payment link, then
-reconcile itself the moment the customer pays. That pair is **Pro**, and the
-processor is Stripe — PayPal serves the Shop and Subscriptions, never an
-invoice. On a free instance the shareable page still shows the document and
-your payment instructions, and offers no button, which is better than one that
-cannot take money.
+reconcile itself the moment the customer pays. The processor is Stripe; PayPal
+serves the Shop and Subscriptions, never an invoice. Until a processor is
+connected, the shareable page still shows the document and your payment
+instructions, and offers no button, which is better than one that cannot take
+money.
 
 ## Chasing
 
 Overdue invoices are listed on the dashboard, and they can be chased on a
 schedule you set: how many days before or after the due date, and what each
-reminder says. All of that is in the free tier.
+reminder says.
 
 The rules live under **Money → Settings → Invoice settings**, in **Chasing**.
 Each one has a name, a number of days from the due date (negative sends it
@@ -137,9 +137,8 @@ day the invoice names; it turns overdue the morning after, and the days counted
 in your chase rules are counted the same way — on a calendar, in the timezone
 under Settings → Your business.
 
-Reminders sent on the free tier carry a small Sentrello credit at the foot.
-[Pro](/pro) removes it, so the reminder goes out under your business's name
-alone.
+Reminders carry a small "Sent by Sentrello" line at the foot, like every email
+an instance sends.
 
 **Before you chase, look at whether they opened it.** Every invoice says so on
 its own page: when it was first opened, how many times, and when they last
@@ -148,6 +147,24 @@ opened it. "I never received it" is the most common sentence on that call, and
 *opened three times, all on the day it was sent* — which is a different
 conversation again from *not opened yet*, where the thing to check is the
 address rather than the customer.
+
+## Invoices that repeat
+
+**Money → Getting paid → Recurring** bills a customer on a schedule. Pick the
+invoice to repeat, then set **How often**: weekly, monthly, quarterly or
+yearly, and every *n* of those, so a bill every second week or every third
+month is a schedule rather than a workaround. **First one** is the date it starts, and **Stop
+after** ends it; leave that empty to run until you stop it.
+
+Each new invoice is raised and posted to the books by itself. Tick **Send it as
+well** and it is emailed to the customer too, if the instance can send mail and
+the customer has an email address.
+
+## Customer statements
+
+A statement lists everything one customer owes across a period, as a single
+document you can send them, instead of one invoice at a time. Open it from
+**Statement of account** beside their name on any invoice.
 
 ## US sales tax
 
@@ -291,8 +308,8 @@ Settings → Your business.
 
 **If your books are not in euro.** The return is filed in euro, and the rate is
 not yours to choose. It is the European Central Bank's rate for the last day of
-the quarter, or the next day it published. Record that rate — Pro's
-Money → Settings → Tax and currency is the screen that does it — and the figures convert
+the quarter, or the next day it published. Record that rate on
+Money → Settings → Tax and currency, and the figures convert
 exactly, with the screen saying it used the prescribed one.
 
 With no euro rate recorded at all, no figures are shown — a return that is

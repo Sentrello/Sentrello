@@ -19,15 +19,15 @@ agree with each other.
 ## What makes it different
 
 **You host it.** Sentrello runs on your own server. Your customer records, your
-invoices and your books sit on a machine you control, and they stay readable
-whether or not you keep paying us.
+invoices and your books sit on a machine you control, and nothing about them
+depends on an account with us.
 
-**No per-user pricing.** Your fifth member of staff costs nothing to add.
-Pricing is per instance, so hiring does not move the bill.
+**No per-user pricing.** Your fifth member of staff costs nothing to add, and
+neither does your fiftieth.
 
-**The free tier is a real product.** Contacts, companies, deals, invoicing,
-double-entry bookkeeping, forms and user accounts are free and open source
-under the AGPL. Not a trial, and nothing in it expires.
+**All of it is open source.** Every module in this documentation is in one
+public repository under the AGPL. There is no paid tier, no license key and
+nothing that expires.
 
 ## How it fits together
 
@@ -36,9 +36,8 @@ knows about the others.
 
 | | |
 |---|---|
-| **Core** | Contacts, invoicing, bookkeeping, forms, users — and the tax returns that come out of the ledger. Free. |
-| **Pro** | Deeper versions of the same: recurring invoices, bills, banking, budgets, multi-currency, dimensions, the fuller report set. |
-| **Modules** | Optional applications — Booking, Shop, Projects, Storage, Links, Newsletter, Subscriptions, Documentation, SEO. |
+| **Core** | Contacts, invoicing, bookkeeping, forms, users, and the tax returns that come out of the ledger. Recurring invoices, bills, banking, budgets, multi-currency and the fuller report set are part of it too. |
+| **Modules** | Optional applications you turn on when you need them: Booking, Shop, POS, Projects, Storage, Links, Newsletter, Subscriptions, Documentation, SEO. |
 
 A quote becomes an invoice. The invoice posts to the ledger. A payment against
 it reconciles on the bank screen, and a booking made this morning sits against
@@ -47,14 +46,10 @@ separate tools hand back to you.
 
 ## What it costs
 
-Free stays free. Pro and the optional modules are paid and licensed per
-instance, and they switch on inside the application you already have: no second
-installation, nothing to migrate.
-
-:::tip[Try it before installing anything]
-The live demo already holds a small firm's worth of data, so you can click
-through a real business rather than an empty screen.
-:::
+Nothing. Sentrello is free software, and every module ships with every
+installation. An optional module stays out of your way until you turn it on
+under **Settings → Modules**, inside the application you already have: no
+second installation, nothing to migrate.
 
 ## Where to go next
 
@@ -63,5 +58,5 @@ through a real business rather than an empty screen.
 - [Configure it](/getting-started/configure): business details, tax, and how it
   sends email.
 - Read about [the Core modules](/core) that come with every installation.
-- Or start with [the platform itself](/platform) — the license, what leaves
+- Or start with [the platform itself](/platform): the license, what leaves
   your server, and how to extend it.

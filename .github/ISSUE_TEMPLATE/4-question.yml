@@ -21,12 +21,7 @@ body:
     id: status
     attributes:
       label: The output of `sentrello status`
-      description: Version, tier, which modules loaded. Optional, but it answers half the questions before they are asked.
+      description: Version and which modules loaded. Optional, but it answers half the questions before they are asked.
       render: text
     validations:
       required: false
-
-  - type: markdown
-    attributes:
-      value: |
-        **If this is about a license, a paid module or an invoice**, email is quicker — this repository is the free core, and the people who can look at an account are not the ones reading issues here.

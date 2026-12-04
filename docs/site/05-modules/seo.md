@@ -24,7 +24,7 @@ flowchart LR
     A["Site audit"]:::own
     R["Reports"]:::own
   end
-  PROV["A search data provider<br/><small>ours, or your own account</small>"]:::out
+  PROV["A search data provider<br/><small>on your own account</small>"]:::out
   CRM["The client it is for<br/><small>a contact, when you work for others</small>"]:::out
 
   PROV --> K --> R
@@ -39,32 +39,19 @@ Every other module works from records you already hold. **SEO cannot.** Keyword
 volumes, rankings and backlink graphs come from a search-data provider, because
 nobody self-hosts a search index.
 
-So this is the one module with **two ways to buy the data**, chosen in a single
-setting. Nothing else in the module knows which you picked, and changing your
-mind later costs you nothing.
+So the data comes from your own account with the provider. Open **Search →
+Source and spend**, enter the account's login and password, and Sentrello
+checks them with the provider before saving. The check uses the provider's free
+account lookup, so a typo costs you nothing. The password is stored encrypted.
 
-### Sentrello SEO Cloud
-
-Your instance asks ours, ours asks the provider, and the usage turns up on the
-bill you already have. Nothing to sign up for, no minimum deposit, no second
-password.
-
-Priced at the provider's cost **+40%**, with an allowance included in the
-module price. A single business tracking its own site typically spends less
-than the allowance and pays nothing extra.
-
-### Your own provider account
-
-Paste your credentials and your instance talks to the provider directly.
-Nothing about your work passes through us, and you pay the provider at cost.
-
-This earns us nothing. It exists on purpose: an agency large enough to hit a
-provider's minimum deposit is exactly the one that would object to its clients'
-keywords transiting somebody else's server.
+Your instance then talks to the provider directly. Nothing about your work
+passes through us, and the provider bills you at their own rates. Until an
+account is connected, anything that needs fresh data tells you so and points
+you to the settings.
 
 ## Your own AI agent, reading your own data
 
-There is a third way to use this module, and it is the one people get most out
+There is another way to use this module, and it is the one people get most out
 of: hand an AI agent a key and let it read everything these screens show.
 
 The module speaks the **Model Context Protocol**, which is what an agent — in
@@ -115,8 +102,7 @@ either way.
 
 ## What it needs
 
-Pro underneath it, like every module. Choose Sentrello SEO Cloud and your
-instance needs to reach sentrello.com; bring your own provider account and it
-needs to reach the provider instead. Either way the rest of your instance keeps
-working when it cannot. An SEO module that could not refresh a ranking has
+An account with the search-data provider, and a route from your instance to
+the provider. When the provider cannot be reached, the rest of your instance
+keeps working. An SEO module that could not refresh a ranking has
 stale rankings, not a broken business.

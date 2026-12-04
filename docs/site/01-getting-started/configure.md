@@ -101,8 +101,3 @@ keeps a separate list of logins. See [Users and access](/core/users-and-access).
 **Settings → Updates** shows the version this instance is running and checks
 for a newer one when you ask. It also names any installed module that did not
 start, with the reason.
-
-**Lost the key?** [sentrello.com/license](https://sentrello.com/license) looks
-it up, emails it to the address you bought with, and shows which servers the
-license is running on — which is also where you release one after moving to a
-new machine.

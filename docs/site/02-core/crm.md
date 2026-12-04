@@ -124,13 +124,11 @@ was already due, so postponing twice moves it two days rather than one.
 The **History** card on a contact lists the notes, activities, tasks, deals and
 consent changes for that person, newest first.
 
-With [Pro](/pro) it reads further: the quotes and invoices raised for them, the
+It reads further than the CRM: the quotes and invoices raised for them, the
 payments against those invoices, when a deal was opened and when it was
 decided, and the mail and meetings a connected mailbox found (see below). None
 of it is copied into a feed. The card asks each module when you open the page,
-so an invoice paid this morning is on it this morning. If a license lapses
-those lines leave the card, and the quotes, invoices and payments themselves
-stay where they are.
+so an invoice paid this morning is on it this morning.
 
 ## Your own fields
 
@@ -139,14 +137,12 @@ model, the site access note, the license number. **Your own fields** puts those
 on contacts, companies and deals, with a type each: text, a number, a date, a
 list to pick from, or yes or no.
 
-Filling them in is free. Defining them is [Pro](/pro), on **CRM → Settings**
-under **Your own fields**, up to forty of them. A field defined while you had
-Pro stays on every record and stays editable if the license lapses. Adding
-another, or changing one, waits for Pro.
+Define them on **CRM → Settings** under **Your own fields**, up to forty of
+them.
 
 ### Figures worked out for you
 
-Pro also adds **Formulas**, under the CRM's Automation heading: a number worked
+**Formulas**, under the CRM's Automation heading, give you a number worked
 out from the fields beside it. A deal's value less a cost you record in a field
 of your own. The days since a contact was last in touch. You build each one
 from dropdowns, so there is no expression to type and nothing to break with a
@@ -210,7 +206,7 @@ address on your own private network.
 There are two ways to get mail onto a customer's record, and they keep
 different things.
 
-**Capture email** is free. On **CRM → Settings**, enter the address you will
+**Capture email** is the first. On **CRM → Settings**, enter the address you will
 CC and press **Turn it on**. Sentrello shows a private URL under **Point your
 provider here**; set your mail provider's inbound forwarding to post to it
 (Postmark, SendGrid and Mailgun formats are understood). The URL is the
@@ -220,7 +216,7 @@ From then on, CC that address and the message lands on the customer as a note,
 with up to ten attachments kept on it. Mail from an address that matches no
 contact is dropped rather than filed against a guess.
 
-**Mailbox** is [Pro](/pro), under the CRM's Correspondence heading. Each person
+**Mailbox** is the second, under the CRM's Correspondence heading. Each person
 connects their own Microsoft 365 or Google Workspace account, and the mail and
 meetings they have with your customers appear on the customer's History: who,
 when, and which way. Not the message itself. There is nowhere in the database
@@ -242,8 +238,7 @@ A few things worth knowing before you connect one:
 
 **Deleting** removes a record along with its notes, activities and tasks.
 Contacts are deleted from the contacts list (select them, then **Delete**), and
-a deal or a company from its own page, under **Edit**. On a free instance that
-is final.
+a deal or a company from its own page, under **Edit**.
 
 Sentrello refuses to delete a contact that money is attached to: an invoice, a
 quote, a subscription, a bookkeeping entry. Deleting them would leave those
@@ -253,7 +248,7 @@ delete go, with the reason the others stayed.
 A company is kept while anybody works there or a deal names it. Move or delete
 those first, and the screen says which.
 
-With [Pro](/pro), **CRM → Records → Deleted records** keeps a deleted contact,
+**CRM → Records → Deleted records** keeps a deleted contact,
 company, deal or task for thirty days, with the notes and tags that went with
 it, and **Restore** puts it back. After thirty days it is gone.
 
@@ -289,8 +284,7 @@ contact's own page and the old one stops resolving.
 They see their own quotes and invoices, and nothing else — not because a
 permission is checked, but because the link is only ever about them.
 
-**Paying from that page needs Pro and a connected card processor.** On a free
-instance, or before Settings → Connections has a processor in it, the page
-shows the documents and your payment instructions and offers no Pay button —
+**Paying from that page needs a connected card processor.** Until Settings →
+Connections has a processor in it, the page shows the documents and your payment instructions and offers no Pay button —
 which is the right outcome, since a button that cannot take money is worse
 than no button.

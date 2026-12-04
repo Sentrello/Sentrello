@@ -312,7 +312,7 @@ access is left as you left it.
 
 ## What it needs
 
-Pro underneath it, like every module. It uses the CRM for the customer, the
+Nothing extra to install. It uses the CRM for the customer, the
 ledger for costs, Invoicing for the bill and the platform's own people and
 permissions for everybody on the job — so there is no second list of accounts
 and no second set of books.

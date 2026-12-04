@@ -1,45 +1,44 @@
 ---
 title: Open source
 sidebar_position: 1
-description: What the AGPLv3 lets you do with Sentrello Core, and where the commercial line is drawn.
+description: What the AGPLv3 lets you do with Sentrello, and what it lets you do with a module of your own.
 tags: [platform, license]
 ---
 
 # Open source
 
-Sentrello Core is public at
+Sentrello is public at
 [github.com/Sentrello/Sentrello](https://github.com/Sentrello/Sentrello) under
 the GNU Affero General Public License v3: run it, study it, modify it, share
 it. The AGPL makes one demand in return. Modify it and offer it to others over
 a network, and the people using it are owed your changes, under the same
 license.
 
-## The free tier is not a trial
+## Everything is in the repository
 
-No license key, no expiry, no nag, and nothing charged per person. (There is
-one ceiling, the same on Pro: five hundred people on an instance.) What you get is a working business system rather than a demonstration of one:
+There is no paid tier, no license key, no expiry and nothing charged per
+person. (There is one ceiling: five hundred people on an instance, so a runaway
+invite loop cannot fill the table.) The repository holds the whole product:
 
 - the dashboard
-- CRM — contacts, companies and deals
-- quotes, invoices and payments
-- double-entry bookkeeping
+- CRM, with contacts, companies, deals, custom fields and automations
+- quotes, invoices, recurring invoices and payments
+- double-entry bookkeeping, with bills, bank reconciliation, budgets and
+  multi-currency
 - embeddable forms
 - accounts, roles and permissions
+- the optional modules: Booking, Shop, POS, Projects, Storage, Links,
+  Newsletter, Subscriptions, Documentation and SEO
 
-All of it is in the repository. Nothing on that list needs a license to run,
-and nothing on it stops working if you never buy anything.
+All of it is under the AGPL, and none of it checks in with us to keep running.
 
-## Where the commercial line sits
+## Modules of your own
 
-Pro features and the optional modules are separately licensed commercial
-software, outside the AGPL. They live in their own repositories and install
-against a license.
-
-The split is written into the license rather than left as policy. A **module
-linking exception** at the top of `LICENSE` lets anyone build a module against
-`@sentrello/module-sdk`, load it into Core, and license and sell that module on
-whatever terms they choose. Changes to Core itself stay copyleft. See
-[Extending Sentrello](/platform/extensible) for how that works in practice.
+A **module linking exception** at the top of `LICENSE` lets you build a module
+against `@sentrello/module-sdk`, load it into Sentrello, and license and sell
+that module on whatever terms you choose. Changes to Sentrello itself stay
+copyleft. See [Extending Sentrello](/platform/extensible) for how that works in
+practice.
 
 ## Contributing
 

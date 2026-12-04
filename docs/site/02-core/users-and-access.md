@@ -41,7 +41,7 @@ flowchart LR
     SE["Sessions"]:::own
     EV["Events<br/><small>the audit log</small>"]:::own
   end
-  MOD["Every module<br/><small>free, Pro and bought</small>"]:::out
+  MOD["Every module<br/><small>the platform's and the optional ones</small>"]:::out
   REQ["requirePermission<br/><small>on the route, not just the screen</small>"]:::screen
 
   PE --> PO
@@ -324,9 +324,8 @@ did by hand.
 
 ## How permissions are enforced
 
-Twice, deliberately.
+On the server, on every request.
 
-A module only loads if the license entitles it. Every route inside it then
-checks the permission again before doing anything. A screen showing or hiding a
+Every route checks the permission before doing anything. A screen showing or hiding a
 button is a convenience rather than the enforcement: a request made straight to
 the API is checked exactly the same way.

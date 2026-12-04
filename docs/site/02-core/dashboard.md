@@ -12,14 +12,13 @@ anything.
 
 ![The dashboard: what is owed, what is overdue, what is in the pipeline, and the invoices waiting on payment](https://raw.githubusercontent.com/Sentrello/Sentrello/main/docs/images/dashboard.png)
 
-Every module adds its own panel here, and a module you have not bought
-contributes nothing rather than an advertisement for itself. The panels are
-arranged into tabs, and you can rearrange them — which panel you look at first
-is not something to charge for.
+Every module adds its own panel here, and a module you have not set up
+contributes nothing. The panels are arranged into tabs, and you can rearrange
+them.
 
 ## What is on it
 
-A free instance starts with these, across four tabs:
+A new instance starts with these, across four tabs:
 
 - **Overview** — what is owed to you and what is overdue, the list of things
   needing attention, what is in the pipeline, and how late the money is.
@@ -27,9 +26,8 @@ A free instance starts with these, across four tabs:
   who spends the most with you. Income and expenses together is a chart on
   Money's own front page rather than a panel here.
 - **Sales** — deals by stage, and the pipeline beside them.
-- **Reports** — the balance sheet. Who owes you, cash in and out and the trial
-  balance are answered by Pro's accounting, so on a free instance this tab holds
-  the one panel rather than four.
+- **Reports** — the balance sheet, cash in and out, the trial balance, and who
+  owes you.
 
 **You see the panels your permissions cover.** The money figures need access
 to the books and the pipeline needs the CRM, so somebody who does neither is
@@ -41,17 +39,16 @@ Whoever runs the instance also gets **System**: the version, how long it has
 been up, and how much room is left on the disk.
 
 That last one is the useful one. There is no separate reporting module here;
-each module puts its own figures on this screen. Install Booking and your
-upcoming appointments turn up. Install Documents and a certificate about to
+each module puts its own figures on this screen. Set up Booking and your
+upcoming appointments turn up. Set up Storage and a certificate about to
 expire turns up alongside them.
 
 ## Tabs, and arranging them
 
 The panels sit on tabs: Overview, Sales, Reports and so on, plus one per module
-you have installed. The default arrangement is meant to be lived with. If your
+you have set up. The default arrangement is meant to be lived with. If your
 business wants something else, **Arrange** on the dashboard renames tabs, adds
-and removes them, and decides what sits on each. Free and Pro arrange the same
-way. Arranging is not a paid feature.
+and removes them, and decides what sits on each.
 
 Order is part of the arrangement. Tabs move left and right, panels move up and
 down inside a tab, and what you put at the top of the first tab is the first

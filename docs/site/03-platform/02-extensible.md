@@ -12,8 +12,8 @@ startup. One application to run beside its database, and one database to back
 up. For a business with no
 operations team, that is the right trade.
 
-Every feature implements the same contract, free and paid alike. The CRM in the
-free core and a commercial module bought years later are the same kind of
+Every feature implements the same contract. The CRM that ships with every
+installation and a module you write yourself next year are the same kind of
 object to the host.
 
 ```mermaid
@@ -27,11 +27,11 @@ flowchart TD
 
   subgraph DEC[" What it declares — about itself "]
     ID["its id"]:::own
-    NEED["what it needs<br/><small>a tier, or a purchase</small>"]:::own
+    NEED["what it needs<br/><small>the modules it requires</small>"]:::own
     MIG["its migrations"]:::own
   end
 
-  GATE{{"entitled?<br/><small>the host asks before anything else</small>"}}:::gate
+  GATE{{"requirements loaded?<br/><small>the host asks before anything else</small>"}}:::gate
   NO["Not loaded<br/><small>nothing below ever happens</small>"]:::aside
 
   subgraph REG[" What it registers — into somebody's instance "]
@@ -55,9 +55,10 @@ about itself, and the host uses it to decide whether to load the module at all.
 What a module **registers** is everything it adds to somebody's instance — nav,
 permissions, a dashboard panel, what the search box finds.
 
-The gate underneath applies to both. A module nobody has paid for is not loaded,
-so nothing it would have registered exists — and its screens are never served,
-rather than served and hidden.
+The gate underneath applies to both. A module whose requirements did not load
+is not loaded either, so nothing it would have registered exists, and its
+screens are never served rather than served and hidden. The POS, for example,
+requires the Shop.
 
 ## The module contract
 
@@ -74,7 +75,6 @@ import {
 
 export default defineModule({
   id: "crm",
-  tier: "free",
   register(ctx) {
     ctx.registerNav({ id: "crm", label: "Contacts", order: 10 });
 
@@ -104,15 +104,16 @@ the host's own packages are built on.
 
 Four things are worth reading off that:
 
-- **`id` and `tier` are what the host loads against.** A module whose tier the
-  license does not cover is never registered. Its routes do not exist and its
-  screens are never served, as opposed to being served and then hidden.
+- **`id` is what the host loads against.** Another module names it in
+  `requires`, and the host starts nothing whose requirement is missing. Add
+  `optional: true` and the module stays out of the sidebar until an
+  administrator turns it on under **Settings → Modules**.
 - **`register` receives the application**, so a module owns its own routes
   instead of asking the host to add them.
-- **The route still checks its own permissions.** Entitlement says the business
-  bought the module; permission says this account may use it. Both are
-  required, and they answer differently. An unentitled request gets a 404,
-  because the feature genuinely is not there. An unpermitted one gets a 403.
+- **The route checks its own permissions.** Being loaded says the module is
+  there; permission says this account may use it. A request for a module that
+  did not load gets a 404, because the feature genuinely is not there. An
+  unpermitted one gets a 403.
 - **Every query names the business.** `activeOrganizationId` is the
   organization the caller is acting in, and it throws rather than return
   nothing. Every table carries one, and a query that leaves it out reads
@@ -142,21 +143,16 @@ from them is inside the exception. Core
 stays AGPL, so changes to Core remain copyleft, but the module belongs to
 whoever wrote it.
 
-The SDK lives in the same public repository as the free core, so the contract
-you build against is the contract the free modules use. There is no private
-extension API.
+The SDK lives in the same public repository as every module Sentrello ships,
+so the contract you build against is the contract they use. There is no
+private extension API.
 
 **It is not on a package registry yet.** Today you depend on it from a
-checkout — the free modules in that repository are the worked examples, and
+checkout. The modules in that repository are the worked examples, and
 they import exactly what you would. When it is published, the import in your
 module will not change.
 
 ### What a module has to be
-
-Give it `tier: "free"`. The other two tiers are decided by a Sentrello license:
-`"pro"` loads only on a Pro instance, and `"module"` only when the license
-names that module's id, which no license will for a module of your own. How
-you charge for yours is between you and whoever runs it.
 
 A directory. Inside it, a `package.json` and a `src/index.ts` whose default
 export is a `SentrelloModule`:
@@ -181,9 +177,3 @@ version newer than the one running is skipped with that said out loud rather
 than half-loaded, and a bundle that throws on import is named on `/healthz`
 and on the settings screen — so a module that did not load looks like a module
 that did not load, rather than like a missing feature.
-
-Your module survives updates. On a licensed instance, `sentrello update`
-removes a bundle the license no longer names, but only one it fetched itself.
-It keeps a list of those, so anything you copied in stays where you put it.
-Name your package outside the `@sentrello/` scope, though: an instance
-installed before that list existed starts it from the package names it finds.

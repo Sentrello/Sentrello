@@ -7,26 +7,25 @@ tags: [module, pos, shop]
 
 # POS
 
-:::caution[In development — not for sale]
+:::caution[The newest module, and still being proven]
 
-The POS was withdrawn from the catalog on 15 September 2026 and cannot be
-bought today. There is no date, deliberately: this page describes how it works
-rather than something you can subscribe to yet.
+The POS ships with every instance as an optional module. It needs
+[Shop](/modules/shop), so turn Shop on first, then set up POS under
+Settings → Modules.
 
-Most of what the withdrawal was waiting for is now built — the screens it is
-actually used on, table service, the kitchen pass, a receipt that carries what
-each of the four markets requires, and the code for paper: a receipt printer,
-chits in the kitchen, a drawer, and a card reader the till talks to.
+It covers the screens a counter uses, table service, the kitchen pass, a
+receipt that carries what each of the four markets requires, and the code for
+paper: a receipt printer, chits in the kitchen, a drawer, and a card reader the
+till talks to.
 
 **None of the hardware has met a real device.** Printer, drawer and reader are
 driven end to end by a test harness, which proves the exchange and cannot prove
 the firmware: what a real printer does with a media type it dislikes, whether a
 particular drawer answers the kick, how a reader behaves when somebody taps
-twice. We expect the devices in the middle of November 2026. Until each one has
-been used over a counter, nothing on this page about paper or cards is a
-promise, and that — rather than the list under
-[What is not here yet](#what-is-not-here-yet) — is what the till is waiting
-for.
+twice. Until each one has been used over a counter, nothing on this page
+about paper or cards is a promise. That, more than the list under
+[What is not here yet](#what-is-not-here-yet), is the gap to keep in mind
+before you rely on it.
 
 **There are no screenshots on this page**, deliberately. The ones that were here
 showed a till with a Cash button and no Card, an open cash count with the
@@ -39,7 +38,7 @@ They come back with the rebuilt screens.
 
 :::danger[Where this till cannot lawfully be used at all]
 
-Separate from the delay above, and permanent.
+Separate from the caution above, and permanent.
 
 Some places require every sale to pass through certified hardware or a live
 link to the tax authority, and a well-formed receipt does not satisfy that.
@@ -51,7 +50,7 @@ Portugal's ATCUD all work the same way.
 This till has no fiscal device and no link to a tax authority, and there is no
 plan to build one. If you trade somewhere that requires either, **you cannot
 use this till for those sales**, whatever else the page below describes. That
-is a limit on the markets it is sold into rather than a feature that is coming.
+is a limit on where the till can be used rather than a feature that is coming.
 
 Everywhere else in the United States, Canada, the United Kingdom and the EU, a
 receipt is a document and this prints a correct one.
@@ -73,9 +72,7 @@ catalog. It is a second way of selling the one you already have.
 
 ## Before you start
 
-Three things, in this order. The first needs a POS subscription, which is what
-cannot be bought today — so read this part as what setting the till up will
-involve rather than as something to go and do.
+Three things, in this order.
 
 1. **Enable Shop and POS** under Settings → Modules.
 2. **Add your products** under Shop → Products, and publish them. Anything not
@@ -697,9 +694,7 @@ list of what it can.
 - **A single hour over a real counter.** The printer, the drawer and the card
   reader are driven end to end by a test harness, which proves the conversation
   and proves nothing about a device: a printer declining a media type, a drawer
-  that ignores a kick, a reader with somebody's thumb on it. The devices are
-  expected in the middle of November 2026, and this is the entry the other four
-  are waiting behind.
+  that ignores a kick, a reader with somebody's thumb on it.
 - **A printer plugged into the till by USB.** Both ways of reaching a printer are
   addresses on a network, and a printer hanging off a cable has none. One with a
   small network adapter in front of it is the shape this module is built for.

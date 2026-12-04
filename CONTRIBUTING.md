@@ -7,21 +7,21 @@ Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first. It is short.
 
 ## What this repository is
 
-Sentrello Core: the free tier, the module system, the host runtime, and the
-licensing **client**. It is AGPLv3, and it is a complete product on its own —
-not a demo of a paid one.
+All of Sentrello, in one place: the platform (CRM, invoicing, accounting,
+users and settings), every optional module from the shop to SEO, the module
+SDK and the host that loads them. It's AGPLv3, all of it. There's no paid
+edition sitting in a private repository, so whatever part of the product your
+change touches, this is where it goes.
 
-What is **not** here, and cannot be accepted here: Pro features, the optional
-paid modules, the license **signing** key, and anything under a commercial
-license. Those live in private repositories. A pull request that adds one of
-them cannot be merged whatever its quality, so please ask before starting.
+The one thing we can't take is code you don't have the right to give us. More
+on that under [Licensing your contribution](#licensing-your-contribution).
 
 ## Reporting a bug
 
 Open an issue with:
 
 - what you did, what happened, and what you expected instead;
-- the output of `sentrello status` — version, tier, which modules loaded;
+- the output of `sentrello status`: the version and which modules loaded;
 - anything relevant from `sentrello logs`.
 
 Please check `modules_failed` in `/healthz` before reporting a missing screen.
@@ -35,9 +35,8 @@ load, and the log says why.
 ## Suggesting a change
 
 Open an issue before writing code for anything larger than a fix. Not as
-bureaucracy — it is so nobody spends a weekend on something that turns out to
-belong in a paid module, or that we have already tried and rejected for a
-reason worth knowing.
+bureaucracy — it is so nobody spends a weekend on something we have already
+tried and rejected for a reason worth knowing.
 
 Say what problem you are solving. A feature described as a solution is hard to
 discuss; the same thing described as "a business with two vans cannot tell
@@ -105,8 +104,9 @@ source of truth; reports are read from it rather than recalculated. If debits
 do not equal credits, the write is refused.
 
 **Every business query carries `organizationId`.** One organization per
-instance today; this is what keeps a hosted tier possible later, and leaving it
-out is a data leak waiting for a second customer.
+instance today; this is what keeps one server hosting several businesses
+possible later, and leaving it out is a data leak waiting for a second
+customer.
 
 **Permissions are checked on the server.** A screen hiding a button is a
 convenience. The route decides.
@@ -146,9 +146,8 @@ of [LICENSE](LICENSE).
 **You keep the copyright in what you write.** Sentrello LLC asks for no
 assignment and no contributor license agreement — there is nothing to sign, and
 your name stays on your commits. The consequence is worth knowing: because we do
-not hold your copyright, we cannot move your code into a paid module or
-relicense it. If we ever want to, we will ask you on the pull request and you
-are free to say no.
+not hold your copyright, we cannot relicense your code. If we ever want to, we
+will ask you on the pull request and you are free to say no.
 
 Please do not paste code from another project unless its license permits it and
 you say where it came from.

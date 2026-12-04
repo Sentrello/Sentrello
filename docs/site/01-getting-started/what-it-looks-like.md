@@ -1,22 +1,20 @@
 ---
 title: What it looks like
 sidebar_position: 1
-description: A tour of the free core, screen by screen, from a real instance.
+description: A tour of Sentrello, screen by screen, from a real instance.
 tags: [tour, core]
 ---
 
 # What it looks like
 
-Everything below is **one install, one server, one login**, and nothing on this
-page needs a license key.
+Everything below is **one install, one server, one login**.
 
 The screens are rendered from the application's own stylesheet and components,
 with a demo business in them — so the chrome, the type, the status colors and
 the way money is set are the product's, because they are the product's code.
-Every one is drawn as a free instance draws it: no Bills, no bank feeds, no
-recurring invoices, because those are not yours until you pay for them, and a
-tour of the free tier showing paid features would be a tour of something you
-cannot have.
+The tour covers the everyday screens. Bills, bank feeds and recurring invoices
+are on the [Accounting](/core/accounting) and [Invoicing](/core/invoicing)
+pages, and the optional modules on [Modules](/modules).
 
 ## Dashboard
 
@@ -109,4 +107,4 @@ alongside one-click updates, rollback, and the list of modules installed.
 
 ---
 
-Next: [what Pro adds](/free-vs-pro), or [install it](/getting-started/install).
+Next: [install it](/getting-started/install).

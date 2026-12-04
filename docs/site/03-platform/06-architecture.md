@@ -7,9 +7,9 @@ tags: [platform, architecture]
 
 # Architecture
 
-One deployable service. It discovers its feature modules at startup, decides
-which of them this instance is allowed to load, and then checks every request
-against the person making it. Below is the whole of it on one page.
+One deployable service. It discovers its feature modules at startup, loads
+each one whose requirements are met, and then checks every request against the
+person making it. Below is the whole of it on one page.
 
 Read it top to bottom. That is the order a request meets things.
 
@@ -26,14 +26,13 @@ flowchart TD
   SPA["React SPA<br/><small>TanStack Query, and routing of its own</small>"]:::browser
   API["Hono<br/><small>one process, one container</small>"]:::host
   AUTH["Better Auth<br/><small>the session, and which organization</small>"]:::host
-  ENT{{"entitled?<br/><small>has this instance paid for it</small>"}}:::gate
-  NOENT["Not loaded at all<br/><small>no routes, no tables, no nav</small>"]:::no
+  ENT{{"loaded?<br/><small>did the module start, with what it requires</small>"}}:::gate
+  NOENT["Not there at all<br/><small>no routes, no tables, no nav</small>"]:::no
   LOADER["Module loader<br/><small>every feature is a SentrelloModule</small>"]:::host
 
   subgraph MODULES[" Feature modules — all the same kind of object "]
-    FREE["Free<br/><small>CRM · Invoicing · Accounting<br/>Dashboard · Users</small>"]:::module
-    PRO["Pro<br/><small>pro-core</small>"]:::module
-    OPT["Optional<br/><small>Shop · Booking · Links · …</small>"]:::module
+    FREE["Core<br/><small>CRM · Invoicing · Accounting<br/>Dashboard · Users</small>"]:::module
+    OPT["Optional<br/><small>Shop · Booking · Links · …<br/>turned on under Settings</small>"]:::module
   end
 
   PERM{{"requirePermission?<br/><small>may this person do this</small>"}}:::gate
@@ -41,8 +40,6 @@ flowchart TD
   LEDGER["postJournalEntry<br/><small>debits equal credits, or it throws</small>"]:::store
   DB[("PostgreSQL 17<br/><small>Drizzle · a schema per module</small>")]:::store
 
-  CP["Control plane<br/><small>sentrello.com</small>"]:::aside
-  LIC["License<br/><small>Ed25519, verified offline</small>"]:::aside
   JOBS["pg-boss<br/><small>jobs, in the same database</small>"]:::aside
 
   SPA -->|"one request"| API
@@ -51,18 +48,14 @@ flowchart TD
   ENT -->|"no"| NOENT
   ENT -->|"yes"| LOADER
   LOADER --> FREE
-  LOADER --> PRO
   LOADER --> OPT
   FREE --> PERM
-  PRO --> PERM
   OPT --> PERM
   PERM -->|"no"| NOPERM
   PERM -->|"yes, and it moves money"| LEDGER
   PERM -->|"yes"| DB
   LEDGER --> DB
 
-  CP -.->|"signed token, refreshed hourly"| LIC
-  LIC -.-> ENT
   LOADER -.-> JOBS
   JOBS -.-> DB
 
@@ -74,18 +67,20 @@ flowchart TD
 They sit next to each other above on purpose, and confusing them is the most
 common misreading of this diagram.
 
-**`entitled()` asks about the instance.** Has this business paid for the tier,
-or bought this module? A module that fails it is never loaded at all — its
-routes do not exist, its tables are not migrated, and nothing in the interface
-refers to it.
+**Loading is about the instance.** At startup the host loads every module it
+finds, unless the module declines this host or something it `requires` did
+not load. A module that is not loaded has no routes, no migrated tables, and
+nothing in the interface refers to it. A request for one of its routes gets a
+404.
 
 **`requirePermission()` asks about the person.** May *this* user do *this*
 thing to *this* resource? It runs on every route inside a module that was
 loaded.
 
-Passing one says nothing about the other. A fully licensed instance still
-refuses a member of staff who tries to open the ledger, and an administrator
-with every permission in the product still cannot open a module nobody bought.
+Passing one says nothing about the other. An instance running every module
+still refuses a member of staff who tries to open the ledger, and an
+administrator with every permission in the product still cannot open a module
+that did not load.
 
 A screen that shows or hides a button is a convenience on top of both. The
 same request made straight to the API is checked exactly the same way.
@@ -98,23 +93,16 @@ nav is a *result* of the two gates rather than a list maintained beside them.
 
 ## What never leaves your server
 
-The license is verified **offline**, against a public key compiled into the
-build. The control plane signs tokens; it is not asked for permission at
-request time, and an instance with no route to the internet keeps working.
-
-A missing, expired or invalid token fails safe to Free. It never crashes the
-application, and it never quietly opens something.
-
-That is the licensing half. For the whole answer — what the hourly check
-carries, the usage report an instance sends only if somebody said yes, and the
-one module that can be asked to send more — see
-[Security](/platform/security).
+Nothing in the request path asks anybody outside your server for permission.
+There is no license key, no token and no control plane, so an instance with no
+route to the internet keeps working. For what an instance does send, and to
+whom, see [Security](/platform/security).
 
 ## Where the state lives
 
 One database. A schema per module, and every business table carries an
 `organizationId`. Every query filters on it, and two tests check rather than
-trust that: one reads the SQL each free-core route sends and fails the build on
+trust that: one reads the SQL each core route sends and fails the build on
 a read that leaves the organization out, and one plants a record in a second
 business and fails if the first can see it. That is the difference between a
 rule and a habit.
@@ -134,7 +122,7 @@ report, and nothing writes money to the database around it.
 
 A business with nine people has no operations team. One container to run, one
 database to back up, one process to restart. Modules are discovered rather than
-deployed separately, so buying one is a license change rather than an
+deployed separately, so turning one on is a setting rather than an
 infrastructure change.
 
 See [Extending Sentrello](/platform/extensible) for the contract each module

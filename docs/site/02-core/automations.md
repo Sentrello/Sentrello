@@ -2,7 +2,7 @@
 title: Automations
 sidebar_position: 6
 description: Rules your business writes about its own records: when this happens, do that.
-tags: [pro, crm, automations]
+tags: [crm, automations]
 ---
 
 # Automations
@@ -11,7 +11,7 @@ tags: [pro, crm, automations]
 email the customer.** That is an automation. It is also the difference between
 a business that remembers to follow up and one that means to.
 
-Automations are part of **Pro**, under CRM → Automations.
+You'll find them under CRM → Automations.
 
 ![Writing a rule: when this happens, do this](https://raw.githubusercontent.com/Sentrello/Sentrello/main/docs/images/crm-automation.png)
 
