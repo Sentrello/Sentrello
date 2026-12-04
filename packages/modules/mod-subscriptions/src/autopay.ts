@@ -725,8 +725,9 @@ async function sendReceipt(
       balanceCents: Math.max(0, await balanceDueCents(orgId, invoice)),
       businessName: business.name,
       business,
-      // The business writes under its own name.
-      sentrelloCredit: false,
+      // Under the business's own name, with the Sentrello credit beneath it,
+      // as every email from an instance carries.
+      sentrelloCredit: true,
       portalUrl:
         base && contact.portalToken
           ? `${base}/portal/${contact.portalToken}`

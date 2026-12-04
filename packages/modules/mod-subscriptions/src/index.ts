@@ -187,7 +187,7 @@ export default defineModule({
       handler: async () => {
         return runSubscriptionBilling(new Date(), {
           mailer: mailConfigured() ? emailAdapter() : null,
-          sentrelloCredit: false,
+          sentrelloCredit: true,
         });
       },
     });

@@ -444,8 +444,9 @@ export async function recordCardPayment(
             balanceCents: Math.max(0, balanceDue),
             businessName: business.name,
             business,
-            // The business always sends under its own name here.
-            sentrelloCredit: false,
+            // Under the business's own name, with the Sentrello credit
+            // beneath it, as every email from an instance carries.
+            sentrelloCredit: true,
             portalUrl: base
               ? `${base}/portal/${contact.portalToken}`
               : undefined,

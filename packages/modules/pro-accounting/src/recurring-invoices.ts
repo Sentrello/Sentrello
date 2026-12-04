@@ -477,9 +477,8 @@ export async function runRecurringInvoices(
         orgId,
         invoice,
         options.mailer ?? emailAdapter(),
-        // Never credited: anything this sends goes out under the business's
-        // own name.
-        false,
+        // Credited, as every email from an instance is.
+        true,
       );
       if (delivered) sent += 1;
     }
