@@ -20,7 +20,7 @@
 import { stripeFeeFrom } from "@sentrello/module-sdk";
 
 /** Overridable for a test, as in `payments.ts`; unset everywhere real. */
-const api = () => process.env.STRIPE_API_BASE ?? "https://api.stripe.com/v1";
+const api = () => process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
 
 export interface InvoicePayment {
   invoiceId: string;

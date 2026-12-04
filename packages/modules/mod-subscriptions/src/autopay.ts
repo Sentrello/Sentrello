@@ -90,7 +90,7 @@ import { autopayOptOuts, cardsOnFile, chargeAttempts } from "./schema";
  */
 
 /** Overridable for tests, exactly as the SDK's own Stripe glue does. */
-const api = () => process.env.STRIPE_API_BASE ?? "https://api.stripe.com/v1";
+const api = () => process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
 
 export async function stripeCall(
   secretKey: string,

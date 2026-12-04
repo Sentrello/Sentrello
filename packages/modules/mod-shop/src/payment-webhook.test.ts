@@ -5,7 +5,11 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import type { ModuleContext } from "@sentrello/module-sdk";
-import { registerForTest, secrets } from "@sentrello/module-sdk";
+import {
+  clearPaymentWebhooks,
+  registerForTest,
+  secrets,
+} from "@sentrello/module-sdk";
 import shopModule from "./index";
 import { shopSettings } from "./schema";
 import { shopOrderLines, shopOrders } from "./schema-sales";
@@ -39,6 +43,11 @@ const SECRET = `whsec_${suffix}`;
 
 process.env.SENTRELLO_SECRET_KEY ||= `test-secret-${suffix}`;
 
+// Only the shop's consumer, whatever an earlier file left registered. The
+// test harness keeps consumers for the life of the process, unlike the
+// loader, which starts empty; until it does, a suite about the shop's
+// handling of an event must not be answered by invoicing's too.
+clearPaymentWebhooks();
 const app = registerForTest(shopModule);
 
 let orgId: string;

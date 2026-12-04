@@ -37,7 +37,7 @@ export interface CheckoutSession {
  * not at all. Read per call rather than once at import, because the module is
  * loaded long before any test runs.
  */
-const api = () => process.env.STRIPE_API_BASE ?? "https://api.stripe.com/v1";
+const api = () => process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
 
 export async function createCheckoutSession(
   req: CheckoutRequest,
