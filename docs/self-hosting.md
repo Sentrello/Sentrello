@@ -1,7 +1,7 @@
 # Running Sentrello yourself
 
 ```bash
-curl -fsSL https://get.sentrello.com | bash
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
 ```
 
 The installer asks two questions, the domain and an administrator email, then
@@ -107,7 +107,7 @@ your instance stops the moment you log out.
 ### Where to run it
 
 The installer puts everything in **`/opt/sentrello`** by default: the compose
-file, `secrets/.env`, the data directory, backups and bundles. Not the database
+file, `secrets/.env`, the data directory and backups. Not the database
 volume itself — that belongs to the container engine, which matters when you
 come to move a machine.
 
@@ -118,7 +118,7 @@ it out of `/opt` entirely, set the directory yourself and no privileges are
 needed at all:
 
 ```bash
-SENTRELLO_HOME=~/sentrello bash -c "$(curl -fsSL https://get.sentrello.com)"
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | SENTRELLO_HOME=~/sentrello bash
 ```
 
 Running the whole thing as root works and is what most single-purpose servers

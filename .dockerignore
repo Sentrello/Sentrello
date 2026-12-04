@@ -1,0 +1,17 @@
+# What `docker build -f deploy/Dockerfile .` leaves out of the image: anything
+# built, installed or written by a checkout, and anything holding a secret.
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/dist-types
+**/dist-ui-types
+**/*.tsbuildinfo
+data
+apps/server/data
+.test-files
+out
+packages/modules/*/ui/index.js
+packages/modules/*/ui/index.css

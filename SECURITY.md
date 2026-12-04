@@ -35,8 +35,8 @@ spam folder is our failure, not yours.
 ## Scope
 
 **In scope** — this repository, the published container image
-(`ghcr.io/sentrello/core`), the installer at `https://get.sentrello.com`, and
-`sentrello.com`.
+(`ghcr.io/sentrello/core`), the installer and `sentrello` command in `deploy/`
+and attached to each release, and `sentrello.com`.
 
 Findings we particularly want:
 

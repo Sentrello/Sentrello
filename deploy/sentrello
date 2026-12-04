@@ -1,0 +1,931 @@
+#!/usr/bin/env bash
+# Sentrello instance management.
+#
+#   sentrello status              what is running, and whether there is a newer release
+#   sentrello update [version]    newest release, with a backup first, then migrate
+#   sentrello rollback [version]  put the previous release back (code only, not data)
+#   sentrello logs [service]      follow the logs
+#   sentrello backup [label]      dump the database next to the instance
+#   sentrello restore <file>      put a dump back, replacing everything
+#   sentrello reset-password <email> [password]   set a password from the host
+#   sentrello unlock <email>      clear a lockout from the host
+#   sentrello restart | stop | start
+
+# The environment files sourced below are this instance's own.
+# shellcheck disable=SC1090
+set -euo pipefail
+
+# The instance this command acts on.
+#
+# The directory you are standing in wins, when it is one. A host can hold more
+# than one instance — a demo beside the real thing is the ordinary case — and
+# defaulting to /opt/sentrello meant `cd /opt/sentrello-demo && sentrello
+# update` updated the *other* instance and said "done". It updated a stopped
+# one and started it, which is a worse outcome than failing.
+if [ -z "${SENTRELLO_HOME:-}" ] && [ -f "./secrets/.env" ] && [ -f "./docker-compose.yml" ]; then
+  SENTRELLO_HOME="$(pwd)"
+fi
+SENTRELLO_HOME="${SENTRELLO_HOME:-/opt/sentrello}"
+ENV_FILE="$SENTRELLO_HOME/secrets/.env"
+
+red()  { printf '\033[31m%s\033[0m\n' "$*"; }
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+info() { printf '  %s\n' "$*"; }
+die()  { red "error: $*"; exit 1; }
+
+# Three different situations, which used to give one answer.
+#
+# The secrets file is 600 root:root, on purpose — it holds the database
+# password and the auth secret. So an ordinary user running `sentrello status`
+# on a perfectly healthy instance was told "no instance found at
+# /opt/sentrello", went looking for an instance that was right there, and every
+# command in the documentation appeared to be broken. The file being there and
+# unreadable is the commonest case of all, and it needs its own sentence.
+if [ ! -r "$ENV_FILE" ]; then
+  if [ -e "$ENV_FILE" ] || [ -d "$SENTRELLO_HOME" ]; then
+    die "cannot read $ENV_FILE — this command needs root:
+    sudo sentrello $*
+  If sudo says \"command not found\", it is at /usr/local/bin/sentrello, which
+  some distributions leave out of sudo's own PATH:
+    sudo /usr/local/bin/sentrello $*"
+  fi
+  die "no instance found at $SENTRELLO_HOME (set SENTRELLO_HOME)"
+fi
+cd "$SENTRELLO_HOME"
+
+
+# shellcheck disable=SC1090
+set -a; . "$ENV_FILE"; set +a
+
+# The database this instance owns, read from the URL the app is given rather
+# than assumed to be "sentrello". A machine can hold more than one instance —
+# a demo beside a production one — and the commands below dump, wipe and
+# restore whatever they are pointed at. Assuming the name means backup dumps a
+# database that is not there, and restore empties one that is.
+DB_NAME="${DATABASE_URL:-}"; DB_NAME="${DB_NAME##*/}"; DB_NAME="${DB_NAME%%\?*}"
+
+# Not fatal here. update, rollback, status and logs never touch the database
+# name, and refusing to run any of them because one line of a file could not be
+# parsed would leave an instance with no way to update itself over a detail
+# that does not affect updating. The commands that do need it say so.
+needs_db_name() {
+  [ -n "$DB_NAME" ] ||
+    die "DATABASE_URL in $ENV_FILE does not name a database, so $1 cannot tell
+    which one to use. Fix the URL and try again."
+}
+
+# Compose's own .env, which is where the running version and the image name
+# live. Without this SENTRELLO_VERSION is unset here — the script would not
+# know what it is running, which is the one thing update and rollback both
+# have to know.
+if [ -f .env ]; then
+  # shellcheck disable=SC1091
+  set -a; . ./.env; set +a
+fi
+
+# The same detection the installer does, and it has to stay the same.
+#
+# This used to accept only `podman-compose`, the separate Python program —
+# never `podman compose`, the shim Podman ships that finds a provider on the
+# host. So an instance installed with Podman came up fine and then every
+# command here died with "no container engine found": no status, no update, no
+# backup, no rollback. The installer learned about the shim and this did not.
+#
+# SENTRELLO_ENGINE picks between them on a host that has both, which is
+# otherwise decided by Docker being looked for first. It is read here from
+# the instance's own .env, written there at install time — an instance
+# installed with Podman has to be *managed* with Podman, and re-guessing it
+# on every command means the guess can differ from the containers that are
+# actually running. On this host it did: the engine came out Docker, nothing
+# was found, and update refused with "service postgres is not running".
+detect_engine() {
+  local want="${SENTRELLO_ENGINE:-}"
+
+  if [ "$want" != "podman" ] && command -v docker >/dev/null 2>&1; then
+    if docker compose version >/dev/null 2>&1; then
+      COMPOSE="docker compose"; ENGINE=docker; return 0
+    fi
+  fi
+
+  if [ "$want" != "docker" ] && command -v podman >/dev/null 2>&1; then
+    if podman compose version >/dev/null 2>&1; then
+      COMPOSE="podman compose"; ENGINE=podman; return 0
+    fi
+    if command -v podman-compose >/dev/null 2>&1; then
+      COMPOSE="podman-compose"; ENGINE=podman; return 0
+    fi
+  fi
+
+  return 1
+}
+
+detect_engine || die "no container engine with a compose provider was found"
+
+# Where releases are published: the repository the app's own update check asks
+# (packages/modules-free/settings/src/updates.ts), so the two never disagree.
+RELEASES="${SENTRELLO_RELEASES_URL:-https://github.com/Sentrello/Sentrello/releases}"
+RELEASES_API="${SENTRELLO_RELEASES_API:-https://api.github.com/repos/Sentrello/Sentrello/releases/latest}"
+
+# The newest published release, as digits and dots, or nothing.
+#
+# `|| true` is load-bearing. `-f` makes curl exit non-zero on an HTTP error,
+# `pipefail` carries that out of the pipeline, and an assignment from a failing
+# pipeline ends the script under `set -e` — so GitHub answering 502, or a rate
+# limit, made `update` print one line and stop. No error, no update, and an
+# exit status nothing was looking at. The tag is `v2.0.0`; GitHub's JSON has a
+# space after each colon.
+latest_release() {
+  curl -fsS --max-time 30 -H 'accept: application/vnd.github+json' "$RELEASES_API" 2>/dev/null \
+    | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([0-9][0-9.]*\)".*/\1/p' \
+    | head -1 || true
+}
+
+# This script is written once, by install.sh, and never again.
+#
+# So every fix made here reaches new installs only. Two are already in this
+# file — learning about the `podman compose` shim, and letting the directory
+# you are standing in name the instance — and an instance installed before
+# either one keeps the broken copy for as long as it lives. That is invisible
+# from the outside: the app updates, the version goes up, and the management
+# commands stay whatever they were on the day it was installed.
+#
+# So `update` refreshes it, with three rules:
+#
+#   - Downloaded to a file beside the target and moved into place. Writing over
+#     a script that is currently running corrupts it — bash reads the file as
+#     it goes — and a rename gives the running process its old inode to finish
+#     from.
+#   - Refused unless it parses. `bash -n` on something truncated by a dropped
+#     connection is the difference between a new version and no working
+#     `sentrello` at all.
+#   - Never fatal. The update has already succeeded by the time this runs, and
+#     an instance that is on the new release with an older management script is
+#     in a worse place if this is allowed to fail the whole command.
+refresh_cli() {
+  local version="$1" target new CLI_SUDO url
+  target="$(command -v sentrello 2>/dev/null || echo /usr/local/bin/sentrello)"
+  # From the release just installed, so the command matches the app it manages.
+  if printf '%s' "$version" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+    url="${RELEASES}/download/v${version}/sentrello"
+  else
+    url="${RELEASES}/latest/download/sentrello"
+  fi
+  new="$(dirname "$target")/.sentrello.new"
+
+  # The same decision install.sh makes, with one difference: `-n`, so a host
+  # whose sudo wants a password gets a refusal rather than a prompt nobody is
+  # sitting in front of. `sentrello update` is run by the update agent as well
+  # as by a person.
+  CLI_SUDO=
+  if [ ! -w "$(dirname "$target")" ] && [ "$(id -u)" -ne 0 ]; then
+    command -v sudo >/dev/null 2>&1 || return 0
+    CLI_SUDO="sudo -n"
+  fi
+
+  ${CLI_SUDO:-} curl -fsSL --max-time 30 "$url" \
+    -o "$new" 2>/dev/null || return 0
+  if ! bash -n "$new" 2>/dev/null; then
+    ${CLI_SUDO:-} rm -f "$new"
+    return 0
+  fi
+  if cmp -s "$new" "$target"; then
+    ${CLI_SUDO:-} rm -f "$new"
+    return 0
+  fi
+  ${CLI_SUDO:-} chmod 0755 "$new" 2>/dev/null || true
+  if ${CLI_SUDO:-} mv "$new" "$target" 2>/dev/null; then
+    info "the sentrello command was updated too"
+  else
+    ${CLI_SUDO:-} rm -f "$new"
+  fi
+}
+
+PORT="${PORT:-3000}"
+HOST_PORT="$(grep -oE '127\.0\.0\.1:[0-9]+' docker-compose.yml | head -1 | cut -d: -f2 || echo 3000)"
+
+# Whether the app came back.
+#
+# Every step of an update can succeed and still leave nobody able to sign in: a
+# new image that exits on boot, a module that fails to load, a schema that
+# migrated cleanly under an app that will not start against it. `done` printed
+# over that is the worst thing this script can say — the Settings screen repeats
+# it as "Updated to 0.5.0", the customer stops looking, and the instance is
+# down. A minute of waiting is nothing against a business discovering that for
+# itself on Monday morning.
+wait_healthy() {
+  for _ in $(seq 1 30); do
+    if curl -s --max-time 5 "http://127.0.0.1:${HOST_PORT}/healthz" 2>/dev/null \
+         | grep -q '"status":"ok"'; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+# Set a variable in ./.env, replacing it if it is already there. Compose reads
+# this file, so it is how the running version is actually chosen.
+set_env_var() {
+  local name="$1" value="$2"
+  if grep -q "^${name}=" .env 2>/dev/null; then
+    sed -i.bak "s|^${name}=.*|${name}=${value}|" .env && rm -f .env.bak
+  else
+    echo "${name}=${value}" >> .env
+  fi
+}
+
+# Tell the app what it could roll back to. The app runs in a container and
+# cannot see this file's .env, but it does share ./data — the same channel the
+# update button already uses. Written here rather than by the agent so it is
+# also correct for someone who only ever uses the terminal.
+record_rollback_target() {
+  local version="$1"
+  [ -d data ] || return 0
+  printf '%s\n' "$version" > data/rollback-target
+  own_like_data data/rollback-target
+}
+
+# Before anything starts the container: any file in data/ that somebody else
+# owns is handed back. An instance whose nightly backup ran as root under an
+# older copy of this command already has one, and its next start would fail
+# the same way; this is what lets it start. `sudo -n` when this is not root,
+# and said out loud with the command to run when neither can.
+heal_data_owner() {
+  [ -d data ] || return 0
+  local u g f
+  u="$(stat -c %u data 2>/dev/null)" || return 0
+  g="$(stat -c %g data 2>/dev/null)" || return 0
+  for f in data/* data/.[!.]*; do
+    [ -f "$f" ] || continue
+    [ "$(stat -c %u "$f" 2>/dev/null)" = "$u" ] && continue
+    chown "$u:$g" "$f" 2>/dev/null \
+      || sudo -n chown "$u:$g" "$f" 2>/dev/null \
+      || red "$f belongs to another user, and the engine may refuse to start because of it: sudo chown $u:$g $SENTRELLO_HOME/$f"
+  done
+}
+
+compose_up() {
+  heal_data_owner
+  $COMPOSE up -d "$@"
+}
+
+# Owned like data/ itself, whoever wrote it.
+#
+# This command also runs as root, from the nightly backup and the update
+# agent, and a root-owned file in data/ stops the instance starting under a
+# rootless engine: the `:Z` on the volume relabels everything in it at start,
+# the relabel is refused on a file the engine's user does not own, and the
+# container is never created. The nightly backup's status file did exactly
+# that, so the first restart after any night's backup failed.
+own_like_data() {
+  local f="$1"
+  chown "$(stat -c %u data 2>/dev/null):$(stat -c %g data 2>/dev/null)" "$f" 2>/dev/null || true
+  chmod 644 "$f" 2>/dev/null || true
+}
+
+# Remove core images this instance is no longer one command away from needing.
+#
+# Every update pulls ~550 MB and nothing ever removed the one it replaced. A
+# demo instance six days into a run of releases was holding seventeen versions
+# and running one: 6.3 GB, 88% of all image storage, on a box whose database
+# was 148 MB. A customer updating weekly fills a small server in months and the
+# first they hear of it is a failed pull — or a failed backup, which is worse.
+#
+# The same reasoning was already applied to backups a few lines below, and
+# stopped there. Backups are megabytes; images are half a gigabyte each. The
+# retention rule was written for the smaller problem.
+#
+# Two are kept, and which two is not a guess: the version now running, and the
+# rollback target recorded before this update began. `sentrello rollback` with
+# the network down is a state a broken instance is quite likely to be in, so
+# the image it needs must already be on disk.
+#
+# Only this repository is touched. Postgres and anything else the operator runs
+# on the same engine is none of an update's business.
+#
+# Never fatal. An update that worked and could not tidy up afterwards has still
+# worked, and dying here would turn a successful release into a failed one.
+prune_old_core_images() {
+  local keep_now="$1" keep_back="$2" repo tag removed=0
+  repo="${CORE_IMAGE:-ghcr.io/sentrello/core}"
+
+  while IFS= read -r tag; do
+    case "$tag" in
+      ""|"<none>"|"$keep_now"|"$keep_back") continue ;;
+    esac
+    if $ENGINE rmi "${repo}:${tag}" >/dev/null 2>&1; then
+      removed=$((removed + 1))
+    fi
+  done <<EOF
+$($ENGINE images --format '{{.Tag}}' "$repo" 2>/dev/null || true)
+EOF
+
+  if [ "$removed" -gt 0 ]; then
+    info "removed ${removed} superseded image(s)"
+  fi
+}
+
+# Dump the database. An optional label goes into the filename, so the copy an
+# update takes for itself can be found — and pruned — without touching the ones
+# a person made deliberately.
+#
+# Written to a temporary name and moved into place only on success. pg_dump
+# failing mid-stream still leaves gzip happy, and a truncated file sitting in
+# backups/ under a plausible name is worse than no file at all: it is the one
+# somebody reaches for at the worst possible moment.
+# The newest three automatic backups of one kind, and nothing older.
+#
+# Three things were wrong with doing this inline. `restore` did not do it at
+# all — the one command run most often, by somebody already having a bad day,
+# and its copies accumulated for ever. The prune deleted the dump and left the
+# attachment archive beside it, so a machine with photographed delivery notes
+# filled up with the half nobody was counting. And it was written out twice,
+# which is how the third caller came to be written out zero times.
+#
+# Only the ones Sentrello made. A backup somebody took deliberately is theirs,
+# and nothing here deletes it.
+# What the nightly backup did, where the application can see it.
+#
+# The documentation promises a backup every night and fourteen kept, and until
+# now nothing in the product could tell a business whether that was happening.
+# `backups/` is not mounted into the container — only `./data` is — so the
+# channel is the one the update agent already uses: a small JSON file in `data`,
+# which the dashboard reads.
+#
+# It matters more here than anywhere else in this script. The failure is silent
+# by nature: the timer is on the host, its output goes to the journal, and the
+# owner of a self-hosted instance has no IT department and is not reading
+# journals. The first anybody hears of three weeks without a backup is the
+# morning they need one. `health.ts` says the same thing from the other side: the
+# first sign of a full disk is usually a failed backup.
+#
+# Written on failure as well as success, and that is the point. A file that only
+# appears when things go well is indistinguishable from a timer nobody installed.
+backup_status() {
+  local state="$1" detail="$2" tmp dir="data"
+  [ -d "$dir" ] || return 0
+  detail="$(printf '%s' "$detail" | tr -d '"\\' | tr -d '\n')"
+  tmp="$(mktemp "$dir/.backup-status.XXXXXX")" || return 0
+  printf '{"state":"%s","detail":"%s","kept":%s,"at":"%s"}\n' \
+    "$state" "$detail" \
+    "$({ ls -1 backups/sentrello-scheduled-*.sql.gz 2>/dev/null || true; } | wc -l | tr -d ' ')" \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp"
+  own_like_data "$tmp"
+  mv -f "$tmp" "$dir/backup-status.json"
+}
+
+# Keep the newest few of one label, and take each dump's files with it.
+#
+# The count is a parameter because there are two answers: three for the copy an
+# update takes on its way past, fourteen for the nightly one — a fortnight is
+# long enough to notice that something went wrong last week.
+#
+# One implementation, because there were two and they had already diverged. The
+# nightly prune was written inline and removed only the `.sql.gz`, so every
+# night's `-files.tar.gz` stayed for ever — and on a business using Storage that
+# archive is the larger half of the pair. A prune written to stop the disk
+# filling was filling it.
+prune_backups() {
+  local label="$1" keep="${2:-3}" old
+  { ls -1t "backups/sentrello-${label}-"*.sql.gz 2>/dev/null || true; } \
+    | tail -n "+$((keep + 1))" | while read -r old; do
+        rm -f "$old" "${old%.sql.gz}-files.tar.gz" "${old%.sql.gz}-storage.tar.gz"
+      done
+}
+
+# Where Storage keeps its files on this host, when that is not under data/.
+#
+# SENTRELLO_FILES_DIR is a path inside the container — the app reads it there —
+# so the folder on this machine is whatever the compose file mounts at it. The
+# longest mount containing it wins, and a relative source is the instance's
+# own. With no mount, a folder of the same name on the host is taken, which is
+# what a mount of the same path on both sides looks like.
+#
+# Prints nothing when Storage is under /data, which the files archive already
+# takes. Fails when it is somewhere else and nothing here can be found for it.
+storage_dir() {
+  local want="${SENTRELLO_FILES_DIR:-}" src dst best="" len=0 f
+  want="${want%/}"
+  case "$want" in ""|/data|/data/*) return 0 ;; esac
+  for f in docker-compose.yml docker-compose.override.yml; do
+    [ -f "$f" ] || continue
+    while IFS='|' read -r src dst; do
+      case "$want" in "$dst"|"$dst"/*) ;; *) continue ;; esac
+      [ "${#dst}" -gt "$len" ] || continue
+      case "$src" in
+        /*) ;;
+        ./*|../*) src="$PWD/${src#./}" ;;
+        *) continue ;;   # a named volume has no folder of its own to read
+      esac
+      best="${src%/}${want#"$dst"}"; len="${#dst}"
+    done < <(sed -nE 's#^[[:space:]]*-[[:space:]]*"?([^":[:space:]]+):(/[^":[:space:]]*)(:[^"[:space:]]*)?"?[[:space:]]*$#\1|\2#p' "$f")
+  done
+  if [ -z "$best" ] && [ -d "$want" ]; then best="$want"; fi
+  [ -n "$best" ] || return 1
+  case "$best" in "$PWD/data"|"$PWD/data/"*) return 0 ;; esac
+  printf '%s' "$best"
+}
+
+make_backup() {
+  local label="${1:-}" stamp target tmp
+  stamp="$(date -u +%Y%m%d-%H%M%S)"
+  mkdir -p backups
+  target="backups/sentrello${label:+-$label}-${stamp}.sql.gz"
+  tmp="${target}.partial"
+
+  needs_db_name "backup"
+  info "dumping the database…"
+  if ! $COMPOSE exec -T postgres pg_dump -U sentrello "$DB_NAME" </dev/null | gzip > "$tmp"; then
+    rm -f "$tmp"
+    red "could not dump the database"
+    return 1
+  fi
+  # An empty dump is a failure that reported success. Cheap to notice here,
+  # expensive to notice during a restore.
+  if [ ! -s "$tmp" ]; then
+    rm -f "$tmp"
+    red "the dump came out empty"
+    return 1
+  fi
+
+  mv -f "$tmp" "$target"
+  info "wrote $target"
+
+  # Uploaded files live on disk, not in the database. A dump alone restores
+  # every note saying "quote attached" with no quote attached, and nobody
+  # discovers that until they need the file.
+  #
+  # Every folder under data/, not a list of them. This took `attachments` only,
+  # while receipts, form uploads, logos, product images and the Storage
+  # module's files each have a folder of their own — so a restore put back
+  # every receipt row with no receipt behind it. Folders hold what people
+  # uploaded; the loose files beside them are this instance's own state (an
+  # update request, the backup status) and stay out, because
+  # putting an old one of those back is not restoring a business.
+  local dirs=() d
+  for d in data/*/; do
+    [ -n "$(ls -A "$d" 2>/dev/null)" ] && dirs+=("$(basename "$d")")
+  done
+  if [ "${#dirs[@]}" -gt 0 ]; then
+    local files="${target%.sql.gz}-files.tar.gz"
+    if tar -czf "$files" -C data "${dirs[@]}" 2>/dev/null; then
+      info "wrote $files"
+    else
+      red "could not archive the uploaded files in data/ — the dump is complete, the files are not"
+    fi
+  fi
+
+  # Storage moved off data/ with SENTRELLO_FILES_DIR, often to a bigger disk.
+  # Those are the files people care most about, and the archive above never
+  # saw them; a backup taken here held every document's row and none of the
+  # documents. Archived beside the dump, under the same stamp, so the prune
+  # and the restore find it the way they find the files archive.
+  local storage
+  if storage="$(storage_dir)"; then
+    if [ -n "$storage" ] && [ -n "$(ls -A "$storage" 2>/dev/null)" ]; then
+      local out="${target%.sql.gz}-storage.tar.gz"
+      if tar -czf "$out" -C "$storage" . 2>/dev/null; then
+        info "wrote $out"
+      else
+        rm -f "$out"
+        red "could not archive Storage's files in $storage — the dump is complete, those files are not"
+      fi
+    fi
+  else
+    red "Storage keeps its files at ${SENTRELLO_FILES_DIR} in the container, and no folder on this host is mounted there — they are not in this backup"
+  fi
+}
+
+case "${1:-status}" in
+  status)
+    bold "Sentrello"
+    # `--format` is Docker Compose's; podman-compose does not take it and
+    # answers with its usage text, which `2>/dev/null || true` then swallowed
+    # whole — so on a Podman host this command printed a heading, a blank line
+    # and nothing else, and the first thing anybody runs when something is
+    # wrong told them nothing at all. Fall back to its own plain listing.
+    $COMPOSE ps --format "  {{.Name}}  {{.Status}}" 2>/dev/null \
+      || $COMPOSE ps 2>/dev/null \
+      || true
+    echo
+    health="$(curl -s --max-time 5 "http://127.0.0.1:${HOST_PORT}/healthz" || true)"
+    if [ -n "$health" ]; then
+      printf '%s\n' "$health"
+    else
+      red "the app is not answering on 127.0.0.1:${HOST_PORT}"
+    fi
+    echo
+
+    # Whether there is anything newer, which is the other half of what this
+    # command is for and was documented long before it was true.
+    #
+    # An instance that cannot reach GitHub says nothing rather than guessing.
+    # It is allowed to be offline; that is the point of self-hosting.
+    #
+    # Compared against what the instance is *running*, read from `/healthz`
+    # above — not against `SENTRELLO_VERSION`, which can be the literal string
+    # `latest`. `"0.20.1" != "latest"` is true forever, so an instance nagged to
+    # update seconds after updating, and a notice that never clears is one
+    # people stop reading — including the release that carries a security fix.
+    running="$(printf '%s' "$health" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
+    if [ -n "$running" ]; then
+      latest="$(latest_release)"
+      if [ -n "$latest" ] && [ "$latest" != "$running" ]; then
+        bold "  $latest is available — sentrello update"
+      fi
+    fi
+    ;;
+
+  update)
+    bold "Updating Sentrello"
+
+    # An explicit version, when something asked for a particular release rather
+    # than "whatever is newest". Validated because this reaches a command line
+    # and, via the update agent, originates in a web request.
+    WANT=""
+    NO_BACKUP=""
+    for arg in "${@:2}"; do
+      case "$arg" in
+        --no-backup) NO_BACKUP=1 ;;
+        *) WANT="$arg" ;;
+      esac
+    done
+    if [ -n "$WANT" ] && ! printf '%s' "$WANT" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+      die "not a version number: $WANT"
+    fi
+
+    # Before anything is pulled or migrated. Migrations are additive, but they
+    # are not reversible, and the machine this runs on is one neither the owner
+    # nor we can easily recover if an update goes wrong halfway. A failed dump
+    # stops the update rather than warning and carrying on — the whole point is
+    # to not be holding nothing when it matters.
+    if [ -z "$NO_BACKUP" ]; then
+      make_backup pre-update || die "not updating without a backup (override with --no-backup)"
+      # The update takes one of these every time, so without pruning they grow
+      # until the disk is full.
+      prune_backups pre-update
+    fi
+
+    # An instance installed before the version became a variable has the tag
+    # baked into its compose file, where nothing can move it. Repair it here,
+    # or update would go on quietly reinstalling the same version forever.
+    if grep -qE '^\s*image: *ghcr\.io/sentrello/core:' docker-compose.yml; then
+      pinned="$(sed -nE 's|^\s*image: *ghcr\.io/sentrello/core:(.+)$|\1|p' docker-compose.yml | head -1)"
+      grep -q '^CORE_IMAGE=' .env || echo "CORE_IMAGE=ghcr.io/sentrello/core" >> .env
+      grep -q '^SENTRELLO_VERSION=' .env || echo "SENTRELLO_VERSION=${pinned}" >> .env
+      sed -i.bak -E 's|^(\s*)image: *ghcr\.io/sentrello/core:.+$|\1image: ${CORE_IMAGE}:${SENTRELLO_VERSION}|' docker-compose.yml
+      rm -f docker-compose.yml.bak
+      set -a; . .env; set +a
+      info "unpinned the image tag (was ${pinned})"
+    fi
+
+    # Which version to move to: the newest published release, by number rather
+    # than following :latest. Both end up on the same image, but a number is a
+    # version this instance is *on* — which is what makes "go back to the one
+    # that worked" possible, and what lets the app in the browser offer an
+    # update rather than have one arrive on the next restart.
+    #
+    # An `if`, not `[ … ] && …`. Under `set -e` the short form *exits the
+    # script* when the test fails, so an empty answer made `update` print
+    # nothing after "Updating Sentrello" and do nothing. Unreachable leaves
+    # TARGET as :latest, which still updates: an instance that cannot reach
+    # GitHub must not be an instance that cannot update.
+    TARGET="latest"
+    served="$(latest_release)"
+    if [ -n "$served" ]; then TARGET="$served"; fi
+
+    # A named version wins over what GitHub happens to call latest right now: someone pressed a button that said 0.2.1, and a newer release
+    # appearing in the seconds since must not silently arrive instead.
+    if [ -n "$WANT" ]; then TARGET="$WANT"; fi
+
+    # What to go back to if this update breaks something. Captured before
+    # anything is overwritten, and only when it is actually a different
+    # version — re-running update on the same release must not record it as its
+    # own predecessor, which would make rollback a no-op exactly when it is
+    # needed.
+    PREVIOUS="${SENTRELLO_VERSION:-}"
+
+    info "updating to ${TARGET}…"
+    $ENGINE pull "${CORE_IMAGE:-ghcr.io/sentrello/core}:${TARGET}" >/dev/null \
+      || die "could not pull the core image"
+
+    # Written before compose starts anything, so `up -d` runs the new version
+    # rather than the one already recorded here.
+    set_env_var SENTRELLO_VERSION "$TARGET"
+    if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != "$TARGET" ]; then
+      set_env_var SENTRELLO_PREVIOUS_VERSION "$PREVIOUS"
+      record_rollback_target "$PREVIOUS"
+    fi
+    # And exported, because compose reads the environment before ./.env — this
+    # script sources .env at startup, so without this the old value wins and
+    # `up -d` starts the version we just replaced.
+    export SENTRELLO_VERSION="$TARGET"
+
+    compose_up >/dev/null
+    sleep 5
+    info "running migrations…"
+    # `up -d` has already started the new version, so this is not the reassuring
+    # failure it used to claim to be: what is running is the new release without
+    # the schema it expects. Say that, and name the way out — the rollback
+    # target was recorded before any of this began, so it is available now.
+    $COMPOSE exec -T app bun run /srv/Sentrello/packages/db/src/migrate.ts </dev/null >/dev/null \
+      || die "migrations failed. ${TARGET} is running without the schema it expects, so go back with: sentrello rollback"
+    $COMPOSE restart app >/dev/null
+
+    info "waiting for the app…"
+    wait_healthy || die "${TARGET} is installed and the app is not answering on
+    127.0.0.1:${HOST_PORT}. Nothing here has touched your data.
+    See what it says with:      sentrello logs
+    Put the last version back:  sentrello rollback"
+
+    # Only now: the new version is up and answering, and PREVIOUS is what
+    # rollback would reach for. Before this point an older image is still the
+    # way back.
+    prune_old_core_images "$TARGET" "$PREVIOUS" || true
+
+    refresh_cli "$TARGET"
+    info "done"
+    ;;
+
+  rollback)
+    # Put the previous release back when an update broke something.
+    #
+    # This changes the code, not the data. Migrations are additive, so an older
+    # release runs against a newer schema: a column it has never heard of is a
+    # column it never names.
+    #
+    # Additive is doing real work in that sentence, and only in one direction.
+    # An older release ignores what was *added*; it does not survive what was
+    # *taken away*, because the ORM names every column the code declares, so a
+    # dropped one is an error on every request rather than a field quietly
+    # missing. That is why nothing in this product drops a column —
+    # `migrations-stay-additive.test.ts` across the module repositories refuses
+    # it, by name, one entry at a time.
+    #
+    # Nothing entered since the update is lost, which is the whole point: an
+    # instance that has taken a day of invoices must not have them thrown away
+    # to fix a display bug. Putting the database back is a separate, deliberate
+    # act: `sentrello restore`, which says plainly what it destroys.
+    bold "Rolling Sentrello back"
+
+    # Not seeded from `$2`: doing that made `sentrello rollback --no-backup`
+    # read its own flag as the version to go back to and die with "not a
+    # version number: --no-backup". The loop below is the only thing that sets
+    # it.
+    WANT=""
+    NO_BACKUP=""
+    for arg in "${@:2}"; do
+      case "$arg" in
+        --no-backup) NO_BACKUP=1 ;;
+        *) WANT="$arg" ;;
+      esac
+    done
+    if [ -n "$WANT" ] && ! printf '%s' "$WANT" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+      die "not a version number: $WANT"
+    fi
+
+    NOW="${SENTRELLO_VERSION:-}"
+    TARGET="${WANT:-${SENTRELLO_PREVIOUS_VERSION:-}}"
+    [ -n "$TARGET" ] || die \
+      "no previous version recorded — this instance has not been updated since rollback existed. Name one: sentrello rollback <version>"
+
+    # A recorded predecessor that is not a version number is not one to go back
+    # to. Instances installed before the installer pinned a release recorded
+    # the literal `latest`, so "going back" pulled the tag it had just moved
+    # to, changed nothing, and said it had worked — on the one command whose
+    # whole purpose is undoing a bad update.
+    if ! printf '%s' "$TARGET" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+      die "the recorded previous version is '${TARGET}', which is a tag rather than a release. Name the one to go back to: sentrello rollback <version>"
+    fi
+    [ "$TARGET" != "$NOW" ] || die "already running ${TARGET}"
+
+    # Taken before rolling back as well as before updating. Going back is also
+    # a change, and if the owner later decides the rollback was the mistake,
+    # this is the copy of the state they were in.
+    if [ -z "$NO_BACKUP" ]; then
+      make_backup pre-rollback || die "not rolling back without a backup (override with --no-backup)"
+      prune_backups pre-rollback
+    fi
+
+    info "going back to ${TARGET}…"
+    $ENGINE pull "${CORE_IMAGE:-ghcr.io/sentrello/core}:${TARGET}" >/dev/null \
+      || die "could not pull ${TARGET} — it may no longer be published"
+
+    # The versions trade places: after this, "previous" is the release just
+    # left, and running rollback again undoes the rollback. Someone who rolls
+    # back by mistake at 2am should not have to know a version number to get
+    # out of it.
+    set_env_var SENTRELLO_VERSION "$TARGET"
+    set_env_var SENTRELLO_PREVIOUS_VERSION "$NOW"
+    # After a rollback the way out is forward, to the release just left.
+    record_rollback_target "$NOW"
+    export SENTRELLO_VERSION="$TARGET"
+
+    # Deliberately no migrations. The schema is already ahead of this release
+    # and running an older migration set against it is how a rollback turns a
+    # broken update into a broken database.
+    compose_up >/dev/null
+    sleep 5
+    $COMPOSE restart app >/dev/null
+
+    # Said, not enforced. This is the way out of a bad update, and a rollback
+    # that refuses to finish leaves somebody with no next command to type.
+    info "waiting for the app…"
+    if ! wait_healthy; then
+      red "${TARGET} is running and the app is not answering on 127.0.0.1:${HOST_PORT}."
+      info "See what it says with: sentrello logs"
+      info "Your data was not changed."
+      exit 1
+    fi
+    info "back on ${TARGET}"
+    info "your data was not changed. To put the database back as well:"
+    info "  sentrello restore backups/<the pre-update backup>"
+    ;;
+
+  backup)
+    if ! make_backup "${2:-}"; then
+      # Recorded before dying, and only for the scheduled one: a backup somebody
+      # took by hand failed in front of them, and they can see the reason on the
+      # screen they typed it into.
+      [ "${2:-}" = "scheduled" ] && backup_status failed "the dump could not be taken"
+      die "the backup failed"
+    fi
+    # The nightly timer passes `scheduled`, and prunes: without it the disk
+    # fills, and a full disk is how a database stops. A backup somebody took by
+    # hand is theirs to delete.
+    if [ "${2:-}" = "scheduled" ]; then
+      prune_backups scheduled 14
+      backup_status ok ""
+    fi
+    info "keep a copy off this machine: a backup on the same disk is not a backup"
+    ;;
+
+  restore)
+    # Files are restored beside the dump when the archive is there. Named for
+    # the dump it was taken with, so putting back last Tuesday's database does
+    # not bring back today's files.
+    # The other half of `backup`. Without this a customer holds a .sql.gz and
+    # no documented way to put it back, which makes the backup command a
+    # promise the product does not keep.
+    [ $# -ge 2 ] || die "usage: sentrello restore <backup.sql.gz> [--yes] [--no-backup]"
+    archive="$2"
+    [ -f "$archive" ] || die "no such file: $archive"
+
+    YES=""
+    NO_BACKUP=""
+    for arg in "${@:3}"; do
+      case "$arg" in
+        --yes) YES=1 ;;
+        --no-backup) NO_BACKUP=1 ;;
+        *) die "unknown option: $arg" ;;
+      esac
+    done
+
+    if [ -z "$YES" ]; then
+      # No terminal means nobody is there to answer, and this is not a question
+      # to assume yes to. Run non-interactively only by saying so explicitly.
+      # Opened rather than tested for existence: under cron or `docker exec`
+      # without -t the device node is there but cannot be opened.
+      # Braced, with the redirect outside it: `: >/dev/tty 2>/dev/null` sets up
+      # the failing redirect *before* the one that would silence it, so bash
+      # printed "/dev/tty: No such device or address" above our own sentence.
+      # Somebody restoring a backup under `ssh host sentrello …` saw a line of
+      # shell noise first, which reads like the thing they were afraid of.
+      { : >/dev/tty; } 2>/dev/null \
+        || die "no terminal to confirm on — re-run with --yes if you are sure"
+      red "This replaces everything in the database with the contents of"
+      red "$archive. Data written since that backup will be gone."
+      printf 'Type the word restore to continue: ' > /dev/tty
+      read -r confirm < /dev/tty || true
+      [ "$confirm" = "restore" ] || die "cancelled"
+    fi
+
+    # The app is stopped first: restoring underneath a running instance leaves
+    # it holding rows that no longer exist.
+    info "stopping the app…"
+    $COMPOSE stop app >/dev/null
+
+    # The one command that empties the database on purpose was the one command
+    # that kept no copy of what it emptied. `update` and `rollback` both refuse
+    # to run without a backup; this — restoring last week's dump by mistake, or
+    # the right dump on the wrong day — throws away everything since, and it is
+    # run more often than either of them by somebody already having a bad day.
+    if [ -z "$NO_BACKUP" ]; then
+      make_backup pre-restore \
+        || die "not restoring without a copy of what is there now (override with --no-backup)"
+      # This one was never pruned at all, on the command that is run most
+      # often — a machine that has been restored thirty times kept thirty
+      # copies of the database and thirty of its attachments.
+      prune_backups pre-restore
+    fi
+
+    info "restoring ${archive}…"
+    needs_db_name "restore"
+    # Schemas rather than the database itself, because the database is what the
+    # connection is to — and every schema the dump recreates, not a list of the
+    # ones known today. There are at least three (public, drizzle, pgboss) and
+    # a module may add another; naming them individually meant restore stopped
+    # on "schema already exists" and left the database half empty.
+    $COMPOSE exec -T postgres psql -U sentrello -d "$DB_NAME" -q -v ON_ERROR_STOP=1 -c "
+      do \$\$
+      declare s text;
+      begin
+        for s in
+          select nspname from pg_namespace
+          where nspname not like 'pg\\_%' and nspname <> 'information_schema'
+        loop
+          execute format('drop schema if exists %I cascade', s);
+        end loop;
+      end \$\$;
+      create schema public;" >/dev/null 2>&1 \
+      || die "could not clear the database — nothing was changed"
+
+    if ! gzip -dc "$archive" | $COMPOSE exec -T postgres psql -U sentrello -d "$DB_NAME" -v ON_ERROR_STOP=1 >/dev/null; then
+      red "the restore failed part way through — the database is incomplete"
+      die "put back a known-good backup before starting the app"
+    fi
+
+    # With the rows, not after the migrations — those can fail, and a restore
+    # that puts the database back and leaves every attachment missing is a
+    # worse place to stop than either finishing or not starting.
+    files="${archive%.sql.gz}-files.tar.gz"
+    if [ -f "$files" ]; then
+      info "restoring uploaded files…"
+      tar -xzf "$files" -C data && info "uploaded files restored"
+    else
+      info "no files archive beside this dump; files left as they are"
+    fi
+
+    # Storage's own archive, when Storage was kept outside data/. Back to where
+    # this instance keeps those files now — the same place, unless
+    # SENTRELLO_FILES_DIR was changed since, in which case the new place is
+    # where the app will look for them.
+    storage="${archive%.sql.gz}-storage.tar.gz"
+    if [ -f "$storage" ]; then
+      if to="$(storage_dir)"; then
+        if [ -z "$to" ]; then
+          to="${SENTRELLO_FILES_DIR:-/data/files}"; to="data${to#/data}"
+        fi
+        info "restoring Storage's files to ${to}…"
+        mkdir -p "$to" && tar -xzf "$storage" -C "$to" && info "Storage's files restored"
+      else
+        red "this backup holds Storage's files, and no folder on this host is mounted at ${SENTRELLO_FILES_DIR}"
+        red "  put them back by hand from $storage"
+      fi
+    fi
+
+    info "starting the app…"
+    compose_up >/dev/null
+    sleep 5
+    # A backup from an older release restores into an older schema; migrating
+    # brings it up to the running version rather than leaving a mismatch.
+    info "running migrations…"
+    $COMPOSE exec -T app bun run /srv/Sentrello/packages/db/src/migrate.ts </dev/null >/dev/null \
+      || die "migrations failed after restore"
+    info "restored"
+    ;;
+
+  unlock)
+    # The other half of reset-password, for the lockout rather than the
+    # password. Repeated failed sign-ins lock an address, and the lock lifts
+    # itself — but the attack that matters on a self-hosted box keeps one
+    # address locked indefinitely, and on most instances that address is the
+    # only administrator's. This is the way back in that does not require
+    # signing in first. It records who did it as an unlock from the host.
+    [ $# -ge 2 ] || die "usage: sentrello unlock <email>"
+    $COMPOSE exec -T app bun run /srv/Sentrello/packages/auth/src/unlock.ts \
+      "$2" </dev/null
+    ;;
+
+  reset-password)
+    # The way back in when the instance has no email configured, which a
+    # self-hosted one may not — and its owner is usually the only
+    # administrator, so there is nobody to ask. Anyone who can run this already
+    # has shell on the machine holding the database.
+    [ $# -ge 2 ] || die "usage: sentrello reset-password <email> [password]"
+    $COMPOSE exec -T app bun run /srv/Sentrello/packages/auth/src/reset-password.ts \
+      "$2" ${3:+"$3"} </dev/null
+    ;;
+
+  logs)    $COMPOSE logs -f "${2:-app}" ;;
+  # Recreated, not merely restarted.
+  #
+  # `compose restart` stops and starts the containers that exist, with the
+  # environment they were created with — so editing `secrets/.env` and running
+  # this changed nothing, silently. That is the documented remedy for the
+  # commonest problem a new install has ("sign-in is refused, and mentions the
+  # origin": fix SENTRELLO_BASE_URL and restart), and following it left the
+  # symptom exactly where it was and said nothing about why.
+  restart) compose_up --force-recreate; info "restarted" ;;
+  stop)    $COMPOSE stop; info "stopped" ;;
+  start)   compose_up; info "started" ;;
+
+  *)
+    # Every comment line after the shebang, stopping at the first line that is
+    # not one. A fixed range was wrong twice: it ran past the comments into
+    # `set -euo pipefail`, and then adding a command pushed the last line out
+    # of it. This cannot drift as commands are added.
+    sed -n '2,${/^#/!q;p;}' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

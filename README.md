@@ -41,7 +41,7 @@
 On any Linux server with Docker or Podman:
 
 ```bash
-curl -fsSL https://get.sentrello.com | bash
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
 ```
 
 **Podman needs a compose provider** — `dnf install podman-compose`, `apt
@@ -53,9 +53,10 @@ generates its own database password and signing secrets, starts PostgreSQL and
 the app, and runs migrations. A few minutes later you have a working instance. Put a reverse proxy
 with TLS in front of it and you're done.
 
-Prefer to look before you run a script? It's [right
-here](https://get.sentrello.com/install.sh), and the image is
-`ghcr.io/sentrello/core` (amd64 and arm64).
+Prefer to look before you run a script? It's
+[`deploy/install.sh`](deploy/install.sh), the same file every release carries.
+The image is `ghcr.io/sentrello/core` (amd64 and arm64), built from
+[`deploy/Dockerfile`](deploy/Dockerfile) with every module already in it.
 
 Manage it afterwards with `sentrello status | update | rollback | backup |
 restore | logs`. Updates can also be applied from Settings, and every update

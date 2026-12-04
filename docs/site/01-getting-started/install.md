@@ -26,7 +26,7 @@ If both are installed, Docker is used by default. To choose Podman instead, set
 ## Install it
 
 ```bash title="on your server"
-curl -fsSL https://get.sentrello.com | bash
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
 ```
 
 The installer asks two things: the domain this instance will answer on, and an

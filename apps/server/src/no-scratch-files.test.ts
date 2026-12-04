@@ -87,6 +87,9 @@ const BELONGS_AT_ROOT = new Set([
   "bunfig.toml",
   "bun.lock",
   "docker-compose.dev.yml",
+  // What `docker build -f deploy/Dockerfile .` leaves out. Docker reads it
+  // from the root of the build context and nowhere else.
+  ".dockerignore",
   "package.json",
   "tsconfig.base.json",
   "tsconfig.json",
@@ -98,6 +101,8 @@ const BELONGS_AS_DIRECTORY = new Set([
   ".github",
   ".vscode",
   "apps",
+  // The installer, the `sentrello` command and the image they run.
+  "deploy",
   "docs",
   "drizzle",
   "legal",
