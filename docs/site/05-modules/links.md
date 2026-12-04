@@ -144,8 +144,8 @@ which link earned what: clicks, signups, sales and revenue per link.
 
 ## What it needs
 
-Pro underneath it, like every module. The redirect, the tracking and the
-reports all run on your own instance.
+Nothing beyond your own instance. The redirect, the tracking and the reports
+all run there.
 
 Grouping by country, region or city, and sending a country somewhere else, need
 one more thing: a way to tell where a visitor is. Either a reverse proxy in

@@ -76,7 +76,7 @@ Money goes to the account it is actually in:
 When you record a payment against an invoice, the method you pick decides
 which. When you record money in and out, you choose the account yourself.
 
-With [Pro](/pro), the same rule follows the money further. A bill you pay comes
+The same rule follows the money further. A bill you pay comes
 out of the bank unless you say otherwise. A line on your bank statement that
 you match to an invoice, a bill or a payment you already recorded lands in the
 bank that statement belongs to. And when a payout arrives under your
@@ -100,7 +100,7 @@ because that is what stock on a shelf is. What you owe for them waits in
 **Stock Received, Not Billed** until the supplier's bill arrives. Nothing is an
 expense yet. You have swapped a debt for goods rather than spent anything.
 
-When you enter that bill (with [Pro](/pro)), choose Stock Received, Not Billed
+When you enter that bill, choose Stock Received, Not Billed
 as its category. The debt then moves to what you owe suppliers, once, instead
 of being recorded a second time beside the first.
 
@@ -156,15 +156,13 @@ It only balances if the books do. If a figure is not what you expected, the
 journal shows the entry that caused it.
 :::
 
-## With Pro
+## Bills, the bank, and the rest of the books
 
-Pro adds the parts a growing business needs: [bills you owe](/pro), recurring
-bills, bank statement reconciliation, budgets by month, multi-currency, and the
-further reports — trial balance, cash flow, tax summary, income and expenses by
-category, aged receivables and payables, and CSV export. Underneath, the free
-books stay exactly as they are.
-
-Everything below needs [Pro](/pro).
+Beyond the everyday books there are the parts a growing business needs: bills
+you owe, recurring bills, bank statement reconciliation, budgets by month,
+multi-currency, and the further reports (trial balance, cash flow, tax summary,
+income and expenses by category, aged receivables and payables, and CSV
+export). They all post to the same ledger as everything above.
 
 ### Bills and suppliers
 
@@ -269,7 +267,7 @@ one. An entry can be reversed once.
 
 ### Jobs, departments and places
 
-Pro can tag money with what it was for and where. Set up **Jobs and
+You can tag money with what it was for and where. Set up **Jobs and
 departments** and **Branches and sites** at the top of the Bills screen, then
 choose them on a bill line under **For** and **Where**. The tags travel on the
 journal lines themselves.

@@ -5,13 +5,15 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL v3" src="https://img.shields.io/badge/license-AGPL--3.0-2f6f62"></a>
   <a href="https://github.com/Sentrello/Sentrello/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Sentrello/Sentrello/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Sentrello/Sentrello/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/Sentrello/Sentrello/actions/workflows/codeql.yml/badge.svg"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/Sentrello/Sentrello"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/Sentrello/Sentrello/badge"></a>
   <a href="https://bun.sh"><img alt="Bun 1.3.14" src="https://img.shields.io/badge/bun-1.3.14-000000"></a>
   <a href="https://www.postgresql.org/"><img alt="PostgreSQL 17" src="https://img.shields.io/badge/postgres-17-336791"></a>
   <a href="https://www.typescriptlang.org/"><img alt="TypeScript strict" src="https://img.shields.io/badge/typescript-strict-3178c6"></a>
   <br>
   <a href="https://github.com/orgs/Sentrello/packages"><img alt="Container image" src="https://img.shields.io/badge/image-ghcr.io%2Fsentrello%2Fcore-0db7ed"></a>
   <img alt="Self-hosted" src="https://img.shields.io/badge/hosting-self--hosted-2f6f62">
-  <img alt="No per-seat pricing" src="https://img.shields.io/badge/pricing-no%20per--seat-2f6f62">
+  <img alt="Free and open source" src="https://img.shields.io/badge/price-free-2f6f62">
   <a href="#project-status"><img alt="Status: stable, v1" src="https://img.shields.io/badge/status-stable%20v1-2f6f62"></a>
   <a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-555555"></a>
 </p>
@@ -24,11 +26,11 @@
 </div>
 <p align="center">
   Sentrello is a Unified Business Management Platform (UBM) for small businesses: CRM, Accounting, Booking, Shop, Subscriptions, Projects, Links, Newsletter, Documentation, Storage and SEO.<br>
-  Start with the free core. If you need more upgrade to Pro, and add only the modules you need.<br>
+  Free and open source, every module of it. Turn on the ones you need and leave the rest put away.<br>
 </p>
 <div align="center">
 
-### **One Server, One Price, No Per-Person Charge**
+### **One Server, Every Module, No Per-Person Charge**
 
 </div>
 
@@ -46,10 +48,9 @@ curl -fsSL https://get.sentrello.com | bash
 install podman-compose`, or `pip3 install podman-compose`. Podman stopped
 bundling one, and the installer will tell you the same thing if it is missing.
 
-The installer asks four things — a license key if you have one, a domain, an
-administrator email, and whether to send usage reports (the answer is no unless
-you change it) — generates its own database password and signing secrets, starts PostgreSQL and the app, and runs
-migrations. A few minutes later you have a working instance. Put a reverse proxy
+The installer asks two things, a domain and an administrator email, then
+generates its own database password and signing secrets, starts PostgreSQL and
+the app, and runs migrations. A few minutes later you have a working instance. Put a reverse proxy
 with TLS in front of it and you're done.
 
 Prefer to look before you run a script? It's [right
@@ -78,8 +79,8 @@ person and every one of those bills goes up again.
 The usual dodge is to share one login. That works right up until you need to
 know who changed the invoice.
 
-**Sentrello is the whole thing, on one server, for one price, with as many
-people as you like.** Raise an invoice and it is in the ledger before you close
+**Sentrello is the whole thing, on one server, free, with as many people as
+you like.** Raise an invoice and it is in the ledger before you close
 the tab. A form on your website drops a lead into the pipeline you actually
 look at. The profit and loss is computed from journal entries, so it is right
 by construction rather than right because somebody reconciled a spreadsheet on
@@ -93,15 +94,15 @@ running and your data keeps being readable.
 - **Give everyone their own account,** with the permissions their job needs,
   because it costs nothing to do so. Audit trails only work when people sign in
   as themselves.
-- **Nothing about your customers reaches us.** A paid instance sends one
-  license check an hour — a key and an instance id. A Free instance need never
-  contact us at all.
-- **Start free and stay free if you like.** The free core is not a trial. It
-  doesn't expire and doesn't need a license key. One block on the dashboard
-  says what Pro adds, and the pages your customers see carry a "Powered by
-  Sentrello" line. That is the whole of it.
-- **Grow by module, not by seat.** Add a shop, a booking diary or a newsletter
-  when the business needs one, and pay nothing for the ones it doesn't.
+- **Nothing about your customers reaches us.** An instance never phones home.
+  The one call it makes on its own account is asking GitHub whether a newer
+  release exists, and only when you press the button.
+- **Free means all of it.** No trial, no key, nothing that expires, and no
+  edition with the good half held back. What we ask in return is the
+  "Powered by Sentrello" line on the pages your customers see.
+- **Grow by module, not by seat.** Turn on a shop, a booking diary or a
+  newsletter when the business needs one. The rest stay out of your sidebar
+  until you want them.
 
 One command puts it on a $6 VPS. Go and take it for a walk.
 
@@ -110,9 +111,7 @@ One command puts it on a $6 VPS. Go and take it for a walk.
 ## What it looks like
 
 Every screenshot in the documentation is a real instance, captured by an
-automated run against a live server. Nothing is a mock-up. The screens below
-are the free core and need no license key; the ones in the module and Pro pages
-are the same run against an instance that has one.
+automated run against a live server. Nothing is a mock-up.
 
 ![Money owed, overdue invoices, pipeline value and the server's own health](docs/images/dashboard.png)
 
@@ -121,121 +120,71 @@ are the same run against an instance that has one.
 settings, screen by screen.
 
 ---
-## Free vs Pro
+## What's in it
 
-The **free core** is this repository: AGPLv3, no license key, no expiry, and no
-per-person charge on any tier. It is a real product, not a trial.
+**The platform** is what every instance runs: the dashboard, CRM with custom
+fields and automations, quotes and invoices with recurring schedules and
+online card payments, and double-entry accounting with bills, bank feeds and
+reconciliation, budgets, fixed assets and multi-currency. Users, roles and
+settings sit underneath all of it.
 
-**Pro** is a subscription that unlocks the paid half of the modules already in
-the core — the same screens, opened up — and gives you access to buy the
-optional modules, which are not sold on their own. It is **per instance, not per
-person**: hiring somebody costs nothing.
+**The tax work comes with it.** The UK VAT return in the nine boxes Making Tax
+Digital expects, the Canadian GST/HST return, US sales tax with the state nexus
+thresholds, the EU One Stop Shop return, and a structured EN 16931 e-invoice.
+Every one of those is computed from the ledger.
 
-**The tax work is free, all of it.** The UK VAT return in the nine boxes
-Making Tax Digital expects, the Canadian GST/HST return, US sales tax with the
-state nexus thresholds, the EU One Stop Shop return, and a structured EN 16931
-e-invoice — every one of those is in this repository, computed from the ledger,
-and runs on an instance with no license key at all.
-
-Dropping back to free leaves every record you created in place and in the same
-database. The Pro screens simply stop — which means the records only they can
-reach, like bills, vendors, budgets and fixed assets, are still readable but no
-longer exportable from inside the app. Export those before you cancel.
-
-One other thing worth knowing before you compare: a free instance carries a
-"Powered by Sentrello" line on the pages your customers land on — the sign-in
-screen, a form's thank-you page, an invoice opened from a link. Replacing it
-with your own, or removing it, is a Pro feature.
-
-**[The full comparison, line by line →](https://docs.sentrello.com/docs/free-vs-pro)**
+**[What each part does →](https://docs.sentrello.com/docs/core)**
 
 ---
 ## The optional modules
 
-Each is a whole application, not a feature — and each is built so another
+Each is a whole application, not a feature, and each is built so another
 module can consume what it produces: the Shop's orders reach Accounting, a
-booking becomes an invoice. They need a Pro subscription underneath; none is
-sold against the free core.
+booking becomes an invoice. They're all in this repository and in every
+install. An administrator turns one on from **Settings → Modules**, and puts
+it away the same way.
 
-| Module | What it is | Availability |
+| Module | What it is | Status |
 |---|---|---|
-| **[Booking](https://docs.sentrello.com/docs/modules/booking)** | Diary, availability, who takes which appointment, and a page customers book themselves on | Available |
-| **[Shop](https://docs.sentrello.com/docs/modules/shop)** | Products, stock by location, storefront, checkout and payments | Available |
-| **[Subscriptions](https://docs.sentrello.com/docs/modules/subscriptions)** | Plans, subscribers, trials, pauses, and a customer who can change or cancel their own | Available |
-| **Projects** | Projects, tasks, boards, milestones, and the hours that become invoice lines | Available |
-| **[Links](https://docs.sentrello.com/docs/modules/links)** | Short links on your own domain, and the click → signup → sale chain | Available |
-| **[Newsletter](https://docs.sentrello.com/docs/modules/newsletter)** | Lists, segments, templates, campaigns and delivery | Available |
-| **[Documentation](https://docs.sentrello.com/docs/modules/docs)** | Publishes your own documentation site | Available |
-| **[Storage](https://docs.sentrello.com/docs/modules/storage)** | Folders, versions, sharing and retention, with warnings before a certificate lapses | Available |
-| **[SEO](https://docs.sentrello.com/docs/modules/seo)** | Keyword research, rank tracking, audits, backlinks, competitors — see below | Available |
-| **POS** | Ring up a sale in person, take the money, and the books are written without anybody typing it again. Needs the Shop | **In development — not for sale** |
-| **HR** | Records for the people who work for you, and the time off they take | **Being built** |
-| **Helpdesk** | Customer questions arriving as tickets in a queue, rather than into one person's inbox | **Being built** |
+| **[Booking](https://docs.sentrello.com/docs/modules/booking)** | Diary, availability, who takes which appointment, and a page customers book themselves on | Included |
+| **[Shop](https://docs.sentrello.com/docs/modules/shop)** | Products, stock by location, storefront, checkout and payments | Included |
+| **[Subscriptions](https://docs.sentrello.com/docs/modules/subscriptions)** | Plans, subscribers, trials, pauses, and a customer who can change or cancel their own | Included |
+| **[Projects](https://docs.sentrello.com/docs/modules/projects)** | Projects, tasks, boards, milestones, and the hours that become invoice lines | Included |
+| **[Links](https://docs.sentrello.com/docs/modules/links)** | Short links on your own domain, and the click → signup → sale chain | Included |
+| **[Newsletter](https://docs.sentrello.com/docs/modules/newsletter)** | Lists, segments, templates, campaigns and delivery | Included |
+| **[Documentation](https://docs.sentrello.com/docs/modules/docs)** | Publishes your own documentation site | Included |
+| **[Storage](https://docs.sentrello.com/docs/modules/storage)** | Folders, versions, sharing and retention, with warnings before a certificate lapses | Included |
+| **[SEO](https://docs.sentrello.com/docs/modules/seo)** | Keyword research, rank tracking, audits, backlinks, competitors. See below | Included |
+| **[POS](https://docs.sentrello.com/docs/modules/pos)** | Ring up a sale in person, take the money, and the books are written without anybody typing it again | Included, needs Shop |
+| **HR** | Records for the people who work for you, and the time off they take | Being built |
+| **Helpdesk** | Customer questions arriving as tickets in a queue, rather than into one person's inbox | Being built |
 
-**POS is not for sale, and has no date.** It was withdrawn from the catalog
-on 15 September 2026 on its own review, and most of what that review was
-waiting for has since been built: the cash controls a till needs (void, refund,
-comp, discount, a blind drawer count, a receipt and the closure it printed), a
-card reader the till drives rather than one somebody taps beside it, table
-service with floors and sections, a kitchen pass, tips and a mandatory service
-charge with the disclosure one lawfully needs, a per-person shift report, two
-bills joining into one, a screen the customer reads over the counter, a
-rehearsal mode that posts nothing anywhere, and paper: receipts off a roll,
-chits in the kitchen, and a drawer that springs open when cash goes in it —
-reached either by dialling the printer or, by default, by the printer polling us,
-which works wherever the instance is and queues what a printer that is switched
-off would otherwise lose.
+**The POS is the youngest of them.** It has the cash controls a till needs
+(void, refund, comp, discount, a blind drawer count, a receipt and the closure
+it printed), a card reader the till drives, table service with floors and
+sections, a kitchen pass, tips and service charges, a per-person shift report,
+a customer-facing screen, a rehearsal mode that posts nothing, and receipt and
+kitchen printers. What it doesn't have yet: routing a chit between kitchen
+stations, a printer plugged in by USB rather than reached over a network, and
+fiscalisation. That last one is permanent, so the POS isn't for markets that
+require a certified device.
 
-What is still missing: routing a chit between kitchen stations, a printer plugged
-in by USB rather than reached over a network, and fiscalisation — no certified
-device and no live link to a tax authority, which is permanent and rules out
-those markets that require one.
-
-Nothing here says when it returns, because we do not know. When it does it is a
-**plugin**: it needs Shop, it is bought separately at half a module's price,
-and it shares Shop's catalog rather than keeping a menu of its own.
-
-**HR and Helpdesk are being built, and are not dated either.** Neither has
-code yet, so anything said about them here beyond what they are for would be a
-guess with a quarter attached. They are separate modules, split apart on
-purpose: a business that wants a ticket queue rarely wants a leave calendar in
-the same week.
-
-Projects is a module like the others, bought on its own. It shipped inside Pro
-until 15 September 2026, which meant every Pro subscriber got it whether they
-wanted it or not and nobody could buy it deliberately.
+**HR and Helpdesk are being built, and aren't dated.** Neither has code yet,
+so anything said about them here beyond what they're for would be a guess.
 
 ---
 
 ## SEO, and the one thing it does differently
 
-Every other module runs entirely on your server. SEO cannot: keyword volumes,
+Every other module runs entirely on your server. SEO can't: keyword volumes,
 rankings and backlink graphs come from a search-data provider, because nobody
 self-hosts a search index.
 
-So it is the one module with **two ways to buy the data**, chosen in a single
-setting — our cloud at the provider's cost plus 40% with an allowance included,
-or your own provider account, talking to them directly with nothing passing
-through us. The second earns us nothing and exists because an agency large
-enough to hit a provider's minimum deposit is exactly the one that would object
-to its clients' keywords transiting somebody else's server.
+So you connect your own provider account in the module's settings, and your
+server talks to them directly. Nothing passes through us, and until an account
+is connected the module tells you that's what it's waiting for.
 
-**[What the module does, and how the two options differ →](https://docs.sentrello.com/docs/modules/seo)**
-
----
-## Founder pricing
-
-**v1 shipped on 1 October 2026, and the window is open now.** Everything is
-**40% off until 31 December 2026**, and what you start on is what you keep —
-through every release, and through every module you add two years from now.
-Locked for as long as the subscription stays active, not an introductory rate
-that steps up next year. Cancel and the rate leaves with it.
-
-Nothing is sold before it exists: a module that is not finished is not on the
-price list, at any price. One that is finished inside the window goes on sale
-at the founder price like everything else, so waiting for it costs you nothing.
-
-One window, one set of dates, and nobody gets a better one by asking.
+**[What the module does →](https://docs.sentrello.com/docs/modules/seo)**
 
 ---
 
@@ -245,14 +194,13 @@ A **modular monolith**: one deployable service that discovers feature modules at
 startup. One container to run and one database to back up — the right trade for
 a business with no operations team.
 
-Every feature, free or paid, implements the same contract:
+Every feature implements the same contract:
 
 ```ts
 import { defineModule } from "@sentrello/module-sdk";
 
 export default defineModule({
   id: "crm",
-  tier: "free",
   register(ctx) {
     ctx.registerNav({ id: "crm", label: "CRM", group: "Sales", order: 10 });
     ctx.app.get("/api/contacts", requireSession(), requirePermission({ crm: ["read"] }), handler);
@@ -260,11 +208,11 @@ export default defineModule({
 });
 ```
 
-Paid features are gated twice: the loader refuses to register a module the
-license doesn't cover, and each route checks permissions independently. Licenses
-are Ed25519-signed tokens verified **offline** against a public key embedded in
-this repository — so an instance keeps working without reaching the internet,
-and a missing or expired token degrades to Free rather than breaking.
+A module an administrator can switch on and off says `optional: true`, and one
+that needs another says so in `requires` (the POS names the Shop); the loader
+starts nothing whose requirement is missing. Permissions are checked on every
+route, on the server. A screen hiding a button is a convenience; the route
+decides.
 
 | Layer | Choice |
 |---|---|
@@ -318,9 +266,9 @@ what a good pull request looks like.
 ## Project status
 
 **Stable since 1 October 2026.** The version number stopped being a warning
-that day. The free core is built and tested, the install path works end to end
-on both Docker and Podman, and a release does not go out until every test in
-four repositories is green on a database created that morning.
+that day. The platform is built and tested, the install path works end to end
+on both Docker and Podman, and a release does not go out until every test is
+green on a database created that morning.
 
 What that does not mean is that it has been run by a large number of
 businesses, because it has not. Expect rough edges and please report them —
@@ -328,8 +276,8 @@ an early release fixed the Podman path because somebody hit it, and two faults
 in 1.0.0 were found and patched the same night by installing it here from
 nothing, the way a stranger would.
 
-Live bank feeds arrived in Pro: a business connects its bank through a data
-provider and transactions arrive on their own, alongside the CSV import that is
+Live bank feeds are in: a business connects its bank through a data provider
+and transactions arrive on their own, alongside the CSV import that is
 still there for anyone who would rather not connect anything.
 
 E-invoices are **built, not proven**. The documents this produces carry the EN
@@ -347,8 +295,8 @@ to. We asked for one and were told exactly that. So ask your own provider for a
 sandbox key when you open the account, walk it, and read what comes back before
 a real invoice depends on it.
 
-Not yet available, and not promised on any date: QuickBooks or Xero sync,
-mobile apps, and the POS.
+Not yet available, and not promised on any date: sync with other accounting
+software, and mobile apps.
 
 **Markets:** the United States first, then Canada, the United Kingdom and the
 EU. That is a scoping decision, not a shipping restriction — it decides which
@@ -379,7 +327,7 @@ load it into Core, and license and sell that module on whatever terms you like.
 Core itself stays AGPL — modify Core and those changes are still copyleft — but
 the module you wrote is yours.
 
-Pro features and optional modules are separately licensed commercial software
-and are not covered by the AGPL.
+Every module in this repository, the optional ones included, is AGPL like the
+rest.
 
 Built by [Sentrello LLC](https://sentrello.com).

@@ -10,7 +10,7 @@ tags: [support]
 ## Look here first
 
 ```bash
-sudo sentrello status      # version, tier, modules, license state
+sudo sentrello status      # version and which modules loaded
 sudo sentrello logs        # what the application is actually saying
 curl -s localhost:3000/healthz
 ```
@@ -37,10 +37,6 @@ working, send an invoice to yourself at another provider — if Sentrello accept
 it and nothing arrives, the message left here and the problem is between your
 mail provider and the recipient.
 
-**The license says it cannot reach the server.** The instance keeps working on
-its last good token through a grace period. Check the server can reach
-`sentrello.com` over HTTPS.
-
 ## When you cannot sign in at all
 
 You own the machine, so there is always a way back in — and it does not require
@@ -56,25 +52,6 @@ so the usual "email yourself a reset link" is not available and there is nobody
 else to ask. Anyone who can run these already holds the machine the database is
 on, which is why they exist and why they are not behind a password. An unlock is
 recorded as having come from the host.
-
-## After you buy something
-
-```bash
-sudo sentrello activate        # sync with whatever the subscription now covers
-sudo sentrello add <module>    # fetch one module you have just bought
-```
-
-Pro's code is already in the image, so a Pro key needs nothing fetched. An
-optional module is a bundle your instance downloads, and the License screen does
-that itself where the update agent is installed. Where it is not, the screen
-says so and names the command.
-
-Either command finishes by asking your instance whether what you paid for is
-actually running, and lists it if it is. If something was fetched and did not
-start — the wrong build for your processor, a migration that failed on this
-machine — it says which module and points you at `sentrello logs app`. That is
-the case worth knowing about: the download can succeed, the restart can succeed,
-and the feature can still not be there.
 
 ## When you write to us
 

@@ -37,7 +37,7 @@ body:
     id: status
     attributes:
       label: The output of `sentrello status`
-      description: Version, tier, and which modules loaded. This is the single most useful thing in the report — most of what looks like a bug is a version or a module that is not there.
+      description: Version and which modules loaded. This is the single most useful thing in the report — most of what looks like a bug is a version or a module that is not there.
       render: text
     validations:
       required: true

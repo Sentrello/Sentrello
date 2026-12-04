@@ -10,16 +10,15 @@ tags: [platform, api]
 ## The stack
 
 One Hono application on Bun, over PostgreSQL 17 through Drizzle ORM, serves
-every route: free and paid, core and module alike. Sessions come from Better
+every route, core and module alike. Sessions come from Better
 Auth, with email and password, optionally Google, and roles scoped to an
 organization. Background jobs run in pg-boss, inside Postgres itself, so there
 is no Redis to operate.
 
 ## How a route is guarded
 
-Every path under `/api/` meets the same two gates, in the same order. The
-module decides what the route does; the host decides whether it exists and
-whether you may call it.
+Every module route under `/api/` meets the same gate. The module decides what
+the route does; the host decides whether you may call it.
 
 ```mermaid
 flowchart LR
@@ -34,7 +33,6 @@ flowchart LR
   MOD(["/api/&lt;module&gt;/*"]):::url
   EMBED(["/api/embed/*"]):::url
 
-  ENT{{"entitled?"}}:::gate
   PERM{{"requirePermission?"}}:::gate
 
   NAV["What this person may see"]:::leaf
@@ -45,20 +43,20 @@ flowchart LR
   ROOT --> API
   API --> META --> NAV
   API --> AUTHP --> SESSION
-  API --> MOD --> ENT --> PERM --> WORK
+  API --> MOD --> PERM --> WORK
   API --> EMBED --> PUBLIC
 ```
 
-A handful of branches skip both gates, and each one is meant to. `/api/embed/`
+A handful of branches skip the gate, and each one is meant to. `/api/embed/`
 is the one most people meet: an embedded form on somebody's public website has
 no session to check and no permission to hold, so it is scoped by the form's own
-key and the list of sites the business allowed. Beside it, in the free core,
+key and the list of sites the business allowed. Beside it, in the core,
 inbound mail from a provider carries a secret in its address, and a card
 processor reporting that money moved is authenticated by a signature over the
 raw body. A customer's own portal, a shared invoice and a shared quote are
 reached by a token that is the whole credential.
 
-Add a paid module and that list grows: a storefront, a booking page, a
+Turn on an optional module and that list grows: a storefront, a booking page, a
 subscribe form, a short link, a shared file, a receipt from a till. Every one
 of them is written down in a test that enumerates the routes answering a
 stranger and fails the build on a new one — so the list is complete by
@@ -68,7 +66,7 @@ rediscovering a route.
 A request passes a session check and a permission check before any handler
 runs. Every business table carries an organization and every query filters on
 it. Two tests hold that rule, so it is checked by a machine rather than
-remembered by a person. One watches the SQL each free-core route sends and fails
+remembered by a person. One watches the SQL each core route sends and fails
 the build on a read that leaves the organization out. The other puts a marked
 record in a second business and fails if it ever turns up in the first.
 
@@ -77,18 +75,15 @@ database row-level security and this is not that: the filter is in the query,
 and what makes it reliable is that every query passes through one database
 client, where the test can see it.
 
-Paid features are gated twice more, and the two gates answer differently on
-purpose:
+Two refusals look different on purpose:
 
-| Gate | When it refuses | What the caller sees |
-|---|---|---|
-| Entitlement | The license does not cover the module | **404** — the route genuinely does not exist |
-| Permission | The account may not do this | **403** |
+| When it refuses | What the caller sees |
+|---|---|
+| The module is not loaded on this instance | **404**, because the route genuinely does not exist |
+| The account may not do this | **403** |
 
-A 404 rather than a 403 for an unentitled feature is deliberate: a module the
-license does not cover is never registered at all, so there is nothing to
-forbid. It also means an instance does not enumerate what its owner has not
-bought.
+A module that did not load never registered its routes, so there is nothing to
+forbid.
 
 ## Calling it from a script
 
@@ -123,8 +118,7 @@ There is no published API reference yet. Routes still change between releases,
 and a reference published today would break under anybody who relied on it. So
 this page describes what exists without listing routes.
 
-Until the reference lands, the source is the reference. Every endpoint in the
-free core is readable in
+Until the reference lands, the source is the reference. Every endpoint is readable in
 [the public repository](https://github.com/Sentrello/Sentrello), registered
 through the same `defineModule` contract described in
 [Extending Sentrello](/platform/extensible).

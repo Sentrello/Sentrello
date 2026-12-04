@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Open this before writing code for anything larger than a fix — not as bureaucracy, but so nobody spends a weekend on something that turns out to belong in a paid module, or that we have already tried and rejected for a reason worth knowing.
+        Open this before writing code for anything larger than a fix — not as bureaucracy, but so nobody spends a weekend on something we have already tried and rejected for a reason worth knowing.
 
   - type: textarea
     id: problem
@@ -46,7 +46,7 @@ body:
         - The dashboard
         - Settings, backups, upgrading, the installer
         - The module system or the SDK
-        - A paid module (Shop, Booking, POS, Links, Newsletter, Documents, Docs, SEO, Subscriptions)
+        - An optional module (Shop, Booking, POS, Subscriptions, Projects, Links, Newsletter, Storage, Docs, SEO)
         - Something else, or more than one
     validations:
       required: true
@@ -54,4 +54,4 @@ body:
   - type: markdown
     attributes:
       value: |
-        **One thing worth knowing.** This repository is the free core, under the AGPLv3. Pro features and the paid modules are not here and cannot be merged here whatever the quality of the code — so if the idea clearly belongs in one of those, say so and we will talk about it anyway. Plenty of what is in the core arrived that way.
+        **One thing worth knowing.** Everything lives in this one repository, under the AGPLv3: the platform and every module. So whichever part your idea belongs to, this is the place to raise it.

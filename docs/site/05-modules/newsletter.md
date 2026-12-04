@@ -44,7 +44,7 @@ Single or double opt-in.
 
 :::info[Double opt-in is a property of the list]
 On a double opt-in list, nobody is written to until they confirm. In several of
-the markets Sentrello is sold into, the difference between that and not is the
+the markets Sentrello is built for, the difference between that and not is the
 difference between marketing and an offence.
 :::
 
@@ -101,7 +101,7 @@ Either can be switched off, and off means nothing is written down at all.
 
 What is **not** on is tying a read or a click to the person who made it. The
 counts are kept and the identity is not, which is the difference between a
-measurement and a record about somebody — and in every market this is sold
+measurement and a record about somebody — and in every market this is built
 into, that second thing is the business's decision rather than ours. Turn it on
 in Privacy if the business wants it, and read the obligations that come with it
 first.

@@ -35,8 +35,8 @@ Fixes #
 - [ ] Every commit is signed off (`git commit -s`) — CI checks this first. The
       [DCO](https://developercertificate.org/) is the whole of it; there is no
       agreement to sign.
-- [ ] Nothing here belongs to Pro or a paid module. This repository is the free
-      core and cannot take them, whatever the quality of the code.
+- [ ] Everything here is yours to contribute under the AGPLv3, and nothing is
+      copied from a project whose license does not allow it.
 
 <!--
 If it touches money, the ledger, permissions or a migration, the four rules in

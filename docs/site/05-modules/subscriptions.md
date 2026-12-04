@@ -50,7 +50,7 @@ the ledger like any other: one set of books, and one place money is both
 recognized and chased from.
 
 The run that raises it belongs to this module, and it is the only thing that
-bills a subscription, even with Pro's recurring invoices running beside it.
+bills a subscription, even with recurring invoices running beside it.
 That is deliberate. Two things that each believe they own a renewal is how
 somebody gets charged twice.
 
@@ -118,7 +118,7 @@ same function answers both — so the figure you read here is the figure that
 arrives.
 
 **A night that didn't run is caught up on the next one that does.** Say the
-server was down for a week, or your licence lapsed for a month. The next run
+server was down for a week. The next run
 bills every period that came round in the meantime, oldest first, each on its
 own invoice and each dated the day its period began, so March's invoice says
 March whenever it went out. It's due on your usual terms counted from the day
@@ -490,25 +490,3 @@ payment** setting above.
   between the sale and a mid-cycle change, the unused days keep the rate they
   were sold at. Re-reading the rate would restate a supply that has already
   been invoiced, and that is a correction rather than a proration.
-
-## If the module lapses
-
-You keep every subscription you sold. The records are the platform's own,
-and nothing is deleted or altered — but **billing stops**. The run that
-turns a subscription into an invoice belongs to this module, so when the
-module goes, the invoices stop being raised.
-
-It is worth saying plainly, because the alternative is finding out when
-somebody notices the money has not arrived.
-
-Nothing is lost by it. Every subscription stands, with its price, its
-discount and its next date, and the day the license comes back the run
-picks them up and carries on from where it stopped. If you would rather
-keep billing without the module, each one can be re-made as a recurring
-invoice before you let it go. Recurring invoices come with Pro.
-
-**The subscriber's own page goes too**, and that is the part worth acting on
-before rather than after. Pause, resume and cancel reach a subscriber through a
-link this module serves, so when the module stops loading the link stops
-answering and somebody wanting to cancel has to ask you instead. End the ones
-that should end while the screens are still there.
