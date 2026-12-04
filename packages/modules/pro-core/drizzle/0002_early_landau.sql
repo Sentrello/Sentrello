@@ -1,0 +1,1 @@
+ALTER TABLE "workflows"."definitions" ADD COLUMN "webhook_secret" text;

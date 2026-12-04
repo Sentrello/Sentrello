@@ -78,6 +78,21 @@ step() {
     echo "FAILED"
     printf '%s\n' "$out" | tail -20 | sed 's/^/      /'
     failed=1
+    # A missing relation is almost never the code's fault.
+    #
+    # The platform owns one schema and each module makes its own, so the
+    # moment either moves, a suite fails on tables rather than on anything it
+    # did — and the failure names files nobody touched. Two sessions were
+    # spent on that, and another on 21 September when test files raced each
+    # other to CREATE SCHEMA. Say the fix rather than leaving it to be
+    # remembered.
+    case "$out" in
+      *"does not exist"*)
+        printf '      —\n'
+        printf '      A table is missing, which is a levelling problem, not a code one:\n'
+        printf '        DATABASE_URL="%s" bun run db:migrate\n' "$DATABASE_URL"
+        ;;
+    esac
   fi
 }
 
@@ -92,6 +107,10 @@ step() {
 # The lint step below already fails on anything the formatter would fix, so
 # checking is the whole job. Run `bunx biome check --write .` to apply.
 step "typecheck" ./node_modules/.bin/tsc -b --force
+# The cross-module suite is a program of its own: it compiles several modules'
+# sources at once, which a project in the build above may not do. Its tsconfig
+# says what leaving it unchecked cost.
+step "typecheck+" ./node_modules/.bin/tsc -p packages/modules-test
 if [ -x ./node_modules/.bin/biome ]; then
   step "lint" ./node_modules/.bin/biome check .
 fi
@@ -146,7 +165,13 @@ step_leftovers() {
       and n.nspname not in ('pg_catalog', 'information_schema')
       and (a.attname like 'next\_%\_at'
            or a.attname in ('due_at', 'due_date', 'send_at', 'scheduled_at',
-                            'starts_at', 'run_at', 'retry_at', 'process_at'))
+                            'starts_at', 'run_at', 'retry_at', 'process_at',
+                            -- A waiting automation and a job that comes round
+                            -- again. Both are swept across every organization
+                            -- and neither is spelled like the rest: wake_at
+                            -- resumes a run mid-way and finishes what it was
+                            -- doing, and next_on copies a whole project.
+                            'wake_at', 'next_on'))
       and exists (select 1 from pg_attribute w
                    where w.attrelid = c.oid and w.attname = 'organization_id'
                      and w.attnum > 0 and not w.attisdropped)"

@@ -1,12 +1,12 @@
 import type { SentrelloModule } from "@sentrello/module-sdk";
 
 /**
- * Modules from the sibling repositories, loaded *if they are installed*.
+ * The optional modules under `packages/modules`, loaded *if they are present*.
  *
- * They are deliberately not dependencies of this package: Core runs on its
- * own, and each of these is a package somebody adds beside it. In development
- * they appear via `bun link` from the sibling Pro and Modules repositories; a
- * release image carries them already.
+ * In a checkout they are workspace packages this one depends on, so each
+ * resolves by name. They are still asked for one at a time and at runtime
+ * rather than imported at the top of the host: an installation may carry some
+ * and not others, and one that is absent is normal rather than an error.
  *
  * Every one that is present loads.
  */
@@ -186,7 +186,7 @@ export async function discoverOptionalModules(
 ): Promise<SentrelloModule[]> {
   const found: SentrelloModule[] = [];
 
-  // development: bundles linked into node_modules by `bun link`
+  // a checkout: the workspace packages, resolved by name
   for (const name of packages) {
     try {
       const mod: unknown = await import(name);

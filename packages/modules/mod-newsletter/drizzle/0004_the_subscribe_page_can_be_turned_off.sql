@@ -1,0 +1,1 @@
+ALTER TABLE "newsletter"."settings" ADD COLUMN "subscribe_page_enabled" boolean DEFAULT true NOT NULL;

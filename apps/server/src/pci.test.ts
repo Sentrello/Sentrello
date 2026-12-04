@@ -36,6 +36,23 @@ const ROOTS = [
 const CARDHOLDER =
   /\b(card_?number|cardNum|pan_?number|cvv2?|cvc2?|security_?code|exp_?month|exp_?year|expiry_?month|expiry_?year|track_?data)\b/i;
 
+/**
+ * Files that name one of those fields without holding a card.
+ *
+ * Named one by one, with the reason, because each is a decision: a wildcard
+ * here would cover the next file that really does take a number.
+ */
+const NAMES_A_FIELD_WITHOUT_HOLDING_ONE: Record<string, string> = {
+  "modules/mod-shop/src/audit.ts":
+    "the pattern that strips such a field out of an audit entry before it is stored",
+  "modules/mod-subscriptions/src/schema.ts":
+    "the brand, last four digits and expiry the processor reports for a saved card — never the number, never the security code",
+  "modules/mod-subscriptions/src/autopay-routes.ts":
+    "reading those same three facts off the processor's answer",
+  "modules/mod-subscriptions/src/personal-data.ts":
+    "showing them in what is held about a person, so the export is complete",
+};
+
 const files = ROOTS.flatMap((root) => {
   try {
     return sourceFiles(root, [".ts", ".tsx"]);
@@ -60,8 +77,10 @@ test("no card number, expiry or security code appears anywhere", () => {
   for (const file of files) {
     const text = readFileSync(file, "utf8");
     if (CARDHOLDER.test(text)) {
+      const relative = file.split("/packages/")[1] ?? file;
+      if (relative in NAMES_A_FIELD_WITHOUT_HOLDING_ONE) continue;
       const line = text.split("\n").findIndex((l) => CARDHOLDER.test(l));
-      offenders.push(`${file.split("/packages/")[1] ?? file}:${line + 1}`);
+      offenders.push(`${relative}:${line + 1}`);
     }
   }
   expect(offenders).toEqual([]);

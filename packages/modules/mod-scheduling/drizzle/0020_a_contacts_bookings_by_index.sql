@@ -1,0 +1,1 @@
+CREATE INDEX "scheduling_bookings_contact_idx" ON "scheduling"."scheduling_bookings" USING btree ("organization_id","contact_id");

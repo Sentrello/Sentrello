@@ -1,0 +1,1 @@
+ALTER TABLE "newsletter"."campaign_messages" ADD COLUMN "claimed_at" timestamp;

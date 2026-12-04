@@ -34,7 +34,13 @@
     "ignore": [
       "**/dist/**",
       "**/dist-types/**",
+      "**/dist-ui-types/**",
       "**/node_modules/**",
+      "**/ui/index.js",
+      "**/ui/index.css",
+      "packages/modules/mod-docs/assets/**",
+      "packages/modules/*/drizzle/meta/**",
+      "out/**",
       "packages/db/drizzle/**",
       "packages/db/src/auth-schema.ts",
       "docs/**",

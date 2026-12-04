@@ -1,0 +1,12 @@
+{
+  "name": "@sentrello/modules-test",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@sentrello/auth": "*",
+    "@sentrello/db": "*",
+    "@sentrello/module-sdk": "*"
+  },
+  "license": "AGPL-3.0-or-later"
+}

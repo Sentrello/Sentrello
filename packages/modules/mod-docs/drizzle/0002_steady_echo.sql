@@ -1,0 +1,1 @@
+ALTER TABLE "doc_sites" ADD COLUMN "font_family" text;

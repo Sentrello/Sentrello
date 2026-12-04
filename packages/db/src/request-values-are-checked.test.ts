@@ -33,7 +33,23 @@ const REPO = resolve(import.meta.dir, "../../..");
  * that fails on a busy box rather than on a bug teaches people to skip it.
  */
 const SWEEP_TIMEOUT = 60_000;
-const WHERE = ["packages", "apps"];
+/*
+ * The platform's own packages and the two applications. The optional modules
+ * under `packages/modules` are swept by their own copies of this file, one per
+ * family, because the sweep follows a value into whatever helper it is handed
+ * to: asked of everything at once it reports the validators in
+ * `module-sdk/src/custom-fields.ts` and `db/src/timezone.ts` for being given a
+ * request value by a module's route, which is what a validator is for.
+ */
+const WHERE = [
+  "packages/auth",
+  "packages/db",
+  "packages/email",
+  "packages/jobs",
+  "packages/module-sdk",
+  "packages/modules-free",
+  "apps",
+];
 
 test("there is source to sweep", () => {
   expect(sourcesUnder(REPO, WHERE).length).toBeGreaterThan(200);

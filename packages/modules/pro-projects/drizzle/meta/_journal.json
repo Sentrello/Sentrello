@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1788809305314,
+      "tag": "0000_orange_centennial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1788871533881,
+      "tag": "0001_absent_colossus",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790556453686,
+      "tag": "0002_every_row_says_whose_it_is",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791294931298,
+      "tag": "0003_a_row_that_changes_says_when",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791877416394,
+      "tag": "0004_a_schedule_remembers_its_day",
+      "breakpoints": true
+    }
+  ]
+}

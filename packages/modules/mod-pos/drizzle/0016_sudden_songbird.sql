@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."settings" ADD COLUMN "void_made_needs_manager" boolean DEFAULT true NOT NULL;

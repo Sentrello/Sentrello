@@ -1,0 +1,1 @@
+ALTER TABLE "shop"."checkouts" ADD COLUMN "in_person" boolean DEFAULT false NOT NULL;

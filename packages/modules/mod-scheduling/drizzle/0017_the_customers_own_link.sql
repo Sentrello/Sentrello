@@ -1,0 +1,1 @@
+CREATE INDEX "scheduling_bookings_manage_idx" ON "scheduling"."scheduling_bookings" USING btree ("manage_token");

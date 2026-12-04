@@ -1,0 +1,13 @@
+-- The "default domain" nothing ever set.
+--
+-- `domains.is_default` has been on this table since the first migration and
+-- was never written by anything: no route accepted it, no form offered it,
+-- and every read of a domain ignored it. It is false on every row of every
+-- instance, so dropping it takes no decision away from anybody.
+--
+-- The question it was meant to answer — which host a new link goes on — has
+-- a better answer on screen already: the link form's "On" select, which
+-- lists the verified domains and says out loud which one is being used. A
+-- hidden default competing with a visible select is how somebody prints a
+-- poster carrying the wrong host.
+ALTER TABLE "links"."domains" DROP COLUMN "is_default";

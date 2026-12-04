@@ -42,6 +42,78 @@
     },
     {
       "path": "./packages/modules-free/archive"
+    },
+    {
+      "path": "./packages/modules/mod-docs"
+    },
+    {
+      "path": "./packages/modules/mod-docs/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/mod-documents"
+    },
+    {
+      "path": "./packages/modules/mod-documents/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/mod-links"
+    },
+    {
+      "path": "./packages/modules/mod-links/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/mod-newsletter"
+    },
+    {
+      "path": "./packages/modules/mod-newsletter/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/mod-pos"
+    },
+    {
+      "path": "./packages/modules/mod-pos/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/mod-scheduling"
+    },
+    {
+      "path": "./packages/modules/mod-scheduling/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/mod-seo"
+    },
+    {
+      "path": "./packages/modules/mod-seo/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/mod-shop"
+    },
+    {
+      "path": "./packages/modules/mod-shop/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/mod-subscriptions"
+    },
+    {
+      "path": "./packages/modules/mod-subscriptions/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/pro-accounting"
+    },
+    {
+      "path": "./packages/modules/pro-accounting/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/pro-core"
+    },
+    {
+      "path": "./packages/modules/pro-core/tsconfig.ui.json"
+    },
+    {
+      "path": "./packages/modules/pro-projects"
+    },
+    {
+      "path": "./packages/modules/pro-projects/tsconfig.ui.json"
     }
   ]
 }

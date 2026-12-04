@@ -1,0 +1,1 @@
+ALTER TABLE "storage"."documents" ADD COLUMN "expiry_notified_at" timestamp;

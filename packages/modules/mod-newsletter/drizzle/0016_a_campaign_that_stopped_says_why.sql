@@ -1,0 +1,1 @@
+ALTER TABLE "newsletter"."campaigns" ADD COLUMN "paused_reason" text;

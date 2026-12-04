@@ -1,0 +1,13 @@
+-- New instances stop recording who opened what.
+--
+-- `identify_tracking` defaulted to true, so an instance that had never been
+-- near this setting kept a row naming which subscriber opened which campaign,
+-- from its first send, with nobody having chosen it. Counting is one thing;
+-- naming is another.
+--
+-- The default moves and the rows do not. An instance already sending has a
+-- value — chosen, or inherited from the old default — and flipping it here
+-- would change what a business is measuring in the middle of a campaign,
+-- which is worse than the thing it fixes. On an old instance the switch is
+-- where it has always been: Settings, Privacy.
+ALTER TABLE "newsletter"."settings" ALTER COLUMN "identify_tracking" SET DEFAULT false;

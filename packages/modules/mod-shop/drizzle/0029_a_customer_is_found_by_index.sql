@@ -1,0 +1,2 @@
+CREATE INDEX "shop_orders_contact_idx" ON "shop"."orders" USING btree ("organization_id","contact_id");--> statement-breakpoint
+CREATE INDEX "shop_orders_email_idx" ON "shop"."orders" USING btree ("organization_id",lower("email"));

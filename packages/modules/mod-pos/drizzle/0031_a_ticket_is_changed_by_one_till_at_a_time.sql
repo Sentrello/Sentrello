@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."tickets" ADD COLUMN "claim_expires_at" timestamp;

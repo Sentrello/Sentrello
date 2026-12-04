@@ -28,16 +28,20 @@ const ROOTS = ["packages", "apps/server/src"];
 const NOT_THE_SERVER = /\/ui\/|apps\/web\//;
 
 /**
- * And the script this server writes for somebody else's website.
+ * And the scripts this server writes for somebody else's website.
  *
- * `forms-loader.ts` is a string of JavaScript served to a visitor's browser
- * — the calls in it are made from that page and hold nothing of ours. Named
- * rather than pattern-matched, because a second file like this should be a
- * decision somebody writes down rather than a wildcard that quietly covers
- * the next real one.
+ * Each of these is a string of JavaScript served to a visitor's browser: the
+ * CRM's forms loader, the newsletter's sign-up embed, the shop's storefront
+ * embed, the docs theme. The calls in them are made from that page and hold
+ * nothing of ours. Named one by one rather than pattern-matched, because the
+ * next file like this should be a decision somebody writes down rather than a
+ * wildcard that quietly covers a real one.
  */
 const A_SCRIPT_FOR_A_BROWSER = new Set([
   "packages/modules-free/crm/src/forms-loader.ts",
+  "packages/modules/mod-newsletter/src/embed.ts",
+  "packages/modules/mod-docs/src/theme-script.ts",
+  "packages/modules/mod-shop/src/storefront-embed.ts",
 ]);
 
 function sources(dir: string, out: string[] = []): string[] {

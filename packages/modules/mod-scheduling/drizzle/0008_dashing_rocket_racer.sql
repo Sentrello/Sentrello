@@ -1,0 +1,1 @@
+ALTER TABLE "scheduling_services" ADD COLUMN "seats" integer DEFAULT 1 NOT NULL;

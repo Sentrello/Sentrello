@@ -1,0 +1,69 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1787970254113,
+      "tag": "0000_acoustic_ultimo",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1787977685738,
+      "tag": "0001_melted_warhawk",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789626154518,
+      "tag": "0002_steady_echo",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790273481637,
+      "tag": "0003_move_to_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790556649737,
+      "tag": "0004_every_row_says_whose_it_is",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790572056399,
+      "tag": "0005_a_version_you_can_never_fill",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791034649304,
+      "tag": "0006_search_is_stored_not_rebuilt",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791294891461,
+      "tag": "0007_a_row_that_changes_says_when",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791551810320,
+      "tag": "0008_a_page_brings_its_pictures",
+      "breakpoints": true
+    }
+  ]
+}

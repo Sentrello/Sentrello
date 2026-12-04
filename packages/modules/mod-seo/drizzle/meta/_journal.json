@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1788745240064,
+      "tag": "0000_tired_spot",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1788748477600,
+      "tag": "0001_regular_sinister_six",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790556728216,
+      "tag": "0002_every_row_says_whose_it_is",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790565148651,
+      "tag": "0003_a_finding_from_a_crawl_that_is_gone",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790610391696,
+      "tag": "0004_an_agent_of_the_businesss_own",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790612130338,
+      "tag": "0005_a_link_check_nobody_has_to_remember",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791294891460,
+      "tag": "0006_a_row_that_changes_says_when",
+      "breakpoints": true
+    }
+  ]
+}

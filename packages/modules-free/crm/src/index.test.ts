@@ -7,7 +7,11 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, inArray, schema } from "@sentrello/db";
 import { UNPAGED_MAX } from "@sentrello/db/list-query";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
-import { type SentrelloEnv, attachmentFile } from "@sentrello/module-sdk";
+import {
+  type SentrelloEnv,
+  attachmentFile,
+  deletionsCanBeRestored,
+} from "@sentrello/module-sdk";
 import { and, eq, like, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import crm, { displayName, toCsv } from "./index";
@@ -3150,6 +3154,10 @@ test("deleting a note removes its file from the disk, and a missing one is no ob
  * ever remove its files later: they go with it.
  */
 test("deleting a contact with no trash to restore it takes its picture and note files", async () => {
+  // Said rather than assumed. The switch is one variable in one process, and
+  // a suite that registered the module with the trash before this one ran
+  // leaves it on.
+  deletionsCanBeRestored(false);
   const contactId = await makeContact({ name: "Leaves A Face" });
   const dir = join(process.env.SENTRELLO_DATA_DIR ?? "", "crm-images");
   mkdirSync(dir, { recursive: true });

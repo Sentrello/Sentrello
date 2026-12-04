@@ -1,0 +1,1 @@
+ALTER TABLE "shop"."checkout_lines" ADD COLUMN "base_price_cents" integer;
