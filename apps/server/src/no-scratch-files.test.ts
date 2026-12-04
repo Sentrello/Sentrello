@@ -62,15 +62,24 @@ const BELONGS_AT_ROOT = new Set([
   ".env.example",
   ".gitignore",
   "ACCESSIBILITY.md",
+  // The community files: who decides, who reviews, where to ask, what is
+  // next, who runs it, and how tools are used in a contribution. GitHub
+  // looks for these at the root, and so do people.
+  "ADOPTERS.md",
+  "AI_POLICY.md",
   "CODE_OF_CONDUCT.md",
   "CONTRIBUTING.md",
+  "GOVERNANCE.md",
   "LICENSE",
+  "MAINTAINERS.md",
   // Attribution for third-party work we redistribute — the icons, under
   // CC BY 4.0. The root is where anybody looks for it, and the licence asks
   // for it to be somewhere they will.
   "NOTICE",
   "README.md",
+  "ROADMAP.md",
   "SECURITY.md",
+  "SUPPORT.md",
   "biome.json",
   // Bun's own config, and it has to be at the root: `bun test` reads it from
   // the directory it is run in, which is the whole reason the database guard

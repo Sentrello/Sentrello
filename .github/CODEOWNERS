@@ -1,0 +1,19 @@
+# Default owners for everything in the repository.
+* @jamesconwaydev @foothillsdigital
+
+# The code that signs people in and decides what they may do, the code that
+# moves money and keeps the books, and the release pipeline. A change to any
+# of these needs a second maintainer's review. Later lines win, so each path
+# lists both owners: the one who didn't write the change reviews it.
+/packages/auth/ @jamesconwaydev @foothillsdigital
+/packages/modules-free/users/ @jamesconwaydev @foothillsdigital
+/packages/db/src/ledger* @jamesconwaydev @foothillsdigital
+/packages/modules-free/money/ @jamesconwaydev @foothillsdigital
+/packages/modules-free/accounting/ @jamesconwaydev @foothillsdigital
+/packages/modules-free/invoicing/ @jamesconwaydev @foothillsdigital
+/packages/modules/pro-accounting/ @jamesconwaydev @foothillsdigital
+/packages/modules/mod-shop/ @jamesconwaydev @foothillsdigital
+/packages/modules/mod-pos/ @jamesconwaydev @foothillsdigital
+/packages/modules/mod-subscriptions/ @jamesconwaydev @foothillsdigital
+/.github/workflows/ @jamesconwaydev @foothillsdigital
+/.github/CODEOWNERS @jamesconwaydev @foothillsdigital
