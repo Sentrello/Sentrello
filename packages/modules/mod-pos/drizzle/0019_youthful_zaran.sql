@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."adjustments" ADD COLUMN "quantity" integer;

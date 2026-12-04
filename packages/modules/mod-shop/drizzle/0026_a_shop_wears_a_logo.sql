@@ -1,0 +1,1 @@
+ALTER TABLE "shop"."settings" ADD COLUMN "logo_path" text;

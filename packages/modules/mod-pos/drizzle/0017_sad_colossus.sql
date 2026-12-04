@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."operations" ADD COLUMN "request_hash" text;

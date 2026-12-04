@@ -1,0 +1,48 @@
+{
+  "name": "@sentrello/mod-shop",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./api": "./src/api.ts",
+    "./schema-sales": "./src/schema-sales.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "build:ui": "vite build"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.30.0",
+    "drizzle-orm": "^0.45.0",
+    "postgres": "^3.4.0",
+    "vite": "^6.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@types/react": "^19.0.0",
+    "@tanstack/react-query": "^5.62.0",
+    "tailwindcss": "^4.0.0",
+    "@tailwindcss/vite": "^4.0.0"
+  },
+  "peerDependencies": {
+    "@sentrello/module-sdk": "*",
+    "@sentrello/auth": "*",
+    "@sentrello/db": "*",
+    "@sentrello/email": "*"
+  },
+  "peerDependenciesMeta": {
+    "@sentrello/module-sdk": {
+      "optional": true
+    },
+    "@sentrello/auth": {
+      "optional": true
+    },
+    "@sentrello/db": {
+      "optional": true
+    },
+    "@sentrello/email": {
+      "optional": true
+    }
+  },
+  "license": "AGPL-3.0-or-later"
+}

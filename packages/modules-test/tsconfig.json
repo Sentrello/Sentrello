@@ -1,0 +1,35 @@
+{
+  /*
+   * The cross-module suite, which nothing was typechecking.
+   *
+   * These files reach into several modules at once — the one contact a
+   * shopper, a booker and a subscriber share; the sweeps every module must
+   * declare; the guards that hold one rule across all of them. They are the
+   * only tests that can catch a module breaking another, and `tsc -b` never
+   * sees them, because the root config references the packages and a composite
+   * project may not compile another project's sources.
+   *
+   * What that cost: changing `upsertContact` to report whether it created the
+   * contact broke a call here silently. Typecheck stayed green, the test wrote
+   * a bogus contact id, and the only symptom was one leftover organization —
+   * which, as `scripts/verify.sh` explains at length, makes dozens of unrelated
+   * tests in other modules fail while naming nothing.
+   *
+   * So the typecheck script runs this after the build. `noEmit`, because these
+   * are never built: they are run by `bun test`.
+   */
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "types": ["bun"]
+  },
+  /*
+   * The ambient declarations a package keeps beside its own source, because
+   * this program compiles those sources directly rather than through the
+   * packages' own configs — `mod-docs/src/types.d.ts` is what makes an untyped
+   * markdown plugin typed, and without it this fails on a package that builds
+   * perfectly well on its own.
+   */
+  "include": ["*.ts", "../modules/*/src/types.d.ts"]
+}

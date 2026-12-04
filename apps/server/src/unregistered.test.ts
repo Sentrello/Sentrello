@@ -14,16 +14,14 @@ import { sourceFiles, unregisteredRequests } from "@sentrello/module-sdk";
  * that had never existed. Each had tests on the route and tests on the screen,
  * and each test used the verb its own side already used.
  *
- * Core's screens call Core's routes *and* the commercial ones: `pro-core` adds
- * a Pro field to the invoice page rather than a page of its own. So the answer
- * depends on repositories that may not be on this machine, and the check is
- * skipped rather than run half-blind — a guard that reports a live button as
- * broken is one somebody switches off.
+ * The shell's screens call the platform's routes *and* the optional modules':
+ * `pro-core` adds a field to the invoice page rather than a page of its own.
+ * So the routes under `packages/modules` are part of the answer, and the
+ * modules' own screens are asked the same question by
+ * `packages/modules-test/unregistered.test.ts`.
  */
 const root = join(import.meta.dir, "../../..");
-const siblings = ["Pro", "Modules"].map((name) =>
-  join(root, "..", name, "packages"),
-);
+const modules = join(root, "packages/modules");
 
 const routeDirs = [
   join(root, "apps/server/src"),
@@ -36,12 +34,9 @@ const routeDirs = [
     .filter(existsSync),
 ];
 
-for (const base of siblings) {
-  if (!existsSync(base)) continue;
-  for (const m of readdirSync(base)) {
-    const dir = join(base, m, "src");
-    if (existsSync(dir)) routeDirs.push(dir);
-  }
+for (const m of readdirSync(modules)) {
+  const dir = join(modules, m, "src");
+  if (existsSync(dir)) routeDirs.push(dir);
 }
 
 /** Requests answered by something other than a module of ours. */
@@ -51,35 +46,19 @@ const ANSWERED_ELSEWHERE: Record<string, string> = {
   "api/_meta": "the host itself, not a module",
 };
 
-/**
- * Skipped, not quietly passed, without the commercial repositories beside us.
- *
- * Pro's routes are missing then, and every Pro field on a Core screen would look
- * broken — so it must not run. It must not *pass* either: this was a bare
- * `return` inside the test body, which Bun reports as a pass, and Core's CI
- * checks out this repository alone. So the one check that notices a screen
- * calling a route nobody registers reported success on every CI run it has ever
- * had, without reading a line. `skipIf` says so instead.
- */
-test.skipIf(!siblings.every(existsSync))(
-  "no screen asks for a route nobody registered",
-  () => {
-    const screenFiles = sourceFiles(join(root, "apps/web/src"), [
-      ".ts",
-      ".tsx",
-    ]);
-    const routeFiles = routeDirs.flatMap((d) => sourceFiles(d, [".ts"]));
+test("no screen asks for a route nobody registered", () => {
+  const screenFiles = sourceFiles(join(root, "apps/web/src"), [".ts", ".tsx"]);
+  const routeFiles = routeDirs.flatMap((d) => sourceFiles(d, [".ts"]));
 
-    // A sweep that found no routes would pass this without checking anything.
-    expect(routeFiles.length).toBeGreaterThan(50);
-    expect(screenFiles.length).toBeGreaterThan(20);
+  // A sweep that found no routes would pass this without checking anything.
+  expect(routeFiles.length).toBeGreaterThan(50);
+  expect(screenFiles.length).toBeGreaterThan(20);
 
-    expect(
-      unregisteredRequests({
-        routeFiles,
-        screenFiles,
-        answeredElsewhere: ANSWERED_ELSEWHERE,
-      }),
-    ).toEqual([]);
-  },
-);
+  expect(
+    unregisteredRequests({
+      routeFiles,
+      screenFiles,
+      answeredElsewhere: ANSWERED_ELSEWHERE,
+    }),
+  ).toEqual([]);
+});

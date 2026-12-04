@@ -1,0 +1,28 @@
+/*
+ * Utilities only — no preflight.
+ *
+ * Core's stylesheet already resets the page and defines the design tokens.
+ * Importing all of Tailwind here would ship a second reset that fights the
+ * first. This pass exists solely to emit the utility classes these screens
+ * use, which Core's build cannot know about.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+/* Every size the platform names, so a module compiles the same ones. */
+@import "@sentrello/module-sdk/theme.css";
+
+/*
+ * A wide dialog on a host that does not have one yet.
+ *
+ * The template editor holds an HTML document and needs the room. Core learned
+ * `<Dialog size="xl">` in the same release as this screen, but a module bundle
+ * reaches an instance before a new Core image does — so on today's hosts the
+ * prop is ignored and the editor opens at the one width Core has.
+ *
+ * This says the same thing in CSS, which the bundle brings with it. Delete it
+ * once every supported instance runs a Core that understands `size`.
+ */
+dialog:has(> div > .newsletter-wide) {
+  max-width: 64rem;
+}

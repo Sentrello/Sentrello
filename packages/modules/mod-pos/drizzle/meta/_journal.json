@@ -1,0 +1,244 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1789078967283,
+      "tag": "0000_cynical_jimmy_woo",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789079950872,
+      "tag": "0001_warm_kree",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789081942735,
+      "tag": "0002_lively_mantis",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1789662582277,
+      "tag": "0003_clever_purifiers",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789666761075,
+      "tag": "0004_young_the_liberteens",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790556721185,
+      "tag": "0005_every_row_says_whose_it_is",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790963483746,
+      "tag": "0006_neat_gargoyle",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790964274447,
+      "tag": "0007_messy_victor_mancha",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790965551023,
+      "tag": "0008_last_wither",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790965986846,
+      "tag": "0009_amusing_black_bolt",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790966370264,
+      "tag": "0010_wakeful_tyrannus",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1790969158382,
+      "tag": "0011_third_zaladane",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1790972590115,
+      "tag": "0012_plain_bromley",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790974600367,
+      "tag": "0013_sharp_blazing_skull",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790981048787,
+      "tag": "0014_dapper_tarantula",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1790981843662,
+      "tag": "0015_busy_randall_flagg",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790982469190,
+      "tag": "0016_sudden_songbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1790983404924,
+      "tag": "0017_sad_colossus",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1790984357993,
+      "tag": "0018_rainy_abomination",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1790999975508,
+      "tag": "0019_youthful_zaran",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1791041776770,
+      "tag": "0020_a_tip_is_not_a_service_charge",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1791043793632,
+      "tag": "0021_a_tip_is_shared_as_the_owner_says",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1791049583979,
+      "tag": "0022_a_code_says_who_is_serving",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1791050466626,
+      "tag": "0023_a_server_is_given_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1791052081229,
+      "tag": "0024_sandbox_is_a_rehearsal",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1791054142499,
+      "tag": "0025_a_counter_can_have_a_second_screen",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1791088190925,
+      "tag": "0026_a_printer_is_a_socket",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1791092442418,
+      "tag": "0027_a_printer_can_collect_its_own_work",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1791237171866,
+      "tag": "0028_a_share_is_what_somebody_is_owed",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1791294891459,
+      "tag": "0029_a_row_that_changes_says_when",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1791554372814,
+      "tag": "0030_a_way_of_selling_does_what_it_says",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1791650665267,
+      "tag": "0031_a_ticket_is_changed_by_one_till_at_a_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1791789510715,
+      "tag": "0032_a_till_finds_its_tickets_by_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1791793655546,
+      "tag": "0033_one_open_drawer_per_person",
+      "breakpoints": true
+    }
+  ]
+}

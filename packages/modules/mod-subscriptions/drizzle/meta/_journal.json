@@ -1,0 +1,83 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1789518127622,
+      "tag": "0000_dunning_when_a_card_fails",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789532059613,
+      "tag": "0001_discounts_on_a_subscription",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789571702106,
+      "tag": "0002_autopay_by_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1789649722620,
+      "tag": "0003_proration_on_a_mid_cycle_change",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789673211981,
+      "tag": "0004_which_discounts_survive_a_plan_change",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1789950723760,
+      "tag": "0005_pausing_is_something_you_turn_on",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790556753716,
+      "tag": "0006_every_row_says_whose_it_is",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791134376185,
+      "tag": "0007_meters_and_readings",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791141224525,
+      "tag": "0008_a_meter_that_knows_its_own_price",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791145187062,
+      "tag": "0009_a_charge_prices_several_meters",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791145201583,
+      "tag": "0010_the_first_shape_of_metering_goes",
+      "breakpoints": true
+    }
+  ]
+}

@@ -379,6 +379,20 @@ test("/healthz boots and says what loaded", async () => {
       // Taking old records off this server.
       "archive",
       "account",
+      // And the optional modules under `packages/modules`, which a checkout
+      // carries all of. In the order `OPTIONAL_MODULE_PACKAGES` asks for them.
+      "pro-core",
+      "pro-projects",
+      "pro-accounting",
+      "scheduling",
+      "shop",
+      "pos",
+      "documents",
+      "newsletter",
+      "docs",
+      "seo",
+      "subscriptions",
+      "links",
     ],
     // A bundle that will not load is reported rather than only logged: it
     // takes every feature of that module with it.
@@ -473,7 +487,9 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
   // groups by parent (`childrenOf` in `app-shell.tsx`), and the order within
   // a parent is asserted by the console test further down. What this list is
   // for is the set: every entry the loaded modules registered and nothing
-  // else, with Pro's entries absent because it is not installed here.
+  // else. The optional modules that are sold as their own section — the shop,
+  // booking, the newsletter — are loaded and absent, because nobody here has
+  // turned one on.
   expect(body.nav.map((n) => n.id)).toEqual([
     "dashboard",
     "crm-dashboard",
@@ -488,18 +504,25 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
     "deals",
     "user-sessions",
     "forms",
+    // `pro-core`'s pages under the CRM, interleaved with the console's for the
+    // reason given above: the trash, the mailbox, notes, automations, formulas.
+    "crm-trash",
     "user-auth",
+    "mailbox",
     "user-providers",
+    "crm-notes",
     "user-events",
+    "workflows",
     "user-api-keys",
+    "crm-formulas",
     /*
      * The CRM's settings moved from 5 to 9, which is why they sit here now
      * rather than three lines up.
      *
-     * At 5 they sat between the deals and the Pro half's notes, mailbox and
-     * automations — in the middle of the module, above things somebody uses
-     * every day. Settings are settings: they go at the bottom, under their own
-     * heading in the panel.
+     * At 5 they sat between the deals and the notes, mailbox and automations
+     * — in the middle of the module, above things somebody uses every day.
+     * Settings are settings: they go at the bottom, under their own heading
+     * in the panel.
      */
     "crm-settings",
     "crm",
@@ -514,11 +537,9 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
     "invoicing-dashboard",
     "quotes",
     "invoicing",
-    // Where the business stands against each state's economic-nexus line,
-    // its exemption certificates, and a period's filing figures.
-    // No "recurring" and no "subscriptions": both are the Pro half of
-    // Invoicing, which is not installed here. The routes behind them answer
-    // 404, so the sidebar must not offer either door.
+    // Recurring invoices, from `pro-accounting`. No "subscriptions": that is
+    // an optional module nobody here has turned on.
+    "recurring",
     /*
      * From here the sequence is Money's, not each half's.
      *
@@ -533,24 +554,27 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
      * sections begin at 19 rather than 10 — below them and the module sorted
      * after its own pages.
      */
-    // Spending, and Pro's bills page absent because Pro is.
+    // Spending: bills, from `pro-accounting`, then what was spent.
+    "accounting-bills",
     "accounting-money",
     /*
-     * No "accounting-accounts" under Banking, and no Banking heading here at
-     * all. The chart of accounts is a list of ledger codes and was read as a
-     * list of bank accounts for as long as it sat there; it is under the
-     * books now, where it is. Pro's banking screen is the only thing under
-     * that heading, and Pro is not installed here.
+     * No "accounting-accounts" under Banking. The chart of accounts is a list
+     * of ledger codes and was read as a list of bank accounts for as long as
+     * it sat there; it is under the books now, where it is. The banking
+     * screen is the only thing under that heading.
      */
+    "accounting-banking",
     /*
      * The books. No "accounting" entry: it was this module's head before
      * Money composed the two halves, and `App.tsx` opens the summary for it —
-     * two rows onto one screen. The Pro reports page is absent for the usual
-     * reason, a door onto an endpoint that answers nothing.
+     * two rows onto one screen.
      */
     "accounting-summary",
     "accounting-journal",
+    "accounting-reports",
     "accounting-accounts",
+    "accounting-budgets",
+    "accounting-assets",
     /*
      * Tax last, which is the point of the rearrangement.
      *
@@ -573,6 +597,8 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
      * is the guard.
      */
     "invoicing-settings",
+    // The tax settings `pro-accounting` adds, after Money's own.
+    "accounting-tax",
     "settings",
     // Settings' own pages, so nobody hunts for a VAT number past the updates.
     "settings-business",
@@ -589,7 +615,11 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
     // entries — last, because its children numbered themselves from 1.
     "users-console",
   ]);
-  expect(body.loaded).not.toContain("pro-core");
+  // Loaded is not the same as offered: the shop is here and has no entry
+  // above, because nobody has turned it on.
+  expect(body.loaded).toContain("pro-core");
+  expect(body.loaded).toContain("shop");
+  expect(body.nav.map((n) => n.id)).not.toContain("shop");
 
   // The shell is told what loaded, and nothing about a tier or a bill.
   expect(body).not.toHaveProperty("tier");
@@ -603,8 +633,8 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
   const meta = JSON.stringify(body);
   /*
    * Core computes every figure in the ledger charts. `who-owes` is the one to
-   * assert on: its route lives in `pro-accounting`, so on an instance without
-   * it there is nothing to answer and naming it would put a 404 on a tab.
+   * assert on: its route lives in `pro-accounting`, and whether or not that
+   * is loaded, _meta is not where a widget is named.
    */
   expect(meta).not.toContain("who-owes");
 
@@ -618,7 +648,10 @@ test("/api/_meta exposes only the nav the loaded modules registered", async () =
   const layout = JSON.stringify(await layoutRes.json());
   expect(layout).toContain('"dashboard:money"');
   expect(layout).toContain("revenue-trend");
-  expect(layout).not.toContain("who-owes");
+  // Offered, because `pro-accounting` is loaded here and its route answers.
+  // The test below holds the rule both ways round: disclosed if and only if
+  // the route behind it can answer.
+  expect(layout).toContain("who-owes");
 
   await cleanUp();
 });
@@ -799,18 +832,21 @@ test("somebody who belongs to no business is offered nothing at all", async () =
 test("a module's screens are not served when the module did not load", async () => {
   const server = (await import("./index")).default;
 
-  // Scheduling is not installed here, so its script must 404 rather than
+  // Nothing here answers to this id, so its script must 404 rather than
   // merely be hidden by the interface.
   const res = await server.fetch(
-    new Request("http://localhost/modules/scheduling/ui.js"),
+    new Request("http://localhost/modules/no-such-module/ui.js"),
   );
   expect(res.status).toBe(404);
 
+  // And the shell is told about screens for modules that loaded, and no
+  // others.
   const { headers, cleanUp } = await signedIn();
   const meta = (await (
     await server.fetch(new Request("http://localhost/api/_meta", { headers }))
-  ).json()) as { ui: string[] };
-  expect(meta.ui).toEqual([]);
+  ).json()) as { ui: string[]; loaded: string[] };
+  expect(meta.ui.filter((id) => !meta.loaded.includes(id))).toEqual([]);
+  expect(meta.ui).not.toContain("no-such-module");
   await cleanUp();
 });
 
@@ -1169,6 +1205,13 @@ test("/api/_meta says which entries are a module's own pages", async () => {
     // permissions and no meaning of its own. Above Settings, because it is
     // where the CRM's records come from and Settings is configuration.
     "forms",
+    // `pro-core`'s pages, which are the CRM's as far as anybody reading the
+    // panel is concerned.
+    "crm-trash",
+    "mailbox",
+    "crm-notes",
+    "workflows",
+    "crm-formulas",
     "crm-settings",
   ]);
 
@@ -1544,17 +1587,19 @@ test("a path under a published prefix is left alone", async () => {
     "@sentrello/module-sdk"
   );
   clearCrawlable();
-  addCrawlable({ moduleId: "shop", prefix: "/shop" });
+  // A prefix nothing in the tree answers, so the header is the middleware's
+  // own: the shop is loaded here and says what it likes about `/shop`.
+  addCrawlable({ moduleId: "kiosk", prefix: "/kiosk" });
   const server = (await import("./index")).default;
 
   try {
-    for (const path of ["/shop", "/shop/thing", "/shop/thing/detail"]) {
+    for (const path of ["/kiosk", "/kiosk/thing", "/kiosk/thing/detail"]) {
       const res = await server.fetch(new Request(`http://localhost${path}`));
       expect(res.headers.get("x-robots-tag")).toBeNull();
     }
 
-    // A path that merely begins with the same letters is not the shop.
-    const other = await server.fetch(new Request("http://localhost/shopping"));
+    // A path that merely begins with the same letters is not the kiosk.
+    const other = await server.fetch(new Request("http://localhost/kioskping"));
     expect(other.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   } finally {
     clearCrawlable();
@@ -1567,7 +1612,7 @@ test("a path under a published prefix is left alone", async () => {
  * This header exists because a CDN can prepend its own permissive robots.txt to
  * ours, so it has to agree with the file about every path. It did not: both
  * computed "under a published prefix" separately and only the file had ever
- * heard of an exclusion, so `/shop/orders/<token>` — a name, an address, order
+ * heard of an exclusion, so `/kiosk/orders/<token>` — a name, an address, order
  * lines and download links — was advertised as crawlable by the header while
  * robots.txt disallowed it. Tested through a real response, because a header is
  * a thing the middleware either sets or does not.
@@ -1578,25 +1623,25 @@ test("a path a module shut inside its own prefix says noindex", async () => {
   );
   clearCrawlable();
   addCrawlable({
-    moduleId: "shop",
-    prefix: "/shop",
-    closed: ["/shop/cart", "/shop/orders"],
+    moduleId: "kiosk",
+    prefix: "/kiosk",
+    closed: ["/kiosk/cart", "/kiosk/orders"],
   });
   const server = (await import("./index")).default;
 
   try {
     for (const path of [
-      "/shop/cart",
-      "/shop/orders",
-      "/shop/orders/9f3c-not-a-real-token",
+      "/kiosk/cart",
+      "/kiosk/orders",
+      "/kiosk/orders/9f3c-not-a-real-token",
     ]) {
       const res = await server.fetch(new Request(`http://localhost${path}`));
       expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     }
 
-    // The storefront itself, and a product, stay open — the point of the
+    // The front page itself, and a page under it, stay open — the point of the
     // exclusion is that it is narrower than the prefix, not instead of it.
-    for (const path of ["/shop", "/shop/brass-kettle"]) {
+    for (const path of ["/kiosk", "/kiosk/brass-kettle"]) {
       const res = await server.fetch(new Request(`http://localhost${path}`));
       expect(res.headers.get("x-robots-tag")).toBeNull();
     }

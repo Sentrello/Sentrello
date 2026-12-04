@@ -1,0 +1,1 @@
+ALTER TABLE "scheduling_settings" ADD COLUMN "calendar_token" text;

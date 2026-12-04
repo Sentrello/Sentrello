@@ -1,0 +1,1 @@
+ALTER TABLE "shop"."discounts" ALTER COLUMN "code" DROP NOT NULL;

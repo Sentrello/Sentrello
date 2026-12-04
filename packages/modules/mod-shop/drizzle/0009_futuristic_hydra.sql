@@ -1,0 +1,1 @@
+ALTER TABLE "shop"."orders" ADD COLUMN "checkout_id" uuid;

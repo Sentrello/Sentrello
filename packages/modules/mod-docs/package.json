@@ -1,0 +1,65 @@
+{
+  "name": "@sentrello/mod-docs",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./site": "./src/site.ts",
+    "./render": "./src/render.ts",
+    "./import": "./src/import.ts",
+    "./sync": "./src/sync.ts",
+    "./github": "./src/github.ts",
+    "./sidebar": "./src/sidebar.ts",
+    "./theme": "./src/theme.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "build:ui": "bun run scripts/copy-assets.ts && vite build",
+    "build:assets": "bun run scripts/copy-assets.ts"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@tanstack/react-query": "^5.62.0",
+    "@types/markdown-it": "^14.1.0",
+    "@types/prismjs": "^1.26.0",
+    "@types/react": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "drizzle-kit": "^0.30.0",
+    "drizzle-orm": "^0.45.0",
+    "katex": "^0.16.11",
+    "mermaid": "^11.4.0",
+    "postgres": "^3.4.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.0.0",
+    "vite": "^6.0.0"
+  },
+  "peerDependencies": {
+    "@sentrello/module-sdk": "*",
+    "@sentrello/auth": "*",
+    "@sentrello/db": "*",
+    "@sentrello/email": "*"
+  },
+  "peerDependenciesMeta": {
+    "@sentrello/module-sdk": {
+      "optional": true
+    },
+    "@sentrello/auth": {
+      "optional": true
+    },
+    "@sentrello/db": {
+      "optional": true
+    },
+    "@sentrello/email": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "markdown-it": "^14.1.0",
+    "markdown-it-anchor": "^9.2.0",
+    "markdown-it-container": "^4.0.0",
+    "prismjs": "^1.30.0"
+  },
+  "license": "AGPL-3.0-or-later"
+}

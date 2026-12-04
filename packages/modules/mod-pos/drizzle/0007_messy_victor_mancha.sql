@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."settings" ADD COLUMN "serving_prompt" text;

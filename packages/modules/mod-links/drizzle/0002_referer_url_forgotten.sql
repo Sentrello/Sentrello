@@ -1,0 +1,16 @@
+-- The full referring URL stops being collected, and what was collected goes.
+--
+-- `referer_url` held the whole referring address for the full click window
+-- of 730 days, and nothing in this product ever read it. Analytics groups
+-- by referring *host*, which is the question a business asks — where is my
+-- traffic coming from — and that is a separate column which stays.
+--
+-- What the rest of a referring URL carries is the part that identifies
+-- somebody: the profile page they came from, the search they typed, a token
+-- somebody else put in a query string. It was not covered by the retention
+-- window that clears addresses, and `/api/links/forget` could not reach it.
+--
+-- The column is emptied rather than dropped. Emptying removes the data,
+-- which is the whole point, and leaves a reversible decision about the
+-- column itself to somebody who can weigh it against a live instance.
+UPDATE "links"."clicks" SET "referer_url" = NULL WHERE "referer_url" IS NOT NULL;

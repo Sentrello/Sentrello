@@ -1,0 +1,1 @@
+ALTER TABLE "newsletter"."lists" ADD COLUMN "ask_name" boolean DEFAULT true NOT NULL;

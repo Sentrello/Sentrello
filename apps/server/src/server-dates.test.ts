@@ -20,7 +20,12 @@ import { stripComments } from "@sentrello/module-sdk";
  * business's own zone is a moment, not a day, and saying so is the correct
  * way to write it.
  */
-const ROOTS = ["packages/modules-free", "packages/db", "packages/email"];
+const ROOTS = [
+  "packages/modules-free",
+  "packages/modules",
+  "packages/db",
+  "packages/email",
+];
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

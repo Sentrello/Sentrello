@@ -1,0 +1,1 @@
+ALTER TABLE "subscriptions"."discounts" ADD COLUMN "follows" text DEFAULT 'plan' NOT NULL;

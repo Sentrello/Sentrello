@@ -1,0 +1,13 @@
+/*
+ * Utilities only — no preflight.
+ *
+ * Core's stylesheet already resets the page and defines the design tokens.
+ * Importing all of Tailwind here would ship a second reset that fights the
+ * first. This pass exists solely to emit the utility classes these screens
+ * use, which Core's build cannot know about.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+/* Every size the platform names, so a module compiles the same ones. */
+@import "@sentrello/module-sdk/theme.css";

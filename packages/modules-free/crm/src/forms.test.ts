@@ -907,7 +907,7 @@ test("filling in a form tells whoever the form says to tell", async () => {
     url: string | URL | Request,
     init?: RequestInit,
   ) => {
-    if (String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname === "api.resend.com") {
       sent.push(JSON.parse(String(init?.body ?? "{}")));
       return new Response("{}", { status: 200 });
     }
@@ -944,7 +944,7 @@ test("a form with nobody to tell sends nothing", async () => {
     url: string | URL | Request,
     init?: RequestInit,
   ) => {
-    if (String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname === "api.resend.com") {
       sent.push(init);
       return new Response("{}", { status: 200 });
     }
@@ -993,7 +993,7 @@ test("a refusing mail server still leaves the submission", async () => {
     url: string | URL | Request,
     init?: RequestInit,
   ) => {
-    if (String(url).includes("api.resend.com")) {
+    if (URL.parse(String(url))?.hostname === "api.resend.com") {
       return new Response("no", { status: 500 });
     }
     return realFetch(url as string, init);

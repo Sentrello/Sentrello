@@ -1,0 +1,1 @@
+ALTER TABLE "workflows"."definitions" ADD COLUMN "last_scheduled_at" timestamp;

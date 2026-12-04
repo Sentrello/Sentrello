@@ -1,0 +1,1 @@
+ALTER TABLE "seo"."keywords" ADD COLUMN "cluster" text;

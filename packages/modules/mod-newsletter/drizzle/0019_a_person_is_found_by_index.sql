@@ -1,0 +1,2 @@
+CREATE INDEX "newsletter_messages_subscriber_idx" ON "newsletter"."campaign_messages" USING btree ("subscriber_id","sent_at");--> statement-breakpoint
+CREATE INDEX "newsletter_subscribers_contact_idx" ON "newsletter"."subscribers" USING btree ("organization_id","contact_id");

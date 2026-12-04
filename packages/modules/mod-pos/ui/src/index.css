@@ -1,0 +1,75 @@
+/*
+ * Utilities only — no preflight.
+ *
+ * Core's stylesheet already resets the page and defines the design tokens.
+ * Importing all of Tailwind here would ship a second reset that fights the
+ * first. This pass exists solely to emit the utility classes these screens
+ * use, which Core's build cannot know about.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+/* Every size the platform names, so a module compiles the same ones. */
+@import "@sentrello/module-sdk/theme.css";
+
+/*
+ * A thumb, not a pointer.
+ *
+ * WCAG 2.2 asks 24 CSS pixels at AA, and that minimum is written for somebody
+ * sitting down with a page in front of them. A till is worked standing up, one
+ * hand holding the device or the customer's card, at arm's length, by somebody
+ * watching the queue rather than the screen — so the bar here is 44, which is
+ * what WCAG's own AAA level, Apple's 44pt and Google's 48dp all land on.
+ *
+ * A floor in one place rather than a size on every control, because it was a
+ * size on every control and 28 of them were under the bar: every text box on
+ * the till at 34px, the button that recalls a parked sale at 36px, and — the
+ * one that costs money — the row you press to void, discount or comp a line at
+ * **20px**, below even the AA minimum, stacked directly against its neighbours.
+ * Written as a rule, a control added tomorrow is over the bar without anybody
+ * remembering, which is the only version of this that stays true.
+ *
+ * Checkboxes are excluded and sized instead: stretching a box to 44px draws a
+ * 44px box, where the intent is a 44px *target*. Theirs is the AA figure, and
+ * the label beside them is the larger target in practice.
+ */
+.till button,
+.till input:not([type="checkbox"]):not([type="radio"]),
+.till select {
+  min-height: 44px;
+}
+.till input[type="checkbox"],
+.till input[type="radio"] {
+  width: 24px;
+  height: 24px;
+}
+
+/*
+ * The sale, as a sheet on a small screen and a column on a large one.
+ *
+ * Both are the same markup in the same place in the DOM — the alternative is
+ * two ticket panels and a bug that only exists on one of them. Below the
+ * two-column breakpoint it is lifted out of the flow and anchored to the
+ * bottom edge, which is where a thumb is; at and above it, every declaration
+ * here is switched off and the panel is an ordinary column again.
+ *
+ * As a sheet it is a thing over the whole page, so it wears Core's overlay
+ * pair rather than choosing a shadow. It used to lift with
+ * `0 -0.5rem 1.5rem rgb(0 0 0 / 0.28)`, which is the half of the rule that
+ * only works on light: measured over the dark theme's ground that reads as a
+ * faint haze, and the sheet, the dialog above it and the dropdown above that
+ * were three flat rectangles on a screen somebody works all day. Core states
+ * the whole rule once — light lifts with a shadow, dark lifts with the
+ * surface — and `--surface-overlay` is the half that does the lifting on dark,
+ * which is why the surface comes with the shadow and neither is written alone.
+ */
+.till-sheet {
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-overlay);
+}
+@media (min-width: 64rem) {
+  .till-sheet {
+    background: none;
+    box-shadow: none;
+  }
+}

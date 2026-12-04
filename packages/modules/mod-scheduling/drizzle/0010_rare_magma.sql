@@ -1,0 +1,1 @@
+ALTER TABLE "scheduling_bookings" ADD COLUMN "invoice_id" uuid;

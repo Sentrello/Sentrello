@@ -38,3 +38,17 @@ apps/server/data/
 packages/**/src/**/*.d.ts
 apps/**/src/**/*.d.ts
 scripts/*.d.ts
+
+# A module's built screens. `bun run build:ui` makes both from ui/src, so
+# neither belongs in the repository: a tracked stylesheet beside a script that
+# is always rebuilt is a stale stylesheet waiting to be committed.
+packages/modules/*/ui/index.js
+packages/modules/*/ui/index.css
+dist-ui-types/
+.test-files/
+
+# Bundles built by scripts/build-bundles.sh. The artefact, not the source.
+out/
+
+# The one declaration file that is source: it types an untyped markdown plugin.
+!packages/modules/mod-docs/src/types.d.ts

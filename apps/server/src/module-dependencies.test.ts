@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { gitLines } from "./git-lines";
 
@@ -22,10 +22,10 @@ import { gitLines } from "./git-lines";
  * said why, and no test failed, because each module's own tests register it
  * directly and never go near the loader.
  *
- * So the ids are read out of the source of every module in every repository
- * and compared with what the dependencies ask for. Reading the files rather
- * than importing them, because importing a commercial bundle from here would
- * be the public repository naming one.
+ * So the ids are read out of the source of every module under
+ * `packages/modules` and compared with what the dependencies ask for. Read as
+ * text rather than imported: the question is what the source declares, and
+ * importing twelve modules to ask it would run every one of them.
  */
 
 /**
@@ -47,7 +47,7 @@ function coreIds(): string[] {
     .filter((id) => id !== "sdk");
 }
 
-/** The sibling modules this host will use if they are on disk. */
+/** The optional modules this host looks for. */
 function bundleIds(): string[] {
   const source = readFileSync(
     join(import.meta.dir, "optional-modules.ts"),
@@ -68,72 +68,55 @@ interface Declared {
   requires: string[];
 }
 
-/** Every `defineModule` in the commercial repositories, read as text. */
+/** Every `defineModule` under `packages/modules`, read as text. */
 function declared(): Declared[] {
   const out: Declared[] = [];
+  const root = join(import.meta.dir, "../../../packages/modules");
 
-  for (const repo of ["Pro", "Modules"]) {
-    const root = join(import.meta.dir, "../../../..", repo);
-    if (!existsSync(root)) continue;
+  for (const name of readdirSync(root).sort()) {
+    const file = join(root, name, "src/index.ts");
+    if (!existsSync(file)) continue;
 
-    const listed = gitLines(["ls-files", "packages/*/src/index.ts"], root);
-    if (!listed) continue;
+    const source = readFileSync(file, "utf8");
+    const at = source.indexOf("defineModule({");
+    if (at === -1) continue;
+    const block = source.slice(at);
 
-    for (const file of listed) {
-      const source = readFileSync(join(root, file), "utf8");
-      const at = source.indexOf("defineModule({");
-      if (at === -1) continue;
-      const block = source.slice(at);
+    const id = block.match(/^\s*id:\s*"([a-z0-9-]+)"/m)?.[1];
+    if (!id) continue;
 
-      const id = block.match(/^\s*id:\s*"([a-z0-9-]+)"/m)?.[1];
-      if (!id) continue;
+    const requires = (block.match(/^\s*requires:\s*\[([^\]]*)\]/m)?.[1] ?? "")
+      .split(",")
+      .map((r) => r.trim().replace(/^["']|["']$/g, ""))
+      .filter(Boolean);
 
-      const requires = (block.match(/^\s*requires:\s*\[([^\]]*)\]/m)?.[1] ?? "")
-        .split(",")
-        .map((r) => r.trim().replace(/^["']|["']$/g, ""))
-        .filter(Boolean);
-
-      out.push({ where: `${repo}/${file}`, id, requires });
-    }
+    out.push({ where: `packages/modules/${name}/src/index.ts`, id, requires });
   }
   return out;
 }
 
-/**
- * Whether the commercial repositories are beside this one.
- *
- * They are on a development machine and they are not in CI, which checks out
- * this repository alone. An empty listing has to skip rather than fail — but it
- * must not quietly pass either, because a listing that came back empty for any
- * other reason would satisfy every assertion under it without reading a line.
- */
-const siblings = ["Pro", "Modules"].some((repo) =>
-  existsSync(join(import.meta.dir, "../../../..", repo, "packages")),
-);
+test("every module a dependency names is one the host can load", () => {
+  // A listing that came back empty would satisfy every assertion under it
+  // without reading a line.
+  const all = declared();
+  expect(all.length).toBeGreaterThan(5);
 
-test.skipIf(!siblings)(
-  "every module a dependency names is one the host can load",
-  () => {
-    const all = declared();
-    expect(all.length).toBeGreaterThan(5);
+  const loadable = new Set([
+    ...coreIds(),
+    ...bundleIds(),
+    ...all.map((m) => m.id),
+  ]);
+  const dangling = all.flatMap((m) =>
+    m.requires
+      .filter((r) => !loadable.has(r))
+      .map(
+        (r) =>
+          `${m.where} (${m.id}) requires "${r}", which this host never loads`,
+      ),
+  );
 
-    const loadable = new Set([
-      ...coreIds(),
-      ...bundleIds(),
-      ...all.map((m) => m.id),
-    ]);
-    const dangling = all.flatMap((m) =>
-      m.requires
-        .filter((r) => !loadable.has(r))
-        .map(
-          (r) =>
-            `${m.where} (${m.id}) requires "${r}", which this host never loads`,
-        ),
-    );
-
-    expect(dangling).toEqual([]);
-  },
-);
+  expect(dangling).toEqual([]);
+});
 
 /**
  * And the merge that caused it is pinned from the other side.
@@ -155,7 +138,7 @@ test("money is the module the host loads, and invoicing is not", () => {
  * And the guard survives being run from a commit hook.
  *
  * This read the *wrong repository's* file list for months, and only sometimes.
- * It asks `git ls-files` with `cwd` pointing at Pro and Modules, and git sets
+ * It asked `git ls-files` with `cwd` pointing at another repository, and git sets
  * `GIT_INDEX_FILE` in a hook's environment for an amend, a rebase and a merge —
  * so the question went to the other repository and the answer came from this
  * one's index. Four failures in a row on `git commit --amend --only`, with a

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { defaultStatements } from "better-auth/plugins/organization/access";
 import { statement } from "./permissions";
@@ -14,16 +14,10 @@ import { statement } from "./permissions";
  * one was silently never seeded. A resource leaves the statement in the same
  * change its module does.
  *
- * The modules that guard most of these live in two private repositories, so
- * this reads them when they are cloned beside this one and skips, saying so,
- * when they are not. CI for this repository does not depend on them.
+ * The modules that guard most of these are under `packages/modules`, which
+ * the walk over `packages` reaches with everything else.
  */
 const root = join(import.meta.dir, "../../..");
-const siblings = [
-  join(root, "../Pro/packages"),
-  join(root, "../Modules/packages"),
-];
-const present = siblings.every(existsSync);
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -43,33 +37,23 @@ function sources(dir: string, out: string[] = []): string[] {
 const NEED =
   /(?:requirePermission\(|mayAccess\([^,()]+,|\brequires\s*:|\bneeds?\s*[:=]|const\s+[A-Z_][A-Z0-9_]*\s*=)\s*\{\s*"?([a-z][\w-]*)"?\s*:\s*\[/g;
 
-test.skipIf(!present)(
-  "the statement holds no resource that nothing checks",
-  () => {
-    const files = [
-      ...sources(join(root, "packages")),
-      ...sources(join(root, "apps")),
-      ...siblings.flatMap((dir) => sources(dir)),
-    ].filter((path) => !path.endsWith("packages/auth/src/permissions.ts"));
+test("the statement holds no resource that nothing checks", () => {
+  const files = [
+    ...sources(join(root, "packages")),
+    ...sources(join(root, "apps")),
+  ].filter((path) => !path.endsWith("packages/auth/src/permissions.ts"));
 
-    const checked = new Set<string>();
-    for (const path of files) {
-      for (const m of readFileSync(path, "utf8").matchAll(NEED)) {
-        checked.add(m[1] as string);
-      }
+  const checked = new Set<string>();
+  for (const path of files) {
+    for (const m of readFileSync(path, "utf8").matchAll(NEED)) {
+      checked.add(m[1] as string);
     }
-    // A pattern that matched nothing would pass this for ever.
-    expect(checked.size).toBeGreaterThan(10);
+  }
+  // A pattern that matched nothing would pass this for ever.
+  expect(checked.size).toBeGreaterThan(10);
 
-    const ours = Object.keys(statement).filter(
-      (resource) => !(resource in defaultStatements),
-    );
-    expect(ours.filter((resource) => !checked.has(resource))).toEqual([]);
-  },
-);
-
-if (!present) {
-  console.log(
-    `  Pro and Modules are not cloned beside ${root}; the statement was not compared with what they guard`,
+  const ours = Object.keys(statement).filter(
+    (resource) => !(resource in defaultStatements),
   );
-}
+  expect(ours.filter((resource) => !checked.has(resource))).toEqual([]);
+});

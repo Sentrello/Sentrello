@@ -338,8 +338,8 @@ app.use("*", async (c, next) => {
 mountAuth(app);
 registerBootstrapRoutes(app);
 
-// The modules in this repository always load; the ones from the sibling
-// repositories are discovered at runtime and load when they are installed.
+// These always load; the optional ones under `packages/modules` are
+// discovered at runtime and load when they are present.
 const modules: SentrelloModule[] = [
   dashboard,
   crm,

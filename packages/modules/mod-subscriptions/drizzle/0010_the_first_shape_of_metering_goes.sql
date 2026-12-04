@@ -1,0 +1,23 @@
+-- The first shape of metering leaves the schema, and takes nothing with it.
+--
+-- Two tables — `plan_meters` and `usage_charges` — were replaced by `plan_usage`
+-- and `usage_periods` in the migration before this one. The declarations are
+-- gone, so Drizzle no longer selects from them and nothing in the product can
+-- see them.
+--
+-- **The generated `DROP TABLE`s were taken out of this file by hand**, which is
+-- the second of the two honest answers in `migrations-stay-additive.test.ts`:
+-- the schema and the snapshot agree the tables are gone while a database that
+-- already has them keeps them, invisible to everything. A rollback to any
+-- release then still runs.
+--
+-- Nothing is lost by leaving them. They only exist at all in a database that ran
+-- 1.7.0 or 1.8.0, and neither was ever offered to an instance — both had their
+-- release walk refused — so in the field this file applies to no rows anywhere.
+-- A later release may drop them for real.
+--
+-- The price, stated because it is the price every time this answer is chosen:
+-- fresh and upgraded databases differ, and the names `plan_meters` and
+-- `usage_charges` can never be reused on this schema. Re-adding either would
+-- succeed on a fresh install and fail on an upgraded one.
+SELECT 1;

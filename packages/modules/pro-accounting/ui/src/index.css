@@ -1,0 +1,25 @@
+/*
+ * Utilities only — no preflight.
+ *
+ * Core's stylesheet already resets the page and defines the design tokens.
+ * Importing all of Tailwind here would ship a second reset that fights the
+ * first. This pass exists solely to emit the utility classes these screens
+ * use, which Core's build cannot know about.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/*
+ * The hairline, named so `border-line` exists here too.
+ *
+ * Core declares `--color-line` in its own `@theme`, which is what turns
+ * `border-line` into a utility. A module's Tailwind pass never sees that file,
+ * so the class compiled to nothing and every hairline written with it fell
+ * back to `currentColor` — a border in the text colour, which on a dark theme
+ * is a white box around a panel. The value still resolves against Core's
+ * `--border` at runtime; only the name has to be repeated for the build.
+ */
+@theme {
+  --color-line: var(--border);
+}
