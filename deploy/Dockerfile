@@ -60,16 +60,27 @@ FROM build AS pruned
 # it: a clone under umask 002 made every file group-writable, and the image
 # came out with a different digest from the same commit. Git records only the
 # executable bit, so that, and nothing else, is what survives this.
+#
+# And the times, when SOURCE_DATE_EPOCH is given. rewrite-timestamp only
+# clamps: a file newer than the commit gets the commit's time, and a file
+# older than it keeps its own. A fresh clone is newer than its commit, so it
+# matched; a working tree edited before the commit kept its edit times and
+# built a different image.
+ARG SOURCE_DATE_EPOCH
 RUN cd Sentrello && rm -rf node_modules \
  && bun install --frozen-lockfile --production \
- && chmod -R go-w,a+rX .
+ && chmod -R go-w,a+rX . \
+ && if [ -n "$SOURCE_DATE_EPOCH" ]; then \
+      find . -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +; \
+    fi
 
 FROM base AS runtime
 ENV NODE_ENV=production
 ENV SENTRELLO_BUNDLES_DIR=/bundles
 COPY --from=pruned /srv/Sentrello /srv/Sentrello
-# --chmod for the reason the pruned stage gives: the mode is set, not copied.
-COPY --chmod=755 deploy/docker-entrypoint.sh /usr/local/bin/sentrello-entrypoint
+# From the pruned tree rather than the build context, so its mode and time
+# are the ones that stage set.
+COPY --from=pruned --chmod=755 /srv/Sentrello/deploy/docker-entrypoint.sh /usr/local/bin/sentrello-entrypoint
 RUN mkdir -p /bundles \
  && chown bun:bun /bundles
 
