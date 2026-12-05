@@ -1029,8 +1029,6 @@ async function main() {
     DATABASE_URL: `${PG}/${DB}`,
     PORT: String(PORT),
     SENTRELLO_BASE_URL: BASE,
-    // A claim without a setup token is accepted only in development.
-    NODE_ENV: "development",
   };
 
   console.log("smoke: migrating");
@@ -1068,7 +1066,10 @@ async function main() {
   console.log("smoke: starting an instance");
   const server = spawn("bun", ["run", "apps/server/src/index.ts"], {
     cwd: ROOT,
-    env: { ...process.env, ...env },
+    // The server only, never the builds above: a development build of the
+    // screens wants a JSX runtime the app does not serve. A claim without a
+    // setup token is accepted only in development.
+    env: { ...process.env, ...env, NODE_ENV: "development" },
     stdio: "ignore",
   });
 
