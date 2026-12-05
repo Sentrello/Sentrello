@@ -189,6 +189,48 @@ Each row names the mechanism and the test or guard that fails if it goes away.
 | Sensitive data in caches | HTML and JSON answers are `private, no-store` unless a route says otherwise, which matters most for share and portal links whose token is the whole credential | `apps/server/src/token-pages-cache.test.ts` |
 | Vulnerable or tampered components (CWE-1104, CWE-494) | Dependabot weekly for packages and actions (`.github/dependabot.yml`); every action pinned by commit SHA; CodeQL on every pull request and weekly; OpenSSF Scorecard on `main`. Each release image is signed with cosign, carries build provenance, and ships an SPDX SBOM and a signed `checksums.txt` for the installer and CLI (`.github/workflows/release.yml`), which the installer and `sentrello update` check before installing the CLI or the update agent. | `apps/server/src/sbom.test.ts`; `deploy/sentrello.test.sh` and `deploy/install.test.sh`; the Scorecard and CodeQL workflows |
 
+## Rebuild a release yourself
+
+The image is reproducible: the same commit builds the same bytes, wherever it
+is built. Every timestamp inside it, the files' own included, is the time of
+the commit; the base image is pinned by digest; and file modes are set in the
+build rather than copied from whoever cloned the repository. So you don't have
+to take our word that `ghcr.io/sentrello/core` was built from the source it
+names. Rebuild it and compare digests.
+
+You need Git, Docker with Buildx, and `jq`. Set `VERSION` to the release you
+want to check:
+
+```bash
+VERSION=2.0.0
+git clone --branch "v$VERSION" https://github.com/Sentrello/Sentrello
+cd Sentrello
+export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+docker buildx create --name rebuild --driver docker-container
+docker buildx build --builder rebuild --platform linux/amd64 \
+  --file deploy/Dockerfile --build-arg "SENTRELLO_VERSION=$VERSION" \
+  --provenance=false --sbom=false \
+  --output type=oci,dest=rebuild.tar,rewrite-timestamp=true \
+  --metadata-file rebuild.json .
+jq -r '."containerimage.digest"' rebuild.json
+docker buildx imagetools inspect --raw "ghcr.io/sentrello/core:$VERSION" \
+  | jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest'
+```
+
+The last two lines print digests, and they should be the same. For the arm64
+image, use `linux/arm64` and `arm64` in place of `linux/amd64` and `amd64`; on
+an amd64 machine that needs QEMU and takes a long while.
+
+Clone on Linux or macOS. Git on Windows converts line endings by default, and
+a changed file is a different image. Build with a `docker-container` builder,
+as above, since that is what the release and our own check use.
+
+`.github/workflows/reproducible-image.yml` builds the image twice on both
+architectures, with separate builders, no cache and different file modes, and
+fails if the digests differ. It runs on every pull request that touches the
+build, and weekly. The release workflow repeats your check against the image
+it has just pushed before it tags anything.
+
 ## How this is kept true
 
 - **CI on every pull request** (`.github/workflows/ci.yml`): lint, strict
@@ -231,6 +273,9 @@ We would rather list these than have you find them.
   have to show an email as it will arrive. Server-rendered pages outside the
   app are not covered by it: one that sets no policy of its own still gets
   only `frame-ancestors 'none'`.
+- **Only releases built after the image became reproducible will match.**
+  Everything up to and including 2.0.0-rc.2 was built with the build's own
+  timestamps, so a rebuild of those comes out different.
 - **Only part of an install is checked against the release.** The installer
   and `sentrello update` compare the `sentrello` command and the update agent
   with the release's `checksums.txt`, and refuse either one on a mismatch or a

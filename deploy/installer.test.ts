@@ -228,7 +228,10 @@ test("a module copied into bundles/ can reach the platform", () => {
   expect(dockerfile).toContain(
     'ENTRYPOINT ["/usr/local/bin/sentrello-entrypoint"]',
   );
-  expect(dockerfile).toContain("COPY deploy/docker-entrypoint.sh");
+  // Executable whatever mode the checkout gave the script.
+  expect(dockerfile).toContain(
+    "COPY --from=pruned --chmod=755 /srv/Sentrello/deploy/docker-entrypoint.sh",
+  );
   expect(installer).toContain("./bundles:/bundles${MOUNT_SUFFIX}");
 
   const linked =
