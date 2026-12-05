@@ -10,9 +10,9 @@ import { slug as slugify } from "./render";
 /**
  * Turning a repository of markdown into pages and categories.
  *
- * The conventions are the reference's, because they are what somebody
- * documenting a project already knows and what every existing docs folder is
- * already written to:
+ * The conventions are the ones existing docs folders are already written to,
+ * so a folder imports as it stands and nobody documenting a project has new
+ * rules to learn:
  *
  *   docs/intro.md                     a page at /intro
  *   docs/guides/install.md            a page at /guides/install, in "Guides"
@@ -171,8 +171,8 @@ export function importFiles(files: SourceFile[]): ImportResult {
       categoryFiles.set(parts.slice(0, -1).join("/"), file.content);
       continue;
     }
-    // Files the reference excludes by convention: a leading underscore means
-    // "a partial, not a page".
+    // A leading underscore marks a partial, text other pages pull in, so it
+    // gets no page of its own.
     if (parts.some((part) => part.startsWith("_"))) continue;
     if (!MARKDOWN.test(name)) continue;
 
@@ -197,8 +197,8 @@ export function importFiles(files: SourceFile[]): ImportResult {
     }
 
     // A directory's own page: index.md, readme.md, or a file named after the
-    // directory. All three are the reference's conventions and all three are in
-    // use in real repositories.
+    // directory. All three are in use in real repositories, so a folder
+    // imports without renaming anything.
     const dirName = dirPath.split("/").pop() ?? "";
     const isIndex =
       dirPath !== "" &&
@@ -261,8 +261,8 @@ export function importFiles(files: SourceFile[]): ImportResult {
       : {};
     const index = indexByDirectory.get(path);
     // A directory with an index page opens that page, unless the category file
-    // says otherwise. That is the reference's own default, and it is what stops
-    // a section and its index appearing as two separate entries.
+    // says otherwise. That is what stops a section and its index appearing as
+    // two separate entries in the sidebar.
     const linkType = fromFile.linkType ?? (index ? "doc" : "none");
     return {
       path,
