@@ -26,7 +26,23 @@ Decisions happen in public, in issues, Discussions and pull requests.
 | Final decisions | James Conway ([@jamesconwaydev](https://github.com/jamesconwaydev)) | In public, in issues, Discussions and pull requests |
 | Security response | James Conway | Reports through [private vulnerability reporting](https://github.com/Sentrello/Sentrello/security/advisories/new) or security@sentrello.com, as [SECURITY.md](SECURITY.md) describes |
 | Releases | James Conway | Tagged from `main` and published by the release workflow |
-| Second review | [@foothillsdigital](https://github.com/foothillsdigital) | Reviews pull requests, and is required by [CODEOWNERS](.github/CODEOWNERS) for the code that signs people in, moves money or builds releases |
+| Backup maintainer | [@foothillsdigital](https://github.com/foothillsdigital) | Reviews pull requests, and is required by [CODEOWNERS](.github/CODEOWNERS) for the code that signs people in, moves money or builds releases. Steps in as described under [Continuity](#continuity) |
+
+## Continuity
+
+If James can't be reached for 7 days, the backup maintainer acts in his
+place until he's back. Before that, the backup leaves the project's
+decisions to him.
+
+The backup has maintain access, which is enough to keep Sentrello moving
+without anyone's password: triage issues and Discussions, merge pull
+requests through the same required checks, and run the release workflow,
+which builds, signs and publishes a release from `main`.
+
+One thing doesn't carry over. Private vulnerability reports reach only
+repository admins, so the backup can't read them. If you've reported one
+and heard nothing for 7 days, open an issue that says so, without the
+details, and the backup will pick it up with you.
 
 ## Maintainers
 
