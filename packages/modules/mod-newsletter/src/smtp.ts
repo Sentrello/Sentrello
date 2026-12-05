@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import {
   activeOrganizationId,
   requirePermission,
@@ -13,7 +14,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { EmailAdapter } from "@sentrello/email";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { secrets } from "@sentrello/module-sdk";
+import { mayRelayTo, secrets } from "@sentrello/module-sdk";
 import { idFrom } from "./lists";
 import { smtpServers } from "./schema";
 
@@ -81,6 +82,23 @@ function headers(value: unknown): Record<string, string> {
     if (name && val) out[name] = val;
   }
   return out;
+}
+
+/**
+ * Refuses a host no mail server can be at, naming the field.
+ *
+ * Private and loopback are fine, since a relay on the office network or this
+ * machine is common; link-local is where a cloud host's credentials are.
+ */
+async function refuseUnrelayable(host: string): Promise<string> {
+  const verdict = await mayRelayTo(host);
+  if (!verdict.ok) {
+    throw new RequestFieldError(
+      "host",
+      `host ${host} can't be used: ${verdict.why}`,
+    );
+  }
+  return verdict.address;
 }
 
 /**
@@ -182,6 +200,7 @@ export function registerSmtp(ctx: ModuleContext) {
 
       const host = asText(body.host, "host").trim();
       if (!host) return c.json({ error: "a mail server needs a host" }, 400);
+      await refuseUnrelayable(host);
       if (body.password && !secrets.secretsAvailable()) {
         return c.json(
           { error: "this instance cannot store secrets safely yet" },
@@ -270,6 +289,7 @@ export function registerSmtp(ctx: ModuleContext) {
       if (body.host !== undefined) {
         const host = asText(body.host, "host").trim();
         if (!host) return c.json({ error: "a mail server needs a host" }, 400);
+        await refuseUnrelayable(host);
         patch.host = host;
       }
       if (body.port !== undefined)
@@ -386,6 +406,8 @@ export function registerSmtp(ctx: ModuleContext) {
         )
         .limit(1);
       if (!server) return c.json({ error: "not found" }, 404);
+      // Judged again here, not only when saved: a name's answer can change.
+      const address = await refuseUnrelayable(server.host);
 
       try {
         const mail = (await import("@sentrello/email")) as {
@@ -400,7 +422,7 @@ export function registerSmtp(ctx: ModuleContext) {
             409,
           );
         }
-        await mail.verifySmtp(transportFor(server));
+        await mail.verifySmtp(transportFor(server, address));
         return c.json({ ok: true });
       } catch (err) {
         // The provider's own words. "authentication failed" and "connection
@@ -436,12 +458,21 @@ export async function ownAdapter(
   server: typeof smtpServers.$inferSelect | null,
 ): Promise<EmailAdapter | null> {
   if (!server) return null;
+  // Judged on every send, because DNS can answer differently from the day
+  // the host was saved. Refused falls back like a missing adapter does.
+  const verdict = await mayRelayTo(server.host);
+  if (!verdict.ok) {
+    console.warn(
+      `[newsletter] not sending through ${server.host}, falling back to the platform's mail: ${verdict.why}`,
+    );
+    return null;
+  }
   try {
     const mail = (await import("@sentrello/email")) as {
       smtpAdapter?: (config: unknown) => EmailAdapter;
     };
     if (!mail.smtpAdapter) return null;
-    return mail.smtpAdapter(transportFor(server));
+    return mail.smtpAdapter(transportFor(server, verdict.address));
   } catch (err) {
     console.warn(
       `[newsletter] falling back to the platform's mail: ${
@@ -452,10 +483,20 @@ export async function ownAdapter(
   }
 }
 
-/** The stored row as the mail client wants it, password opened at the last moment. */
-export function transportFor(server: typeof smtpServers.$inferSelect) {
+/**
+ * The stored row as the mail client wants it, password opened at the last moment.
+ *
+ * Pointed at the address `mayRelayTo` judged rather than the name, so the
+ * mail client's own lookup cannot land somewhere else; the name stays the one
+ * the certificate is checked against.
+ */
+export function transportFor(
+  server: typeof smtpServers.$inferSelect,
+  address: string,
+) {
+  const servername = isIP(server.host) ? undefined : server.host;
   return {
-    host: server.host,
+    host: address,
     port: server.port,
     secure: server.tls === "tls",
     requireTLS: server.tls === "starttls",
@@ -477,7 +518,10 @@ export function transportFor(server: typeof smtpServers.$inferSelect) {
     // because nobody thinks about a mail timeout in thousandths.
     connectionTimeout: server.waitTimeoutSeconds * 1000,
     socketTimeout: server.idleTimeoutSeconds * 1000,
-    tls: server.skipTlsVerify ? { rejectUnauthorized: false } : undefined,
+    tls: {
+      ...(servername ? { servername } : {}),
+      ...(server.skipTlsVerify ? { rejectUnauthorized: false } : {}),
+    },
   };
 }
 

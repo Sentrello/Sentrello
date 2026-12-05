@@ -238,6 +238,8 @@ class ResendAdapter implements EmailAdapter {
 }
 
 class SmtpAdapter implements EmailAdapter {
+  // Not judged by mayRelayTo: this host is set in the environment by whoever
+  // runs the server, not typed into the app.
   private transport = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT ?? 587),

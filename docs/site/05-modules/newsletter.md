@@ -92,6 +92,13 @@ starts, and each one moves from pending to sent exactly once.
 
 Somebody on three of a campaign's lists receives one email.
 
+Campaigns can go out through a mail server of your own, kept apart from the
+mail that carries password resets and invoices. That server can be on the
+internet, on your office network or on the same machine. We refuse a
+link-local or cloud metadata address, which is where cloud hosts hand out their
+credentials, and an unspecified, multicast or broadcast one, because no mail
+server lives there.
+
 ## Counting
 
 Opens and clicks are counted from the first send. How many people opened a

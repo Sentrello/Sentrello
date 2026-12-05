@@ -113,6 +113,26 @@ function v4From(high: number, low: number): string {
   return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
 }
 
+/**
+ * The IPv4 address an IPv6 one carries, or null.
+ *
+ * `::ffff:127.0.0.1` is loopback, and so is `::ffff:7f00:1`, the same address
+ * after a URL parser has normalised it, which is the form that actually
+ * arrives. The old IPv4-translated spelling, NAT64 (`64:ff9b::/96`) and 6to4
+ * (`2002::/16`) carry one too, and a gateway that translates them hands the
+ * connection to whatever IPv4 address is inside.
+ */
+function carriedV4(w: number[]): string | null {
+  const zeros = (from: number, to: number) =>
+    w.slice(from, to).every((x) => x === 0);
+  const low = () => v4From(w[6] ?? 0, w[7] ?? 0);
+  if (zeros(0, 5) && w[5] === 0xffff) return low();
+  if (zeros(0, 4) && w[4] === 0xffff && w[5] === 0) return low();
+  if (w[0] === 0x64 && w[1] === 0xff9b && zeros(2, 6)) return low();
+  if (w[0] === 0x2002) return v4From(w[1] ?? 0, w[2] ?? 0);
+  return null;
+}
+
 /** As far as we are concerned, nothing on this list is on the internet. */
 export function isPrivateAddress(address: string): boolean {
   const kind = isIP(address);
@@ -132,24 +152,9 @@ export function isPrivateAddress(address: string): boolean {
     ];
     const zeros = (from: number, to: number) =>
       w.slice(from, to).every((x) => x === 0);
-    /*
-     * An IPv4 address wearing an IPv6 hat is judged as the IPv4 address it
-     * carries: `::ffff:127.0.0.1` is loopback, and so is `::ffff:7f00:1` — the
-     * same address after a URL parser has normalised it, which is the form
-     * that actually arrives. NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`)
-     * carry one too, and a gateway that translates them hands the request to
-     * whatever IPv4 address is inside.
-     */
-    if (zeros(0, 5) && w[5] === 0xffff) {
-      return isPrivateAddress(v4From(w[6], w[7]));
-    }
-    if (zeros(0, 4) && w[4] === 0xffff && w[5] === 0) {
-      return isPrivateAddress(v4From(w[6], w[7]));
-    }
-    if (w[0] === 0x64 && w[1] === 0xff9b && zeros(2, 6)) {
-      return isPrivateAddress(v4From(w[6], w[7]));
-    }
-    if (w[0] === 0x2002) return isPrivateAddress(v4From(w[1], w[2]));
+    // An IPv4 address wearing an IPv6 hat is judged as the one it carries.
+    const inside = carriedV4(w);
+    if (inside) return isPrivateAddress(inside);
     // Unspecified, loopback, and the deprecated IPv4-compatible block they sit in.
     if (zeros(0, 6)) return true;
     if (w[0] === 0x64 && w[1] === 0xff9b && w[2] === 1) return true; // local-use NAT64
@@ -176,11 +181,8 @@ export function isLinkLocalAddress(address: string): boolean {
   if (kind === 4) return inV4(address, "169.254.0.0", 16);
   if (kind !== 6) return false;
   const w = v6Words(address);
-  const zeros = (from: number, to: number) =>
-    w.slice(from, to).every((x) => x === 0);
-  if (zeros(0, 5) && w[5] === 0xffff) {
-    return isLinkLocalAddress(v4From(w[6] ?? 0, w[7] ?? 0));
-  }
+  const inside = carriedV4(w);
+  if (inside) return isLinkLocalAddress(inside);
   return ((w[0] ?? 0) & 0xffc0) === 0xfe80;
 }
 
@@ -232,6 +234,90 @@ export async function mayCall(
     return {
       ok: false,
       why: "that address is inside this server's own network, which a webhook may not reach",
+    };
+  }
+  return { ok: true, address };
+}
+
+/**
+ * Cloud metadata services that do not sit on link-local: one in unique-local
+ * IPv6, one in carrier-NAT space, and one on a public address. The rest live
+ * at 169.254.169.254, which link-local already covers.
+ */
+const METADATA_V4 = new Set([
+  "169.254.169.254",
+  "100.100.100.200",
+  "168.63.129.16",
+]);
+const METADATA_V6 = new Set([v6Words("fd00:ec2::254").join(":")]);
+
+/**
+ * Where nothing a business owns can be, wherever else it may be.
+ *
+ * The one rule for things that are allowed inside the network, a mail relay
+ * and a receipt printer among them: link-local in every form it can be
+ * carried in (mapped, NAT64, 6to4, and Teredo refused whole rather than
+ * unwrapped), unspecified, multicast, broadcast and the rest of the reserved
+ * block, and the cloud metadata addresses that sit outside link-local.
+ */
+export function isOffLimits(address: string): boolean {
+  const kind = isIP(address);
+  if (kind === 4) {
+    return (
+      METADATA_V4.has(address) ||
+      inV4(address, "0.0.0.0", 8) ||
+      inV4(address, "169.254.0.0", 16) ||
+      inV4(address, "224.0.0.0", 4) ||
+      inV4(address, "240.0.0.0", 4)
+    );
+  }
+  if (kind !== 6) return true;
+  const w = v6Words(address);
+  const inside = carriedV4(w);
+  if (inside) return isOffLimits(inside);
+  const first = w[0] ?? 0;
+  return (
+    w.every((x) => x === 0) ||
+    (first === 0x2001 && w[1] === 0) || // Teredo
+    (first & 0xffc0) === 0xfe80 || // link-local
+    (first & 0xff00) === 0xff00 || // multicast
+    METADATA_V6.has(w.join(":"))
+  );
+}
+
+/**
+ * Whether this server may hand mail to a relay at this host, and the address
+ * to hand it to.
+ *
+ * The opposite of `mayCall` on private addresses: a relay on the same machine
+ * or the office network is how a great many businesses send mail, so loopback
+ * and private are allowed, and `isOffLimits` decides the rest. Every address
+ * the name resolves to is judged, as in `mayCall`, and one bad answer refuses
+ * the lot. The caller connects to the address returned, not the name, so a
+ * second DNS answer cannot be a different place from the one judged.
+ *
+ * Only for hosts typed into the app. The platform's own mail is set in the
+ * environment by whoever runs the server, who can reach the network anyway.
+ */
+export async function mayRelayTo(
+  host: string,
+  opts: {
+    /** Every address a name resolves to; a test's stand-in for DNS. */
+    resolve?: (host: string) => Promise<string[]>;
+  } = {},
+): Promise<Reachable | Refused> {
+  const bare = host.trim().replace(/^\[|\]$/g, "");
+  const addresses = isIP(bare)
+    ? [bare]
+    : await (opts.resolve ?? resolveAll)(bare).catch(() => []);
+  const [address] = addresses;
+  if (!address) {
+    return { ok: false, why: "that name does not resolve to anything" };
+  }
+  if (addresses.some(isOffLimits)) {
+    return {
+      ok: false,
+      why: "that is a link-local, cloud metadata, unspecified, multicast or broadcast address, and no mail server can be at it",
     };
   }
   return { ok: true, address };
