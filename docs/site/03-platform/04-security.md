@@ -59,3 +59,5 @@ vulnerability report.
 Everything asserted on this page is implemented in code
 that is public under the AGPLv3, so each statement can be checked rather than
 taken on trust.
+The [assurance case](/platform/assurance-case) does that checking for you:
+the threat model, the trust boundaries, and the file behind each claim.
