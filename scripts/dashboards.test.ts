@@ -67,6 +67,18 @@ test("a cell can't notify anyone or link to the wrong issue", () => {
     "ping `@someone` about `#12` \\| now",
   );
   expect(esc("a <script> b")).toBe("a &lt;script> b");
+  // A title can't close the link it sits in, or start one of its own.
+  expect(esc("Fix typo](https://evil.example/login) [see")).toBe(
+    "Fix typo\\]\\(https://evil.example/login\\) \\[see",
+  );
+  // An escaped backslash can't hand the pipe back to the table.
+  expect(esc("a \\| **free** \\| x")).toBe(
+    "a \\\\\\| \\*\\*free\\*\\* \\\\\\| x",
+  );
+  // A backtick in the title can't leave a mention outside its code span.
+  expect(esc("ping `@jamesconwaydev")).toBe("ping \\``@jamesconwaydev`");
+  expect(esc("x_@someone and a#12")).toBe("x\\_`@someone` and a`#12`");
+  expect(esc("![img](u) _a_ ~b~")).toBe("\\!\\[img\\]\\(u\\) \\_a\\_ \\~b\\~");
 });
 
 test("ages read in hours, then days", () => {
