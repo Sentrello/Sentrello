@@ -31,15 +31,15 @@
   },
   "devDependencies": {
     "@sentrello/module-settings": "*",
-    "@tailwindcss/vite": "^4.0.0",
-    "@tanstack/react-query": "^5.62.0",
-    "@types/react": "^19.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.4",
+    "@types/react": "^19.3.3",
     "@vitejs/plugin-react": "^4.3.4",
-    "drizzle-kit": "^0.30.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "drizzle-kit": "^0.31.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.0.0",
-    "vite": "^8.4.0"
+    "vite": "^8.4.1"
   },
   "license": "AGPL-3.0-or-later"
 }

@@ -12,7 +12,7 @@
     "@sentrello/module-accounting": "*",
     "@sentrello/auth": "*",
     "@sentrello/db": "*",
-    "drizzle-orm": "^0.45.0"
+    "drizzle-orm": "^0.45.4"
   },
   "license": "AGPL-3.0-or-later"
 }
