@@ -172,6 +172,11 @@ on the server, it's the `bundles` directory in the Sentrello home
 (`/opt/sentrello/bundles` unless you chose another home). Copy your module's
 directory in there and run `sudo sentrello restart`.
 
+Bring your module's own dependencies with it. The host links the
+`@sentrello/*` packages into each bundle when it starts, so those resolve to
+the running version, but anything else your module imports has to be in its
+own `node_modules`, installed before you copy it across.
+
 Every directory in there is loaded at startup. A bundle that names a Core
 version newer than the one running is skipped with that said out loud rather
 than half-loaded, and a bundle that throws on import is named on `/healthz`
