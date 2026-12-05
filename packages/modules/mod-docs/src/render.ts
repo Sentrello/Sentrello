@@ -1,4 +1,4 @@
-import MarkdownIt from "markdown-it";
+import MarkdownIt, { type MarkdownIt as MarkdownParser } from "markdown-it";
 import anchor from "markdown-it-anchor";
 import container from "markdown-it-container";
 import Prism from "prismjs";
@@ -145,7 +145,7 @@ export function applyHighlightComments(
   return { code: out.join("\n"), highlight };
 }
 
-function makeParser(): MarkdownIt {
+function makeParser(): MarkdownParser {
   const md = new MarkdownIt({
     // Off, deliberately. See the note at the top of this file.
     html: false,
@@ -341,7 +341,7 @@ export function trimSlashes(text: string): string {
   return cut.slice(start);
 }
 
-let parser: MarkdownIt | undefined;
+let parser: MarkdownParser | undefined;
 
 export function render(markdown: string, basePath = ""): Rendered {
   parser ??= makeParser();
