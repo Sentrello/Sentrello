@@ -1864,9 +1864,8 @@ export default defineModule({
         const today = new Intl.DateTimeFormat("en-CA", {
           timeZone: settings.timeZone,
         }).format(new Date());
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(c.req.query("date") ?? "")
-          ? (c.req.query("date") as string)
-          : today;
+        const asked = c.req.query("date") ?? "";
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today;
 
         const trace: AvailabilityTrace = {
           timeZone: settings.timeZone,
@@ -3201,9 +3200,8 @@ export default defineModule({
       const today = new Intl.DateTimeFormat("en-CA", {
         timeZone: settings.timeZone,
       }).format(new Date());
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(c.req.query("date") ?? "")
-        ? (c.req.query("date") as string)
-        : today;
+      const asked = c.req.query("date") ?? "";
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today;
 
       /**
        * The times as well as the service.

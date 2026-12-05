@@ -552,12 +552,10 @@ export function registerOrdersApi(ctx: ModuleContext) {
       // ignored rather than guessed at — a half-parsed range is a list that is
       // quietly wrong rather than plainly empty.
       const day = /^\d{4}-\d{2}-\d{2}$/;
-      const from = day.test(c.req.query("from") ?? "")
-        ? (c.req.query("from") as string)
-        : "";
-      const to = day.test(c.req.query("to") ?? "")
-        ? (c.req.query("to") as string)
-        : "";
+      const askedFrom = c.req.query("from") ?? "";
+      const askedTo = c.req.query("to") ?? "";
+      const from = day.test(askedFrom) ? askedFrom : "";
+      const to = day.test(askedTo) ? askedTo : "";
       const zone = from || to ? await timezoneFor(orgId) : null;
       const ordering = Object.hasOwn(sortFields, sortKey)
         ? sortFields[sortKey as keyof typeof sortFields]

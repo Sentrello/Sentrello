@@ -26,8 +26,10 @@ import { expect, test } from "bun:test";
  * Each is read through `@sentrello/db/request-values` or a bundle's
  * `asDayOrNothing` now, which refuse a wrong type with a 400 naming the field.
  *
- * A request value is `body` or `payload` anywhere, or a name bound from
- * `c.req.json()`, `c.req.parseBody()` or `c.req.formData()` in that file —
+ * A request value is `body` or `payload` anywhere, a name bound from
+ * `c.req.json()`, `c.req.parseBody()`, `c.req.formData()` or a whole
+ * `c.req.query()` in that file, or one value read by name from the address
+ * with `c.req.query("x")`, `c.req.queries("x")` or `c.req.param("x")` —
  * narrower than the shared sweep, which follows values into helpers. Known
  * limit: a value renamed on the way (`const notes = body.notes`) and then
  * stored is not seen here; the shared sweep's tracking is not exported.
@@ -51,7 +53,9 @@ function sources(dir: string, found: string[] = []): string[] {
   return found;
 }
 
-const READS = /^c\.req\.(json|parseBody|formData)$/;
+const READS = /^c\.req\.(json|parseBody|formData|query|queries)$/;
+/** One value from the address: `c.req.query("archived")`, `c.req.param("id")`. */
+const ADDRESS_READS = /^c\.req\.(query|queries|param)$/;
 const COERCERS = new Set(["String", "Number", "Boolean"]);
 const DAY_READERS = new Set(["dayFrom", "dateFrom"]);
 
@@ -78,7 +82,10 @@ function isRequestRead(node: ts.Expression, file: ts.SourceFile): boolean {
       at = at.expression.expression;
     } else break;
   }
-  return ts.isCallExpression(at) && READS.test(at.expression.getText(file));
+  if (!ts.isCallExpression(at)) return false;
+  const read = at.expression.getText(file);
+  // A whole `c.req.query()` is an object of fields; `c.req.query("x")` is one.
+  return READS.test(read) && !(ADDRESS_READS.test(read) && at.arguments.length);
 }
 
 /** The names a request value arrives under in one file. */
@@ -99,8 +106,19 @@ function requestNames(file: ts.SourceFile): Set<string> {
   return names;
 }
 
-/** `body.x`, `body?.x` or `body[x]` — a field of a request value. */
+/**
+ * `body.x`, `body?.x` or `body[x]` — a field of a request value — or one
+ * value read from the address by name, `c.req.query("archived")`, which is
+ * text a caller typed, just as a body field is whatever they sent.
+ */
 function isField(node: ts.Node, names: Set<string>): boolean {
+  if (
+    ts.isCallExpression(node) &&
+    node.arguments.length > 0 &&
+    ADDRESS_READS.test(node.expression.getText())
+  ) {
+    return true;
+  }
   return (
     (ts.isPropertyAccessExpression(node) ||
       ts.isElementAccessExpression(node)) &&
@@ -318,6 +336,13 @@ test("the sweep sees each shape, and not the fix", () => {
       "  if (raw.kind !== undefined) patch.kind = raw.kind;",
       "  const plan = await price(orgId, await c.req.json());",
       "  await db.insert(t).values({ name: plan.name });",
+      '  const gone = c.req.query("archived") ? isNotNull(t.archivedAt) : undefined;',
+      '  const since = new Date(c.req.query("since"));',
+      '  const sort = c.req.query("sort") as SortKey;',
+      "  const q = c.req.query();",
+      "  const old = q.archived ? isNotNull(t.archivedAt) : undefined;",
+      '  const shown = asFlag(c.req.query("archived"), "archived", false);',
+      '  const wanted = c.req.query("archived") === "1" ? isNotNull(t.archivedAt) : undefined;',
       "});",
       "function elsewhere(row: Row) {",
       "  const e = row.archived ? new Date() : null;",
@@ -334,5 +359,9 @@ test("the sweep sees each shape, and not the fix", () => {
     "src/route.ts:8",
     "src/route.ts:9",
     "src/route.ts:19",
+    "src/route.ts:22",
+    "src/route.ts:23",
+    "src/route.ts:24",
+    "src/route.ts:26",
   ]);
 });
