@@ -56,7 +56,7 @@
     }
   },
   "dependencies": {
-    "markdown-it": "^14.1.0",
+    "markdown-it": "^15.0.3",
     "markdown-it-anchor": "^10.1.0",
     "markdown-it-container": "^4.0.0",
     "prismjs": "^1.30.0"
