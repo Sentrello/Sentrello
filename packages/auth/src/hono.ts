@@ -119,9 +119,12 @@ export function mountAuth(app: Hono<AppEnv>) {
  *
  * A browser sends `Origin` on every cross-origin request and on every
  * same-origin write, so one that is present is believed. With none, the
- * browser's own `Sec-Fetch-Site` is the only evidence left, and only an
- * outright `cross-site` is refused: curl, a test and an older browser send
- * neither header, and a forged request cannot remove a header the browser adds.
+ * browser's own `Sec-Fetch-Site` is the only evidence left, and only
+ * `same-origin` or `none` (typed or bookmarked by the person) passes. Refusing
+ * just `cross-site` let `same-site` through, and `same-site` is exactly the
+ * sibling subdomain this exists to stop. With neither header nothing is
+ * refused: curl, a test and an older browser send neither, and a forged
+ * request cannot remove a header the browser adds.
  *
  * Asked from `requireSession`, after the key branch, so it applies exactly
  * where a cookie is the credential. A webhook receiver or a public form never
@@ -131,9 +134,10 @@ export function writeFromElsewhere(c: Context<AppEnv>): string | null {
   if (["GET", "HEAD", "OPTIONS"].includes(c.req.method)) return null;
   const origin = c.req.header("origin");
   if (origin === undefined) {
-    return c.req.header("sec-fetch-site") === "cross-site"
-      ? "another site"
-      : null;
+    const site = c.req.header("sec-fetch-site");
+    return site === undefined || site === "same-origin" || site === "none"
+      ? null
+      : "another site";
   }
   return origin === new URL(baseUrl()).origin ? null : origin;
 }

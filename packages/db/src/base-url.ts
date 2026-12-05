@@ -40,3 +40,24 @@ export function configuredBaseUrl(): string | null {
 export function baseUrl(): string {
   return configuredBaseUrl() ?? DEFAULT_BASE_URL;
 }
+
+/**
+ * Why the configured address cannot be used, or null when it can.
+ *
+ * Every write made with a session cookie compares its origin with this
+ * address, so `example.com` without a scheme did not fail once at boot: it
+ * failed on every write a browser made, as a 500 that named nothing. The
+ * installer always writes a scheme; a hand-edited env file need not. Asked
+ * once at boot, where the answer can name the variable.
+ */
+export function unusableBaseUrl(
+  value: string | null = configuredBaseUrl(),
+): string | null {
+  if (value === null) return null;
+  let protocol = "";
+  try {
+    protocol = new URL(value).protocol;
+  } catch {}
+  if (protocol === "http:" || protocol === "https:") return null;
+  return `SENTRELLO_BASE_URL is "${value}", which is not an address a browser can open. Write it with its scheme, for example https://example.com, then restart.`;
+}

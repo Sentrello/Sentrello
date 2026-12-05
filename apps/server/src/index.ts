@@ -8,6 +8,7 @@ import {
 } from "@sentrello/auth/hono";
 import { statement } from "@sentrello/auth/permissions";
 import { db, schema } from "@sentrello/db";
+import { unusableBaseUrl } from "@sentrello/db/base-url";
 import { instanceCredit } from "@sentrello/db/credit";
 import { PeriodClosedError } from "@sentrello/db/ledger";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
@@ -65,6 +66,12 @@ import { serveWeb } from "./static";
   // Empty is unset, so every reader's own fallback still applies.
   if (base) process.env.SENTRELLO_BASE_URL = base;
   else Reflect.deleteProperty(process.env, "SENTRELLO_BASE_URL");
+  // Refused here, by name, rather than as a 500 on every write a browser makes.
+  const problem = unusableBaseUrl();
+  if (problem) {
+    console.error(problem);
+    process.exit(1);
+  }
 }
 
 /**

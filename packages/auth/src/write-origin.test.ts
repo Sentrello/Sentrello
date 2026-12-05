@@ -96,10 +96,17 @@ test("with no origin, the browser's own word that it is cross-site is enough", a
   expect(res.status).toBe(403);
 });
 
+test("with no origin, a sibling subdomain's same-site is refused too", async () => {
+  const res = await post({ cookie, "sec-fetch-site": "same-site" });
+  expect(res.status).toBe(403);
+});
+
 test("the app's own post passes", async () => {
   expect((await post({ cookie, origin: home })).status).toBe(200);
   const told = await post({ cookie, "sec-fetch-site": "same-origin" });
   expect(told.status).toBe(200);
+  // Typed into the address bar or followed from a bookmark.
+  expect((await post({ cookie, "sec-fetch-site": "none" })).status).toBe(200);
   // curl, a test, an older browser: neither header, and nothing to refuse on.
   expect((await post({ cookie })).status).toBe(200);
 });

@@ -1,7 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { baseUrl, configuredBaseUrl, DEFAULT_BASE_URL } from "./base-url";
+import {
+  baseUrl,
+  configuredBaseUrl,
+  DEFAULT_BASE_URL,
+  unusableBaseUrl,
+} from "./base-url";
 
 /**
  * Every absolute link names the configured address, never the request's.
@@ -29,6 +34,18 @@ test("unset or empty is null to a job and the sign-in default to a screen", () =
     } else process.env.SENTRELLO_BASE_URL = value;
     expect(configuredBaseUrl()).toBeNull();
     expect(baseUrl()).toBe(DEFAULT_BASE_URL);
+  }
+});
+
+test("an address without a scheme is refused, naming the variable", () => {
+  for (const value of ["example.com", "localhost:3000", "ftp://example.com"]) {
+    const problem = unusableBaseUrl(value);
+    expect(problem).toContain("SENTRELLO_BASE_URL");
+    expect(problem).toContain(value);
+    expect(problem).toContain("https://example.com");
+  }
+  for (const value of [null, "https://books.example", "http://10.0.0.5:3000"]) {
+    expect(unusableBaseUrl(value)).toBeNull();
   }
 });
 
