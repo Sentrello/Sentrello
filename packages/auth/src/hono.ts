@@ -1,5 +1,9 @@
 import { and, asActor, db, eq, schema } from "@sentrello/db";
-import { configuredBaseUrl, DEFAULT_BASE_URL } from "@sentrello/db/base-url";
+import {
+  baseUrl,
+  configuredBaseUrl,
+  DEFAULT_BASE_URL,
+} from "@sentrello/db/base-url";
 import {
   hipaaRulesFor,
   idleMinutesFor,
@@ -103,6 +107,37 @@ export function mountAuth(app: Hono<AppEnv>) {
   });
 }
 
+/**
+ * Whether a write arriving with a session cookie was sent by another site.
+ *
+ * The cookie is `SameSite=Lax`, which keeps it off a post from an unrelated
+ * site and does nothing about a page on a sibling subdomain: `blog.example.com`
+ * is the same *site* as `app.example.com`, so the browser attaches the cookie
+ * to whatever that page posts here. Sign-in already refuses an origin that is
+ * not the configured address; every write made with the session that sign-in
+ * produced now asks the same question.
+ *
+ * A browser sends `Origin` on every cross-origin request and on every
+ * same-origin write, so one that is present is believed. With none, the
+ * browser's own `Sec-Fetch-Site` is the only evidence left, and only an
+ * outright `cross-site` is refused: curl, a test and an older browser send
+ * neither header, and a forged request cannot remove a header the browser adds.
+ *
+ * Asked from `requireSession`, after the key branch, so it applies exactly
+ * where a cookie is the credential. A webhook receiver or a public form never
+ * comes this way, and keeps the rule of its own it already has.
+ */
+export function writeFromElsewhere(c: Context<AppEnv>): string | null {
+  if (["GET", "HEAD", "OPTIONS"].includes(c.req.method)) return null;
+  const origin = c.req.header("origin");
+  if (origin === undefined) {
+    return c.req.header("sec-fetch-site") === "cross-site"
+      ? "another site"
+      : null;
+  }
+  return origin === new URL(baseUrl()).origin ? null : origin;
+}
+
 /** Route guard: requires a session, attaches it to context. */
 export function requireSession() {
   return createMiddleware<AppEnv>(async (c, next) => {
@@ -119,6 +154,19 @@ export function requireSession() {
      */
     const presented = bearerKey(c.req.raw.headers);
     if (presented !== null) return keyCaller(c, presented, next);
+
+    const elsewhere = writeFromElsewhere(c);
+    if (elsewhere) {
+      const configured =
+        configuredBaseUrl() ?? `${DEFAULT_BASE_URL} (the default)`;
+      return c.json(
+        {
+          error: `This instance only accepts changes from ${configured}, and this request came from ${elsewhere}. If that is the address you use to reach it, set SENTRELLO_BASE_URL to it and restart.`,
+          code: "INVALID_ORIGIN",
+        },
+        403,
+      );
+    }
 
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return c.json({ error: "unauthorized" }, 401);
