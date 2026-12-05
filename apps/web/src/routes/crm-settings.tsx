@@ -298,7 +298,10 @@ export function CrmSettings() {
         <Toolbar>
           {currentTypes.map((type, index) => (
             <span
-              key={type}
+              // By position, not by text: keyed by its own text, the row was
+              // a new row after every keystroke and the box lost focus.
+              // biome-ignore lint/suspicious/noArrayIndexKey: types are bare strings
+              key={index}
               className="flex min-w-0 flex-wrap items-center gap-(--gap-tight)"
             >
               <Input
@@ -507,6 +510,7 @@ export function CrmSettings() {
                 setSectors(null);
                 setWon(null);
                 setLost(null);
+                setFields(null);
               }}
             >
               Discard

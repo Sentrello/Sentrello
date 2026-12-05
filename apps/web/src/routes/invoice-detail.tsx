@@ -179,6 +179,8 @@ export function InvoiceDetail() {
       ]);
       return { en16931, peppol, xrechnung };
     },
+    // Without it, a screen with no invoice asked about `/invoices/undefined`.
+    enabled: Boolean(id),
   });
 
   /*

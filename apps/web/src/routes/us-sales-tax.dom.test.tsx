@@ -1,0 +1,293 @@
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+
+GlobalRegistrator.register({ url: "http://localhost/" });
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { NavigationProvider } from "../lib/navigation";
+import { type } from "../lib/typing";
+import { UsSalesTax } from "./us-sales-tax";
+
+afterAll(() => GlobalRegistrator.unregister());
+
+/**
+ * US sales tax: where a business stands against each state's threshold, the
+ * certificates that let it charge none, and the figures it files.
+ *
+ * The filing card's one job is to say when the documents and the books
+ * disagree, and when tax was collected against no state at all — both are
+ * read back here.
+ */
+let nexus: unknown = {};
+let filing: unknown = {};
+let certificates: unknown[] = [];
+let calls: { url: string; method: string; body?: string }[] = [];
+
+const realFetch = globalThis.fetch;
+beforeEach(() => {
+  calls = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    calls.push({ url, method, body: init?.body as string | undefined });
+    const path = url.split("?")[0] ?? "";
+    let body: unknown = {};
+    if (path === "/api/invoicing/us-nexus") body = nexus;
+    else if (path === "/api/invoicing/us-filing") body = filing;
+    else if (path === "/api/invoicing/exemptions" && method === "GET")
+      body = { certificates };
+    else if (path === "/api/companies")
+      body = {
+        companies: [{ id: "co-1", name: "Lone Star Resale" }],
+        total: 1,
+      };
+    return new Response(JSON.stringify(body), {
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+});
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+async function settle(ms = 30) {
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, ms));
+  });
+}
+
+async function draw() {
+  const node = document.createElement("div");
+  document.body.append(node);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const root = createRoot(node);
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <NavigationProvider
+          initial={{ moduleId: "invoicing", title: "US sales tax" }}
+        >
+          <UsSalesTax />
+        </NavigationProvider>
+      </QueryClientProvider>,
+    );
+  });
+  await settle();
+  return {
+    node,
+    stop: () => {
+      // Unmounted here, or React's scheduled work outlives the DOM that
+      // afterAll removes and fails the run with "window is not defined".
+      act(() => root.unmount());
+      client.clear();
+      node.remove();
+    },
+  };
+}
+
+function button(node: ParentNode, label: string) {
+  return [...node.querySelectorAll("button")].find(
+    (b) => b.textContent?.trim() === label,
+  );
+}
+
+const quiet = {
+  checked: "2026-10-01T00:00:00.000Z",
+  states: [],
+  unattributedCents: 0,
+  basis: "Issued invoices, net of tax.",
+};
+
+test("each state's sales sit beside its threshold and a standing", async () => {
+  nexus = {
+    ...quiet,
+    states: [
+      {
+        state: "TX",
+        yearCents: 52_000_000,
+        priorYearCents: 10_000_000,
+        yearTransactions: 140,
+        priorYearTransactions: 20,
+        threshold: { salesCents: 50_000_000, transactions: null },
+        collecting: true,
+        status: "over",
+        advice: "Register in Texas.",
+      },
+      {
+        state: "NY",
+        yearCents: 40_000_000,
+        priorYearCents: 0,
+        yearTransactions: 90,
+        priorYearTransactions: 0,
+        threshold: { salesCents: 50_000_000, transactions: 100 },
+        collecting: false,
+        status: "approaching",
+        advice: "Watch New York.",
+      },
+    ],
+    unattributedCents: 120_000,
+  };
+  filing = { jurisdictions: [], exempt: [], unbandedCents: 0 };
+  certificates = [];
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("TXcollecting");
+  expect(text).toContain("$520,000.00");
+  expect(text).toContain("Over the threshold");
+  expect(text).toContain("$500,000.00 / 100 sales");
+  expect(text).toContain("Approaching");
+  expect(text).toContain("$1,200.00 of US sales could not be placed");
+  expect(text).toContain("Issued invoices, net of tax.");
+  expect(text).toContain("No US sales tax collected in this period.");
+  expect(text).toContain("None yet.");
+  stop();
+});
+
+test("no US sales at all says there is nothing to watch", async () => {
+  nexus = quiet;
+  filing = { jurisdictions: [], exempt: [], unbandedCents: 0 };
+  certificates = [];
+  const { node, stop } = await draw();
+  expect(node.textContent).toContain("No sales into US states yet");
+  stop();
+});
+
+test("filing figures flag tax that reached no state", async () => {
+  nexus = quiet;
+  filing = {
+    jurisdictions: [
+      {
+        jurisdiction: "TX",
+        names: ["Texas state", "Austin city"],
+        taxableCents: 1_000_000,
+        taxCents: 82_500,
+        ledgerTaxCents: 80_000,
+      },
+    ],
+    exempt: [{ state: "TX", exemptCents: 250_000, invoices: 3 }],
+    unbandedCents: 4_200,
+  };
+  certificates = [];
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("Texas state, Austin city");
+  expect(text).toContain("$825.00");
+  const books = [...node.querySelectorAll("td")].find(
+    (td) => td.textContent === "$800.00",
+  );
+  expect(books?.title).toContain("disagree");
+  expect(text).toContain("Exempt sales");
+  expect(text).toContain("$2,500.00");
+  expect(text).toContain("$42.00 of sales tax was collected");
+  // The warning is a paragraph; one inside another is invalid markup.
+  expect(node.querySelector("p p")).toBeNull();
+  stop();
+});
+
+test("a certificate is recorded against the chosen company", async () => {
+  nexus = quiet;
+  filing = { jurisdictions: [], exempt: [], unbandedCents: 0 };
+  certificates = [];
+  const { node, stop } = await draw();
+  expect(button(node, "Add it")?.disabled).toBe(true);
+
+  const picker = node.querySelector<HTMLInputElement>(
+    'input[placeholder="Choose a company"]',
+  );
+  if (!picker) throw new Error("no company picker");
+  act(() => {
+    picker.dispatchEvent(new Event("focusin", { bubbles: true }));
+  });
+  await settle(300);
+  const option = button(node, "Lone Star Resale");
+  if (!option) throw new Error("the picker offered nothing");
+  act(() => {
+    option.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+
+  const number = node.querySelector<HTMLInputElement>(
+    'input[placeholder="As printed on it"]',
+  );
+  const state = node.querySelector<HTMLInputElement>('input[placeholder="TX"]');
+  if (!number || !state) throw new Error("no certificate boxes");
+  type(number, " RS-88 ");
+  type(state, "TX");
+  await act(async () => button(node, "Add it")?.click());
+  await settle();
+
+  const sent = calls.find(
+    (c) => c.url === "/api/invoicing/exemptions" && c.method === "POST",
+  );
+  expect(JSON.parse(sent?.body ?? "{}")).toEqual({
+    companyId: "co-1",
+    number: "RS-88",
+    state: "TX",
+    reason: "resale",
+    expiresAt: null,
+    documentPath: null,
+  });
+  stop();
+});
+
+test("revoking a certificate asks first, then posts to its own route", async () => {
+  nexus = quiet;
+  filing = { jurisdictions: [], exempt: [], unbandedCents: 0 };
+  certificates = [
+    {
+      id: "cert-1",
+      companyId: "co-1",
+      companyName: "Lone Star Resale",
+      number: "RS-88",
+      state: "TX",
+      reason: "resale",
+      notes: null,
+      expiresAt: "2027-01-31T00:00:00.000Z",
+      documentPath: "https://example.test/rs-88.pdf",
+      status: "expiring-soon",
+    },
+    {
+      id: "cert-2",
+      companyId: "co-2",
+      companyName: null,
+      number: "GV-1",
+      state: "CA",
+      reason: "government",
+      notes: null,
+      expiresAt: null,
+      documentPath: null,
+      status: "revoked",
+    },
+  ];
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("Expiring soon");
+  expect(text).toContain("2027-01-31");
+  expect(text).toContain("No expiry");
+  expect(text).toContain("Revoked");
+  expect(
+    node.querySelector('a[href="https://example.test/rs-88.pdf"]'),
+  ).not.toBeNull();
+  // Only the one still in force can be revoked.
+  const revokes = [...node.querySelectorAll("button")].filter(
+    (b) => b.textContent?.trim() === "Revoke",
+  );
+  expect(revokes).toHaveLength(1);
+
+  act(() => revokes[0]?.click());
+  expect(calls.some((c) => c.url.endsWith("/revoke"))).toBe(false);
+  await act(async () => button(document.body, "Revoke it")?.click());
+  await settle();
+  expect(calls).toContainEqual({
+    url: "/api/invoicing/exemptions/cert-1/revoke",
+    method: "POST",
+    body: undefined,
+  });
+  stop();
+});

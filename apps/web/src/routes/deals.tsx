@@ -586,7 +586,7 @@ export function Deals() {
           }
         >
           <option value="">Everybody's deals</option>
-          {myId ? <option value={myId}>Companies I manage</option> : null}
+          {myId ? <option value={myId}>Deals I manage</option> : null}
           {managers
             .filter((manager) => manager.userId !== myId)
             .map((manager) => (

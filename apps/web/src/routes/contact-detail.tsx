@@ -167,10 +167,12 @@ function Attach({ noteId, onDone }: { noteId: string; onDone: () => void }) {
         credentials: "same-origin",
       });
       if (!res.ok) {
-        throw new Error(
+        // ErrorNote shows only what is on `serverMessage`; a plain Error
+        // is drawn as "Something went wrong" and the reason is lost.
+        const said =
           ((await res.json().catch(() => ({}))) as { error?: string }).error ??
-            "That file could not be attached.",
-        );
+          "That file could not be attached.";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
     },
     onSuccess: onDone,
@@ -355,7 +357,8 @@ export function Notes({
                 </ul>
               ) : null}
 
-              <p
+              {/* A div: the Delete below opens a <dialog>, which a <p> cannot hold. */}
+              <div
                 className="mt-(--gap-tight) flex items-center gap-(--gap-toolbar) text-xs"
                 style={muted}
               >
@@ -389,7 +392,7 @@ export function Notes({
                 >
                   Delete
                 </ConfirmButton>
-              </p>
+              </div>
             </div>
           ))
         )}

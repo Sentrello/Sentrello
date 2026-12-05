@@ -1006,7 +1006,9 @@ function BillingRules() {
                 </td>
                 <td className="text-right">
                   <ConfirmButton
-                    aria-label={`Remove the ${rule.name} reminder`}
+                    // `label`, the prop ConfirmButton names its button with:
+                    // `aria-label` was dropped, and every row said "Remove".
+                    label={`Remove the ${rule.name} reminder`}
                     title={`Remove ${rule.name}?`}
                     message="Nothing goes out under it again, and its wording goes with it. Invoices it was chasing fall to whatever other reminders are switched on — or, with none left, to the once-a-week default."
                     confirmLabel="Remove it"
@@ -1750,7 +1752,14 @@ function TemplateForm({
         body: form,
         credentials: "include",
       });
-      if (!res.ok) throw new Error("that image could not be used");
+      if (!res.ok) {
+        // The route's own reason, on the field ErrorNote prints. A plain
+        // Error is drawn as "Something went wrong" and says nothing.
+        const said =
+          ((await res.json().catch(() => ({}))) as { error?: string }).error ??
+          "That image could not be used.";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
     },
     onSuccess: onDone,
   });
