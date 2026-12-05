@@ -12,6 +12,7 @@
     "dev": "bun run --filter '@sentrello/server' --filter '@sentrello/web' dev",
     "typecheck": "tsc -b && tsc -p packages/modules-test",
     "test": "bun test --timeout 30000",
+    "coverage": "bun run scripts/coverage.ts",
     "lint": "biome check .",
     "format": "biome format --write .",
     "sbom": "bun run scripts/sbom.ts",
