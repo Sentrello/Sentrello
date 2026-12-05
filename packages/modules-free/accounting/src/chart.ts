@@ -11,6 +11,11 @@ import {
   type ToPost,
 } from "@sentrello/db/ledger";
 import { sumCents } from "@sentrello/db/money";
+import {
+  asFlag,
+  asIdOrNothing,
+  asTextOrNothing,
+} from "@sentrello/db/request-values";
 import { asText, checkedText, notText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 
@@ -240,7 +245,8 @@ export function registerChart(ctx: ModuleContext) {
       if ((await codesInUse(orgId)).has(code)) {
         return c.json({ error: `account ${code} already exists` }, 409);
       }
-      if (body.parentId && !(await ownedAccount(orgId, body.parentId))) {
+      const parentId = asIdOrNothing(body.parentId, "parentId");
+      if (parentId && !(await ownedAccount(orgId, parentId))) {
         return c.json({ error: "unknown parent account" }, 400);
       }
 
@@ -251,8 +257,8 @@ export function registerChart(ctx: ModuleContext) {
           code,
           name,
           type,
-          description: body.description ?? null,
-          parentId: body.parentId ?? null,
+          description: asTextOrNothing(body.description, "description"),
+          parentId,
         })
         .returning();
       return c.json({ account: row }, 201);
@@ -289,11 +295,16 @@ export function registerChart(ctx: ModuleContext) {
         }
       }
 
-      if (body.parentId) {
-        if (!(await ownedAccount(orgId, body.parentId))) {
+      // Absent leaves it; null or "" takes the account out from under its parent.
+      const parentId =
+        body.parentId === undefined
+          ? undefined
+          : asIdOrNothing(body.parentId, "parentId");
+      if (parentId) {
+        if (!(await ownedAccount(orgId, parentId))) {
           return c.json({ error: "unknown parent account" }, 400);
         }
-        if (await wouldCycle(orgId, id, asText(body.parentId, "parentId"))) {
+        if (await wouldCycle(orgId, id, parentId)) {
           return c.json({ error: "an account cannot sit under itself" }, 400);
         }
       }
@@ -333,13 +344,18 @@ export function registerChart(ctx: ModuleContext) {
             ? { type: asText(body.type, "type") }
             : {}),
           ...(body.description !== undefined
-            ? { description: body.description || null }
+            ? {
+                description:
+                  asTextOrNothing(body.description, "description") || null,
+              }
             : {}),
-          ...(body.parentId !== undefined
-            ? { parentId: body.parentId || null }
-            : {}),
+          ...(parentId !== undefined ? { parentId } : {}),
           ...(body.archived !== undefined
-            ? { archivedAt: body.archived ? new Date() : null }
+            ? {
+                archivedAt: asFlag(body.archived, "archived")
+                  ? new Date()
+                  : null,
+              }
             : {}),
         })
         .where(

@@ -6,6 +6,7 @@ import {
 import { and, db, eq, schema } from "@sentrello/db";
 import {
   asFlag,
+  asList,
   asTextOrNothing,
   asWholeNumber,
 } from "@sentrello/db/request-values";
@@ -13,6 +14,7 @@ import {
   forgetHipaaRules,
   record as recordSecurityEvent,
 } from "@sentrello/db/security-events";
+import { asText } from "@sentrello/db/text-columns";
 import { dayFrom } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { REGIMES, suggestedRegimes } from "./regimes";
@@ -52,9 +54,12 @@ function settingsBefore(
   body: Record<string, unknown>,
   before: { regimes?: string[] } | undefined,
 ): string[] | null {
-  if (!Array.isArray(body.regimes)) return null;
+  if (body.regimes === undefined || body.regimes === null) return null;
   const known = new Set(REGIMES.map((r) => r.id));
-  return [...new Set(body.regimes.map(String).filter((id) => known.has(id)))];
+  const asked = asList(body.regimes, "regimes").map((id, i) =>
+    asText(id, `regimes[${i}]`),
+  );
+  return [...new Set(asked.filter((id) => known.has(id)))];
 }
 
 export function registerCompliance(ctx: ModuleContext) {
@@ -145,10 +150,14 @@ export function registerCompliance(ctx: ModuleContext) {
         string,
         unknown
       >;
-      const places = Array.isArray(body.places) ? body.places.map(String) : [];
-      const sectors = Array.isArray(body.sectors)
-        ? body.sectors.map(String)
-        : [];
+      const names = (field: "places" | "sectors") =>
+        body[field] === undefined || body[field] === null
+          ? []
+          : asList(body[field], field).map((v, i) =>
+              asText(v, `${field}[${i}]`),
+            );
+      const places = names("places");
+      const sectors = names("sectors");
       const suggested = suggestedRegimes({ places, sectors });
 
       return c.json({

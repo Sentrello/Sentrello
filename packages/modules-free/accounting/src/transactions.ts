@@ -325,9 +325,12 @@ export async function createTransaction(
       amountCents: amountCents as number,
       currency,
       occurredAt,
-      reference: (body.reference as string) ?? null,
-      method: (body.method as string) ?? null,
-      description: ((body.description ?? body.vendor) as string) ?? null,
+      reference: asTextOrNothing(body.reference, "reference"),
+      method: asTextOrNothing(body.method, "method"),
+      description:
+        body.description !== undefined && body.description !== null
+          ? asTextOrNothing(body.description, "description")
+          : asTextOrNothing(body.vendor, "vendor"),
       // Not the body's: a receipt is attached by uploading it, and a key
       // typed in here named any stored file, another business's included.
       // Only against fields this business defined; anything else is dropped
@@ -674,13 +677,19 @@ export function registerTransactions(ctx: ModuleContext) {
             occurredAt,
             ...(contactId !== undefined ? { contactId } : {}),
             ...(body.reference !== undefined
-              ? { reference: body.reference || null }
+              ? {
+                  reference:
+                    asTextOrNothing(body.reference, "reference") || null,
+                }
               : {}),
             ...(body.method !== undefined
-              ? { method: body.method || null }
+              ? { method: asTextOrNothing(body.method, "method") || null }
               : {}),
             ...(body.description !== undefined
-              ? { description: body.description || null }
+              ? {
+                  description:
+                    asTextOrNothing(body.description, "description") || null,
+                }
               : {}),
           })
           .where(
