@@ -24,11 +24,11 @@ import {
 /**
  * When somebody is available, held apart from what they do.
  *
- * The reference's best idea, and the one this module was missing: hours belong to a
- * schedule, a schedule is named and reusable, and an event type points at one.
- * A business does not have a single set of opening hours — consultations are
- * Tuesday and Thursday mornings, site visits are all day Friday — and hours
- * attached to the business itself can only ever say one thing.
+ * The idea this module was missing: hours belong to a schedule, a schedule is
+ * named and reusable, and an event type points at one. A business does not have
+ * a single set of opening hours — consultations are Tuesday and Thursday
+ * mornings, site visits are all day Friday — and hours attached to the business
+ * itself can only ever say one thing.
  *
  * A service with no schedule keeps using the business's opening hours, exactly
  * as before, so nothing has to be migrated for an instance that never opens

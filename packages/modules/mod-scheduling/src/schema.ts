@@ -187,10 +187,10 @@ export const services = pgTable(
 /**
  * A named set of hours, reusable across event types.
  *
- * The reference's availability schedules, and the reason they exist: a business does
- * not have one set of opening hours. Consultations are Tuesday and Thursday
- * mornings, site visits are all day Friday, and the person who does both keeps
- * one calendar. Hours attached to the business can only ever say one thing.
+ * The reason they exist: a business does not have one set of opening hours.
+ * Consultations are Tuesday and Thursday mornings, site visits are all day
+ * Friday, and the person who does both keeps one calendar. Hours attached to
+ * the business can only ever say one thing.
  *
  * A schedule with no timezone follows the business's. One with its own is for
  * somebody who works elsewhere, which is the case that makes a booking system
@@ -318,8 +318,8 @@ export const timeOff = pgTable(
 /**
  * What the business needs to know before the appointment.
  *
- * The reference's booking questions. A dog groomer needs the breed, a garage needs
- * the registration, a physio needs to know what hurts — and the alternative to
+ * Booking questions. A dog groomer needs the breed, a garage needs the
+ * registration, a physio needs to know what hurts — and the alternative to
  * asking on the form is a phone call the next morning, which is the thing this
  * module exists to remove.
  *
@@ -350,10 +350,10 @@ export const bookingQuestions = pgTable(
 /**
  * The people who can take a booking for one service.
  *
- * The reference's round-robin and collective events. Two shapes with one table: for
- * round robin the customer books a time and gets whoever is free, which is how
- * a clinic with three physios sells; for collective everybody has to be free,
- * because they all attend.
+ * Round-robin and collective events. Two shapes with one table: for round robin
+ * the customer books a time and gets whoever is free, which is how a clinic
+ * with three physios sells; for collective everybody has to be free, because
+ * they all attend.
  *
  * A host is a platform user — the Users module owns who works here, and a
  * booking module keeping its own list of staff is a second place to forget
@@ -531,15 +531,15 @@ export const bookings = pgTable(
 /**
  * A link that books something the public page does not offer.
  *
- * The reference calls these private links, and the need is ordinary: a service is
- * marked internal so it does not appear on the booking page, and then one
- * customer has to be able to book it anyway. The alternative is publishing it
- * to everybody for an afternoon, which is how the wrong people book the thing
- * that was not for them.
+ * Private links, and the need is ordinary: a service is marked internal so it
+ * does not appear on the booking page, and then one customer has to be able to
+ * book it anyway. The alternative is publishing it to everybody for an
+ * afternoon, which is how the wrong people book the thing that was not for
+ * them.
  *
  * A link may expire on a date, or be good for a fixed number of uses, or
  * neither. Both together is a rule nobody can predict the behaviour of, so a
- * link with a date ignores the count — the same choice the reference makes.
+ * link with a date ignores the count.
  */
 export const privateLinks = pgTable(
   "scheduling_private_links",

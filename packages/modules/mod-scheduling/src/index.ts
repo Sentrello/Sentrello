@@ -456,9 +456,9 @@ export default defineModule({
      *
      * They were four tabs, which meant the module had nothing to put in the
      * sidebar's second level and its screens were reachable only by knowing
-     * they were there. The reference has them as separate pages for the same
-     * reason: a business looking for its availability is looking for a place,
-     * not a tab on a screen about something else.
+     * they were there. They are separate pages for that reason: a business
+     * looking for its availability is looking for a place, not a tab on a
+     * screen about something else.
      */
     for (const page of [
       { id: "booking-diary", label: "Bookings", icon: "calendar" },
