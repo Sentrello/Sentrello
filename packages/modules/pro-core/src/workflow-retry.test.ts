@@ -6,6 +6,7 @@ import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { registerForTest } from "@sentrello/module-sdk";
 import proCore from "./index";
 import { RETRY_AFTER_MS, runByHand, sweepWorkflows } from "./workflow-engine";
+import { outbound } from "./workflow-http";
 import { definitions, runSteps, runs, versions } from "./workflow-schema";
 import { runStep } from "./workflow-steps";
 
@@ -181,12 +182,12 @@ test("a step that will say no again fails at once", async () => {
  * so a receiver that keeps it can drop the repeat.
  */
 test("a call-out carries the same key on every try, and another for another record", async () => {
-  const realFetch = globalThis.fetch;
+  const realSend = outbound.send;
   const keys: string[] = [];
-  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
-    keys.push(new Headers(init?.headers).get("idempotency-key") ?? "");
+  outbound.send = async (_url, init) => {
+    keys.push(new Headers(init.headers).get("idempotency-key") ?? "");
     return new Response("ok", { status: 200 });
-  }) as unknown as typeof fetch;
+  };
   try {
     const step = {
       name: "tell the warehouse",
@@ -202,7 +203,7 @@ test("a call-out carries the same key on every try, and another for another reco
     await runStep(step, env("a"));
     await runStep(step, env("b"));
   } finally {
-    globalThis.fetch = realFetch;
+    outbound.send = realSend;
   }
   expect(keys).toHaveLength(3);
   expect(keys[0]).toMatch(/^[0-9a-f]{64}$/);
