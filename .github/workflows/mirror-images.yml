@@ -1,0 +1,37 @@
+name: mirror-images
+
+# Copies the two base images every build starts from into this organization's
+# registry, once a week. The image and CI pull them from ghcr.io/sentrello,
+# not Docker Hub, so an anonymous pull limit on a busy runner can't fail a
+# release. A copy, not a rebuild: the digest is the upstream one.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Copy the base images
+        run: |
+          set -euo pipefail
+          copy() {
+            docker buildx imagetools create --tag "ghcr.io/sentrello/$2" "docker.io/$1"
+            echo "ghcr.io/sentrello/$2 is now:"
+            docker buildx imagetools inspect "ghcr.io/sentrello/$2" | grep -m1 Digest
+          }
+          copy oven/bun:1.3.14-slim bun:1.3.14-slim
+          copy library/postgres:17 postgres:17
