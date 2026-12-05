@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
+import { createServer } from "node:net";
 import {
   isLinkLocalAddress,
   isOffLimits,
   isPrivateAddress,
   mayCall,
   mayRelayTo,
+  sendChecked,
   signOutbound,
 } from "./outbound";
 
@@ -276,7 +278,11 @@ describe("mayRelayTo", () => {
 
   test("hands back the address it judged, for the caller to connect to", async () => {
     const verdict = await mayRelayTo("mail.example", as("10.0.0.25"));
-    expect(verdict).toEqual({ ok: true, address: "10.0.0.25" });
+    expect(verdict).toEqual({
+      ok: true,
+      address: "10.0.0.25",
+      addresses: ["10.0.0.25"],
+    });
   });
 });
 
@@ -329,6 +335,154 @@ describe("isOffLimits", () => {
         address,
         off: false,
       });
+    }
+  });
+});
+
+/**
+ * The send goes where the check looked. Each test serves on loopback and
+ * names it by a name no resolver answers (`.invalid` is reserved for that),
+ * so a sender that asked DNS again would fail rather than arrive.
+ */
+describe("sendChecked", () => {
+  const loopback = {
+    ok: true as const,
+    address: "127.0.0.1",
+    addresses: ["127.0.0.1"],
+  };
+
+  test("connects to the judged address and keeps the name in Host", async () => {
+    using server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: async (req) =>
+        Response.json({
+          host: req.headers.get("host"),
+          body: await req.text(),
+          signed: req.headers.get("x-signed"),
+        }),
+    });
+    const answer = await sendChecked(
+      `http://hooks.invalid:${server.port}/deal-won?x=1`,
+      { method: "POST", headers: { "x-signed": "yes" }, body: "hello" },
+      loopback,
+    );
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({
+      host: `hooks.invalid:${server.port}`,
+      body: "hello",
+      signed: "yes",
+    });
+  });
+
+  test("never resolves the name again, even when the answer would change", async () => {
+    // The rebinding shape: a public answer for the check, loopback after.
+    let asked = 0;
+    const resolve = async () =>
+      ++asked === 1 ? ["93.184.216.34"] : ["127.0.0.1"];
+    const checked = await mayCall("http://rebind.invalid:9/", {
+      allowInsecure: true,
+      resolve,
+    });
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    let reached = false;
+    using server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: () => {
+        reached = true;
+        return new Response("the second answer");
+      },
+    });
+    const sent = sendChecked(
+      `http://rebind.invalid:${server.port}/`,
+      { signal: AbortSignal.timeout(500) },
+      checked,
+    );
+    // It went for the judged address, which is not this server.
+    await expect(sent).rejects.toBeDefined();
+    expect(reached).toBe(false);
+    expect(asked).toBe(1);
+  });
+
+  test("does not follow a redirect", async () => {
+    let followed = false;
+    using server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: (req) => {
+        if (new URL(req.url).pathname === "/inside") followed = true;
+        return new Response(null, {
+          status: 302,
+          headers: { location: "/inside" },
+        });
+      },
+    });
+    const answer = await sendChecked(
+      `http://hooks.invalid:${server.port}/`,
+      {},
+      loopback,
+    );
+    expect(answer.status).toBe(302);
+    expect(answer.headers.get("location")).toBe("/inside");
+    expect(followed).toBe(false);
+  });
+
+  test("gives up when the signal says so", async () => {
+    using server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: () => new Promise<Response>(() => {}),
+    });
+    const started = Date.now();
+    const sent = sendChecked(
+      `http://hooks.invalid:${server.port}/`,
+      { signal: AbortSignal.timeout(300) },
+      loopback,
+    );
+    await expect(sent).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  test("a reader can stop early and the rest is not held", async () => {
+    using server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: () => new Response("x".repeat(1_000_000)),
+    });
+    const answer = await sendChecked(
+      `http://hooks.invalid:${server.port}/`,
+      {},
+      loopback,
+    );
+    const reader = answer.body?.getReader();
+    const first = await reader?.read();
+    expect(first?.value?.length).toBeGreaterThan(0);
+    await reader?.cancel();
+  });
+
+  test("https names the host in the handshake, not the address", async () => {
+    // The name a client asks for travels in the clear in its first message,
+    // so a plain socket can read it without a certificate to answer with.
+    let hello = "";
+    const server = createServer((socket) => {
+      socket.on("data", (data) => {
+        hello += data.toString("latin1");
+        socket.destroy();
+      });
+    });
+    await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+    const { port } = server.address() as { port: number };
+    try {
+      await sendChecked(
+        `https://hooks.invalid:${port}/`,
+        { signal: AbortSignal.timeout(2_000) },
+        loopback,
+      ).catch(() => {});
+      expect(hello).toContain("hooks.invalid");
+    } finally {
+      server.close();
     }
   });
 });

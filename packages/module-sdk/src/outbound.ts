@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
 import { lookup } from "node:dns/promises";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { stripComments } from "./scan-text";
 
@@ -35,12 +37,10 @@ import { stripComments } from "./scan-text";
  * - **Judged again before every send**, by the caller, because DNS can
  *   change its answer between the day a URL was accepted and today — a
  *   creation-time check is exactly what rebinding defeats.
- *
- * There is a window between resolving a name and connecting to it in which
- * the answer can change — DNS rebinding proper. Closing it entirely means
- * doing our own connecting, which is a great deal of machinery; what it buys
- * over re-checking per send is small, and it is written down here rather
- * than left as something nobody thought about.
+ * - **Sent to the addresses that were judged**, with `sendChecked`, and never
+ *   to a second answer. `fetch(url)` resolves the name again for itself, and
+ *   a name whose answer changes between the check and the connection reaches
+ *   an address nobody looked at.
  */
 
 /**
@@ -189,6 +189,8 @@ export function isLinkLocalAddress(address: string): boolean {
 export interface Reachable {
   ok: true;
   address: string;
+  /** Every address the name resolved to, all of them judged. */
+  addresses: string[];
 }
 
 export interface Refused {
@@ -236,7 +238,7 @@ export async function mayCall(
       why: "that address is inside this server's own network, which a webhook may not reach",
     };
   }
-  return { ok: true, address };
+  return { ok: true, address, addresses };
 }
 
 /**
@@ -320,7 +322,119 @@ export async function mayRelayTo(
       why: "that is a link-local, cloud metadata, unspecified, multicast or broadcast address, and no mail server can be at it",
     };
   }
-  return { ok: true, address };
+  return { ok: true, address, addresses };
+}
+
+/** Answers with no body, which a `Response` refuses to be given one for. */
+const NO_BODY = new Set([101, 204, 205, 304]);
+
+/**
+ * Send to a URL `mayCall` passed, connecting only to the addresses it judged.
+ *
+ * The name stays the name everywhere the other end sees it: the `Host`
+ * header, and for https the name in the handshake and the one the
+ * certificate is checked against. Only the connection is pinned, through a
+ * `lookup` that hands back the judged addresses and never asks DNS again.
+ * `fetch` cannot do this — it has no way to name the server for the
+ * handshake while connecting to an address — so this is `node:http`.
+ *
+ * Redirects are never followed; a 3xx comes back as itself. With no
+ * `signal`, `deadline()` applies, so a call made through this cannot wait
+ * for ever. The body streams, so a caller that reads only the start of an
+ * answer and cancels holds only the start of it.
+ */
+export function sendChecked(
+  url: string,
+  init: RequestInit,
+  checked: Reachable,
+): Promise<Response> {
+  const target = new URL(url);
+  const host = target.hostname.replace(/^\[|\]$/g, "");
+  const addresses = checked.addresses.length
+    ? checked.addresses
+    : [checked.address];
+  if (init.body != null && typeof init.body !== "string") {
+    return Promise.reject(new Error("only a text body can be sent"));
+  }
+  const signal = init.signal ?? deadline();
+  const send = target.protocol === "https:" ? httpsRequest : httpRequest;
+
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason);
+    const request = send(
+      {
+        protocol: target.protocol,
+        hostname: host,
+        port: target.port || undefined,
+        path: `${target.pathname}${target.search}`,
+        method: init.method ?? "GET",
+        headers: Object.fromEntries(new Headers(init.headers)),
+        servername: isIP(host) ? undefined : host,
+        lookup: (_name, opts, done) => {
+          const all = addresses.map((address) => ({
+            address,
+            family: isIP(address),
+          }));
+          const [first] = all;
+          if ((opts as { all?: boolean }).all) {
+            (done as (e: null, a: typeof all) => void)(null, all);
+          } else if (first) {
+            done(null, first.address, first.family);
+          }
+        },
+      },
+      (answer) => {
+        const status = answer.statusCode ?? 0;
+        if (status < 200 || status > 599) {
+          answer.destroy();
+          return reject(new Error(`that server answered ${status}`));
+        }
+        const headers = new Headers();
+        const raw = answer.rawHeaders;
+        for (let i = 0; i + 1 < raw.length; i += 2) {
+          headers.append(raw[i] as string, raw[i + 1] as string);
+        }
+        const chunks = answer[Symbol.asyncIterator]();
+        const body =
+          NO_BODY.has(status) || init.method === "HEAD"
+            ? null
+            : new ReadableStream<Uint8Array>({
+                async pull(controller) {
+                  const { done, value } = await chunks.next();
+                  if (done) {
+                    signal.removeEventListener("abort", stop);
+                    controller.close();
+                  } else controller.enqueue(new Uint8Array(value));
+                },
+                cancel() {
+                  signal.removeEventListener("abort", stop);
+                  answer.destroy();
+                },
+              });
+        if (!body) {
+          signal.removeEventListener("abort", stop);
+          answer.resume();
+        }
+        resolve(
+          new Response(body, {
+            status,
+            statusText: answer.statusMessage ?? "",
+            headers,
+          }),
+        );
+      },
+    );
+    function stop() {
+      request.destroy(signal.reason);
+      reject(signal.reason);
+    }
+    signal.addEventListener("abort", stop, { once: true });
+    request.on("error", (error) => {
+      signal.removeEventListener("abort", stop);
+      reject(error);
+    });
+    request.end(init.body ?? undefined);
+  });
 }
 
 /*

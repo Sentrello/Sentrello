@@ -8,8 +8,17 @@ import { withoutCredentials } from "@sentrello/db/portal";
 import { asFlag } from "@sentrello/db/request-values";
 import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
-import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { mayCall, secrets, signOutbound } from "@sentrello/module-sdk";
+import type {
+  ModuleContext,
+  Reachable,
+  RouteContext,
+} from "@sentrello/module-sdk";
+import {
+  mayCall,
+  secrets,
+  sendChecked,
+  signOutbound,
+} from "@sentrello/module-sdk";
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { WEBHOOK_ENTITIES } from "./entities";
 
@@ -156,7 +165,11 @@ export async function deliverDue(
    * Typed as the one call rather than as `fetch` itself, which carries
    * `preconnect`.
    */
-  send: (url: string, init: RequestInit) => Promise<Response> = fetch,
+  send: (
+    url: string,
+    init: RequestInit,
+    to: Reachable,
+  ) => Promise<Response> = sendChecked,
 ): Promise<{ delivered: number; retried: number; abandoned: number }> {
   const due = await db
     .select({ delivery: schema.crmWebhookDeliveries, hook: schema.crmWebhooks })
@@ -247,7 +260,7 @@ type Hook = typeof schema.crmWebhooks.$inferSelect;
 async function attempt(
   delivery: Delivery,
   hook: Hook,
-  send: (url: string, init: RequestInit) => Promise<Response>,
+  send: (url: string, init: RequestInit, to: Reachable) => Promise<Response>,
 ): Promise<{ ok: boolean; status?: number; why?: string }> {
   const allowed = await mayCall(hook.url, {
     allowInsecure: hook.allowInsecure,
@@ -267,21 +280,25 @@ async function attempt(
   const controller = new AbortController();
   const giveUp = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const answer = await send(hook.url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "user-agent": "Sentrello-Webhook/1",
-        "x-sentrello-event": delivery.event,
-        "x-sentrello-delivery": delivery.id,
-        "x-sentrello-signature": signOutbound(secret, timestamp, body),
+    const answer = await send(
+      hook.url,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "user-agent": "Sentrello-Webhook/1",
+          "x-sentrello-event": delivery.event,
+          "x-sentrello-delivery": delivery.id,
+          "x-sentrello-signature": signOutbound(secret, timestamp, body),
+        },
+        body,
+        // A redirect is the guard's question again from a place we are no
+        // longer looking. An endpoint that moved can be re-pointed.
+        redirect: "manual",
+        signal: controller.signal,
       },
-      body,
-      // A redirect is the guard's question again from a place we are no
-      // longer looking. An endpoint that moved can be re-pointed.
-      redirect: "manual",
-      signal: controller.signal,
-    });
+      allowed,
+    );
     if (!answer.ok) {
       return {
         ok: false,
