@@ -61,8 +61,9 @@ test("an entry is dated by its day, not by the instant it was stamped", async ()
     defaultOptions: { queries: { retry: false } },
   });
 
+  const root = createRoot(point);
   await act(async () => {
-    createRoot(point).render(
+    root.render(
       <QueryClientProvider client={client}>
         <NavigationProvider
           initial={{ moduleId: "accounting", title: "Journal" }}
@@ -79,4 +80,9 @@ test("an entry is dated by its day, not by the instant it was stamped", async ()
   expect(point.textContent).toContain("Late till close");
   expect(point.textContent).toContain("May 31, 2026");
   expect(point.textContent).not.toContain("Jun 1, 2026");
+
+  // Unmounted here, or React's scheduled work outlives the DOM that
+  // afterAll removes and fails the run with "window is not defined".
+  act(() => root.unmount());
+  client.clear();
 });
