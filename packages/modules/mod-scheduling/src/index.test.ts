@@ -2822,6 +2822,16 @@ test("a negative or fractional setting is refused rather than stored", async () 
     { horizonDays: 1.5 },
     { reminderHoursBefore: -24 },
     { horizonDays: "soon" },
+    // Lists that aren't lists: a string was walked a letter at a time into
+    // the embed page's frame-ancestors header, and a number made it a 500.
+    { allowedOrigins: "example.com" },
+    { allowedOrigins: 5 },
+    { allowedOrigins: [{ host: "example.com" }] },
+    // One address per entry: a `;` would start another directive.
+    { allowedOrigins: ["example.com; script-src *"] },
+    { allowedOrigins: ["a.example b.example"] },
+    { serviceAreaCodes: "SW1A" },
+    { serviceAreaCodes: [{}] },
   ]) {
     const res = await put(body);
     expect(res.status, `${JSON.stringify(body)} was accepted`).toBe(400);

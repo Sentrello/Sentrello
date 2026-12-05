@@ -42,6 +42,7 @@ import {
   asChoice,
   asFlag,
   asIdOrNothing,
+  asList,
   asStoredCents,
   asTextOrNothing,
   asWholeNumber,
@@ -654,14 +655,46 @@ export default defineModule({
           }
         }
 
+        /*
+         * Lists of text, or a refusal. Stored as whatever arrived, a string
+         * was walked a letter at a time into the embed page's frame-ancestors
+         * header (`https://e http://e …`), and a number made the booking page
+         * answer 500. Absent or null keeps what is set, as before.
+         */
+        const lists = {
+          allowedOrigins:
+            body.allowedOrigins === undefined || body.allowedOrigins === null
+              ? current.allowedOrigins
+              : asList(body.allowedOrigins, "allowedOrigins").map((raw, i) => {
+                  const field = `allowedOrigins[${i}]`;
+                  const origin = asText(raw, field).trim();
+                  // Each one goes into a header as one source: a space, `;`,
+                  // `,` or quote would start another, or another directive.
+                  if (/[\s;,'"]/.test(origin)) {
+                    throw new RequestFieldError(
+                      field,
+                      `${field} has to be one address, such as example.com or https://example.com`,
+                    );
+                  }
+                  return origin;
+                }),
+          serviceAreaCodes:
+            body.serviceAreaCodes === undefined ||
+            body.serviceAreaCodes === null
+              ? current.serviceAreaCodes
+              : asList(body.serviceAreaCodes, "serviceAreaCodes").map(
+                  (raw, i) => asText(raw, `serviceAreaCodes[${i}]`).trim(),
+                ),
+        };
+
         const [updated] = await db
           .update(schedulingSettings)
           .set({
             timeZone: zone ?? current.timeZone,
             leadTimeMinutes: counts.leadTimeMinutes ?? current.leadTimeMinutes,
             horizonDays: counts.horizonDays ?? current.horizonDays,
-            allowedOrigins: body.allowedOrigins ?? current.allowedOrigins,
-            serviceAreaCodes: body.serviceAreaCodes ?? current.serviceAreaCodes,
+            allowedOrigins: lists.allowedOrigins,
+            serviceAreaCodes: lists.serviceAreaCodes,
             // Null clears it as the emptied box does; it used to be read as
             // "keep", so a caller clearing the address was told it had.
             notifyEmail:
@@ -1463,12 +1496,15 @@ export default defineModule({
           seriesId: kept,
           source: kept,
         });
-        if (body.status && !STATUSES.includes(body.status)) {
-          return c.json(
-            { error: `status must be one of ${STATUSES.join("|")}` },
-            400,
-          );
-        }
+        // Read once, as one of the statuses or nothing: truthiness let
+        // `false` or `0` count as "not given", and a list was refused only
+        // because it happened not to be in the list of statuses.
+        const status =
+          body.status === undefined ||
+          body.status === null ||
+          body.status === ""
+            ? undefined
+            : asChoice(body.status, "status", STATUSES);
 
         const [was] = await db
           .select()
@@ -1523,18 +1559,18 @@ export default defineModule({
           const [row] = await conn
             .update(bookings)
             .set({
-              ...(body.status ? { status: body.status } : {}),
-              ...(body.status === "cancelled"
-                ? { cancelledAt: new Date() }
-                : {}),
+              ...(status ? { status } : {}),
+              ...(status === "cancelled" ? { cancelledAt: new Date() } : {}),
               ...(assignTo !== undefined ? { staffUserId: assignTo } : {}),
-              ...(body.notes !== undefined ? { notes: body.notes } : {}),
+              ...(body.notes !== undefined
+                ? { notes: asTextOrNothing(body.notes, "notes") }
+                : {}),
             })
             .where(
               and(
                 eq(bookings.id, c.req.param("id")),
                 eq(bookings.organizationId, orgId),
-                ...(body.status ? [eq(bookings.status, was.status)] : []),
+                ...(status ? [eq(bookings.status, was.status)] : []),
               ),
             )
             .returning();
@@ -1558,8 +1594,8 @@ export default defineModule({
          * applies, so a booking restored inside it is refused like a new one.
          */
         const takesTheHourBack =
-          body.status !== undefined &&
-          (OCCUPIES_THE_DIARY as readonly string[]).includes(body.status) &&
+          status !== undefined &&
+          (OCCUPIES_THE_DIARY as readonly string[]).includes(status) &&
           !(OCCUPIES_THE_DIARY as readonly string[]).includes(was.status) &&
           was.startsAt.getTime() > Date.now();
         let booking: typeof bookings.$inferSelect | undefined;
@@ -1630,13 +1666,13 @@ export default defineModule({
             { from: was.staffUserId ?? null, to: assignTo },
           );
         }
-        if (body.status && body.status !== was.status) {
+        if (status && status !== was.status) {
           await record(
             orgId,
             booking.id,
             "status",
             c.get("session").user.email ?? "staff",
-            { from: was.status, to: body.status },
+            { from: was.status, to: status },
           );
         }
 
@@ -1650,7 +1686,7 @@ export default defineModule({
          * for work nobody had agreed to, and the customer had been emailed a
          * confirmation that was not true.
          */
-        if (body.status && body.status !== was.status) {
+        if (status && status !== was.status) {
           const [service] = await db
             .select()
             .from(services)
@@ -1658,7 +1694,7 @@ export default defineModule({
             .limit(1);
           const settings = await settingsFor(orgId);
 
-          if (body.status === "confirmed") {
+          if (status === "confirmed") {
             /*
              * The bill belongs to the yes, not to the asking.
              *
@@ -1688,7 +1724,7 @@ export default defineModule({
             });
           }
 
-          if (body.status === "cancelled") {
+          if (status === "cancelled") {
             await releaseBill(orgId, booking);
             await announceChange({
               orgId: orgId,

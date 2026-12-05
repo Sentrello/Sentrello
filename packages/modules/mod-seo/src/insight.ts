@@ -410,7 +410,9 @@ function registerAi(ctx: ModuleContext) {
 
       const models =
         Array.isArray(body.models) && body.models.length
-          ? body.models.map(String).slice(0, 4)
+          ? body.models
+              .slice(0, 4)
+              .map((m: unknown, i: number) => asText(m, `models[${i}]`))
           : ["gpt-4o-mini"];
 
       const out = await checkAiVisibility(orgId, project, models);
