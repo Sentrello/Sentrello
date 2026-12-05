@@ -608,10 +608,10 @@ export function Receipt({
         credentials: "same-origin",
       });
       if (!res.ok) {
-        throw new Error(
+        const said =
           ((await res.json().catch(() => ({}))) as { error?: string }).error ??
-            "That file could not be attached.",
-        );
+          "That file could not be attached.";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
     },
     onSuccess: onDone,

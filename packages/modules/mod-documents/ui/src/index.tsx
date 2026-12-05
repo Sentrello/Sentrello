@@ -333,9 +333,10 @@ function Documents() {
           await api(`/api/documents/${id}`, { method: "DELETE" });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} deleted, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`.
+          const said = `${done} of ${ids.length} deleted, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -353,9 +354,10 @@ function Documents() {
           });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} copied, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`.
+          const said = `${done} of ${ids.length} copied, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -381,7 +383,10 @@ function Documents() {
           body: form,
           credentials: "include",
         });
-        if (!res.ok) throw new Error(`${file.name} could not be uploaded`);
+        if (!res.ok) {
+          const said = `${file.name} could not be uploaded`;
+          throw Object.assign(new Error(said), { serverMessage: said });
+        }
       }
     },
     onSuccess: refresh,
@@ -1009,9 +1014,10 @@ function MoveTo({ ids, onDone }: { ids: string[]; onDone: () => void }) {
           });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} moved, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`.
+          const said = `${done} of ${ids.length} moved, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -1112,7 +1118,10 @@ function Upload({
   const send = useMutation({
     mutationFn: async () => {
       const file = fileRef.current?.files?.[0];
-      if (!file) throw new Error("Choose a file first");
+      if (!file) {
+        const said = "Choose a file first";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
 
       // Multipart, not JSON: the file goes to the instance's own disk, so
       // there is no object storage to sign a URL against.
@@ -1131,7 +1140,8 @@ function Upload({
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? "That did not upload");
+        const said = body.error ?? "That did not upload";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
       return res.json();
     },

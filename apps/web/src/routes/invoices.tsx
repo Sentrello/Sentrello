@@ -288,9 +288,10 @@ export function Invoices() {
           await api(`/api/invoices/${id}`, { method: "DELETE" });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${picked.length} deleted, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`.
+          const said = `${done} of ${picked.length} deleted, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
       return done;

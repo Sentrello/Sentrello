@@ -212,9 +212,10 @@ function Products() {
           });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} changed, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`.
+          const said = `${done} of ${ids.length} changed, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -229,9 +230,10 @@ function Products() {
           await api(`/api/shop/products/${id}`, { method: "DELETE" });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} deleted, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`.
+          const said = `${done} of ${ids.length} deleted, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },

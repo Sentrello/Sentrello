@@ -1570,9 +1570,9 @@ function BankFeeds() {
         { method: "POST", body: JSON.stringify({ provider }) },
       );
       if (!start.url) {
-        throw new Error(
-          "that provider needs its own window, which this screen cannot open yet",
-        );
+        const said =
+          "That provider needs its own window, which this screen cannot open yet.";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
       /*
         Their page, in this tab.
@@ -1989,7 +1989,10 @@ export function Banking() {
 
   const importCsv = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error("choose a file first");
+      if (!file) {
+        const said = "Choose a file first.";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
       const account = importAccountId
         ? `&bankAccountId=${encodeURIComponent(importAccountId)}`
         : "";

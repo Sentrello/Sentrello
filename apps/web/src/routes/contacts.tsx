@@ -582,9 +582,10 @@ function BulkActions({
           });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${count} tagged, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`.
+          const said = `${done} of ${count} tagged, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
       return count;
@@ -614,7 +615,10 @@ function BulkActions({
           // A customer with invoices cannot be deleted, and the server says
           // so per contact. Carrying on and reporting at the end beats
           // stopping halfway through a selection of forty.
-          refused.push((err as Error).message);
+          refused.push(
+            (err as { serverMessage?: string }).serverMessage ??
+              (err as Error).message,
+          );
         }
       }
       /*
@@ -634,9 +638,10 @@ function BulkActions({
           refused.length > 1
             ? ` ${refused.length - 1} more could not be deleted either.`
             : "";
-        throw new Error(
-          `${gone === 0 ? "Nothing was deleted." : `${gone} deleted.`} ${first}${also}`,
-        );
+        // On `serverMessage`, or ErrorNote draws "Something went wrong" and
+        // the count this sentence exists to give is never seen.
+        const said = `${gone === 0 ? "Nothing was deleted." : `${gone} deleted.`} ${first}${also}`;
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
       return gone;
     },
