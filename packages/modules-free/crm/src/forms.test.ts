@@ -1263,6 +1263,42 @@ test("an edit refuses a kind there is not and a look that is not one", async () 
 });
 
 /**
+ * The questions are jsonb, so nothing below the route stopped a word or a
+ * list of words being saved as them, while every reader takes them as a list
+ * of questions with a name and a type.
+ */
+test("questions that are not a list of questions are refused", async () => {
+  for (const fields of ["name", ["name"], { name: "name", type: "text" }]) {
+    const res = await app.request("http://localhost/api/forms", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ name: "Bad questions", fields }),
+    });
+    expect(res.status, `${JSON.stringify(fields)} was accepted`).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain("fields");
+  }
+  const created = await app.request("http://localhost/api/forms", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ name: "Good questions" }),
+  });
+  const { form } = (await created.json()) as { form: { id: string } };
+  for (const fields of ["name", [{ name: {}, type: "text" }]]) {
+    const res = await app.request(`http://localhost/api/forms/${form.id}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ fields }),
+    });
+    expect(res.status, `${JSON.stringify(fields)} was accepted`).toBe(400);
+  }
+  const [row] = await db
+    .select({ fields: schema.forms.fields })
+    .from(schema.forms)
+    .where(eq(schema.forms.id, form.id));
+  expect(row?.fields.map((f) => f.name)).toContain("email");
+});
+
+/**
  * Two people with the builder open on one form.
  *
  * The builder saves the questions and the look whole, from the form as it was
