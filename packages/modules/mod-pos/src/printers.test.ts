@@ -184,6 +184,45 @@ test("a receipt in the currency of the place it is printed", () => {
 });
 
 /**
+ * Every address a name resolves to is judged, not the first. A name with a
+ * private record and a public one would otherwise pass on the private one,
+ * and the socket, resolving for itself, could connect to the other.
+ */
+test("a printer's name passes only when every address it resolves to is local", async () => {
+  const resolving =
+    (...addresses: string[]) =>
+    async () =>
+      addresses;
+
+  const local = await mayPrintTo("till-printer.lan", {
+    resolve: resolving("192.168.1.50", "fd00::50"),
+  });
+  expect(local.ok).toBe(true);
+
+  for (const order of [
+    ["192.168.1.50", "8.8.8.8"],
+    ["8.8.8.8", "192.168.1.50"],
+    ["10.0.0.9", "169.254.169.254"],
+  ]) {
+    const mixed = await mayPrintTo("till-printer.lan", {
+      resolve: resolving(...order),
+    });
+    expect(mixed.ok, order.join(", ")).toBe(false);
+  }
+
+  const none = await mayPrintTo("till-printer.lan", { resolve: resolving() });
+  expect(none.ok).toBe(false);
+  expect(none.ok === false && none.why).toContain("nothing on this network");
+
+  const failed = await mayPrintTo("till-printer.lan", {
+    resolve: async () => {
+      throw new Error("ENOTFOUND");
+    },
+  });
+  expect(failed.ok).toBe(false);
+});
+
+/**
  * The address rule, which is the opposite of the webhook rule and on purpose.
  *
  * A printer may only be somewhere this network can already reach. Public
@@ -203,6 +242,8 @@ test("a printer has to be on this network", async () => {
   expect(public_.ok === false && public_.why).toContain("on this network");
   expect((await mayPrintTo("0.0.0.0")).ok).toBe(false);
   expect((await mayPrintTo("   ")).ok).toBe(false);
+  expect((await mayPrintTo("febf::1")).ok).toBe(false); // link-local, top of fe80::/10
+  expect((await mayPrintTo("::ffff:169.254.169.254")).ok).toBe(false);
 
   // And the same judgement at the moment it is typed, not only at send time.
   const refused = await add({
