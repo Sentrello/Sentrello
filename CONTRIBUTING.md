@@ -55,7 +55,19 @@ bun run dev                                      # API and web
 ```
 
 `SENTRELLO_BASE_URL` has to be the address your browser actually uses, or every
-sign-in is refused — correctly, and with a message saying so.
+sign-in and every signed-in change is refused — correctly, and with a message
+saying so. In development that is Vite's address, `http://localhost:5173`,
+which is what `.env.example` has. Links in emails and redirects are built from
+it too.
+
+Vite forwards `/api` to `http://localhost:3000`. Port 3000 is often taken, so
+move the API with `PORT` and tell Vite where it went with `SENTRELLO_API_URL`.
+The base URL stays the browser's address:
+
+```bash
+PORT=3100 bun run --cwd apps/server dev
+SENTRELLO_API_URL=http://localhost:3100 bun run --cwd apps/web dev
+```
 
 The tests need a database of their own. They truncate tables, and the gate
 below refuses to point at the one you are clicking around in — claiming an

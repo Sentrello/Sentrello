@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { db, eq, schema } from "@sentrello/db";
+import { baseUrl } from "@sentrello/db/base-url";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { ensurePortalToken } from "@sentrello/db/portal";
 import { makeOrganization } from "@sentrello/db/testing";
@@ -137,7 +138,8 @@ test("a share the business made is the link, and revoking it takes it away", asy
     token,
   });
   expect(await section.href?.(orgId, contactId)).toBe(
-    `http://localhost:3000/p/${token}`,
+    // The instance's own address, whatever this run configured.
+    `${baseUrl()}/p/${token}`,
   );
 
   await db

@@ -265,6 +265,20 @@ async function deliver(raw: string) {
   });
 }
 
+test("a delivery is judged by its signature, never by where it says it is from", async () => {
+  // Signed-in writes refuse a foreign origin. A processor holds no session
+  // and its signature is the whole credential, so that rule must not reach it.
+  const raw = JSON.stringify({ id: `evt_origin_${suffix}`, type: "ping" });
+  const from = await signed(raw);
+  from.set("origin", "https://hooks.example.test");
+  from.set("sec-fetch-site", "cross-site");
+  const res = await app.request(
+    "http://localhost/api/payments/webhook/stripe",
+    { method: "POST", headers: from, body: raw },
+  );
+  expect(res.status).toBe(200);
+});
+
 test("an invoice paid by card is confirmed, once, and the ledger balances", async () => {
   handled = 0;
   addPaymentWebhook({
