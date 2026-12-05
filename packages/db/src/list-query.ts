@@ -129,16 +129,26 @@ export function orderDirection(
   spec: ListSpec,
   params: ListParams,
 ): "asc" | "desc" {
-  return params.sort && spec.sortable[params.sort]
-    ? params.order
-    : spec.defaultSort.order;
+  return sortColumn(spec, params.sort) ? params.order : spec.defaultSort.order;
+}
+
+/**
+ * The allow-listed column a sort field names. Own keys only: `constructor`
+ * from a query string must not find Object's.
+ */
+function sortColumn(
+  spec: ListSpec,
+  field: string | null,
+): PgColumn | undefined {
+  return field && Object.hasOwn(spec.sortable, field)
+    ? spec.sortable[field]
+    : undefined;
 }
 
 /** The ordering, from the allow-list, falling back to the spec's default. */
 export function orderBy(spec: ListSpec, params: ListParams): SQL {
   const column =
-    (params.sort ? spec.sortable[params.sort] : undefined) ??
-    spec.sortable[spec.defaultSort.field];
+    sortColumn(spec, params.sort) ?? spec.sortable[spec.defaultSort.field];
   if (!column) {
     throw new Error(
       `list spec's default sort "${spec.defaultSort.field}" is not sortable`,

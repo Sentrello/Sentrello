@@ -343,6 +343,56 @@ out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" 
 contains "going back across a major is refused" "$out" "older major release"
 check    "and nothing was pulled"               "$(wc -l < "$PULLED" | tr -d ' ')" "0"
 
+# A current version that isn't a number can't be compared, so it is refused
+# rather than let through. `latest` is what an instance records when its
+# release lookup failed, and an app that isn't answering can't say better.
+for recorded in latest ""; do
+  setup ""
+  cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=${recorded}
+SENTRELLO_PREVIOUS_VERSION=1.17.15
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+  out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+          HEALTH='{"status":"starting"}' bash "$CLI" rollback --no-backup 2>&1 || true )"
+  contains "an unknown current version ('${recorded}') refuses a rollback" "$out" "can't tell whether 1.17.15"
+  contains "and points at restore"                "$out" "sentrello restore"
+  check    "and nothing was pulled"               "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+done
+
+# Recorded as `latest`, the running app's own answer settles it.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+SENTRELLO_PREVIOUS_VERSION=2.0.0
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"ok","version":"2.1.0"}' bash "$CLI" rollback --no-backup 2>&1 || true )"
+contains "the app's version stands in for 'latest'" "$out" "going back to 2.0.0"
+
+# `update <version>` runs migrations, so back across a major it is refused too.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=2.0.0
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        bash "$CLI" update 1.17.15 --no-backup 2>&1 || true )"
+contains "an update back across a major is refused" "$out" "older major release"
+contains "and points at restore"                    "$out" "sentrello restore"
+check    "and nothing was pulled"                   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"starting"}' bash "$CLI" update 1.17.15 --no-backup 2>&1 || true )"
+contains "a named update over an unknown version is refused" "$out" "can't tell whether 1.17.15"
+check    "and nothing was pulled"                   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+
 # --- the instance you are standing in is the one you act on -------------------
 #
 # A host can hold more than one — a demo beside the real thing is ordinary.

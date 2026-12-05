@@ -598,6 +598,19 @@ test("units are normalised to codes the network accepts", () => {
   expect(xml).toContain('unitCode="C62"');
 });
 
+/** A unit is typed text, and a plain object also answers `constructor`. */
+test("a unit named after something every object inherits is still unknown", () => {
+  const input = german();
+  const [labour, parts] = input.lines;
+  if (!labour || !parts) throw new Error("the fixture has too few lines");
+  labour.unit = "constructor";
+  parts.unit = "__proto__";
+  const xml = toUbl(input);
+  expect(xml).not.toContain("function");
+  expect(xml).not.toContain("[object");
+  expect(xml.match(/unitCode="C62"/g)?.length).toBe(2);
+});
+
 /**
  * The four realistic shapes the EU work has to cover, end to end: they must
  * all generate under the peppol profile, with the breakdown carrying the

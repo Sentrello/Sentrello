@@ -88,7 +88,7 @@ function mayUseViews() {
 
 /** The one list's own gate, once the request says which list it means. */
 async function mayUse(headers: Headers, resource: string): Promise<boolean> {
-  const need = NEEDS[resource];
+  const need = Object.hasOwn(NEEDS, resource) ? NEEDS[resource] : undefined;
   return need ? mayAccess(headers, need) : false;
 }
 

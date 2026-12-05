@@ -309,6 +309,21 @@ test("an application is registered, tested and switched on from the screen", asy
   );
 });
 
+test("a provider name every object inherits is not a provider", async () => {
+  for (const name of ["constructor", "__proto__", "toString"]) {
+    const saved = await call(`/api/mailbox/apps/${name}/test`, {
+      method: "PUT",
+      body: JSON.stringify({ clientId: "x", clientSecret: "y", enabled: true }),
+    });
+    expect(saved.status).toBe(404);
+    const connect = await call(`/api/mailbox/connect/${name}`, {
+      method: "POST",
+      body: "{}",
+    });
+    expect(connect.status).toBe(404);
+  }
+});
+
 test("connecting a mailbox authorises, names the address, and stays switched off", async () => {
   const started = await json<{ authorizeUrl: string }>(
     await call("/api/mailbox/connect/microsoft", {

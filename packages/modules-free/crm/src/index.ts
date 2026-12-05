@@ -1319,11 +1319,15 @@ async function checkLinkedRecords(
     // A note names the record it hangs from with a free pair of fields, and
     // an unverified pair is a note attached to another organisation's record
     // — which its detail screen would then show to strangers.
-    const table = {
+    const tables = {
       contact: schema.contacts,
       company: schema.companies,
       deal: schema.deals,
-    }[String(value.entityType)];
+    };
+    const type = String(value.entityType);
+    const table = Object.hasOwn(tables, type)
+      ? tables[type as keyof typeof tables]
+      : undefined;
     if (!table) {
       return {
         error: "a note attaches to a contact, company or deal",
