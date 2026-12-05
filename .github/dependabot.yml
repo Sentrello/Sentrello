@@ -20,5 +20,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Its own pull request, every time: 1.7 needed a data migration and SSO
+      # changes, which held up thirteen routine updates in the same group (#12).
+      # A package goes to the first group that matches, so this stays first.
+      better-auth:
+        patterns: ["better-auth", "@better-auth/*"]
       minor-and-patch:
         update-types: [minor, patch]
