@@ -64,9 +64,21 @@ EOF
 for a in "\$@"; do
   [ "\$a" = "pg_dump" ] && { echo "-- a dump"; exit 0; }
 done
+# A restore pipes the dump into psql. Read it, as psql would, or gzip on the
+# other end of the pipe can die of SIGPIPE and fail the restore by chance.
+case " \$* " in
+  *" psql "*) case " \$* " in *" -c "*) ;; *) cat >/dev/null ;; esac ;;
+esac
+# The app container's image: \$IMAGE_VERSION, when a test gives it one, is
+# the version baked into it; unset, there is no container.
 case "\$1" in
   pull) echo "\$2" >> "$PULLED" ;;
-  compose) ;;
+  compose)
+    case " \$* " in
+      *" ps -aq app "*) [ -n "\${IMAGE_VERSION:-}" ] && echo app-container ;;
+    esac ;;
+  inspect)
+    [ -n "\${IMAGE_VERSION:-}" ] && printf 'PATH=/usr/bin\nSENTRELLO_VERSION=%s\n' "\$IMAGE_VERSION" ;;
   *) ;;
 esac
 exit 0
@@ -391,6 +403,43 @@ EOF
 out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
         HEALTH='{"status":"starting"}' bash "$CLI" update 1.17.15 --no-backup 2>&1 || true )"
 contains "a named update over an unknown version is refused" "$out" "can't tell whether 1.17.15"
+check    "and nothing was pulled"                   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+contains "and says how to move forward instead"   "$out" "run sentrello update with no version"
+
+# A broken instance that recorded `latest` and isn't answering still knows
+# its version: the one its image carries. Moving forward isn't refused.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"starting"}' IMAGE_VERSION=2.1.0 \
+        bash "$CLI" update 2.1.1 --no-backup 2>&1 || true )"
+contains "the image's version lets a stuck instance move forward" "$out" "updating to 2.1.1"
+
+# And it still refuses going back across a major.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+SENTRELLO_PREVIOUS_VERSION=1.17.15
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"starting"}' IMAGE_VERSION=2.0.0 \
+        bash "$CLI" rollback --no-backup 2>&1 || true )"
+contains "the image's version still refuses an older major" "$out" "older major release"
+
+# An image built without a version says nothing, so that still refuses.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"starting"}' IMAGE_VERSION=unknown \
+        bash "$CLI" update 2.1.1 --no-backup 2>&1 || true )"
+contains "an image built as unknown is still refused" "$out" "can't tell whether 2.1.1"
 check    "and nothing was pulled"                   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
 
 # --- the instance you are standing in is the one you act on -------------------

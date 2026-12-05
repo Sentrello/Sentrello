@@ -152,12 +152,20 @@ version_newer() {
 }
 
 # The version this instance is on, for comparing majors: the recorded one when
-# it is a number, otherwise what the running app says. An instance whose
-# release lookup once failed records the literal `latest`.
+# it is a number, then the one the app container's image carries, then what
+# the running app says. An instance whose release lookup once failed records
+# the literal `latest`, and a broken one may not be answering at all.
 current_version() {
   case "${SENTRELLO_VERSION:-}" in
     [0-9]*) printf '%s' "$SENTRELLO_VERSION"; return ;;
   esac
+  local id image
+  id="$($COMPOSE ps -aq app 2>/dev/null | head -1 || true)"
+  if [ -n "$id" ]; then
+    image="$($ENGINE inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$id" 2>/dev/null \
+      | sed -n 's/^SENTRELLO_VERSION=\([0-9][^ ]*\)$/\1/p' | head -1 || true)"
+    if [ -n "$image" ]; then printf '%s' "$image"; return; fi
+  fi
   curl -s --max-time 5 "http://127.0.0.1:${HOST_PORT}/healthz" 2>/dev/null \
     | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true
 }
@@ -170,7 +178,7 @@ refuse_older_major() {
   case "$t" in ''|*[!0-9]*) t="" ;; esac
   case "$n" in ''|*[!0-9]*) n="" ;; esac
   if [ -z "$t" ] || [ -z "$n" ]; then
-    die "can't tell whether ${target} is an older major release than this instance, which reports its version as '${now:-nothing}'. Going back across a major release starts without the modules added since. To go back that far, restore the backup the update took (sentrello restore) and reinstall ${target}."
+    die "can't tell whether ${target} is an older major release than this instance, which reports its version as '${now:-nothing}'. Going back across a major release starts without the modules added since. To go back that far, restore the backup the update took (sentrello restore) and reinstall ${target}. To move forward instead, run sentrello update with no version: it takes the latest release."
   fi
   if [ "$t" -lt "$n" ]; then
     die "${target} is an older major release than ${now}, and it would start without the modules added since. To go back that far, restore the backup the update took (sentrello restore) and reinstall ${target}."
