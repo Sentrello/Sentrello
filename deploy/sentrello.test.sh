@@ -141,6 +141,17 @@ contains "and the command comes from that release" "$(cat "$URLS")" \
   "github.com/Sentrello/Sentrello/releases/download/v0.5.0/sentrello"
 contains "and says it was replaced" "$out" "the sentrello command was updated too"
 
+# --- nothing to update means no backup and no pull ---------------------------
+setup "DATABASE_URL=postgres://sentrello:sentrello@postgres:5432/sentrello"
+ANSWER=0.5.0 HEALTH='{"status":"ok","version":"0.5.0"}' out="$(
+  cd "$HOME_DIR" \
+    && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" ANSWER=0.5.0 \
+       HEALTH='{"status":"ok","version":"0.5.0"}' bash "$CLI" update 2>&1
+)"
+contains "an up-to-date instance says nothing to do" "$out" "nothing to do"
+check    "and does not take a pre-update backup" "$(ls -A "$HOME_DIR/backups")" ""
+check    "and does not pull an image" "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+
 # --- a version somebody asked for by name ------------------------------------
 setup ""
 out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
