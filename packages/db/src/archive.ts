@@ -177,7 +177,7 @@ export interface ArchiveTable {
    * is pointed at by `entry_id`, and one of `record_events` by `event_id`.
    * `archive-references.test.ts` sweeps the schema for these names and fails
    * if one turns up somewhere this set has not accounted for — which is how a
-   * table added next year cannot quietly become the reference an archive
+   * table added next year cannot quietly become the foreign key an archive
    * breaks.
    */
   pointedAtBy?: string[];
