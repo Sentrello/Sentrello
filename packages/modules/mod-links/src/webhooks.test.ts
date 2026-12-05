@@ -38,7 +38,7 @@ let headers: Headers;
 const email = `webhooks-${suffix}@example.test`;
 
 /** A public address that needs no DNS, so nothing here touches the network. */
-const ENDPOINT = "https://203.0.113.9/hook";
+const ENDPOINT = "https://1.1.1.1/hook";
 
 let hookId: string;
 let hookSecret: string;
@@ -131,7 +131,8 @@ test("an address inside our own network is not on the internet", () => {
   }
   // 2001:db8::/32 is documentation-only and refused since 4 December 2026,
   // so the public IPv6 example is a real resolver's address.
-  for (const address of ["203.0.113.9", "8.8.8.8", "2001:4860:4860::8888"]) {
+  // 203.0.113.0/24 is documentation-only and refused since 5 December 2026.
+  for (const address of ["1.1.1.1", "8.8.8.8", "2001:4860:4860::8888"]) {
     expect(isPrivateAddress(address), address).toBe(false);
   }
 });
@@ -144,9 +145,9 @@ test("a name is judged by what it resolves to, not by how it is spelt", async ()
   const notAUrl = await mayCall("javascript:alert(1)");
   expect(notAUrl.ok).toBe(false);
 
-  const plain = await mayCall("http://203.0.113.9/hook");
+  const plain = await mayCall("http://1.1.1.1/hook");
   expect(plain.ok).toBe(false); // http needs saying so
-  const knowingly = await mayCall("http://203.0.113.9/hook", {
+  const knowingly = await mayCall("http://1.1.1.1/hook", {
     allowInsecure: true,
   });
   expect(knowingly.ok).toBe(true);

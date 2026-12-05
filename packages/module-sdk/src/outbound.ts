@@ -49,7 +49,9 @@ import { stripComments } from "./scan-text";
  * 2026, when a read of this file found a sender would go to all of them:
  * multicast and the old class E (broadcast included) are nowhere a webhook
  * lives, and the benchmarking and protocol-assignment blocks are where test
- * networks and odd appliances sit inside a data centre.
+ * networks and odd appliances sit inside a data centre. The three
+ * documentation blocks followed on 5 December, as IPv6's 2001:db8::/32
+ * already had: nothing on the internet answers from them.
  */
 const V4_PRIVATE: readonly [string, number][] = [
   ["0.0.0.0", 8], // "this network", unspecified included
@@ -59,8 +61,11 @@ const V4_PRIVATE: readonly [string, number][] = [
   ["169.254.0.0", 16], // link-local, and the metadata one
   ["172.16.0.0", 12],
   ["192.0.0.0", 24], // IETF protocol assignments
+  ["192.0.2.0", 24], // documentation, TEST-NET-1
   ["192.168.0.0", 16],
   ["198.18.0.0", 15], // benchmarking
+  ["198.51.100.0", 24], // documentation, TEST-NET-2
+  ["203.0.113.0", 24], // documentation, TEST-NET-3
   ["224.0.0.0", 4], // multicast
   ["240.0.0.0", 4], // reserved, and 255.255.255.255 with it
 ];
@@ -162,6 +167,23 @@ export function isPrivateAddress(address: string): boolean {
   return false;
 }
 
+/**
+ * Link-local, in either version and in an IPv6 hat: where a cloud host hands
+ * out credentials to whatever asks, so refused even where private is wanted.
+ */
+export function isLinkLocalAddress(address: string): boolean {
+  const kind = isIP(address);
+  if (kind === 4) return inV4(address, "169.254.0.0", 16);
+  if (kind !== 6) return false;
+  const w = v6Words(address);
+  const zeros = (from: number, to: number) =>
+    w.slice(from, to).every((x) => x === 0);
+  if (zeros(0, 5) && w[5] === 0xffff) {
+    return isLinkLocalAddress(v4From(w[6] ?? 0, w[7] ?? 0));
+  }
+  return ((w[0] ?? 0) & 0xffc0) === 0xfe80;
+}
+
 export interface Reachable {
   ok: true;
   address: string;
@@ -220,7 +242,7 @@ export async function mayCall(
  * a name with a public record and a private one passed on the public one
  * while `fetch`, resolving for itself, was free to connect to the other.
  */
-async function resolveAll(host: string): Promise<string[]> {
+export async function resolveAll(host: string): Promise<string[]> {
   const answers = await lookup(host, { all: true });
   return answers.map((a) => a.address);
 }

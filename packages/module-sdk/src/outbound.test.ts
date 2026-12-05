@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { isPrivateAddress, mayCall, signOutbound } from "./outbound";
+import {
+  isLinkLocalAddress,
+  isPrivateAddress,
+  mayCall,
+  signOutbound,
+} from "./outbound";
 
 /**
  * The guard is the difference between "calls a URL the business typed" and
@@ -60,6 +65,13 @@ describe("isPrivateAddress", () => {
     ["2001:db8:ffff:ffff::1", "documentation, top of the /32"],
     ["100::1", "discard-only"],
     ["100::ffff:ffff:ffff:ffff", "discard-only, top of the /64"],
+    ["192.0.2.0", "documentation, TEST-NET-1"],
+    ["192.0.2.255", "documentation, top of TEST-NET-1"],
+    ["198.51.100.0", "documentation, TEST-NET-2"],
+    ["198.51.100.255", "documentation, top of TEST-NET-2"],
+    ["203.0.113.0", "documentation, TEST-NET-3"],
+    ["203.0.113.255", "documentation, top of TEST-NET-3"],
+    ["::ffff:203.0.113.9", "documentation, in an IPv6 hat"],
   ])("refuses %s (%s)", (address) => {
     expect(isPrivateAddress(address)).toBe(true);
   });
@@ -76,6 +88,11 @@ describe("isPrivateAddress", () => {
     ["2001:1::1", "one past Teredo"],
     ["2001:db9::1", "one past documentation"],
     ["100:0:0:1::1", "one past discard-only"],
+    ["192.0.3.0", "one past TEST-NET-1"],
+    ["198.51.99.255", "one below TEST-NET-2"],
+    ["198.51.101.0", "one past TEST-NET-2"],
+    ["203.0.112.255", "one below TEST-NET-3"],
+    ["203.0.114.0", "one past TEST-NET-3"],
   ])("allows %s (%s)", (address) => {
     expect(isPrivateAddress(address)).toBe(false);
   });
@@ -91,6 +108,30 @@ describe("isPrivateAddress", () => {
     ]) {
       expect(isPrivateAddress(address)).toBe(false);
     }
+  });
+});
+
+describe("isLinkLocalAddress", () => {
+  test.each([
+    "169.254.0.1",
+    "169.254.169.254",
+    "fe80::1",
+    "febf::1",
+    "fe80::1%eth0",
+    "::ffff:169.254.169.254",
+  ])("knows %s", (address) => {
+    expect(isLinkLocalAddress(address)).toBe(true);
+  });
+
+  test.each([
+    "169.253.255.255",
+    "169.255.0.1",
+    "fe7f::1",
+    "fec0::1",
+    "192.168.1.1",
+    "not an address",
+  ])("and that %s is not", (address) => {
+    expect(isLinkLocalAddress(address)).toBe(false);
   });
 });
 

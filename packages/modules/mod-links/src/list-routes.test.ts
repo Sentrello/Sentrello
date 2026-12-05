@@ -73,7 +73,7 @@ beforeAll(async () => {
     .insert(webhooks)
     .values({
       organizationId: orgId,
-      url: "https://203.0.113.9/hook",
+      url: "https://1.1.1.1/hook",
       secret: secrets.seal("srws_test"),
       events: ["click"],
     })
