@@ -111,6 +111,14 @@ const RULES: Rule[] = [
     pattern: new RegExp(`\\b${SKILL_MARK_1}:|\\b${SKILL_MARK_2}\\b`, "i"),
   },
   {
+    // The same marker without the tool's name: a comment that opens with
+    // "shortcut:". A known gap here reads "Known limit:", and one written the
+    // other way reached a pull request on 5 December 2026. Only at the start
+    // of a comment, so "the keyboard shortcut: Ctrl+K" in prose still passes.
+    name: "tooling tag",
+    pattern: /(^|\s)(\/\/|\/\*+|\*|#)\s*shortcut:/i,
+  },
+  {
     name: "AI model reference",
     pattern: /\bgpt[-\s]?\d(\.\d)?\b/i,
   },

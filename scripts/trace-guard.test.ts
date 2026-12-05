@@ -160,6 +160,17 @@ describe("refuses a tooling tag", () => {
   test("its terse-mode label", () => {
     expect(findViolations(`${"cave" + "man"} mode on`)).toHaveLength(1);
   });
+  test("a comment that opens with the generic shortcut marker", () => {
+    expect(
+      findViolations("    // shortcut: only name and type are checked"),
+    ).toHaveLength(1);
+    expect(findViolations(" * Shortcut: one request per row")).toHaveLength(1);
+    expect(findViolations("# shortcut: no retry yet")).toHaveLength(1);
+  });
+  test("a keyboard shortcut in prose is not a tag", () => {
+    expect(findViolations("Press the keyboard shortcut: Ctrl+K")).toEqual([]);
+    expect(findViolations("// Known limit: per-process only")).toEqual([]);
+  });
   test("the hair tie, without the colon, is a product", () => {
     expect(findViolations(`a velvet ${MARK} holder, in stock`)).toEqual([]);
   });
