@@ -5,7 +5,7 @@
     "rootDir": "ui",
     "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": []
+    "types": ["vite/client"]
   },
   "include": ["ui/src"]
 }

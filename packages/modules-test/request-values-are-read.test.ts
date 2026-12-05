@@ -34,7 +34,7 @@ import { expect, test } from "bun:test";
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import ts from "typescript";
+import ts from "typescript-api";
 import { PRO } from "./families";
 
 const REPO = resolve(import.meta.dir, "..", "..");
