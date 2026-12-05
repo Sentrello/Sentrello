@@ -295,12 +295,17 @@ async function currentCustomFields(orgId: string): Promise<CustomField[]> {
  * Order of the *list* is compared, because that is the order the fields appear
  * in on a record, and rearranging them is a change like any other.
  */
-function sameFields(a: CustomField[], b: CustomField[]): boolean {
-  const canonical = (fields: CustomField[]) =>
+/** Whether `sent`, as it arrived, is the same list of definitions as `stored`. */
+function sameFields(sent: unknown, stored: CustomField[]): boolean {
+  if (!Array.isArray(sent)) return false;
+  const canonical = (fields: readonly unknown[]) =>
     JSON.stringify(
-      fields.map((f) => [f.id, f.label, f.type, f.appliesTo, f.options ?? []]),
+      fields.map((raw) => {
+        const f = (raw ?? {}) as Partial<CustomField>;
+        return [f.id, f.label, f.type, f.appliesTo, f.options ?? []];
+      }),
     );
-  return canonical(a) === canonical(b);
+  return canonical(sent) === canonical(stored);
 }
 
 export function registerCrmSettings(ctx: ModuleContext) {
@@ -365,9 +370,8 @@ export function registerCrmSettings(ctx: ModuleContext) {
         wonStages = parseOutcomeStages(
           body.wonStages ??
             DEFAULT_WON_STAGES.filter((id) =>
-              (body.dealStages as Stage[] | undefined)?.some(
-                (s) => s.id === id,
-              ),
+              // The stages just read: every id here came from the body's.
+              dealStages.some((s) => s.id === id),
             ),
           dealStages,
           "won stages",
@@ -375,9 +379,8 @@ export function registerCrmSettings(ctx: ModuleContext) {
         lostStages = parseOutcomeStages(
           body.lostStages ??
             DEFAULT_LOST_STAGES.filter((id) =>
-              (body.dealStages as Stage[] | undefined)?.some(
-                (s) => s.id === id,
-              ),
+              // The stages just read: every id here came from the body's.
+              dealStages.some((s) => s.id === id),
             ),
           dealStages,
           "lost stages",
@@ -403,9 +406,7 @@ export function registerCrmSettings(ctx: ModuleContext) {
          */
         if (body.customFields !== undefined) {
           const stored = await currentCustomFields(orgId);
-          const changed =
-            !Array.isArray(body.customFields) ||
-            !sameFields(body.customFields as CustomField[], stored);
+          const changed = !sameFields(body.customFields, stored);
           if (changed) {
             return c.json(
               routeRegistered(ctx.app, "PUT", "/api/crm/custom-fields")

@@ -55,6 +55,7 @@ export const SWEPT = [
     "account",
     "accounting",
     "archive",
+    "crm",
     "dashboard",
     "money",
     "profile",

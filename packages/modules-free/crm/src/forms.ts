@@ -14,7 +14,12 @@ import { dayIn } from "@sentrello/db/day";
 import { quotesGross } from "@sentrello/db/documents";
 import { lineTotals } from "@sentrello/db/money";
 import { nextDocumentNumber } from "@sentrello/db/numbering";
-import { asTextOrNothing } from "@sentrello/db/request-values";
+import {
+  asFlag,
+  asList,
+  asTextOrNothing,
+  RequestFieldError,
+} from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { timezoneFor } from "@sentrello/db/timezone";
 import { emailAdapter, systemFrom } from "@sentrello/email";
@@ -277,7 +282,8 @@ export function registerForms(ctx: ModuleContext) {
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json();
-      if (body.kind && !KIND.includes(body.kind)) {
+      const kind = asTextOrNothing(body.kind, "kind") || "contact";
+      if (!KIND.includes(kind as (typeof KIND)[number])) {
         return c.json({ error: `kind must be one of ${KIND.join("|")}` }, 400);
       }
       let allowedOrigins: string[];
@@ -294,12 +300,15 @@ export function registerForms(ctx: ModuleContext) {
         .values({
           organizationId: orgId,
           key: newFormKey(),
-          name: body.name ?? "Contact form",
-          kind: body.kind ?? "contact",
+          name: asTextOrNothing(body.name, "name") ?? "Contact form",
+          kind,
           allowedOrigins,
-          fields: body.fields ?? defaultFields(body.kind ?? "contact"),
+          fields:
+            body.fields === undefined || body.fields === null
+              ? defaultFields(kind)
+              : readFields(body.fields),
           redirectUrl,
-          notifyEmail: body.notifyEmail,
+          notifyEmail: asTextOrNothing(body.notifyEmail, "notifyEmail"),
         })
         .returning();
       return c.json({ form: row }, 201);
@@ -324,19 +333,29 @@ export function registerForms(ctx: ModuleContext) {
        * route.
        */
       const patch: Record<string, unknown> = {};
-      for (const field of [
-        "name",
-        "kind",
-        "tag",
-        "style",
-        "allowedOrigins",
-        "fields",
-        "redirectUrl",
-        "notifyEmail",
-        "active",
-      ] as const) {
-        if (body[field] !== undefined) patch[field] = body[field];
+      if (body.name !== undefined) patch.name = asText(body.name, "name");
+      if (body.kind !== undefined) patch.kind = asText(body.kind, "kind");
+      if (body.tag !== undefined) patch.tag = asTextOrNothing(body.tag, "tag");
+      if (body.style !== undefined) patch.style = readStyle(body.style);
+      if (body.fields !== undefined) patch.fields = readFields(body.fields);
+      // The one field on a form that decides whether it works at all, so it
+      // is cleaned here as well as on the screen: a form is also editable by
+      // anything holding a session, not only by our own page.
+      try {
+        if (body.allowedOrigins !== undefined) {
+          patch.allowedOrigins = cleanOrigins(body.allowedOrigins);
+        }
+        if (body.redirectUrl !== undefined) {
+          patch.redirectUrl = cleanRedirect(body.redirectUrl);
+        }
+      } catch (err) {
+        return c.json({ error: (err as Error).message }, 400);
       }
+      if (body.notifyEmail !== undefined) {
+        patch.notifyEmail = asTextOrNothing(body.notifyEmail, "notifyEmail");
+      }
+      if (body.active !== undefined)
+        patch.active = asFlag(body.active, "active");
 
       // Checked as the create checks it: an edit was the way round that.
       if (
@@ -345,43 +364,6 @@ export function registerForms(ctx: ModuleContext) {
       ) {
         return c.json({ error: `kind must be one of ${KIND.join("|")}` }, 400);
       }
-      /*
-       * The look, as the embed reads it: a few words of text or nothing. The
-       * column is jsonb, so neither floor sees a list stored here, and a list
-       * of one or an accent that is an object was saved as sent.
-       */
-      if (patch.style !== undefined && patch.style !== null) {
-        const style = patch.style;
-        const plain =
-          typeof style === "object" &&
-          !Array.isArray(style) &&
-          Object.values(style).every(
-            (v) => v === null || typeof v === "string",
-          );
-        if (!plain) {
-          return c.json(
-            { error: "style is an accent, a radius and a font, each as text" },
-            400,
-          );
-        }
-      }
-
-      // The one field on a form that decides whether it works at all, so it
-      // is cleaned here as well as on the screen: a form is also editable by
-      // anything holding a session, not only by our own page.
-      if ("allowedOrigins" in patch || "redirectUrl" in patch) {
-        try {
-          if ("allowedOrigins" in patch) {
-            patch.allowedOrigins = cleanOrigins(patch.allowedOrigins);
-          }
-          if ("redirectUrl" in patch) {
-            patch.redirectUrl = cleanRedirect(patch.redirectUrl);
-          }
-        } catch (err) {
-          return c.json({ error: (err as Error).message }, 400);
-        }
-      }
-
       /*
        * The builder saves the fields and the look whole, from the form as it
        * was opened, so a colleague's question added in the meantime was
@@ -1442,7 +1424,7 @@ async function upsertContact(
         name: name || email || "Website enquiry",
         ...splitName(name),
         email: email || null,
-        phone: payload.phone ?? null,
+        phone: asTextOrNothing(payload.phone, "phone"),
         kind: "lead",
       })
       .returning();
@@ -1670,6 +1652,51 @@ function summarise(payload: Record<string, string>): string {
     .join(" · ")
     .slice(0, 1000);
 }
+
+/**
+ * The look, as the embed reads it: a few words of text or nothing. The column
+ * is jsonb, so neither floor sees a list stored here, and a list of one or an
+ * accent that is an object was saved as sent.
+ */
+function readStyle(value: unknown): Record<string, string | null> | null {
+  if (value === null) return null;
+  const plain =
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.values(value).every((v) => v === null || typeof v === "string");
+  if (!plain) {
+    throw new RequestFieldError(
+      "style",
+      "style is an accent, a radius and a font, each as text",
+    );
+  }
+  return value as Record<string, string | null>;
+}
+
+/**
+ * A form's questions: a list of objects, each with a name and a type as text.
+ * The column is jsonb, so nothing below this stopped `"fields": "x"` being
+ * saved, and every reader of a form takes its questions as that list.
+ */
+function readFields(value: unknown): FormFields {
+  return asList(value, "fields").map((field, i) => {
+    if (typeof field !== "object" || field === null || Array.isArray(field)) {
+      throw new RequestFieldError(
+        `fields[${i}]`,
+        `fields[${i}] has to be a question with a name and a type`,
+      );
+    }
+    const entry = field as Record<string, unknown>;
+    // Known limit: only name and type are checked, the keys every reader uses;
+    // check options and the rest if a reader ever trusts their shape.
+    asText(entry.name, `fields[${i}].name`);
+    asText(entry.type, `fields[${i}].type`);
+    return entry as FormFields[number];
+  });
+}
+
+/** The form's questions as the column holds them. */
+type FormFields = NonNullable<(typeof schema.forms.$inferInsert)["fields"]>;
 
 function defaultFields(kind: string) {
   const base = [
