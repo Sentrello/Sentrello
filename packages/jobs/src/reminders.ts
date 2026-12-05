@@ -341,7 +341,7 @@ export async function runReminders(
          * nothing. The invoice then asked for more than Accounts Receivable
          * said was owed, for ever, and no report could see the fee at all —
          * a straight breach of the rule that every financial event posts a
-         * balanced entry. It was found by a parity walk rather than by
+         * balanced entry. It was found by a code review rather than by
          * anybody's books, because the feature is off by default and nobody
          * had turned it on.
          *

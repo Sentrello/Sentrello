@@ -4,10 +4,10 @@ import { and, db, eq, inArray, schema, sql } from "@sentrello/db";
 /**
  * The access a business starts with.
  *
- * Learned from the reference, and from watching what actually happens: a business
- * that has to invent its own permission model before it can add its second
- * employee does not add its second employee. It gives everybody the owner's
- * role and hopes.
+ * Learned from other business tools, and from watching what actually happens: a
+ * business that has to invent its own permission model before it can add its
+ * second employee does not add its second employee. It gives everybody the
+ * owner's role and hopes.
  *
  * So there are two default sets, and they answer two different questions.
  *

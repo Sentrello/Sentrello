@@ -1119,7 +1119,7 @@ export function Bills() {
        * What the list can be asked.
        *
        * A business looking for a bill has the supplier's own paper in front
-       * of it, so search reads the reference and the note; the rest is the
+       * of it, so search reads its `reference` and the note; the rest is the
        * same rail every other list screen has had for months.
        */}
       <Toolbar>

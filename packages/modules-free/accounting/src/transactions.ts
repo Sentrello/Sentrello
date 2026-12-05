@@ -383,9 +383,9 @@ export function registerTransactions(ctx: ModuleContext) {
       const from = fromParam ? demandDate(fromParam) : undefined;
       const to = toParam ? demandDate(toParam) : undefined;
 
-      // By what it says on the line: "Screwfix", "diesel", the reference off a
-      // statement. Searching in the browser means fetching a year of entries
-      // to look through them.
+      // By what it says on the line: "Screwfix", "diesel", a reference number
+      // off a statement. Searching in the browser means fetching a year of
+      // entries to look through them.
       const q = (c.req.query("q") ?? "").trim();
 
       const where = and(

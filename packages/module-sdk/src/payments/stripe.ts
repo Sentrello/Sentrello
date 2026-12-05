@@ -45,7 +45,7 @@ const api = () => process.env.STRIPE_API_BASE || "https://api.stripe.com/v1";
  * Stripe reports `in_progress`, `succeeded` or `failed` on the reader itself
  * rather than on the payment, because the reader is what is busy. A reader with
  * no action at all has finished and been cleared, which is indistinguishable
- * here from never having been asked — so the caller passes the reference it
+ * here from never having been asked — so the caller passes the intent id it
  * already holds and we keep waiting rather than inventing a verdict.
  *
  * `failure_message` is Stripe's own wording and goes straight to the cashier.
