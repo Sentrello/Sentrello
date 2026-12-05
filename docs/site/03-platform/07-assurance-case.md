@@ -187,7 +187,7 @@ Each row names the mechanism and the test or guard that fails if it goes away.
 | Spoofed client address | Rate limits and lockouts key on the address our own proxy writes, never a header the caller chooses, unless the operator names trusted proxies (`packages/module-sdk/src/caller.ts:161`) | `apps/server/src/trusted-header.test.ts` fails on any code that reads the header by hand |
 | Unbalanced or altered books | `postJournalEntry` throws unless debits equal credits (`packages/db/src/ledger.ts:994`). Changes to accounts and access are written to `security_events`, append-only from the application and HMAC-chained so an edited or removed row shows (`packages/db/src/security-events.ts:707`). | `packages/db/src/ledger.test.ts`; `packages/db/src/audit-chain.test.ts` |
 | Sensitive data in caches | HTML and JSON answers are `private, no-store` unless a route says otherwise, which matters most for share and portal links whose token is the whole credential | `apps/server/src/token-pages-cache.test.ts` |
-| Vulnerable or tampered components (CWE-1104, CWE-494) | Dependabot weekly for packages and actions (`.github/dependabot.yml`); every action pinned by commit SHA; CodeQL on every pull request and weekly; OpenSSF Scorecard on `main`. Each release image is signed with cosign, carries build provenance, and ships an SPDX SBOM and a signed `checksums.txt` for the installer and CLI (`.github/workflows/release.yml`). | `apps/server/src/sbom.test.ts`; the Scorecard and CodeQL workflows |
+| Vulnerable or tampered components (CWE-1104, CWE-494) | Dependabot weekly for packages and actions (`.github/dependabot.yml`); every action pinned by commit SHA; CodeQL on every pull request and weekly; OpenSSF Scorecard on `main`. Each release image is signed with cosign, carries build provenance, and ships an SPDX SBOM and a signed `checksums.txt` for the installer and CLI (`.github/workflows/release.yml`), which the installer and `sentrello update` check before installing the CLI or the update agent. | `apps/server/src/sbom.test.ts`; `deploy/sentrello.test.sh` and `deploy/install.test.sh`; the Scorecard and CodeQL workflows |
 
 ## How this is kept true
 
@@ -234,9 +234,14 @@ We would rather list these than have you find them.
 - **Signed-in API writes have no origin check of their own.** They rely on the
   session cookie being `SameSite=Lax`, which stops other sites but not a
   hostile page on a sibling subdomain of the same site.
-- **The installer and `sentrello update` do not verify signatures.** Releases
-  are signed and the release notes show how to check them with cosign, but the
-  tools pull the image by tag and trust the registry.
+- **Only part of an install is checked against the release.** The installer
+  and `sentrello update` compare the `sentrello` command and the update agent
+  with the release's `checksums.txt`, and refuse either one on a mismatch or a
+  missing entry (`deploy/sentrello`, `deploy/install.sh`). They check that
+  list's signature only when `cosign` is on the host; without it, a release
+  whose files and checksums were both replaced would pass. The image is still
+  pulled by tag and the registry trusted, and `install.sh` itself, fetched
+  with `curl | bash`, checks nothing about its own copy.
 - **Rate limits live in memory.** They are per process, which is right for the
   single container we ship and wrong if somebody runs several.
 - **SSRF checks have a window.** `mayCall` judges every address a name

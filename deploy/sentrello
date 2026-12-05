@@ -191,6 +191,59 @@ latest_release() {
     | head -1 || true
 }
 
+# Who may sign a release's checksums.txt: the release workflow in this
+# repository, run from main, through GitHub's OIDC issuer. `cosign sign-blob`
+# in .github/workflows/release.yml makes the bundle this is checked against.
+# The exact identity, not a pattern: the same workflow run from any other
+# branch, which anyone who can push one could do, must not pass.
+RELEASE_SIGNER='https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main'
+RELEASE_ISSUER='https://token.actions.githubusercontent.com'
+
+# Fetch checksums.txt from the release at $1 (a `…/download/vX` or
+# `…/latest/download` URL) into the directory $2, and check its signature when
+# cosign is on this host. Says why and returns 1 when it can't be trusted.
+#
+# Without cosign the checksums are still compared, which catches a file
+# damaged or swapped on its way here but not a release whose checksums.txt
+# was replaced too; that is said once, so nobody takes it for more than it is.
+fetch_release_sums() {
+  local base="$1" dir="$2"
+  if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt" "${base}/checksums.txt" 2>/dev/null; then
+    red "could not download checksums.txt from ${base}, so nothing from that release can be checked"
+    return 1
+  fi
+  if command -v cosign >/dev/null 2>&1; then
+    if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt.sigstore.json" \
+           "${base}/checksums.txt.sigstore.json" 2>/dev/null \
+       || ! cosign verify-blob "$dir/checksums.txt" \
+              --bundle "$dir/checksums.txt.sigstore.json" \
+              --certificate-identity "$RELEASE_SIGNER" \
+              --certificate-oidc-issuer "$RELEASE_ISSUER" >/dev/null 2>&1; then
+      red "checksums.txt from ${base} is not signed by Sentrello's release workflow"
+      return 1
+    fi
+  else
+    info "cosign is not installed, so downloads are checked against the release's checksums.txt but its signature is not"
+  fi
+}
+
+# Whether the file $1 is the one the release's checksums.txt (in $3) lists as
+# $2. The name has to match exactly, and a release that does not list it is
+# refused rather than trusted.
+matches_release_sum() {
+  local file="$1" name="$2" dir="$3" want got
+  want="$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1; exit }' "$dir/checksums.txt")"
+  if [ -z "$want" ]; then
+    red "the release's checksums.txt has no entry for ${name}, so it can't be checked"
+    return 1
+  fi
+  got="$(sha256sum "$file" 2>/dev/null | cut -d' ' -f1)"
+  if [ "$got" != "$want" ]; then
+    red "${name} does not match the release's checksums.txt"
+    return 1
+  fi
+}
+
 # This script is written once, by install.sh, and never again.
 #
 # So every fix made here reaches new installs only. Two are already in this
@@ -209,18 +262,22 @@ latest_release() {
 #   - Refused unless it parses. `bash -n` on something truncated by a dropped
 #     connection is the difference between a new version and no working
 #     `sentrello` at all.
+#   - Refused unless the release's checksums.txt lists it with the same
+#     SHA-256, and unless cosign, when it is here, says that list was signed
+#     by the release workflow. The old command stays, and the reason is said.
 #   - Never fatal. The update has already succeeded by the time this runs, and
 #     an instance that is on the new release with an older management script is
 #     in a worse place if this is allowed to fail the whole command.
 refresh_cli() {
-  local version="$1" target new CLI_SUDO url
+  local version="$1" target new CLI_SUDO base url sums
   target="$(command -v sentrello 2>/dev/null || echo /usr/local/bin/sentrello)"
   # From the release just installed, so the command matches the app it manages.
   if printf '%s' "$version" | grep -qE '^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$'; then
-    url="${RELEASES}/download/v${version}/sentrello"
+    base="${RELEASES}/download/v${version}"
   else
-    url="${RELEASES}/latest/download/sentrello"
+    base="${RELEASES}/latest/download"
   fi
+  url="${base}/sentrello"
   new="$(dirname "$target")/.sentrello.new"
 
   # The same decision install.sh makes, with one difference: `-n`, so a host
@@ -243,6 +300,16 @@ refresh_cli() {
     ${CLI_SUDO:-} rm -f "$new"
     return 0
   fi
+  sums="$(mktemp -d)"
+  if ! fetch_release_sums "$base" "$sums" || ! matches_release_sum "$new" sentrello "$sums"; then
+    rm -rf "$sums"
+    ${CLI_SUDO:-} rm -f "$new"
+    info "the sentrello command was left as it was, and still manages this instance."
+    info "To replace it by hand once you have checked the file yourself:"
+    info "  curl -fsSL ${url} -o sentrello.new && sudo install -m 755 sentrello.new ${target}"
+    return 0
+  fi
+  rm -rf "$sums"
   ${CLI_SUDO:-} chmod 0755 "$new" 2>/dev/null || true
   if ${CLI_SUDO:-} mv "$new" "$target" 2>/dev/null; then
     info "the sentrello command was updated too"

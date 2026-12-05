@@ -662,10 +662,74 @@ else
   ASSETS="${RELEASES}/download/v${VERSION}"
 fi
 
+# Who may sign a release's checksums.txt: the release workflow in this
+# repository, run from main, through GitHub's OIDC issuer. `cosign sign-blob`
+# in .github/workflows/release.yml makes the bundle this is checked against.
+# The exact identity, not a pattern: the same workflow run from any other
+# branch, which anyone who can push one could do, must not pass.
+RELEASE_SIGNER='https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main'
+RELEASE_ISSUER='https://token.actions.githubusercontent.com'
+
+# The same two checks `sentrello update` makes; this script runs on its own
+# under `curl | bash`, so it can't borrow them from there.
+#
+# Fetch checksums.txt from the release at $1 (a `…/download/vX` or
+# `…/latest/download` URL) into the directory $2, and check its signature when
+# cosign is on this host. Says why and returns 1 when it can't be trusted.
+#
+# Without cosign the checksums are still compared, which catches a file
+# damaged or swapped on its way here but not a release whose checksums.txt
+# was replaced too; that is said once, so nobody takes it for more than it is.
+fetch_release_sums() {
+  local base="$1" dir="$2"
+  if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt" "${base}/checksums.txt" 2>/dev/null; then
+    red "could not download checksums.txt from ${base}, so nothing from that release can be checked"
+    return 1
+  fi
+  if command -v cosign >/dev/null 2>&1; then
+    if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt.sigstore.json" \
+           "${base}/checksums.txt.sigstore.json" 2>/dev/null \
+       || ! cosign verify-blob "$dir/checksums.txt" \
+              --bundle "$dir/checksums.txt.sigstore.json" \
+              --certificate-identity "$RELEASE_SIGNER" \
+              --certificate-oidc-issuer "$RELEASE_ISSUER" >/dev/null 2>&1; then
+      red "checksums.txt from ${base} is not signed by Sentrello's release workflow"
+      return 1
+    fi
+  else
+    info "cosign is not installed, so downloads are checked against the release's checksums.txt but its signature is not"
+  fi
+}
+
+# Whether the file $1 is the one the release's checksums.txt (in $3) lists as
+# $2. The name has to match exactly, and a release that does not list it is
+# refused rather than trusted.
+matches_release_sum() {
+  local file="$1" name="$2" dir="$3" want got
+  want="$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1; exit }' "$dir/checksums.txt")"
+  if [ -z "$want" ]; then
+    red "the release's checksums.txt has no entry for ${name}, so it can't be checked"
+    return 1
+  fi
+  got="$(sha256sum "$file" 2>/dev/null | cut -d' ' -f1)"
+  if [ "$got" != "$want" ]; then
+    red "${name} does not match the release's checksums.txt"
+    return 1
+  fi
+}
+
+# Fetched once for both files below. When it can't be had or trusted, each of
+# them is refused in turn, and the instance itself is unaffected.
+SUMS_DIR="$(mktemp -d)"
+SUMS_OK=
+fetch_release_sums "$ASSETS" "$SUMS_DIR" && SUMS_OK=1
+
 # A fixed name in a world-writable directory, fetched by root: any local
 # account could have put a symlink there first and had this write through it.
 CLI_TMP="$(mktemp)"
-if curl -fsSL --max-time 30 -o "$CLI_TMP" "${ASSETS}/sentrello"; then
+CLI_GOT=
+curl -fsSL --max-time 30 -o "$CLI_TMP" "${ASSETS}/sentrello" && CLI_GOT=1
+if [ -n "$CLI_GOT" ] && [ -n "$SUMS_OK" ] && matches_release_sum "$CLI_TMP" sentrello "$SUMS_DIR"; then
   # /usr/local/bin needs root even when the install directory did not, so this
   # decides for itself rather than reusing $SUDO. The instance is already
   # running by now: failing to place a convenience command must not fail the
@@ -701,7 +765,11 @@ if curl -fsSL --max-time 30 -o "$CLI_TMP" "${ASSETS}/sentrello"; then
 else
   # Said, because the last line of this script tells people to manage the
   # instance with a command that in this case is not on the machine.
-  red "could not download the sentrello command from ${ASSETS}"
+  if [ -n "$CLI_GOT" ]; then
+    red "the sentrello command from ${ASSETS} could not be checked, so it was not installed"
+  else
+    red "could not download the sentrello command from ${ASSETS}"
+  fi
   info "the instance itself is fine. Until you can fetch it, manage it with:"
   info "  cd $SENTRELLO_HOME && $COMPOSE ps | logs app | restart"
 fi
@@ -712,8 +780,12 @@ rm -f "$CLI_TMP"
 # Optional on purpose: without it the app says to run `sentrello update` by
 # hand, which still works. Nothing here is worth failing an install over.
 AGENT_TMP="$(mktemp)"
-if command -v systemctl >/dev/null 2>&1 \
-   && curl -fsSL --max-time 30 -o "$AGENT_TMP" "${ASSETS}/update-agent.sh"; then
+AGENT_GOT=
+command -v systemctl >/dev/null 2>&1 \
+  && curl -fsSL --max-time 30 -o "$AGENT_TMP" "${ASSETS}/update-agent.sh" \
+  && AGENT_GOT=1
+if [ -n "$AGENT_GOT" ] && [ -n "$SUMS_OK" ] \
+   && matches_release_sum "$AGENT_TMP" update-agent.sh "$SUMS_DIR"; then
 
   AGENT_SUDO=
   [ "$(id -u)" -eq 0 ] || AGENT_SUDO=sudo
@@ -856,8 +928,13 @@ EOF
   else
     red "could not install the update agent — update with: sentrello update"
   fi
+elif [ -n "$AGENT_GOT" ]; then
+  # The nightly backup is set up beside the agent, so it is missing too.
+  red "the update agent from ${ASSETS} could not be checked, so it was not installed"
+  info "update with: sentrello update, and take backups with: sentrello backup"
 fi
 rm -f "$AGENT_TMP"
+rm -rf "$SUMS_DIR"
 
 # --- done --------------------------------------------------------------------
 echo
