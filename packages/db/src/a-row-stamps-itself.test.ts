@@ -43,29 +43,36 @@ test("a write that never mentions the column still moves it", async () => {
     .returning();
   if (!contact) throw new Error("no contact");
 
-  // Far enough back that a clock with millisecond resolution cannot explain
-  // the difference, and set with raw SQL so the trigger is the only thing
-  // that could move it.
+  // Not even a write that names the column decides it: the trigger stamps
+  // every update, so a day back with raw SQL comes out as now. This used to be
+  // the test's setup, meant to put the stamp out of a millisecond clock's
+  // reach, and it never did; the test passed while two statements fell in
+  // different milliseconds and failed when they shared one (#66).
   await db.execute(
     sql`update contacts set updated_at = now() - interval '1 day' where id = ${contact.id}`,
   );
   const stale = await read(contact.id);
+  const aMinuteAgo = (BigInt(Date.now()) - 60_000n) * 1000n;
+  expect(stale).toBeGreaterThan(aMinuteAgo);
 
   await db
     .update(schema.contacts)
     .set({ name: "Ruth Okonjo" })
     .where(eq(schema.contacts.id, contact.id));
 
-  expect((await read(contact.id)).getTime()).toBeGreaterThan(stale.getTime());
+  expect(await read(contact.id)).toBeGreaterThan(stale);
 });
 
-async function read(id: string): Promise<Date> {
-  const [row] = await db
-    .select({ updatedAt: schema.contacts.updatedAt })
-    .from(schema.contacts)
-    .where(eq(schema.contacts.id, id));
+/**
+ * The stamp in microseconds, the column's own resolution. A `Date` keeps only
+ * milliseconds, and two consecutive statements' `now()` can share one.
+ */
+async function read(id: string): Promise<bigint> {
+  const [row] = (await db.execute(
+    sql`select (extract(epoch from updated_at) * 1000000)::bigint::text as us from contacts where id = ${id}`,
+  )) as unknown as { us: string }[];
   if (!row) throw new Error("gone");
-  return row.updatedAt;
+  return BigInt(row.us);
 }
 
 test("every table of ours that keeps the column has the trigger", async () => {
