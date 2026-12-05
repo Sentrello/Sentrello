@@ -4,6 +4,7 @@ import {
   isLinkLocalAddress,
   isPrivateAddress,
   mayCall,
+  mayRelayTo,
   signOutbound,
 } from "./outbound";
 
@@ -218,5 +219,57 @@ describe("signOutbound", () => {
   test("a different body is a different signature", () => {
     expect(signOutbound("s", 1, "x")).not.toBe(signOutbound("s", 1, "y"));
     expect(signOutbound("s", 1, "x")).not.toBe(signOutbound("s", 2, "x"));
+  });
+});
+
+/**
+ * A mail relay may sit on loopback or the office network, which a webhook may
+ * not; it may never sit where the metadata service does.
+ */
+describe("mayRelayTo", () => {
+  const as = (...addresses: string[]) => ({
+    resolve: async () => addresses,
+  });
+
+  test("allows public, private and loopback relays", async () => {
+    for (const address of ["93.184.216.34", "10.0.0.25", "127.0.0.1"]) {
+      expect((await mayRelayTo("mail.example", as(address))).ok).toBe(true);
+    }
+    expect((await mayRelayTo("127.0.0.1")).ok).toBe(true);
+    expect((await mayRelayTo("[::1]")).ok).toBe(true);
+  });
+
+  test("refuses link-local, unspecified, multicast and broadcast", async () => {
+    for (const address of [
+      "169.254.169.254",
+      "fe80::1",
+      "::ffff:169.254.169.254",
+      "0.0.0.0",
+      "::",
+      "224.0.0.1",
+      "255.255.255.255",
+      "ff02::1",
+    ]) {
+      const verdict = await mayRelayTo(address);
+      expect({ address, ok: verdict.ok }).toEqual({ address, ok: false });
+      expect((await mayRelayTo("mail.example", as(address))).ok).toBe(false);
+    }
+  });
+
+  test("refuses a name when any address it resolves to is refused", async () => {
+    const verdict = await mayRelayTo(
+      "mixed.example",
+      as("93.184.216.34", "169.254.169.254"),
+    );
+    expect(verdict.ok).toBe(false);
+  });
+
+  test("lets a name that resolves to nothing through to fail on its own", async () => {
+    const verdict = await mayRelayTo("nothing.example", {
+      resolve: async () => {
+        throw new Error("ENOTFOUND");
+      },
+    });
+    expect(verdict.ok).toBe(true);
   });
 });

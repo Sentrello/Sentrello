@@ -1607,6 +1607,69 @@ test("editing a server without sending a password keeps the stored one", async (
   expect(row?.password).toBe(before?.password ?? null);
 });
 
+/**
+ * A relay may be on the office network or this machine, but never on the
+ * link-local range a cloud host keeps its credentials on.
+ */
+test("a mail server on a link-local address is refused everywhere", async () => {
+  const before = await db
+    .select({ id: smtpServers.id })
+    .from(smtpServers)
+    .where(eq(smtpServers.organizationId, orgId));
+
+  const made = await app.request("http://localhost/api/newsletter/smtp", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ host: "169.254.169.254" }),
+  });
+  expect(made.status).toBe(400);
+  expect(((await made.json()) as { error: string }).error).toContain("host");
+  const after = await db
+    .select({ id: smtpServers.id })
+    .from(smtpServers)
+    .where(eq(smtpServers.organizationId, orgId));
+  expect(after.length).toBe(before.length);
+
+  // An office relay is fine, and cannot be edited onto the metadata range.
+  const ok = await app.request("http://localhost/api/newsletter/smtp", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ host: "10.0.0.25" }),
+  });
+  expect(ok.status).toBe(201);
+  const { server } = (await ok.json()) as { server: { id: string } };
+  const edited = await app.request(
+    `http://localhost/api/newsletter/smtp/${server.id}`,
+    { method: "PATCH", headers, body: JSON.stringify({ host: "fe80::1" }) },
+  );
+  expect(edited.status).toBe(400);
+  const [kept] = await db
+    .select()
+    .from(smtpServers)
+    .where(eq(smtpServers.id, server.id));
+  expect(kept?.host).toBe("10.0.0.25");
+  await db.delete(smtpServers).where(eq(smtpServers.id, server.id));
+
+  // A row that got in some other way is not connected to by the test either,
+  // and is not sent through: the platform's mail is used instead.
+  const [stored] = await db
+    .insert(smtpServers)
+    .values({ organizationId: orgId, host: "::ffff:169.254.169.254" })
+    .returning();
+  if (!stored) throw new Error("no server");
+  const tested = await app.request(
+    `http://localhost/api/newsletter/smtp/${stored.id}/test`,
+    { method: "POST", headers },
+  );
+  expect(tested.status).toBe(400);
+  expect(((await tested.json()) as { error: string }).error).toContain(
+    "link-local",
+  );
+  const { ownAdapter } = await import("./smtp");
+  expect(await ownAdapter(stored)).toBeNull();
+  await db.delete(smtpServers).where(eq(smtpServers.id, stored.id));
+});
+
 test("a from-address picks the server named for it", async () => {
   const { serverFor } = await import("./smtp");
 

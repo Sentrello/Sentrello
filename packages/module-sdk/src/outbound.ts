@@ -237,6 +237,68 @@ export async function mayCall(
   return { ok: true, address };
 }
 
+/**
+ * Whether this server may hand mail to a relay at this host, and why not.
+ *
+ * The opposite of `mayCall` on private addresses: a relay on the same machine
+ * or the office network is how a great many businesses send mail, so loopback
+ * and private are allowed. What is refused is where no mail server lives and
+ * something worse does: link-local, where a cloud host hands out credentials
+ * to whatever asks, and the unspecified, multicast and broadcast addresses.
+ * Every address the name resolves to is judged, as in `mayCall`, and one bad
+ * answer refuses the lot. A name that resolves to nothing passes, because
+ * there is nothing to connect to and the send fails in the provider's words.
+ *
+ * Only for hosts typed into the app. The platform's own mail is set in the
+ * environment by whoever runs the server, who can reach the network anyway.
+ */
+export async function mayRelayTo(
+  host: string,
+  opts: {
+    /** Every address a name resolves to; a test's stand-in for DNS. */
+    resolve?: (host: string) => Promise<string[]>;
+  } = {},
+): Promise<{ ok: true } | Refused> {
+  const bare = host.trim().replace(/^\[|\]$/g, "");
+  const addresses = isIP(bare)
+    ? [bare]
+    : await (opts.resolve ?? resolveAll)(bare).catch(() => []);
+  if (addresses.some(isLinkLocalAddress)) {
+    return {
+      ok: false,
+      why: "that address is link-local, where cloud hosts keep their own credentials, so mail can't be sent to it",
+    };
+  }
+  if (addresses.some(isNowhere)) {
+    return {
+      ok: false,
+      why: "that is an unspecified, multicast or broadcast address, and no mail server can be at it",
+    };
+  }
+  return { ok: true };
+}
+
+/** Unspecified, multicast, or the reserved block broadcast sits in. */
+function isNowhere(address: string): boolean {
+  const kind = isIP(address);
+  if (kind === 4) {
+    return (
+      inV4(address, "0.0.0.0", 8) ||
+      inV4(address, "224.0.0.0", 4) ||
+      inV4(address, "240.0.0.0", 4)
+    );
+  }
+  if (kind !== 6) return true;
+  const w = v6Words(address);
+  const zeros = (from: number, to: number) =>
+    w.slice(from, to).every((x) => x === 0);
+  // An IPv4 address in an IPv6 hat is judged as itself, as in isPrivateAddress.
+  if (zeros(0, 5) && w[5] === 0xffff) {
+    return isNowhere(v4From(w[6] ?? 0, w[7] ?? 0));
+  }
+  return zeros(0, 8) || ((w[0] ?? 0) & 0xff00) === 0xff00;
+}
+
 /*
  * Every record, not the first. Until 4 December 2026 this asked for one, and
  * a name with a public record and a private one passed on the public one

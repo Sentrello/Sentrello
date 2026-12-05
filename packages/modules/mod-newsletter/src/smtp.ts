@@ -13,7 +13,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { EmailAdapter } from "@sentrello/email";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { secrets } from "@sentrello/module-sdk";
+import { mayRelayTo, secrets } from "@sentrello/module-sdk";
 import { idFrom } from "./lists";
 import { smtpServers } from "./schema";
 
@@ -81,6 +81,22 @@ function headers(value: unknown): Record<string, string> {
     if (name && val) out[name] = val;
   }
   return out;
+}
+
+/**
+ * Refuses a host no mail server can be at, naming the field.
+ *
+ * Private and loopback are fine, since a relay on the office network or this
+ * machine is common; link-local is where a cloud host's credentials are.
+ */
+async function refuseUnrelayable(host: string): Promise<void> {
+  const verdict = await mayRelayTo(host);
+  if (!verdict.ok) {
+    throw new RequestFieldError(
+      "host",
+      `host ${host} can't be used: ${verdict.why}`,
+    );
+  }
 }
 
 /**
@@ -182,6 +198,7 @@ export function registerSmtp(ctx: ModuleContext) {
 
       const host = asText(body.host, "host").trim();
       if (!host) return c.json({ error: "a mail server needs a host" }, 400);
+      await refuseUnrelayable(host);
       if (body.password && !secrets.secretsAvailable()) {
         return c.json(
           { error: "this instance cannot store secrets safely yet" },
@@ -270,6 +287,7 @@ export function registerSmtp(ctx: ModuleContext) {
       if (body.host !== undefined) {
         const host = asText(body.host, "host").trim();
         if (!host) return c.json({ error: "a mail server needs a host" }, 400);
+        await refuseUnrelayable(host);
         patch.host = host;
       }
       if (body.port !== undefined)
@@ -386,6 +404,8 @@ export function registerSmtp(ctx: ModuleContext) {
         )
         .limit(1);
       if (!server) return c.json({ error: "not found" }, 404);
+      // Judged again here, not only when saved: a name's answer can change.
+      await refuseUnrelayable(server.host);
 
       try {
         const mail = (await import("@sentrello/email")) as {
@@ -436,6 +456,15 @@ export async function ownAdapter(
   server: typeof smtpServers.$inferSelect | null,
 ): Promise<EmailAdapter | null> {
   if (!server) return null;
+  // Judged on every send, because DNS can answer differently from the day
+  // the host was saved. Refused falls back like a missing adapter does.
+  const verdict = await mayRelayTo(server.host);
+  if (!verdict.ok) {
+    console.warn(
+      `[newsletter] not sending through ${server.host}, falling back to the platform's mail: ${verdict.why}`,
+    );
+    return null;
+  }
   try {
     const mail = (await import("@sentrello/email")) as {
       smtpAdapter?: (config: unknown) => EmailAdapter;
