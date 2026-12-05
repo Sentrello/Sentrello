@@ -76,11 +76,16 @@ if [ -n "$PUSH" ] && [ "$PLATFORMS" != "linux/amd64,linux/arm64" ]; then
   printf '\033[31m%s\033[0m\n' \
     "  install or update this release at all."
 fi
+#
+# Dated from the commit, files and all, so the same checkout builds the same
+# bytes as the release workflow does and a rebuild can be compared by digest.
+export SOURCE_DATE_EPOCH="$(git -C "$CONTEXT" log -1 --format=%ct)"
 if [ -n "$PUSH" ]; then
-  out=(--platform "$PLATFORMS" --push
+  out=(--platform "$PLATFORMS"
+       --output type=image,push=true,rewrite-timestamp=true
        --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest")
 else
-  out=(--load --tag "$IMAGE:$VERSION")
+  out=(--output type=docker,rewrite-timestamp=true --tag "$IMAGE:$VERSION")
   info "local build, one architecture, not pushed"
 fi
 

@@ -1,0 +1,75 @@
+name: reproducible-image
+
+# The image is built twice from the same commit and the two digests have to
+# match. If they do, anybody can rebuild a release and check that the image
+# we published came from the source it says it did; the commands are in
+# docs/site/03-platform/07-assurance-case.md.
+#
+# On a pull request only when something that goes into the image's build
+# changes, and weekly, since a runner image or a buildx release can break it
+# without anything in this repository moving.
+on:
+  pull_request:
+    paths:
+      - deploy/**
+      - .dockerignore
+      - package.json
+      - bun.lock
+      - .github/workflows/reproducible-image.yml
+  schedule:
+    - cron: "41 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  twice:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both architectures the release publishes, each on its own hardware.
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Two builders, no cache, and the second checkout made group-writable
+      # first, the way a clone under umask 002 comes out. Each of those is a
+      # difference between our runner and somebody else's laptop.
+      - name: Build twice and compare
+        env:
+          FIRST: ${{ steps.buildx.outputs.name }}
+        run: |
+          set -euo pipefail
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          docker buildx create --name second --driver docker-container >/dev/null
+          build() {
+            docker buildx build --builder "$1" --no-cache \
+              --file deploy/Dockerfile \
+              --build-arg SENTRELLO_VERSION=0.0.0-check \
+              --provenance=false --sbom=false \
+              --output "type=oci,dest=$RUNNER_TEMP/$1.tar,rewrite-timestamp=true" \
+              --metadata-file "$RUNNER_TEMP/$1.json" . >&2
+            jq -r '."containerimage.digest"' "$RUNNER_TEMP/$1.json"
+          }
+          one="$(build "$FIRST")"
+          chmod -R g+w .
+          two="$(build second)"
+          echo "first:  $one"
+          echo "second: $two"
+          [ "$one" = "$two" ] || {
+            echo "::error::the same commit built two different images"
+            exit 1
+          }

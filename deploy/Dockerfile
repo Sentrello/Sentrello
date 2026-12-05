@@ -7,7 +7,10 @@
 # all; there is nothing to download after install. A module somebody writes
 # themselves goes in the bundles folder, mounted at /bundles.
 
-FROM ghcr.io/sentrello/bun:1.3.14-slim AS base
+# Pinned by digest as well as tag, so the same commit always starts from the
+# same bytes. The tag is a copy of oven/bun that mirror-images.yml refreshes
+# every week; a digest it moved to would change every image built after it.
+FROM ghcr.io/sentrello/bun:1.3.14-slim@sha256:d56a2534ffd262e92c12fd3249d3924d296d97086da773f821d7d0477435ea04 AS base
 WORKDIR /srv
 
 FROM base AS deps
@@ -51,16 +54,23 @@ FROM build AS pruned
 # The tree is removed first: --production does not prune an existing
 # node_modules, it only declines to add to one. Without the rm this step is a
 # no-op that looks like it worked.
+#
+# Then the permissions are made the same everywhere. COPY keeps the modes the
+# checkout had, and a checkout's modes come from the umask of whoever cloned
+# it: a clone under umask 002 made every file group-writable, and the image
+# came out with a different digest from the same commit. Git records only the
+# executable bit, so that, and nothing else, is what survives this.
 RUN cd Sentrello && rm -rf node_modules \
- && bun install --frozen-lockfile --production
+ && bun install --frozen-lockfile --production \
+ && chmod -R go-w,a+rX .
 
 FROM base AS runtime
 ENV NODE_ENV=production
 ENV SENTRELLO_BUNDLES_DIR=/bundles
 COPY --from=pruned /srv/Sentrello /srv/Sentrello
-COPY deploy/docker-entrypoint.sh /usr/local/bin/sentrello-entrypoint
-RUN chmod +x /usr/local/bin/sentrello-entrypoint \
- && mkdir -p /bundles \
+# --chmod for the reason the pruned stage gives: the mode is set, not copied.
+COPY --chmod=755 deploy/docker-entrypoint.sh /usr/local/bin/sentrello-entrypoint
+RUN mkdir -p /bundles \
  && chown bun:bun /bundles
 
 # The image knows its own version, so /healthz can report it. Passed as a
