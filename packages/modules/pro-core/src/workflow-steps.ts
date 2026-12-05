@@ -26,8 +26,8 @@ import { holds } from "./workflow-triggers";
  * A step that half-worked is worse than one that stopped: the business believes
  * the automation ran, and the run log is the only place that disagrees.
  *
- * **What is deliberately not here.** No step that runs code. The reference has
- * one, sandboxed, and inside somebody's self-hosted instance that is a security
+ * **What is deliberately not here.** No step that runs code. Other automation
+ * tools have one, sandboxed, and inside somebody's self-hosted instance that is a security
  * surface bought for a CRM feature. Calling out over HTTP covers the real need —
  * tell your own thing — without putting a language in a text box.
  */

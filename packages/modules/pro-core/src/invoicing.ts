@@ -558,7 +558,7 @@ async function recordCardRefund(
   }
 
   // Already recorded: Stripe re-sends `charge.refunded` on every retry, and
-  // the reference is the refund's own id so a second, separate refund of the
+  // `reference` is the refund's own id, so a second, separate refund of the
   // same charge is a different row rather than a duplicate.
   const [seen] = await db
     .select({ id: schema.payments.id })
@@ -940,7 +940,7 @@ export function registerInvoicing(ctx: ModuleContext) {
      * the customer could rent. This route does more of it than any of them:
      * it reads an invoice, then reaches a payment provider.
      *
-     * Found in the 27 September parity re-walk. The window is shared with
+     * Found in a review on 27 September. The window is shared with
      * the portal page itself deliberately — somebody hammering the pay
      * button is hammering the same instance.
      */

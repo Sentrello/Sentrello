@@ -450,7 +450,7 @@ async function settle(
    * The intent's id, written down before anything else.
    *
    * The transaction below can still fail, and a rollback takes everything in
-   * it away. With the reference on the row, whichever run comes next asks the
+   * it away. With `reference` on the row, whichever run comes next asks the
    * processor about this intent and settles it, however long after; without
    * it, a run past the replay window would find a claim it could only call
    * unknowable.
