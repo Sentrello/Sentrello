@@ -30,3 +30,11 @@ updates:
         # than a wildcard pattern and kept better-auth in it (#53). Excluding it
         # here leaves the better-auth group as the only one that matches.
         exclude-patterns: ["better-auth", "@better-auth/*"]
+
+  # The base image in deploy/Dockerfile, pinned by digest. The tag is our
+  # weekly mirror of oven/bun on ghcr.io, which is public, so no credentials
+  # are needed to read it; when the mirror moves, this proposes the digest.
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule:
+      interval: weekly

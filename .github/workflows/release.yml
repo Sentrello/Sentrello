@@ -110,8 +110,16 @@ jobs:
             --output "type=oci,dest=$RUNNER_TEMP/rebuild.tar,rewrite-timestamp=true" \
             --metadata-file "$RUNNER_TEMP/rebuild.json" .
           rebuilt="$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/rebuild.json")"
-          published="$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST" \
-            | jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest')"
+          # Three tries, ten seconds apart: a registry that hasn't caught up
+          # with the push is not a reason to fail a good release.
+          published=""
+          for try in 1 2 3; do
+            raw="$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST")" && {
+              published="$(jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest' <<<"$raw")"
+              break
+            }
+            [ "$try" = 3 ] || sleep 10
+          done
           echo "rebuilt:   $rebuilt"
           echo "published: $published"
           [ "$rebuilt" = "$published" ] || {
