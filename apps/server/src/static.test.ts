@@ -38,6 +38,14 @@ test("an unknown client route falls back to index.html", async () => {
   expect(await res.text()).toContain("<title>app</title>");
 });
 
+test("an address whose escape cannot be decoded is a 404, not a 500", async () => {
+  for (const path of ["/%zz", "/%ff", "/assets/%E0%A4%A"]) {
+    const res = await app.request(`http://localhost${path}`);
+    expect(res.status, path).toBe(404);
+    expect(await res.json()).toEqual({ error: "not found" });
+  }
+});
+
 test("routes registered earlier still win", async () => {
   const res = await app.request("http://localhost/api/contacts");
   expect(res.status).toBe(200);
