@@ -1029,6 +1029,8 @@ async function main() {
     DATABASE_URL: `${PG}/${DB}`,
     PORT: String(PORT),
     SENTRELLO_BASE_URL: BASE,
+    // A claim without a setup token is accepted only in development.
+    NODE_ENV: "development",
   };
 
   console.log("smoke: migrating");

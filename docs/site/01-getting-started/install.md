@@ -41,9 +41,9 @@ stops whoever finds the address before you from claiming the instance.
 Putting an instance together without the installer? Set
 `SENTRELLO_SETUP_TOKEN` in its environment to a long random value yourself.
 Without one, the first screen refuses to create the owner account and tells
-you which setting is missing. The only exception is a development copy whose
-`SENTRELLO_BASE_URL` is a `localhost` address and that is not running the
-production image, where nobody else can reach the first screen.
+you which setting is missing. The only exception is a development copy, run with `bun run dev` or the test
+suite, whose `SENTRELLO_BASE_URL` is a `localhost` address. A server started
+any other way needs the token, even on `localhost`.
 
 ## Put TLS in front of it
 

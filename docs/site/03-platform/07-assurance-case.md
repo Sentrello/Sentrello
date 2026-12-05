@@ -110,7 +110,9 @@ the database.
 
 **Fail-safe defaults.** Sign-up is closed. A fresh instance is claimed once,
 with a setup token the installer generates (`deploy/install.sh:370`) and the
-server compares in constant time (`packages/auth/src/signup-policy.ts:81`); the
+server compares in constant time (`packages/auth/src/signup-policy.ts`). An
+instance with no token refuses every claim and says which setting is missing,
+unless it is a development copy on a `localhost` address; the
 claim itself is a single atomic insert, so two claims cannot both win
 (`packages/auth/src/bootstrap.ts`). A permission check that throws counts as a
 refusal. A configured malware scanner that cannot be reached refuses the upload
@@ -173,7 +175,7 @@ Each row names the mechanism and the test or guard that fails if it goes away.
 | Uploaded content run as the app | Attachments are served as `application/octet-stream`, as a download, under `default-src 'none'` and `nosniff` (`packages/module-sdk/src/attachments.ts:184`) | `packages/module-sdk/src/attachments.test.ts` |
 | Clickjacking (CWE-1021) | `X-Frame-Options: DENY` and `frame-ancestors 'none'` on everything except the embed endpoints (`apps/server/src/index.ts:277`) | `apps/server/src/boot.test.ts` |
 | Cross-site request forgery (CWE-352) | Better Auth rejects sign-in and account requests from an origin other than the configured base URL, and its session cookie is `HttpOnly` and `SameSite=Lax`. Public form posts check the origin against the business's own allow-list (`originAllowed`, `packages/module-sdk/src/public-endpoints.ts:95`). An API key is only ever read from the `Authorization` header, which a browser never adds on its own. | `packages/auth/src/origin.test.ts`; `scripts/reads-are-not-writes.ts` and its test |
-| Server-side request forgery (CWE-918) | `mayCall` resolves the name and refuses private, loopback, link-local, carrier-NAT and unspecified addresses in IPv4 and IPv6, including IPv4 written as IPv6 (`packages/module-sdk/src/outbound.ts:43`, `:93`). It is asked again before every send, and senders do not follow redirects. Used by CRM and Links webhooks and workflow HTTP steps. | `packages/module-sdk/src/outbound.test.ts` |
+| Server-side request forgery (CWE-918) | `mayCall` resolves every address a name has and refuses the call if any is private, loopback, link-local, carrier-NAT, reserved or unspecified, in IPv4 and IPv6, including IPv4 carried inside IPv6 (mapped, NAT64, 6to4) and Teredo (`packages/module-sdk/src/outbound.ts`). It is asked again before every send, and senders do not follow redirects. Used by CRM and Links webhooks and workflow HTTP steps. | `packages/module-sdk/src/outbound.test.ts` |
 | Broken access control (CWE-862, CWE-863, CWE-639) | `requirePermission` on every route; `organizationId` on every business query; ids in bodies checked for ownership | `apps/server/src/module-gates.test.ts` and `packages/modules-test/gates.test.ts` call every registered route as a member without the permission and insist on 403. `apps/server/src/query-scoping.test.ts` reads the SQL each route sends and fails on a read of an org-scoped table that leaves the organization out. `module-tenancy.test.ts` and `foreign-ids.test.ts` plant records in a second business and fail if the first can see or reference them. `packages/modules-test/public-surface.test.ts` fails when a route answers without a session and nobody has written down what authenticates it. |
 | Authentication (CWE-287, CWE-307, CWE-521) | Better Auth 1.6 with scrypt password hashing, a twelve-character minimum and a blocklist, TOTP two-factor (`packages/auth/src/index.ts:443`) which a business can require per role, a lockout after repeated failures counted from the sign-in log (`packages/db/src/lockout.ts`), a reset link that expires in an hour and signs everybody else out (`packages/auth/src/index.ts:244`), and an idle timeout the business sets (`packages/auth/src/hono.ts:301`). Password-reset mail is sent after the answer, so the timing does not reveal who has an account. | `packages/auth/src/*.test.ts`, among them `two-factor`, `weak-passwords`, `password-floor`, `reset-ends-sessions` and `reset-timing` |
 | Secrets in code (CWE-798) | Nothing ships with a default. The installer generates the database password, the auth secret and the setup token (`deploy/install.sh:365`) into a `.env` the repository ignores. Stored processor and provider credentials are sealed at rest and never returned by any route. | `apps/server/src/secret-leak.test.ts` asks every GET route, as the owner, and fails if a stored credential comes back in plaintext or sealed form |
@@ -232,12 +234,9 @@ We would rather list these than have you find them.
 - **The installer and `sentrello update` do not verify signatures.** Releases
   are signed and the release notes show how to check them with cosign, but the
   tools pull the image by tag and trust the registry.
-- **An instance without a setup token can be claimed by whoever reaches it
-  first.** The installer always writes one; a hand-built deployment that leaves
-  `SENTRELLO_SETUP_TOKEN` unset does not get that protection.
 - **Rate limits live in memory.** They are per process, which is right for the
   single container we ship and wrong if somebody runs several.
-- **SSRF checks have a window.** `mayCall` judges the first address a name
+- **SSRF checks have a window.** `mayCall` judges every address a name
   resolves to, then `fetch` resolves it again, so DNS rebinding between the two
   is possible. The trade-off is written down in
   `packages/module-sdk/src/outbound.ts`.

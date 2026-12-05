@@ -147,7 +147,7 @@ test("with no token configured anywhere else, nothing is accepted", () => {
   expect(setupTokenMissing(undefined, true)).toBe(false);
 });
 
-test("only a loopback address outside the production image is local", () => {
+test("only a loopback address in development or a test run is local", () => {
   for (const base of [
     "http://localhost:3000",
     "http://localhost:5173",
@@ -156,9 +156,13 @@ test("only a loopback address outside the production image is local", () => {
     "http://[::1]:3000",
   ]) {
     expect(claimIsLocal(base, "development"), base).toBe(true);
-    expect(claimIsLocal(base, undefined), base).toBe(true);
-    // The image the installer runs is production, whatever it is called.
+    expect(claimIsLocal(base, "test"), base).toBe(true);
+    // The image the installer runs is production, and a hand-run
+    // `bun run start` sets nothing: neither is somebody's own machine.
     expect(claimIsLocal(base, "production"), base).toBe(false);
+    // Unset: an explicit undefined would take the default, this run's "test".
+    expect(claimIsLocal(base, ""), base).toBe(false);
+    expect(claimIsLocal(base, "staging"), base).toBe(false);
   }
   // Unset arrives as "", since an explicit undefined takes the default.
   for (const base of [

@@ -74,16 +74,21 @@ export async function signUpAllowed(
 /**
  * Whether this is somebody's own machine, where a claim needs no token.
  *
- * The configured address is loopback and the process is not the production
- * image: `bun run dev`, the test suite, the smoke walk. Anything else, an
- * address with a real name or the image the installer runs, is somewhere a
- * stranger might reach first.
+ * The configured address is loopback and the process says it is development
+ * or a test run: `bun run dev`, the test suite, the smoke walk. Opt in, not
+ * out. A hand-run `bun run start` leaves NODE_ENV unset, and `.env.example`
+ * ships a localhost address, so "not production" would hand a server copied
+ * to a VPS with that file to whoever reached it first. A request's own
+ * address can't decide it either: a caller sets `x-real-ip` itself when
+ * nothing sits in front.
  */
+const LOCAL_ENVS = new Set(["development", "test"]);
+
 export function claimIsLocal(
   base = configuredBaseUrl() ?? "",
   nodeEnv = process.env.NODE_ENV,
 ): boolean {
-  if (nodeEnv === "production" || !base) return false;
+  if (!LOCAL_ENVS.has(nodeEnv ?? "") || !base) return false;
   let host: string;
   try {
     host = new URL(base).hostname;
