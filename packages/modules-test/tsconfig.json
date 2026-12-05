@@ -22,7 +22,16 @@
   "compilerOptions": {
     "noEmit": true,
     "composite": false,
-    "types": ["bun"]
+    /*
+     * And the module screens, drawn through the host's runtime the way an
+     * instance draws them. That is a browser program reaching into two
+     * places at once — a module's `ui/src` and the host's `apps/web` — which
+     * neither one's own config may compile, so it lives here. `vite/client`
+     * for the stylesheet each screen imports, the DOM for everything else.
+     */
+    "types": ["bun", "vite/client"],
+    "jsx": "react-jsx",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"]
   },
   /*
    * The ambient declarations a package keeps beside its own source, because
@@ -31,5 +40,5 @@
    * markdown plugin typed, and without it this fails on a package that builds
    * perfectly well on its own.
    */
-  "include": ["*.ts", "../modules/*/src/types.d.ts"]
+  "include": ["*.ts", "*.tsx", "../modules/*/src/types.d.ts"]
 }

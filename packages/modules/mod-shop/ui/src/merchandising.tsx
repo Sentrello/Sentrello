@@ -81,7 +81,10 @@ export function Categories() {
 
   const list = useQuery({
     queryKey: ["shop", "categories"],
-    queryFn: () => api<{ categories: Category[] }>("/api/shop/categories"),
+    queryFn: () =>
+      api<{ categories: Category[]; collections: Category[] }>(
+        "/api/shop/categories",
+      ),
   });
 
   const refresh = () =>
@@ -128,7 +131,12 @@ export function Categories() {
   if (list.isLoading) return <Loading />;
   if (list.error) return <ErrorNote error={list.error} />;
 
-  const rows = list.data?.categories ?? [];
+  // The route answers the two kinds under two keys. Reading only
+  // `categories` left every collection under "None yet." on this screen.
+  const rows = [
+    ...(list.data?.categories ?? []),
+    ...(list.data?.collections ?? []),
+  ];
   const categories = rows.filter((r) => r.kind === "category");
   const collections = rows.filter((r) => r.kind === "collection");
 
@@ -449,7 +457,9 @@ export function Discounts() {
                       className="mr-3 inline-block w-auto px-0 py-1.5 text-xs"
                       needs={{ shop: ["update"] }}
                       style={muted}
-                      aria-label={`${discount.active ? "Switch off" : "Switch on"} ${discount.code}`}
+                      // A sale has no code, so it is named by what it is
+                      // worth; this read "Switch off null" aloud.
+                      aria-label={`${discount.active ? "Switch off" : "Switch on"} the ${worth(discount)} sale`}
                       onClick={() =>
                         change.mutate({
                           id: discount.id,
@@ -468,7 +478,7 @@ export function Discounts() {
                       className="text-xs w-auto p-0"
                       needs={{ shop: ["delete"] }}
                       style={{ color: "var(--text-danger)" }}
-                      aria-label={`Remove the code ${discount.code}`}
+                      aria-label={`Remove the ${worth(discount)} sale`}
                       onClick={() => remove.mutate(discount.id)}
                     >
                       Remove
@@ -541,6 +551,7 @@ export function Discounts() {
                     className="mr-3 inline-block w-auto px-0 py-1.5 text-xs"
                     needs={{ shop: ["update"] }}
                     style={muted}
+                    aria-label={`${discount.active ? "Switch off" : "Switch on"} ${discount.code}`}
                     onClick={() =>
                       change.mutate({
                         id: discount.id,

@@ -1454,6 +1454,8 @@ function OtherCurrencies({
     onSuccess: () => {
       setCurrency("");
       setPrice("");
+      // Or the next currency is sent with this one's struck-through price.
+      setWasPrice("");
       onDone();
     },
   });

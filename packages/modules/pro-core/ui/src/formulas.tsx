@@ -215,7 +215,10 @@ function Formulas() {
       void client.invalidateQueries({ queryKey: ["crm-formulas"] });
       void client.invalidateQueries({ queryKey: ["crm-formula-values"] });
     },
-    onError: (error: Error) => setSaid(error.message),
+    // The route's own sentence. `message` on a refused request is the
+    // request line ("PUT /api/... failed"), which reached the screen.
+    onError: (error: Error & { serverMessage?: string }) =>
+      setSaid(error.serverMessage ?? "That did not work. Try again."),
   });
 
   if (defined.isLoading) return <Loading />;
