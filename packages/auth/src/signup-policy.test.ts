@@ -2,8 +2,10 @@ import { afterAll, afterEach, expect, test } from "bun:test";
 import { db, eq, schema } from "@sentrello/db";
 import { auth } from "./index";
 import {
+  claimIsLocal,
   duringBootstrap,
   setupTokenAccepted,
+  setupTokenMissing,
   setupTokenRequired,
   signUpAllowed,
 } from "./signup-policy";
@@ -126,10 +128,48 @@ test("the setup token is compared exactly, and in constant time", () => {
   expect(setupTokenAccepted(undefined, expected)).toBe(false);
 });
 
-test("with no token configured, none is demanded", () => {
-  expect(setupTokenAccepted(undefined, undefined)).toBe(true);
+test("with no token configured, none is demanded on somebody's own machine", () => {
+  expect(setupTokenAccepted(undefined, undefined, true)).toBe(true);
   expect(setupTokenRequired(undefined)).toBe(false);
   expect(setupTokenRequired("anything")).toBe(true);
+});
+
+/**
+ * Anywhere else, no token is no claim. An instance put together by hand
+ * rather than by the installer had none, and belonged to whoever found its
+ * address first.
+ */
+test("with no token configured anywhere else, nothing is accepted", () => {
+  expect(setupTokenAccepted(undefined, undefined, false)).toBe(false);
+  expect(setupTokenAccepted("anything", undefined, false)).toBe(false);
+  expect(setupTokenMissing(undefined, false)).toBe(true);
+  expect(setupTokenMissing("a-token", false)).toBe(false);
+  expect(setupTokenMissing(undefined, true)).toBe(false);
+});
+
+test("only a loopback address outside the production image is local", () => {
+  for (const base of [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://app.localhost",
+    "http://127.0.0.1:3000",
+    "http://[::1]:3000",
+  ]) {
+    expect(claimIsLocal(base, "development"), base).toBe(true);
+    expect(claimIsLocal(base, undefined), base).toBe(true);
+    // The image the installer runs is production, whatever it is called.
+    expect(claimIsLocal(base, "production"), base).toBe(false);
+  }
+  // Unset arrives as "", since an explicit undefined takes the default.
+  for (const base of [
+    "",
+    "not a url",
+    "https://books.example.com",
+    "http://192.168.1.20:3000",
+    "http://localhost.example.com",
+  ]) {
+    expect(claimIsLocal(base, "development"), base).toBe(false);
+  }
 });
 
 test("a fresh instance still refuses a direct sign-up: claiming goes through bootstrap", async () => {

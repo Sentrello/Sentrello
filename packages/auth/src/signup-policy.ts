@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { and, db, eq, schema } from "@sentrello/db";
+import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
 /**
@@ -71,18 +72,51 @@ export async function signUpAllowed(
 }
 
 /**
- * Whether the caller holds the setup token, when one is configured.
+ * Whether this is somebody's own machine, where a claim needs no token.
+ *
+ * The configured address is loopback and the process is not the production
+ * image: `bun run dev`, the test suite, the smoke walk. Anything else, an
+ * address with a real name or the image the installer runs, is somewhere a
+ * stranger might reach first.
+ */
+export function claimIsLocal(
+  base = configuredBaseUrl() ?? "",
+  nodeEnv = process.env.NODE_ENV,
+): boolean {
+  if (nodeEnv === "production" || !base) return false;
+  let host: string;
+  try {
+    host = new URL(base).hostname;
+  } catch {
+    return false;
+  }
+  return (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "[::1]" ||
+    /^127\.\d+\.\d+\.\d+$/.test(host)
+  );
+}
+
+/**
+ * Whether the caller holds the setup token.
  *
  * The installer writes a random token into the instance's .env, so claiming a
  * fresh instance requires access to the machine running it rather than merely
- * finding its URL first. Unset means no token is demanded, which suits an
- * instance that is not publicly reachable yet.
+ * finding its URL first.
+ *
+ * Unset used to mean no token was demanded, anywhere. That suited a laptop
+ * and nothing else: an instance put together by hand rather than by the
+ * installer went up with no token and belonged to whoever found its address
+ * first. Unset is now accepted only where `claimIsLocal` says nobody else is
+ * looking, and refused everywhere else, with `setupTokenMissing` saying why.
  */
 export function setupTokenAccepted(
   provided: string | undefined,
   expected = process.env.SENTRELLO_SETUP_TOKEN,
+  local = claimIsLocal(),
 ): boolean {
-  if (!expected) return true;
+  if (!expected) return local;
   if (!provided || provided.length !== expected.length) return false;
 
   // constant time: this is a bearer credential
@@ -97,6 +131,14 @@ export function setupTokenRequired(
   expected = process.env.SENTRELLO_SETUP_TOKEN,
 ): boolean {
   return Boolean(expected);
+}
+
+/** No token is configured, and this is not a machine that can do without. */
+export function setupTokenMissing(
+  expected = process.env.SENTRELLO_SETUP_TOKEN,
+  local = claimIsLocal(),
+): boolean {
+  return !expected && !local;
 }
 
 /** Rejects sign-ups that `signUpAllowed` does not permit. */

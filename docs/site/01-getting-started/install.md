@@ -38,6 +38,13 @@ When it finishes it prints a **setup token**. You need that token once, on the
 first screen. It proves you are the person who installed this, which is what
 stops whoever finds the address before you from claiming the instance.
 
+Putting an instance together without the installer? Set
+`SENTRELLO_SETUP_TOKEN` in its environment to a long random value yourself.
+Without one, the first screen refuses to create the owner account and tells
+you which setting is missing. The only exception is a development copy whose
+`SENTRELLO_BASE_URL` is a `localhost` address and that is not running the
+production image, where nobody else can reach the first screen.
+
 ## Put TLS in front of it
 
 Sentrello listens on `127.0.0.1:3000`. It never binds a public port itself, so

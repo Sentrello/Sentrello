@@ -307,6 +307,7 @@ function useBootstrap() {
       api<{
         needed: boolean;
         setupTokenRequired: boolean;
+        setupTokenMissing?: boolean;
       }>("/api/bootstrap"),
     staleTime: 0,
   });
@@ -625,6 +626,7 @@ export default function App() {
     return (
       <Setup
         tokenRequired={bootstrap.data.setupTokenRequired}
+        tokenMissing={bootstrap.data.setupTokenMissing === true}
         onDone={() => window.location.reload()}
       />
     );

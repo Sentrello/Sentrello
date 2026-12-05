@@ -185,12 +185,46 @@ test("a timezone this server cannot resolve does not cost somebody their instanc
   expect(org?.timezone ?? null).toBeNull();
 });
 
-test("an instance with no token configured is still claimable", async () => {
-  // Someone running it on a laptop, or behind a private network, should not
-  // be forced through a token they never set.
+test("an instance on somebody's own machine is claimable without a token", async () => {
+  // Someone running it on a laptop should not be forced through a token they
+  // never set. The suite's own address is loopback, which is what says so.
   process.env.SENTRELLO_SETUP_TOKEN = undefined;
   const res = await claim(owner);
   expect(res.status).toBe(201);
+});
+
+/**
+ * Put together by hand rather than by the installer, an instance had no token
+ * and answered the first claim from anybody. It now refuses, and says which
+ * setting is missing, since nothing a stranger or the owner types can fix it.
+ */
+test("an instance with a real address and no token refuses every claim", async () => {
+  process.env.SENTRELLO_SETUP_TOKEN = undefined;
+  const base = process.env.SENTRELLO_BASE_URL;
+  process.env.SENTRELLO_BASE_URL = "https://books.example.com";
+  try {
+    const asked = await app.request("http://localhost/api/bootstrap");
+    expect(await asked.json()).toMatchObject({
+      needed: true,
+      setupTokenMissing: true,
+    });
+
+    const res = await claim({ ...owner, setupToken: "anything" });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: string; message: string };
+    expect(body.error).toBe("setup_token_not_configured");
+    expect(body.message).toContain("SENTRELLO_SETUP_TOKEN");
+
+    const users = await db
+      .select()
+      .from(schema.user)
+      .where(eq(schema.user.email, owner.email));
+    expect(users).toHaveLength(0);
+  } finally {
+    if (base === undefined)
+      Reflect.deleteProperty(process.env, "SENTRELLO_BASE_URL");
+    else process.env.SENTRELLO_BASE_URL = base;
+  }
 });
 
 /**

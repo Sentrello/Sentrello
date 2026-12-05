@@ -56,7 +56,8 @@ test("no source reads the base address, or builds one from the request, except t
   ]) {
     for (const file of new Bun.Glob(pattern).scanSync({ cwd: root })) {
       const path = relative(root, join(root, file));
-      if (/\.test\.tsx?$/.test(path) || ALLOWED.has(path)) continue;
+      // `.alone.ts` is a test too, kept out of the glob only to run by itself.
+      if (/\.(test|alone)\.tsx?$/.test(path) || ALLOWED.has(path)) continue;
       const text = readFileSync(join(root, file), "utf8");
       if (
         text.includes("process.env.SENTRELLO_BASE_URL") ||
