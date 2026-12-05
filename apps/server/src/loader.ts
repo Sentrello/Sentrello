@@ -264,8 +264,9 @@ export function loadModules(
           // delete is refused, or unlinks, rather than orphaning them.
           registerContactLink: (link) =>
             addContactLink({ ...link, moduleId: m.id }),
-          // namespaced: two modules may both want a job called "reminders"
-          registerJob: (j) => jobs.push({ ...j, name: `${m.id}:${j.name}` }),
+          // namespaced: two modules may both want a job called "reminders".
+          // A `.`, not a `:`, which pg-boss 12 refuses in a queue name.
+          registerJob: (j) => jobs.push({ ...j, name: `${m.id}.${j.name}` }),
         });
       } catch (err) {
         /*

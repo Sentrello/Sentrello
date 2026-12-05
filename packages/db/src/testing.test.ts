@@ -23,7 +23,7 @@ async function orgScopedTables(): Promise<{ schema: string; name: string }[]> {
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     where c.relkind = 'r'
-      and n.nspname not in ('pg_catalog', 'information_schema', 'pgboss')
+      and n.nspname not in ('pg_catalog', 'information_schema', 'pgboss', 'pgboss_v12')
       and exists (select 1 from pg_attribute a
                    where a.attrelid = c.oid and a.attname = 'organization_id'
                      and a.attnum > 0 and not a.attisdropped)

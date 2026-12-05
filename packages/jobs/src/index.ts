@@ -1,7 +1,28 @@
 import { sweepAllRetention } from "@sentrello/db/retention";
 import { dbSsl } from "@sentrello/db/ssl";
-import PgBoss from "pg-boss";
+import { PgBoss } from "pg-boss";
 import { runReminders } from "./reminders";
+
+/**
+ * The schema pg-boss 12 keeps its tables in, beside v10's `pgboss`.
+ *
+ * pg-boss 11 and later refuse to migrate a v10 schema (version 24; the oldest
+ * migration 12.x carries starts from 25), and converting it would be no better:
+ * `sentrello rollback` keeps the data, so the release before this one starts
+ * on pg-boss 10 against whatever is here, and has to find `pgboss` as it left
+ * it. So the new major gets a schema of its own and the old one is left alone
+ * for the life of 2.x (#19).
+ */
+export const JOBS_SCHEMA = "pgboss_v12";
+
+/**
+ * What pg-boss 12 accepts as a queue name (`assertObjectName`). A `:` is not
+ * in it, which is why module jobs are `crm.forms-digest` and not `crm:…`.
+ */
+export const QUEUE_NAME = /^[\w.\-/]+$/;
+
+/** How long a finished job stays before maintenance deletes it: a week. */
+const KEEP_FINISHED_SECONDS = 7 * 24 * 60 * 60;
 
 /** Drops `sslmode` from a connection string, leaving everything else intact. */
 export function withoutSslMode(url: string): string {
@@ -109,36 +130,47 @@ export async function startJobs(moduleJobs: ModuleJob[] = []) {
     2,
     Math.trunc(Number(process.env.SENTRELLO_JOBS_POOL ?? 3)) || 3,
   );
+  /**
+   * How often each worker looks for work.
+   *
+   * Two seconds is the default, and it is the right one for a queue that
+   * takes work as it arrives. Nothing here does. Every job in this product
+   * is on a schedule — invoices at eight, reminders on the quarter hour —
+   * and the longest any of them waits under this setting is thirty seconds.
+   *
+   * Measured on sentrello.com before changing it: pg-boss had run 92,654
+   * sequential scans against a 123-row table, which was more database work
+   * than the entire business generated. A managed instance is billed for
+   * that and a small one feels it.
+   *
+   * A worker option since pg-boss 12, passed to every `work()` in `setUpJob`.
+   * The constructor no longer takes it, and left there it would be dropped.
+   */
+  const pollingIntervalSeconds = Math.max(
+    2,
+    Math.trunc(Number(process.env.SENTRELLO_JOBS_POLL_SECONDS ?? 30)) || 30,
+  );
   const boss = new PgBoss({
     connectionString: ssl ? withoutSslMode(url) : url,
     max: jobsPool,
+    schema: JOBS_SCHEMA,
     /**
-     * How often it looks for work.
+     * How often it checks on jobs that are running.
      *
-     * Two seconds is the default, and it is the right one for a queue that
-     * takes work as it arrives. Nothing here does. Every job in this product
-     * is on a schedule — invoices at eight, reminders on the quarter hour —
-     * and the longest any of them waits under this setting is thirty seconds.
-     *
-     * Measured on sentrello.com before changing it: pg-boss had run 92,654
-     * sequential scans against a 123-row table, which was more database work
-     * than the entire business generated. A managed instance is billed for
-     * that and a small one feels it.
+     * Supervision is what notices a job that outlived its expiry (fifteen
+     * minutes by default) and puts it back for a retry. Every five minutes
+     * catches one well inside that window, at a fifth of the queries of the
+     * sixty-second default, the same trade as the polling interval above.
      */
-    pollingIntervalSeconds: Math.max(
-      2,
-      Math.trunc(Number(process.env.SENTRELLO_JOBS_POLL_SECONDS ?? 30)) || 30,
-    ),
+    superviseIntervalSeconds: 300,
     /**
-     * And what it keeps.
+     * And how often it tidies up: once a day, chosen rather than inherited.
      *
-     * Completed jobs move to the archive after an hour and leave after a week.
-     * The default keeps them far longer, which on an instance that runs a
-     * handful of jobs a day is a table that only grows and is never read —
-     * every row of it backed up nightly and restored on every rehearsal.
+     * Maintenance is what deletes finished jobs (`deleteAfterSeconds`, set per
+     * queue in `setUpJob`). At a handful of jobs a day and a week's retention,
+     * a daily pass keeps the table at a week and a day at most.
      */
-    archiveCompletedAfterSeconds: 3600,
-    deleteAfterDays: 7,
+    maintenanceIntervalSeconds: 24 * 60 * 60,
     ...(ssl ? { ssl } : {}),
   });
   await boss.start();
@@ -207,7 +239,7 @@ export async function startJobs(moduleJobs: ModuleJob[] = []) {
      * business invoicing today.
      */
     try {
-      await setUpJob(boss, job);
+      await setUpJob(boss, job, pollingIntervalSeconds);
     } catch (err) {
       unusable.add(job.name);
       console.error(
@@ -247,11 +279,22 @@ export function unusableJobs(): string[] {
 }
 
 /** One job's queue, worker and schedule. Throws if pg-boss will not have it. */
-async function setUpJob(boss: PgBoss, job: ModuleJob): Promise<void> {
-  // pg-boss 10 requires the queue to exist before work()/schedule() —
-  // omitting this makes both silently no-op.
-  await boss.createQueue(job.name);
-  await boss.work(job.name, async () => {
+async function setUpJob(
+  boss: PgBoss,
+  job: ModuleJob,
+  pollingIntervalSeconds: number,
+): Promise<void> {
+  // The queue has to exist before work()/schedule(), and it is where
+  // retention lives now that pg-boss has no archive.
+  //
+  // Nothing is ever queued with a payload: every job is a schedule or a boot
+  // run, both set up again here on every start. That is what let the move to
+  // pg-boss 12's schema copy nothing across (#19). If a module ever enqueues
+  // real work, the next move to a new schema loses whatever is waiting.
+  await boss.createQueue(job.name, {
+    deleteAfterSeconds: KEEP_FINISHED_SECONDS,
+  });
+  await boss.work(job.name, { pollingIntervalSeconds }, async () => {
     /**
      * A failure says so, then fails.
      *

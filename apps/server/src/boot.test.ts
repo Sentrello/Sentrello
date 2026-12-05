@@ -267,8 +267,8 @@ test("a module's job reaches the host with its handler intact", async () => {
 
   // namespaced, so two modules asking for "reminders" cannot collide
   expect(jobs.map((j) => j.name)).toEqual([
-    "scheduling:reminders",
-    "documents:reminders",
+    "scheduling.reminders",
+    "documents.reminders",
   ]);
   expect(jobs[0]?.cron).toBe("*/15 * * * *");
 

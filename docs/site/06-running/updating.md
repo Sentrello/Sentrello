@@ -84,6 +84,13 @@ the modules 2.0 made part of the product, and nothing would tell you why they
 had gone. If you really need 1.x again, restore the backup the update took and
 reinstall that version.
 
+The job queue keeps its tables in a schema called `pgboss_v12`. The schema it
+used before, `pgboss`, stays as it was, so that a rollback to a release from
+before the move finds its scheduled jobs where it left them. Nothing removes
+`pgboss` on its own. Once every version you might roll back to is one with
+`pgboss_v12`, it's safe to drop, with `drop schema pgboss cascade` in `psql`.
+Take a backup first, as for any change you make by hand.
+
 ## Coming from 1.x
 
 A 1.x instance's own `sentrello` command fetched its updates from an address

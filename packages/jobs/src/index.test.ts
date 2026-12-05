@@ -1,6 +1,10 @@
 import { afterAll, expect, test } from "bun:test";
-import type PgBoss from "pg-boss";
+import { db } from "@sentrello/db";
+import { sql } from "drizzle-orm";
+import type { PgBoss } from "pg-boss";
 import {
+  JOBS_SCHEMA,
+  QUEUE_NAME,
   QUEUES,
   SCHEDULES,
   startJobs,
@@ -36,7 +40,7 @@ test("startJobs registers a cron schedule for each of its own queues", async () 
  * no worker is listening to, every hour, for ever. Nothing fails and nothing
  * says so; the table just grows.
  *
- * Job names carry the module (`accounting:bank-feeds`), so renaming a module
+ * Job names carry the module (`accounting.bank-feeds`), so renaming a module
  * renames all of its jobs at once. That is the case this exists for.
  */
 test("a schedule nothing works any more is stopped", async () => {
@@ -45,7 +49,7 @@ test("a schedule nothing works any more is stopped", async () => {
   // A module that was here yesterday and is not here today — and the two
   // schedules an instance updated from a release that had them still carries:
   // the hourly call to a licence server and the daily usage report.
-  const gone = ["departed:nightly", "license-refresh", "telemetry"];
+  const gone = ["departed.nightly", "license-refresh", "telemetry"];
   for (const name of gone) {
     await boss.createQueue(name);
     await boss.schedule(name, "0 3 * * *");
@@ -105,7 +109,7 @@ test("a job that throws is reported before it is retried", async () => {
   process.env.SENTRELLO_JOBS_POLL_SECONDS = "2";
   const failing = await startJobs([
     {
-      name: "test:always-fails",
+      name: "test.always-fails",
       handler: async () => {
         throw new Error("the handler gave up");
       },
@@ -117,10 +121,10 @@ test("a job that throws is reported before it is retried", async () => {
     said.push(args.map(String).join(" "));
   };
   try {
-    await failing.send("test:always-fails", {});
+    await failing.send("test.always-fails", {});
     const deadline = Date.now() + 20_000;
     while (
-      !said.some((line) => line.includes("test:always-fails")) &&
+      !said.some((line) => line.includes("test.always-fails")) &&
       Date.now() < deadline
     ) {
       await Bun.sleep(250);
@@ -135,7 +139,7 @@ test("a job that throws is reported before it is retried", async () => {
     }
   }
 
-  expect(said.some((line) => line.includes("test:always-fails failed"))).toBe(
+  expect(said.some((line) => line.includes("test.always-fails failed"))).toBe(
     true,
   );
 }, 30_000);
@@ -172,25 +176,25 @@ test("a module's unusable job does not take the other jobs with it", async () =>
 
   boss = await startJobs([
     {
-      name: "broken:nightly",
+      name: "broken.nightly",
       // Not a cron expression at all, and it arrived as free text from
       // a module nobody here can edit.
       cron: "every other tuesday",
       handler: async () => {},
     },
-    { name: "good:nightly", cron: "0 4 * * *", handler: async () => {} },
+    { name: "good.nightly", cron: "0 4 * * *", handler: async () => {} },
   ]);
 
   const byName = new Map(
     (await boss.getSchedules()).map((s) => [s.name, s.cron]),
   );
   // The module after the bad one is scheduled, and so is the platform's own.
-  expect(byName.get("good:nightly")).toBe("0 4 * * *");
+  expect(byName.get("good.nightly")).toBe("0 4 * * *");
   expect(byName.get(QUEUES.retention)).toBe(SCHEDULES[QUEUES.retention]);
-  expect(byName.has("broken:nightly")).toBe(false);
+  expect(byName.has("broken.nightly")).toBe(false);
   // And the queue exists and is worked, which is what makes a job the loop
   // never reached different from one it reached and could not schedule.
-  expect(await boss.getQueue("good:nightly")).not.toBeNull();
+  expect(await boss.getQueue("good.nightly")).not.toBeNull();
 });
 
 /**
@@ -210,13 +214,13 @@ test("a module's unusable job does not take the other jobs with it", async () =>
 test("a job with a cron the queue refuses is named, and the rest still run", async () => {
   const withBad = await startJobs([
     {
-      name: "test:bad-cron",
+      name: "test.bad-cron",
       cron: "every other tuesday",
       handler: async () => {},
     },
   ]);
   try {
-    expect(unusableJobs()).toContain("test:bad-cron");
+    expect(unusableJobs()).toContain("test.bad-cron");
 
     // The half that matters more: everything else was still set up. This used
     // to throw out of the loop, and `startJobs` is awaited at module scope in
@@ -235,11 +239,45 @@ test("a job with a cron the queue refuses is named, and the rest still run", asy
   // And a restart that fixes the cron clears the report, rather than leaving an
   // alert that can only be cleared by editing a file.
   const fixed = await startJobs([
-    { name: "test:bad-cron", cron: "0 4 * * *", handler: async () => {} },
+    { name: "test.bad-cron", cron: "0 4 * * *", handler: async () => {} },
   ]);
   try {
     expect(unusableJobs()).toEqual([]);
   } finally {
     await fixed.stop({ graceful: false });
+  }
+}, 60_000);
+
+/**
+ * pg-boss 12 refuses a `:` in a queue name, and `QUEUE_NAME` says the same.
+ *
+ * Module jobs were `crm:forms-digest` until pg-boss 12, which would have
+ * refused every one of them at `createQueue`. The loader joins with a `.`
+ * now, and `apps/server` checks every registered name against `QUEUE_NAME`.
+ * This is what keeps that pattern honest: the real library, asked directly.
+ */
+test("a queue name with a colon is refused, as QUEUE_NAME predicts", async () => {
+  const withColon = await startJobs([
+    { name: "test:colon", cron: "0 4 * * *", handler: async () => {} },
+  ]);
+  try {
+    expect(QUEUE_NAME.test("test:colon")).toBe(false);
+    expect(unusableJobs()).toContain("test:colon");
+    expect(QUEUE_NAME.test("test.colon")).toBe(true);
+  } finally {
+    await withColon.stop({ graceful: false });
+  }
+}, 60_000);
+
+/** The schema is v12's own, so the release before this one finds `pgboss` untouched. */
+test("pg-boss 12 keeps its tables in their own schema", async () => {
+  const started = await startJobs();
+  try {
+    const rows = (await db.execute(
+      sql`select table_schema from information_schema.tables where table_name = 'job' and table_schema like 'pgboss%'`,
+    )) as unknown as { table_schema: string }[];
+    expect(rows.map((r) => r.table_schema)).toContain(JOBS_SCHEMA);
+  } finally {
+    await started.stop({ graceful: false });
   }
 }, 60_000);
