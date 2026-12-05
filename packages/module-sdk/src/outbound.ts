@@ -22,8 +22,12 @@ import { stripComments } from "./scan-text";
  * - **A name is resolved first**, and the address it resolves to is what is
  *   judged. Refusing `127.0.0.1` while allowing a domain that points at it
  *   would be a check that only stops the honest.
- * - **Private, loopback, link-local, carrier-NAT and unspecified addresses
- *   are refused**, in both IPv4 and IPv6, including IPv4 written as IPv6.
+ * - **Every address it resolves to is judged**, not just the first. A name
+ *   can carry a public record and a private one, and which of them `fetch`
+ *   connects to is not ours to choose; one private answer refuses the lot.
+ * - **Private, loopback, link-local, carrier-NAT, multicast, reserved and
+ *   unspecified addresses are refused**, in both IPv4 and IPv6, including
+ *   IPv4 carried inside IPv6.
  * - **Senders must not follow redirects** — a redirect is the same check
  *   again from a place we are no longer looking.
  * - **https unless somebody says otherwise**, because business data over
@@ -39,41 +43,111 @@ import { stripComments } from "./scan-text";
  * than left as something nobody thought about.
  */
 
+/**
+ * IPv4 ranges that are not the public internet, as first address and prefix
+ * length. The first lot is the original list; the rest arrived on 4 December
+ * 2026, when a read of this file found a sender would go to all of them:
+ * multicast and the old class E (broadcast included) are nowhere a webhook
+ * lives, and the benchmarking and protocol-assignment blocks are where test
+ * networks and odd appliances sit inside a data centre.
+ */
+const V4_PRIVATE: readonly [string, number][] = [
+  ["0.0.0.0", 8], // "this network", unspecified included
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10], // carrier-grade NAT: not the public internet either
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16], // link-local, and the metadata one
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24], // IETF protocol assignments
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15], // benchmarking
+  ["224.0.0.0", 4], // multicast
+  ["240.0.0.0", 4], // reserved, and 255.255.255.255 with it
+];
+
+function v4Number(address: string): number {
+  return address.split(".").reduce((n, part) => n * 256 + Number(part), 0);
+}
+
+function inV4(address: string, base: string, bits: number): boolean {
+  const size = 2 ** (32 - bits);
+  return (
+    Math.floor(v4Number(address) / size) === Math.floor(v4Number(base) / size)
+  );
+}
+
+/**
+ * An IPv6 address as its eight 16-bit words, whichever way it was spelt.
+ *
+ * Read in full rather than matched by prefix, because the prefix matching it
+ * replaced let spellings through: `0:0:0:0:0:0:0:1` is `::1`, and `fe80::/10`
+ * runs to `febf`, which a `startsWith("fe80")` does not.
+ */
+function v6Words(address: string): number[] {
+  let text = address.toLowerCase().replace(/%.*$/, ""); // a zone is not part of the address
+  const tail = text.split(":").pop() ?? "";
+  if (isIP(tail) === 4) {
+    const n = v4Number(tail);
+    const hex = `${Math.floor(n / 65536).toString(16)}:${(n % 65536).toString(16)}`;
+    text = text.slice(0, text.length - tail.length) + hex;
+  }
+  const [head = "", rest] = text.split("::");
+  const words = (part: string) =>
+    part ? part.split(":").map((w) => Number.parseInt(w, 16)) : [];
+  const front = words(head);
+  if (rest === undefined) return front;
+  const back = words(rest);
+  return [...front, ...Array(8 - front.length - back.length).fill(0), ...back];
+}
+
+function v4From(high: number, low: number): string {
+  return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
+}
+
 /** As far as we are concerned, nothing on this list is on the internet. */
 export function isPrivateAddress(address: string): boolean {
   const kind = isIP(address);
   if (kind === 4) {
-    const parts = address.split(".").map(Number);
-    const [a, b] = parts as [number, number, number, number];
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 169 && b === 254) return true; // link-local, and the metadata one
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    // Carrier-grade NAT: not the public internet either.
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    return false;
+    return V4_PRIVATE.some(([base, bits]) => inV4(address, base, bits));
   }
   if (kind === 6) {
-    const lower = address.toLowerCase();
-    if (lower === "::" || lower === "::1") return true;
-    // Unique-local and link-local.
-    if (/^f[cd]/.test(lower) || lower.startsWith("fe80")) return true;
+    const w = v6Words(address) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    const zeros = (from: number, to: number) =>
+      w.slice(from, to).every((x) => x === 0);
     /*
-     * An IPv4 address wearing an IPv6 hat, in either of the two ways it is
-     * written: `::ffff:127.0.0.1` is loopback, and so is `::ffff:7f00:1` —
-     * the same address after a URL parser has normalised it, which is the
-     * form that actually arrives.
+     * An IPv4 address wearing an IPv6 hat is judged as the IPv4 address it
+     * carries: `::ffff:127.0.0.1` is loopback, and so is `::ffff:7f00:1` — the
+     * same address after a URL parser has normalised it, which is the form
+     * that actually arrives. NAT64 (`64:ff9b::/96`) and 6to4 (`2002::/16`)
+     * carry one too, and a gateway that translates them hands the request to
+     * whatever IPv4 address is inside.
      */
-    const dotted = lower.split(":").pop() ?? "";
-    if (isIP(dotted) === 4) return isPrivateAddress(dotted);
-
-    const hex = lower.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-    if (hex?.[1] && hex[2]) {
-      const high = Number.parseInt(hex[1], 16);
-      const low = Number.parseInt(hex[2], 16);
-      const quad = [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
-      return isPrivateAddress(quad);
+    if (zeros(0, 5) && w[5] === 0xffff) {
+      return isPrivateAddress(v4From(w[6], w[7]));
     }
+    if (zeros(0, 4) && w[4] === 0xffff && w[5] === 0) {
+      return isPrivateAddress(v4From(w[6], w[7]));
+    }
+    if (w[0] === 0x64 && w[1] === 0xff9b && zeros(2, 6)) {
+      return isPrivateAddress(v4From(w[6], w[7]));
+    }
+    if (w[0] === 0x2002) return isPrivateAddress(v4From(w[1], w[2]));
+    // Unspecified, loopback, and the deprecated IPv4-compatible block they sit in.
+    if (zeros(0, 6)) return true;
+    if (w[0] === 0x64 && w[1] === 0xff9b && w[2] === 1) return true; // local-use NAT64
+    if ((w[0] & 0xfe00) === 0xfc00) return true; // unique-local
+    if ((w[0] & 0xffc0) === 0xfe80) return true; // link-local
+    if ((w[0] & 0xffc0) === 0xfec0) return true; // site-local, deprecated but routed inside
+    if ((w[0] & 0xff00) === 0xff00) return true; // multicast
     return false;
   }
   return false;
@@ -92,7 +166,11 @@ export interface Refused {
 /** Whether anything may be sent to this address, and why not when not. */
 export async function mayCall(
   url: string,
-  opts: { allowInsecure?: boolean } = {},
+  opts: {
+    allowInsecure?: boolean;
+    /** Every address a name resolves to; a test's stand-in for DNS. */
+    resolve?: (host: string) => Promise<string[]>;
+  } = {},
 ): Promise<Reachable | Refused> {
   let parsed: URL;
   try {
@@ -112,11 +190,14 @@ export async function mayCall(
   }
 
   const host = parsed.hostname.replace(/^\[|\]$/g, "");
-  const address = isIP(host) ? host : await resolveOrNothing(host);
+  const addresses = isIP(host)
+    ? [host]
+    : await (opts.resolve ?? resolveAll)(host).catch(() => []);
+  const [address] = addresses;
   if (!address) {
     return { ok: false, why: "that address does not resolve to anything" };
   }
-  if (isPrivateAddress(address)) {
+  if (addresses.some(isPrivateAddress)) {
     return {
       ok: false,
       why: "that address is inside this server's own network, which a webhook may not reach",
@@ -125,13 +206,14 @@ export async function mayCall(
   return { ok: true, address };
 }
 
-async function resolveOrNothing(host: string): Promise<string | null> {
-  try {
-    const { address } = await lookup(host);
-    return address;
-  } catch {
-    return null;
-  }
+/*
+ * Every record, not the first. Until 4 December 2026 this asked for one, and
+ * a name with a public record and a private one passed on the public one
+ * while `fetch`, resolving for itself, was free to connect to the other.
+ */
+async function resolveAll(host: string): Promise<string[]> {
+  const answers = await lookup(host, { all: true });
+  return answers.map((a) => a.address);
 }
 
 /**
