@@ -72,23 +72,34 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          OPENED_BY: ${{ github.event.pull_request.user.login }}
         run: |
           missing=0
+          # Subjects and names are the contributor's text. Workflow commands
+          # stay off while they print, so a subject can't issue one.
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
           while read -r sha; do
             # Dependabot's own commits: a bot can't certify the DCO, and what
             # it changes is a version number a maintainer reviews and merges.
-            [ "$(git show -s --format='%an' "$sha")" = "dependabot[bot]" ] && continue
+            # Only on a pull request Dependabot opened, and only commits with
+            # its address: a person who pushes onto its branch still signs.
+            if [ "$OPENED_BY" = "dependabot[bot]" ] \
+              && [ "$(git show -s --format='%ae' "$sha")" = "49699333+dependabot[bot]@users.noreply.github.com" ]; then
+              continue
+            fi
             # The author's own line, not merely any sign-off: a message carrying
             # somebody else's would pass a plain grep for the phrase.
             author="$(git show -s --format='Signed-off-by: %an <%ae>' "$sha")"
             if ! git show -s --format='%B' "$sha" | grep -qxF "$author"; then
-              echo "::error::$(git show -s --format='%h %s' "$sha")"
-              echo "    needs: $author"
+              printf 'not signed off: %s\n' "$(git show -s --format='%h %s' "$sha")"
+              printf '    needs: %s\n' "$author"
               missing=1
             fi
           done < <(git rev-list --no-merges "$BASE..$HEAD")
+          echo "::$token::"
           if [ "$missing" = 1 ]; then
-            echo "::error::Sign off with 'git commit -s --amend', or 'git rebase --signoff $BASE' for several. CONTRIBUTING.md says what it certifies."
+            echo "::error::A commit above isn't signed off. Sign off with 'git commit -s --amend', or 'git rebase --signoff $BASE' for several. CONTRIBUTING.md says what it certifies."
             exit 1
           fi
           echo "every commit signed off"

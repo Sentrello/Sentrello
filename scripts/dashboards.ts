@@ -86,16 +86,27 @@ export function maintainer(login: string, association?: string): boolean {
   return CORE_TEAM.has(login) || MAINTAINER_ROLES.has(association ?? "");
 }
 
-/** Text safe for a table cell, which must never notify anyone or link elsewhere. */
+/**
+ * Text safe for a table cell, which must never notify anyone or link
+ * elsewhere. One pass, so an escape is never itself re-escaped: every
+ * mention and issue reference (`#12`, `GH-12`) goes into a code span,
+ * whatever precedes it; every character markdown or a table could act on
+ * gets a backslash; and so does the colon of `://`, so a bare address isn't
+ * turned into a link.
+ */
 export function esc(text: string): string {
   return text
     .split(/\s+/)
     .filter(Boolean)
     .join(" ")
-    .replaceAll("|", "\\|")
-    .replaceAll("<", "&lt;")
-    .replace(/(?<![\w`])@([A-Za-z0-9][\w-]*(?:\/[\w.-]+)?)/g, "`@$1`")
-    .replace(/(?<![\w`&])#(\d+)/g, "`#$1`");
+    .replace(
+      /@[A-Za-z0-9][\w-]*(?:\/[\w.-]+)?|#\d+|[Gg][Hh]-\d+|:\/\/|[\\`*_~[\]()!|<]/g,
+      (m) => {
+        if (m === "://") return "\\://";
+        if (m.length > 1) return `\`${m}\``;
+        return m === "<" ? "&lt;" : `\\${m}`;
+      },
+    );
 }
 
 const handle = (login: string) => `\`@${login}\``;
