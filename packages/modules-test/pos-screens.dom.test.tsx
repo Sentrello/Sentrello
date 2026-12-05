@@ -1283,3 +1283,240 @@ test("the drawer takes a payout with its reason and closes on a count", async ()
   expect(JSON.parse(closed?.body ?? "{}")).toEqual({ countedCents: 9_800 });
   screen.stop();
 });
+
+test("a card sale sends what the slip says, with the tip a suggestion filled in", async () => {
+  server = serve(
+    till({
+      "/api/pos/settings": {
+        ...tillSettings,
+        settings: { ...tillSettings.settings, tipsEnabled: true },
+      },
+      "/api/pos/tickets/t1": {
+        ...(till()["/api/pos/tickets/t1"] as object),
+        tipSuggestions: [{ bp: 1_800, cents: 432 }],
+      },
+      "POST /api/pos/tickets/t1/tender": {
+        order: { number: "SO-10" },
+        changeCents: 0,
+        roundingCents: 0,
+        cashCents: 0,
+        cardCents: 2_400,
+      },
+    }),
+  );
+  const screen = await draw("pos");
+  await press("1042", screen.node);
+  // Cash, the slip has nothing to say: there is no card money to match.
+  expect(screen.text()).not.toContain("From the slip (optional)");
+  await press("Card", screen.node);
+  expect(screen.text()).toContain(
+    "Take it on the card machine, then press below. Nothing goes in the drawer.",
+  );
+  type(field("Reference"), " A1B2C3 ");
+  type(field("Card"), "Visa");
+  type(field("Last four"), "4242");
+  await press("18% · $4.32", screen.node);
+  expect(field("Tip").value).toBe("4.32");
+  await press("Card $24.00", screen.node);
+  const paid = server.calls.find(
+    (c) => c.path === "/api/pos/tickets/t1/tender",
+  );
+  const body = JSON.parse(paid?.body ?? "{}");
+  expect(body).toMatchObject({
+    method: "card",
+    card: {
+      reference: "A1B2C3",
+      brand: "Visa",
+      lastFour: "4242",
+      tipCents: 432,
+    },
+  });
+  // A card takes the exact amount, so nothing is said to have been handed over.
+  expect(body.tenderedCents).toBeUndefined();
+  expect(body.cardCents).toBeUndefined();
+  expect(typeof body.operationId).toBe("string");
+  expect(screen.text()).toContain("SO-10 paid");
+  expect(screen.text()).not.toContain("change");
+  screen.stop();
+});
+
+test("part on the card is sent in cents beside the cash, and a blank slip sends none", async () => {
+  server = serve(till());
+  const screen = await draw("pos");
+  await press("1042", screen.node);
+  type(field("Cash given"), "20");
+  type(field("Part on the card"), "4.50");
+  // Card money is moving, so the slip is offered; left blank, it is not sent.
+  expect(screen.text()).toContain("From the slip (optional)");
+  await press("Cash $24.00");
+  const paid = server.calls.find(
+    (c) => c.path === "/api/pos/tickets/t1/tender",
+  );
+  const body = JSON.parse(paid?.body ?? "{}");
+  expect(body).toMatchObject({
+    method: "cash",
+    tenderedCents: 2_000,
+    cardCents: 450,
+  });
+  expect(body.card).toBeUndefined();
+  screen.stop();
+});
+
+test("a paired reader is asked for the money, waited on, and stopped", async () => {
+  let attempt: unknown = null;
+  server = serve(
+    till({
+      "/api/pos/tickets/t1/collect": () => ({
+        collection: attempt,
+        reader: true,
+      }),
+      "POST /api/pos/tickets/t1/collect": () => {
+        attempt = {
+          id: "a1",
+          status: "waiting",
+          amountCents: 2_400,
+          message: null,
+        };
+        return {};
+      },
+      "DELETE /api/pos/tickets/t1/collect": () => {
+        attempt = {
+          id: "a1",
+          status: "failed",
+          amountCents: 2_400,
+          message: "Cancelled at the till.",
+        };
+        return {};
+      },
+    }),
+  );
+  const screen = await draw("pos");
+  await press("1042", screen.node);
+  // Only once card money is moving.
+  expect(button("Take it on the reader")).toBeUndefined();
+  await press("Card", screen.node);
+  await press("Take it on the reader", screen.node);
+  expect(server.calls).toContainEqual(
+    expect.objectContaining({
+      method: "POST",
+      path: "/api/pos/tickets/t1/collect",
+    }),
+  );
+  expect(screen.text()).toContain(
+    "Waiting for the card — $24.00 on the reader.",
+  );
+  await press("Stop waiting", screen.node);
+  expect(server.calls).toContainEqual(
+    expect.objectContaining({
+      method: "DELETE",
+      path: "/api/pos/tickets/t1/collect",
+    }),
+  );
+  expect(screen.text()).toContain("Cancelled at the till.");
+  expect(screen.text()).not.toContain("Waiting for the card");
+  screen.stop();
+});
+
+test("a reader that refuses says why rather than doing nothing", async () => {
+  server = serve(
+    till({
+      "/api/pos/tickets/t1/collect": { collection: null, reader: true },
+      "POST /api/pos/tickets/t1/collect": new Refusal(
+        409,
+        "The card processor is not connected.",
+      ),
+    }),
+  );
+  const screen = await draw("pos");
+  await press("1042", screen.node);
+  await press("Card", screen.node);
+  await press("Take it on the reader", screen.node);
+  expect(screen.text()).toContain("The card processor is not connected.");
+  screen.stop();
+});
+
+test("with nothing answering, a sale is rung and paid on the terminal, then sent in order", async () => {
+  let dark = true;
+  server = serve(till({ "/api/pos/tickets": { tickets: [] } }));
+  const served = globalThis.fetch;
+  /*
+   * While it is dark every change fails the way a dropped line fails, with
+   * no answer at all; reads still come from the server so the menu is there.
+   * Once it is back, every change is taken.
+   */
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    const path = new URL(String(input), "http://localhost").pathname;
+    if (method === "GET") {
+      return served(input, init);
+    }
+    server.calls.push({
+      method,
+      path,
+      url: path,
+      body: typeof init?.body === "string" ? init.body : undefined,
+    });
+    if (dark) throw new TypeError("Failed to fetch");
+    return new Response("{}", {
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  const screen = await draw("pos");
+  await press("Burger$14.00", screen.node);
+  let text = screen.text();
+  expect(text).toContain("1 × Burger$14.00");
+  expect(text).toContain("Offline · 2 changes waiting to send");
+  expect(text).toContain(
+    "Corrections need the connection back — selling and taking cash do not.",
+  );
+  // A correction needs somebody's permission checked, so the row is shut.
+  const row = [...screen.node.querySelectorAll("button")].find((b) =>
+    b.textContent?.startsWith("1 × Burger"),
+  );
+  expect(row?.disabled).toBe(true);
+
+  type(field("Cash given"), "20");
+  await press("Cash $14.00");
+  text = screen.text();
+  expect(text).toContain("paid — waiting to send");
+  expect(text).toContain(
+    "It reaches the books when the connection comes back.",
+  );
+  expect(text).toContain("Offline · 3 changes waiting to send");
+
+  // The line comes back: the queue goes out in the order it was rung.
+  dark = false;
+  const before = server.calls.length;
+  await act(async () => {
+    window.dispatchEvent(new Event("online"));
+  });
+  for (let i = 0; i < 100 && screen.text().includes("waiting to send"); i++) {
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 20));
+    });
+  }
+  const sent = server.calls
+    .slice(before)
+    .filter((c) => c.method === "POST")
+    .map((c) => ({ path: c.path, body: JSON.parse(c.body ?? "{}") }));
+  expect(sent.map((c) => c.path.replace(/[0-9a-f-]{36}/, ":id"))).toEqual([
+    "/api/pos/tickets",
+    "/api/pos/tickets/:id/lines",
+    "/api/pos/tickets/:id/tender",
+  ]);
+  const [opened, line, paid] = sent;
+  // One sale: the ticket the terminal named is the one the line and the
+  // money go onto.
+  expect(line?.path).toBe(`/api/pos/tickets/${opened?.body.id}/lines`);
+  expect(paid?.path).toBe(`/api/pos/tickets/${opened?.body.id}/tender`);
+  expect(line?.body).toMatchObject({
+    productId: "p2",
+    variantId: "v3",
+    quantity: 1,
+  });
+  expect(paid?.body).toMatchObject({ method: "cash", tenderedCents: 2_000 });
+  expect(typeof paid?.body.operationId).toBe("string");
+  expect(screen.text()).not.toContain("Offline ·");
+  expect(screen.text()).not.toContain("was refused");
+  screen.stop();
+});

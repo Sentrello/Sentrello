@@ -421,6 +421,67 @@ test("a second currency's price does not carry the first one's was-price", async
   screen.stop();
 });
 
+test("a price already set in another currency is listed, and removed by its code", async () => {
+  const priced = {
+    ...candle,
+    variants: [
+      {
+        ...candle.variants[0],
+        prices: [
+          { currency: "EUR", priceCents: 1_100 },
+          { currency: "GBP", priceCents: 990 },
+        ],
+      },
+      candle.variants[1],
+    ],
+  };
+  server = serve({
+    ...catalogue,
+    "/api/shop/products": { products: [priced], total: 1 },
+    "PUT /api/shop/variants/v1/prices": (call: { body?: string }) =>
+      JSON.parse(call.body ?? "{}").currency === "USD"
+        ? new Refusal(400, "USD is the shop's own currency; set it above.")
+        : {},
+  });
+  const screen = await draw("shop-products");
+  await press("Beeswax candle", screen.node);
+  const prices = [...screen.node.querySelectorAll("button")].find(
+    // Counted once there are any, so it is told from the other variant's.
+    (b) => b.textContent === "Prices (2)",
+  );
+  await act(async () => prices?.click());
+  const text = screen.text();
+  expect(text).toContain("Small in other currencies");
+  expect(text).toContain("EUR11.00");
+  expect(text).toContain("GBP9.90");
+  expect(text).not.toContain("None, so it is sold at");
+
+  await act(async () => labelled<HTMLElement>("Remove the GBP price").click());
+  await settle();
+  // Null is what takes it away, so the variant's own price applies again.
+  expect(sent("/api/shop/variants/v1/prices", "PUT")).toEqual({
+    currency: "GBP",
+    priceCents: null,
+  });
+
+  // Three letters or nothing is sent, and the server's reason is shown.
+  const currency = field("Currency", screen.node);
+  type(currency, "us");
+  type(field("Price", screen.node), "13");
+  expect(button("Set", screen.node)?.disabled).toBe(true);
+  type(currency, "usd");
+  await press("Set", screen.node);
+  expect(
+    server.calls
+      .filter((c) => c.method === "PUT")
+      .map((c) => JSON.parse(c.body ?? "{}").currency),
+  ).toEqual(["GBP", "USD"]);
+  expect(screen.text()).toContain(
+    "USD is the shop's own currency; set it above.",
+  );
+  screen.stop();
+});
+
 test("putting a variant on presale sends the date, the limit and the note", async () => {
   server = serve({ ...catalogue, "PATCH /api/shop/variants/v1": {} });
   const screen = await draw("shop-products");
@@ -971,6 +1032,42 @@ test("an order reads its goods, discount, delivery and tax back to the total", a
   expect(text).toContain("$1.85");
   expect(text).toContain("Royal Mail · RM1");
   expect(text).toContain("Paid by card");
+  screen.stop();
+});
+
+test("an order paid in euros reads in euros, down to the refund it offers", async () => {
+  const detail = orders["/api/shop/orders/o1"];
+  server = serve({
+    ...orders,
+    "/api/shop/orders": {
+      ...orders["/api/shop/orders"],
+      orders: [{ ...order, currency: "EUR" }],
+    },
+    "/api/shop/orders/o1": {
+      ...detail,
+      order: { ...detail.order, currency: "EUR", refundedCents: 1_000 },
+    },
+  });
+  const screen = await draw("shop-orders");
+  // The takings across the top are the business's own money, already
+  // converted by the server, so they stay in dollars.
+  expect(screen.text()).toContain("2 paid · $106.80");
+  expect(screen.text()).toContain("€53.40");
+  await act(async () =>
+    labelled<HTMLButtonElement>("Open order S-1001").click(),
+  );
+  await settle();
+  const text = screen.text();
+  expect(text).toContain("Goods €48.00");
+  expect(text).toContain("Discount (WINTER3) −€3.00");
+  expect(text).toContain("Total €53.40");
+  expect(text).toContain("€10.00");
+  expect(text).toContain("Leave empty to refund all €43.40.");
+  expect(text).not.toContain("$48.00");
+  await press("Refund", screen.node);
+  expect(document.body.textContent).toContain(
+    "The whole €43.40 goes back to the buyer.",
+  );
   screen.stop();
 });
 

@@ -5,7 +5,15 @@ GlobalRegistrator.register({ url: "http://localhost/" });
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -95,7 +103,15 @@ beforeEach(() => {
     });
   }) as typeof fetch;
 });
+/*
+ * Whatever a test drew is taken down here as well as by its own `stop()`,
+ * and any spy put back, so a failed assertion cannot leave a mounted root or
+ * a stand-in session behind for every later file to trip over.
+ */
+const left: (() => void)[] = [];
 afterEach(() => {
+  for (const undo of left.splice(0)) undo();
+  mock.restore();
   globalThis.fetch = realFetch;
 });
 
@@ -115,6 +131,12 @@ async function draw() {
     defaultOptions: { queries: { retry: false } },
   });
   const root = createRoot(node);
+  left.push(() => {
+    act(() => root.unmount());
+    client.clear();
+    node.remove();
+    slot.remove();
+  });
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
@@ -310,7 +332,7 @@ test("the owner filter offers your own deals first, then everybody else's", asyn
   rows = [deal({})];
   // The auth client captured `fetch` when it was imported, so the stub above
   // cannot answer it; the session is the one thing replaced.
-  const session = spyOn(auth, "useSession").mockImplementation((() => ({
+  spyOn(auth, "useSession").mockImplementation((() => ({
     data: { user: { id: "me" } },
   })) as unknown as typeof auth.useSession);
   const { node, stop } = await draw();
@@ -329,7 +351,6 @@ test("the owner filter offers your own deals first, then everybody else's", asyn
     new URLSearchParams(lastList()?.url.split("?")[1]).get("ownerId"),
   ).toBe("me");
   stop();
-  session.mockRestore();
 });
 
 test("a filter that matches nothing says how to get the board back", async () => {
