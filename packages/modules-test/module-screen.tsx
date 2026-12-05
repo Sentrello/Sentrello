@@ -113,6 +113,24 @@ export async function settle(ms = 40) {
 }
 
 /**
+ * Waits until `within` has stopped changing and is past any loading line,
+ * up to four seconds.
+ *
+ * A fixed wait was enough on a laptop and not on the shared runner, which
+ * is many times slower: there a screen's second query answered after the
+ * assertions had read the first.
+ */
+export async function quiet(within: ParentNode = document.body) {
+  let before = within.textContent;
+  for (let i = 0; i < 100; i++) {
+    await settle();
+    const now = within.textContent;
+    if (now === before && !now?.includes("Loading…")) return;
+    before = now;
+  }
+}
+
+/**
  * Draws a registered screen by its id, optionally opened on one record.
  *
  * Returns the node it drew into and `stop`, which must be called before the
@@ -149,7 +167,7 @@ export async function draw(screenId: string, recordId?: string) {
       </QueryClientProvider>,
     );
   });
-  await settle();
+  await quiet(document.body);
   return {
     node,
     /** The screen and its primary action, as one piece of text. */
@@ -175,7 +193,7 @@ export async function press(label: string, within: ParentNode = document.body) {
   const found = button(label, within);
   if (!found) throw new Error(`no button saying ${label}`);
   await act(async () => found.click());
-  await settle();
+  await quiet();
 }
 
 /**

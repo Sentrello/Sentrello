@@ -23,7 +23,12 @@ import {
 installRuntime();
 await import("../modules/mod-seo/ui/src/index");
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * The search module: the sites a business wants found for, the words they

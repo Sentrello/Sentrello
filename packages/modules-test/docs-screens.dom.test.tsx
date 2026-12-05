@@ -21,7 +21,12 @@ import {
 installRuntime();
 await import("../modules/mod-docs/ui/src/index");
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * The documentation module's screens: the pages a repository published, how

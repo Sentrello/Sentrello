@@ -19,7 +19,12 @@ import {
 installRuntime();
 await import("../modules/mod-links/ui/src/index");
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * The links module's screens: the list of short links, the form that makes
