@@ -14,6 +14,7 @@ import {
   NavigationProvider,
   useNavigation,
 } from "./lib/navigation";
+import { needsSecondFactor } from "./lib/second-factor";
 import { Loading, muted, setFormats } from "./lib/ui";
 import { AcceptInvitation } from "./routes/accept-invitation";
 import { Accounts, Journal, Money, Summary } from "./routes/accounting";
@@ -36,7 +37,7 @@ import { InvoicingSettings } from "./routes/invoicing-settings";
 import { ModuleScreen } from "./routes/module-screen";
 import { OssReturn } from "./routes/oss-return";
 import { Privacy } from "./routes/privacy";
-import { type Profile, ProfileScreen } from "./routes/profile";
+import { type Profile, ProfileScreen, TwoFactor } from "./routes/profile";
 import { Quotes } from "./routes/quotes";
 import {
   Settings,
@@ -187,6 +188,9 @@ function useMeta(signedIn: boolean) {
         rememberShape(meta);
         return meta;
       } catch (error) {
+        // Not the offline fallback: a remembered shape would draw a sidebar
+        // whose every screen refuses, hiding the one that would answer.
+        if (needsSecondFactor(error)) throw error;
         const kept = recallShape();
         if (!kept) throw error;
         setModuleRelease(kept.version ?? "");
@@ -438,6 +442,27 @@ function CurrentScreen({
  * owns the machine — telling them to contact support would be telling them to
  * contact themselves.
  */
+/**
+ * Somebody whose role requires a second factor, and who has none yet.
+ *
+ * The server refuses them everything but their own security settings, the
+ * shell's `/api/_meta` included, so the shell has nothing to draw. This was
+ * `CannotStart`, which told the owner to read the server's logs, and the one
+ * screen they were allowed was the one they could not reach: a business that
+ * switched the rule on could lock out every admin it named, the owner too.
+ */
+function SecondFactorFirst() {
+  return (
+    <div className="mx-auto max-w-md p-8">
+      <p className="mb-4 text-sm">
+        This business asks everyone in your role to use a second factor. Set one
+        up here and Sentrello opens as soon as it is confirmed.
+      </p>
+      <TwoFactor onEnabled={() => window.location.reload()} />
+    </div>
+  );
+}
+
 function CannotStart({ error }: { error: unknown }) {
   const said = error instanceof Error ? error.message : "";
   return (
@@ -639,7 +664,10 @@ export default function App() {
    * see `CannotStart`. Returning null here was a white page for a fault the
    * server could describe perfectly well.
    */
-  if (!landing) return <CannotStart error={meta.error} />;
+  if (!landing) {
+    if (needsSecondFactor(meta.error)) return <SecondFactorFirst />;
+    return <CannotStart error={meta.error} />;
+  }
 
   return (
     <NavigationProvider
