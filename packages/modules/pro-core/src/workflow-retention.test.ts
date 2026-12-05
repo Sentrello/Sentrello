@@ -316,8 +316,9 @@ test("the window is kept to the day, in both directions", async () => {
 
   const kept = await reread(inside.id);
   const cut = await reread(outside.id);
-  expect((kept?.context as Record<string, unknown>).record).not.toBeNull();
-  expect((cut?.context as Record<string, unknown>).record).toBeNull();
+  // `anything()` refuses null and undefined, so a run that went missing fails too.
+  expect(kept?.context).toMatchObject({ record: expect.anything() });
+  expect(cut?.context).toMatchObject({ record: null });
 });
 
 test("a run past the summary window goes entirely, and takes its steps", async () => {
@@ -342,7 +343,7 @@ test("a run that has not finished is never trimmed or deleted", async () => {
 
   const after = await reread(waiting.id);
   expect(after).toBeDefined();
-  expect((after?.context as Record<string, unknown>).record).not.toBeNull();
+  expect(after?.context).toMatchObject({ record: expect.anything() });
 });
 
 test("an interrupted sweep loses nothing and repeats nothing", async () => {
@@ -394,7 +395,7 @@ test("a second organisation's runs are never reached", async () => {
 
   const survivor = await reread(theirs.id);
   expect(survivor).toBeDefined();
-  expect((survivor?.context as Record<string, unknown>).record).not.toBeNull();
+  expect(survivor?.context).toMatchObject({ record: expect.anything() });
   expect((await stepsOf(theirs.id)).length).toBe(2);
 });
 

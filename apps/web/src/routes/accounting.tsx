@@ -1913,7 +1913,10 @@ function EntryCard({
         label={`${entry.memo ?? "Entry"}, ${formatDate(entry.postedOn)}`}
       >
         {entry.lines.map((line, i) => (
-          <Row key={`${line.id}-${i}`}>
+          <Row
+            // biome-ignore lint/suspicious/noArrayIndexKey: `id` is the entry's, shared by all its lines
+            key={`${line.id}-${i}`}
+          >
             <td className="py-2">
               {line.accountCode ? (
                 <>
