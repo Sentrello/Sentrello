@@ -28,11 +28,11 @@ anything or telling us you exist.
 
 **What is sold** is a subscription:
 
-| | Monthly | Annual |
-|---|---|---|
-| Sentrello Pro | $50 | $550 |
-| Every module, bundled | $100 | $1,100 |
-| A module | $15 – $35 | 11 × the monthly price |
+|                       | Monthly   | Annual                 |
+| --------------------- | --------- | ---------------------- |
+| Sentrello Pro         | $50       | $550                   |
+| Every module, bundled | $100      | $1,100                 |
+| A module              | $15 – $35 | 11 × the monthly price |
 
 Every price is in United States dollars, per instance, and **not per user**.
 There is no user limit and no per-seat charge: put as many people on the

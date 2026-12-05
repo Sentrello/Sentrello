@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import {
-  type ModifierGroup,
   chosenModifiers,
+  type ModifierGroup,
   modifierPrice,
   unsatisfiedGroups,
 } from "./modifiers";

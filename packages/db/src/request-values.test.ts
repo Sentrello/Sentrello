@@ -9,8 +9,6 @@
  */
 import { expect, test } from "bun:test";
 import {
-  MOST_A_COLUMN_HOLDS,
-  RequestFieldError,
   asChoice,
   asFlag,
   asIdOrNothing,
@@ -22,6 +20,8 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  MOST_A_COLUMN_HOLDS,
+  RequestFieldError,
 } from "./request-values";
 
 test("a list is not a number, however well it coerces", () => {

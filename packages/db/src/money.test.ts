@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import {
-  MoneyError,
   bpToPpm,
   documentTotals,
   earlyPaymentTerms,
@@ -9,6 +8,7 @@ import {
   isOverdue,
   lineAmountCents,
   lineTotals,
+  MoneyError,
   parseAmountToCents,
   percentFromPpm,
 } from "./money";

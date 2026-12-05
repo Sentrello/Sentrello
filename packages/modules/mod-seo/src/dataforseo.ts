@@ -5,12 +5,12 @@ import {
   type Competitors,
   type Cost,
   type DomainOverview,
+  domainOf,
   type KeywordIdeas,
   type Locale,
+  micros,
   type SeoProvider,
   type Serp,
-  domainOf,
-  micros,
 } from "./provider";
 
 /**

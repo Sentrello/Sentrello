@@ -8,15 +8,15 @@ import { Icon } from "../lib/icons";
 import { useNavigation } from "../lib/navigation";
 import { TaskDialog, TaskRow } from "../lib/tasks";
 import {
+  briefMoney,
   Card,
   ErrorNote,
-  Loading,
-  REFUSED,
-  SectionHeading,
-  briefMoney,
   formatMoney,
+  Loading,
   monthLabel,
   muted,
+  REFUSED,
+  SectionHeading,
 } from "../lib/ui";
 
 /**

@@ -37,7 +37,7 @@
  * guards: the mistake is available in every one of them.
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const SKIP = new Set(["node_modules", "dist", ".git", "build", "coverage"]);

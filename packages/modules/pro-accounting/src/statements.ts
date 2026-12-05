@@ -20,8 +20,8 @@ import { baseCurrency } from "@sentrello/db/currency";
 import { dayIn, dayOf } from "@sentrello/db/day";
 import { businessIdentity, moneyLocale } from "@sentrello/db/portal";
 import { timezoneFor } from "@sentrello/db/timezone";
-import { calendarDay } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
+import { calendarDay } from "@sentrello/module-sdk";
 
 /**
  * A customer's account over a period.

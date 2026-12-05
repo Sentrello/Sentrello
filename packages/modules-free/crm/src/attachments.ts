@@ -4,17 +4,17 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { db, schema } from "@sentrello/db";
+import type { ModuleContext } from "@sentrello/module-sdk";
 import {
-  MAX_ATTACHMENT_BYTES,
   attachmentFile,
   attachmentHeaders,
   displayFilename,
+  MAX_ATTACHMENT_BYTES,
   removeAttachment,
   safeExtension,
   storeAttachment,
   uploadBodyLimit,
 } from "@sentrello/module-sdk";
-import type { ModuleContext } from "@sentrello/module-sdk";
 import { and, eq } from "drizzle-orm";
 
 /**
@@ -43,7 +43,7 @@ import { and, eq } from "drizzle-orm";
  * gets made is the one that loses the size check. Re-exported so nothing that
  * imported them from here has to change.
  */
-export { MAX_ATTACHMENT_BYTES, displayFilename, safeExtension };
+export { displayFilename, MAX_ATTACHMENT_BYTES, safeExtension };
 
 /**
  * The files on notes that are gone, taken off the disk with them.

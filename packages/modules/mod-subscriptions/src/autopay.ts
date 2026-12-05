@@ -1,9 +1,9 @@
 import { and, db, eq, inArray, isNull, schema, sql } from "@sentrello/db";
 import { configuredBaseUrl } from "@sentrello/db/base-url";
 import {
-  RATE_SCALE,
   baseCurrency,
   clearedInBase,
+  RATE_SCALE,
   toBaseCents,
 } from "@sentrello/db/currency";
 import { creditBalanceFor } from "@sentrello/db/customer-credit";
@@ -21,7 +21,7 @@ import { businessIdentity } from "@sentrello/db/portal";
 import { receiptEmail } from "@sentrello/email/templates";
 import { secrets, stripeFeeFrom } from "@sentrello/module-sdk";
 import { accountUrlFor } from "./account-section";
-import { type DunningMailer, balanceDueCents, openCycle } from "./dunning";
+import { balanceDueCents, type DunningMailer, openCycle } from "./dunning";
 import { autopayOptOuts, cardsOnFile, chargeAttempts } from "./schema";
 
 /**

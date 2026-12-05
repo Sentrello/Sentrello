@@ -414,6 +414,7 @@ function Documents() {
   return (
     /* A drop target is not a control: the Upload button beside it is the
        keyboard path, and dragging is an addition rather than the only way in. */
+    // biome-ignore lint/a11y/noStaticElementInteractions: a drop target; the Upload button beside it is the keyboard path
     <div
       className={`flex flex-col gap-(--gap-stack) ${
         dropping
@@ -934,13 +935,7 @@ function CustomerPicker({
 }
 
 /** Renaming, which the reference does in place and this does in a row. */
-function Rename({
-  document,
-  onDone,
-}: {
-  document: Doc;
-  onDone: () => void;
-}) {
+function Rename({ document, onDone }: { document: Doc; onDone: () => void }) {
   const [name, setName] = useState(document.name);
   const [contactId, setContactId] = useState(document.contactId ?? "");
   const save = useMutation({
@@ -1221,13 +1216,7 @@ interface VersionRow {
  * kept, for up to a year — versions are the customer's own disk, and history
  * that grows for ever is a disk that fills.
  */
-function Versions({
-  doc,
-  onRestored,
-}: {
-  doc: Doc;
-  onRestored: () => void;
-}) {
+function Versions({ doc, onRestored }: { doc: Doc; onRestored: () => void }) {
   const qc = useQueryClient();
   const versions = useQuery({
     queryKey: ["documents", "versions", doc.id],

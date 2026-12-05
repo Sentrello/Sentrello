@@ -5,9 +5,9 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, inArray, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import {
-  type SentrelloModule,
   createModuleApp,
   registerForTest,
+  type SentrelloModule,
   searchProviders,
 } from "@sentrello/module-sdk";
 import proCore from "./index";

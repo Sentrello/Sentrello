@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { processImage } from "@sentrello/module-sdk";
 import {
   IMAGE_EXTENSIONS,
+  imageReferences,
   MAX_IMAGE_BYTES,
   MAX_SYNC_IMAGE_BYTES,
-  imageReferences,
   rewriteImages,
 } from "./images";
 import type { SourceFile } from "./import";

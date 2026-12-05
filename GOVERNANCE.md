@@ -21,12 +21,12 @@ Decisions happen in public, in issues, Discussions and pull requests.
 
 ## Who does what
 
-| Role | Who | How |
-| --- | --- | --- |
-| Final decisions | James Conway ([@jamesconwaydev](https://github.com/jamesconwaydev)) | In public, in issues, Discussions and pull requests |
-| Security response | James Conway | Reports through [private vulnerability reporting](https://github.com/Sentrello/Sentrello/security/advisories/new) or security@sentrello.com, as [SECURITY.md](SECURITY.md) describes |
-| Releases | James Conway | Tagged from `main` and published by the release workflow |
-| Second review | [@foothillsdigital](https://github.com/foothillsdigital) | Reviews pull requests, and is required by [CODEOWNERS](.github/CODEOWNERS) for the code that signs people in, moves money or builds releases |
+| Role              | Who                                                                 | How                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Final decisions   | James Conway ([@jamesconwaydev](https://github.com/jamesconwaydev)) | In public, in issues, Discussions and pull requests                                                                                                                                  |
+| Security response | James Conway                                                        | Reports through [private vulnerability reporting](https://github.com/Sentrello/Sentrello/security/advisories/new) or security@sentrello.com, as [SECURITY.md](SECURITY.md) describes |
+| Releases          | James Conway                                                        | Tagged from `main` and published by the release workflow                                                                                                                             |
+| Second review     | [@foothillsdigital](https://github.com/foothillsdigital)            | Reviews pull requests, and is required by [CODEOWNERS](.github/CODEOWNERS) for the code that signs people in, moves money or builds releases                                         |
 
 ## Maintainers
 

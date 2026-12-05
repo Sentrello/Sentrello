@@ -3,8 +3,8 @@ import type { ModuleContext, RetentionPolicy } from "@sentrello/module-sdk";
 import {
   documentEvents,
   documentShares,
-  documentVersions,
   documents,
+  documentVersions,
 } from "./schema";
 import { pathFor } from "./storage";
 

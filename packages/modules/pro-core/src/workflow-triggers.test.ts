@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import {
   type Condition,
+  holds,
   type RecordEvent,
   type RecordTrigger,
-  holds,
   triggerMatches,
   valueAt,
 } from "./workflow-triggers";

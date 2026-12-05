@@ -3,9 +3,9 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  defineModule,
   type SentrelloEnv,
   type SentrelloModule,
-  defineModule,
 } from "@sentrello/module-sdk";
 import { Hono } from "hono";
 import { serveModuleUi } from "./module-ui";

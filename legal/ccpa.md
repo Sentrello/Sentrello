@@ -38,13 +38,13 @@ we can tell, we do not collect any.
 
 ## 2. Categories we collect, and what we do with them
 
-| CCPA category | What, specifically | Where it comes from | Why | Who we disclose it to |
-|---|---|---|---|---|
-| Identifiers | Name, email address, IP address, license key, instance identifier | You, and your instance | Run the account, verify the license, answer support | DigitalOcean, Stripe, Resend, Cloudflare |
-| Commercial information | Subscriptions bought, invoices, payment history | You, and Stripe | Take payment, keep tax records | Stripe |
-| Internet activity | Pages viewed on sentrello.com, referrer, user agent | Your browser, with consent for analytics | Understand which pages help | Google (analytics only, with consent) |
-| Geolocation (coarse) | Country or region inferred from IP | Cloudflare | Tax calculation, and deciding whether to ask for analytics consent | Cloudflare, Stripe |
-| Professional information | Company name, role if you tell us | You | Support and account management | — |
+| CCPA category            | What, specifically                                                | Where it comes from                      | Why                                                                | Who we disclose it to                    |
+| ------------------------ | ----------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| Identifiers              | Name, email address, IP address, license key, instance identifier | You, and your instance                   | Run the account, verify the license, answer support                | DigitalOcean, Stripe, Resend, Cloudflare |
+| Commercial information   | Subscriptions bought, invoices, payment history                   | You, and Stripe                          | Take payment, keep tax records                                     | Stripe                                   |
+| Internet activity        | Pages viewed on sentrello.com, referrer, user agent               | Your browser, with consent for analytics | Understand which pages help                                        | Google (analytics only, with consent)    |
+| Geolocation (coarse)     | Country or region inferred from IP                                | Cloudflare                               | Tax calculation, and deciding whether to ask for analytics consent | Cloudflare, Stripe                       |
+| Professional information | Company name, role if you tell us                                 | You                                      | Support and account management                                     | —                                        |
 
 We do not collect: biometric information, precise geolocation, government
 identifiers, health information, race or ethnicity, religious belief, union

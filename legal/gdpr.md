@@ -52,7 +52,7 @@ This matters in two practical ways:
   each one kept and why, and records consent with its date and source — but the
   decisions are the controller's, and that is you.
 
-Where we *are* a controller is the far smaller set of data described in the
+Where we _are_ a controller is the far smaller set of data described in the
 privacy policy: your account, your purchase, your instance's license checks,
 your support correspondence, and the website.
 
@@ -60,17 +60,17 @@ your support correspondence, and the website.
 
 ## 2. Lawful bases, purpose by purpose
 
-| Purpose | Data | Lawful basis |
-|---|---|---|
-| Creating and running your account | Name, email | Article 6(1)(b) — performance of a contract |
-| Taking payment and issuing an invoice | Billing address, tax identifiers, card metadata | 6(1)(b), and 6(1)(c) for the tax record |
-| Issuing and verifying license tokens | License key, instance identifier | 6(1)(b) — the license is the contract |
-| Transactional email | Email address | 6(1)(b) |
-| Answering support | Correspondence | 6(1)(f) — legitimate interests in supporting our own product |
-| Keeping tax and accounting records | Invoices, payments | 6(1)(c) — legal obligation |
-| Security logs, abuse investigation | IP address, user agent, timestamps | 6(1)(f) — legitimate interests in keeping the service up |
-| Website analytics | Cookie identifiers, page views | 6(1)(a) — consent, and not collected before it is given |
-| Usage reporting from an instance | Version, tier, module list, banded user count | 6(1)(a) — consent, off unless you switch it on |
+| Purpose                               | Data                                            | Lawful basis                                                 |
+| ------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
+| Creating and running your account     | Name, email                                     | Article 6(1)(b) — performance of a contract                  |
+| Taking payment and issuing an invoice | Billing address, tax identifiers, card metadata | 6(1)(b), and 6(1)(c) for the tax record                      |
+| Issuing and verifying license tokens  | License key, instance identifier                | 6(1)(b) — the license is the contract                        |
+| Transactional email                   | Email address                                   | 6(1)(b)                                                      |
+| Answering support                     | Correspondence                                  | 6(1)(f) — legitimate interests in supporting our own product |
+| Keeping tax and accounting records    | Invoices, payments                              | 6(1)(c) — legal obligation                                   |
+| Security logs, abuse investigation    | IP address, user agent, timestamps              | 6(1)(f) — legitimate interests in keeping the service up     |
+| Website analytics                     | Cookie identifiers, page views                  | 6(1)(a) — consent, and not collected before it is given      |
+| Usage reporting from an instance      | Version, tier, module list, banded user count   | 6(1)(a) — consent, off unless you switch it on               |
 
 We do not process special category data, we do not profile, and we take no
 automated decisions with legal effect.
@@ -148,7 +148,7 @@ affecting your personal data occurs on our side, we will notify the relevant
 supervisory authority within 72 hours where the GDPR requires it, and tell you
 without undue delay.
 
-A breach of *your* instance is yours to notify, because we will not know about
+A breach of _your_ instance is yours to notify, because we will not know about
 it: we hold no telemetry that would tell us, and no access that would let us
 look.
 

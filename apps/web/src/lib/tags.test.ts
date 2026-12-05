@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { TAG_COLOURS, randomTagColour } from "./tags";
+import { randomTagColour, TAG_COLOURS } from "./tags";
 
 /**
  * One palette, because there were two with nothing in common.

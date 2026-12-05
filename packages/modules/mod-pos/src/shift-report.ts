@@ -17,8 +17,8 @@ import {
 } from "@sentrello/db";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import {
-  type Shift,
   adjustments,
+  type Shift,
   shifts,
   tickets,
   tipShares,

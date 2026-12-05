@@ -11,8 +11,7 @@ import {
 import { callerAddress, trustedHeaderName } from "@sentrello/module-sdk";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { hashPassword as defaultHashPassword } from "better-auth/crypto";
 import { organization, twoFactor } from "better-auth/plugins";
 import type { Context } from "hono";

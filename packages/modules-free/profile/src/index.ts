@@ -4,15 +4,15 @@ import { db, schema } from "@sentrello/db";
 import { baseUrl } from "@sentrello/db/base-url";
 import { asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
-import { NO_MAIL_SERVER, mailConfigured } from "@sentrello/email";
+import { mailConfigured, NO_MAIL_SERVER } from "@sentrello/email";
 import { defineModule, rateLimit } from "@sentrello/module-sdk";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { type Columns, MAX_LISTS, normalizeColumns } from "./columns";
 import {
-  DEFAULTS,
-  type Preferences,
   checkPreferences,
+  DEFAULTS,
   normalize,
+  type Preferences,
 } from "./preferences";
 
 /**

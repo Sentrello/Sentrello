@@ -22,12 +22,12 @@ impact is, even roughly.
 
 You can expect:
 
-| | |
-|---|---|
-| First reply | Within 2 working days |
-| Assessment and severity | Within 7 days of the first reply |
-| Fix released | As fast as severity warrants — a remote hole in a released version is a same-week patch |
-| Credit | Named in the release notes, if you want to be |
+|                         |                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| First reply             | Within 2 working days                                                                   |
+| Assessment and severity | Within 7 days of the first reply                                                        |
+| Fix released            | As fast as severity warrants — a remote hole in a released version is a same-week patch |
+| Credit                  | Named in the release notes, if you want to be                                           |
 
 If you don't hear back within a week, please chase — a report that fell into a
 spam folder is our failure, not yours.

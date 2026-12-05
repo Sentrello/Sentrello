@@ -105,7 +105,12 @@ jobs:
     services:
       postgres:
         image: ghcr.io/sentrello/postgres:17
-        env: { POSTGRES_USER: sentrello, POSTGRES_PASSWORD: sentrello, POSTGRES_DB: sentrello_t_core }
+        env:
+          {
+            POSTGRES_USER: sentrello,
+            POSTGRES_PASSWORD: sentrello,
+            POSTGRES_DB: sentrello_t_core,
+          }
         # GitHub-hosted: the job runs on the runner itself, so the database is
         # published on the runner's own port and reached as localhost.
         ports: ["5432:5432"]

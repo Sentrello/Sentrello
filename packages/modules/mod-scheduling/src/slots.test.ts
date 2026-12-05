@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import {
-  type SlotOptions,
   generateSlots,
   overlaps,
+  type SlotOptions,
   weekdayInZone,
   zonedTimeToUtc,
 } from "./slots";

@@ -1,8 +1,8 @@
 import { type DbTx, db, sql } from "@sentrello/db";
 import {
+  contactLinks,
   type RegisteredContactLink,
   type ReleasedLinks,
-  contactLinks,
 } from "@sentrello/module-sdk";
 
 /**

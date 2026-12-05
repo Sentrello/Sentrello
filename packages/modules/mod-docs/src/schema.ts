@@ -1,4 +1,5 @@
 import { organizations } from "@sentrello/db";
+import type { SQL } from "@sentrello/db/orm";
 // Core's re-export, not drizzle-orm directly. Two copies of the ORM means two
 // incompatible sets of column types, and a schema built with one cannot be
 // queried by a `db` built with the other — which typechecks as several hundred
@@ -10,13 +11,12 @@ import {
   integer,
   jsonb,
   pgSchema,
+  sql,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "@sentrello/db/orm";
-import type { SQL } from "@sentrello/db/orm";
-import { sql } from "@sentrello/db/orm";
 
 /**
  * `tsvector`, which Postgres has and Drizzle does not name.

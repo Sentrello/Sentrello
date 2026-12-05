@@ -13,7 +13,6 @@ import { and, asc, db, desc, eq, ilike, inArray, sql } from "@sentrello/db";
 import { putAway } from "@sentrello/db/modules";
 import { ownedIdOrNothing } from "@sentrello/db/owned";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asIdOrNothing,
@@ -22,6 +21,7 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { demandDay } from "@sentrello/db/timezone";
@@ -72,27 +72,26 @@ import {
 import { soleShop } from "./public-shop";
 import { recipeFor, variantNames, wouldLoop } from "./recipes";
 import {
-  shopAttributeValues,
   shopAttributes,
+  shopAttributeValues,
   shopCategories,
+  shopCustomers,
   shopMedia,
-  shopOptionValues,
   shopOptions,
+  shopOptionValues,
   shopProductAttributeValues,
   shopProductCollections,
-  shopProductTypes,
   shopProducts,
+  shopProductTypes,
   shopSettings,
   shopTaxClasses,
   shopVariantPrices,
-  shopVariantValues,
   shopVariants,
+  shopVariantValues,
 } from "./schema";
-import { shopCustomers } from "./schema";
 import { shopRecipeItems } from "./schema-inventory";
 // Order lines live with the sales schema, not the catalogue one.
-import { shopOrderLines } from "./schema-sales";
-import { shopOrders } from "./schema-sales";
+import { shopOrderLines, shopOrders } from "./schema-sales";
 import { registerSellingAdmin } from "./selling-admin";
 import { cleanCurrency, cleanOrigins, settingsFor } from "./settings";
 import { registerStorefrontApi } from "./storefront-api";

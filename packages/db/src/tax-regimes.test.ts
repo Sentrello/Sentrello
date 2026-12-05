@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import {
+  cleanTaxRegimes,
   DEFAULT_TAX_REGIMES,
+  defaultTaxRegimesFor,
   NAV_TAX_REGIME,
   TAX_REGIMES,
-  cleanTaxRegimes,
-  defaultTaxRegimesFor,
 } from "./tax-regimes";
 
 test("cleanTaxRegimes keeps only ids this instance recognises, deduplicated", () => {

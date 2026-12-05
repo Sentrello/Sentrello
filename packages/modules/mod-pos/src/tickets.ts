@@ -10,16 +10,20 @@ import {
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { postRelief, reliefFor, taxShareOf } from "./adjustments";
-import { posSettingsFor } from "./adjustments";
+import {
+  posSettingsFor,
+  postRelief,
+  reliefFor,
+  taxShareOf,
+} from "./adjustments";
 import { postingAllowed, rehearsing } from "./books";
 import { collectedFor, liveCollectionFor } from "./collect";
 import { openDrawerFor, recordCash } from "./drawers";
 import { tipSuggestions } from "./gratuity";
 import { oneAtATime } from "./helpers";
 import {
-  fireOutstanding,
   firedByLine,
+  fireOutstanding,
   firesToKitchen,
   relabelLines,
 } from "./kitchen";

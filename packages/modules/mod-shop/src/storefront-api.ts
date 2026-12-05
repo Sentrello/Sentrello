@@ -11,12 +11,12 @@ import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { HONEYPOT_FIELD, looksAutomated } from "@sentrello/module-sdk";
 import { catalogueFor, priceIn } from "./catalogue";
 import {
-  REFUSAL_TEXT,
   applyCode,
   checkoutByToken,
   cleanAddress,
   createCheckout,
   ipCountryOf,
+  REFUSAL_TEXT,
   regionFor,
   setLine,
   viewCheckout,

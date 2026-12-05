@@ -6,10 +6,10 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, schema } from "@sentrello/db";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import {
-  type PersonalDataSource,
-  type SentrelloEnv,
   attachmentFile,
   deletionsCanBeRestored,
+  type PersonalDataSource,
+  type SentrelloEnv,
   storeAttachment,
 } from "@sentrello/module-sdk";
 import { and, eq } from "drizzle-orm";

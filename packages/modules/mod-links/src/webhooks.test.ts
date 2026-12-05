@@ -18,7 +18,7 @@ import {
   webhookDeliveries,
   webhooks,
 } from "./schema";
-import { RETRY_MINUTES, deliverDue, fanOut } from "./webhooks";
+import { deliverDue, fanOut, RETRY_MINUTES } from "./webhooks";
 
 /**
  * The promise a webhook makes, proven: it fires when the thing happened, it

@@ -1,18 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Meta, api } from "../lib/api";
+import { api, type Meta } from "../lib/api";
 import { currencyForCountry, postcodeLabel } from "../lib/country-data";
-import { CountrySelect } from "../lib/ui";
 import {
   Button,
   Card,
+  CountrySelect,
   Dialog,
   Empty,
   ErrorNote,
   Field,
+  formatCount,
+  formatDate,
   Input,
   Loading,
   MenuItem,
+  muted,
   Page,
   SecretInput,
   SectionHeading,
@@ -21,9 +24,6 @@ import {
   Toolbar,
   Warning,
   Writable,
-  formatCount,
-  formatDate,
-  muted,
 } from "../lib/ui";
 
 /** Modules that are installed and did not start, with the reason for each. */

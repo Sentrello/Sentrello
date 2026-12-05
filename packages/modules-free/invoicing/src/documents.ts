@@ -1,11 +1,11 @@
 import { and, db, eq, schema } from "@sentrello/db";
 import {
+  bpToPpm,
   type Discount,
   type DocumentLine,
-  MoneyError,
-  bpToPpm,
   documentTotals,
   lineAmountCents,
+  MoneyError,
 } from "@sentrello/db/money";
 import { ownedIds } from "@sentrello/db/owned";
 import {
@@ -550,8 +550,6 @@ export function shareToken(): string {
  * job may not import a module. Re-exported so every reader keeps one import
  * and one definition.
  */
-export { creditedAgainst } from "@sentrello/db/documents";
-
 /**
  * Whether this business quotes gross.
  *
@@ -567,4 +565,4 @@ export { creditedAgainst } from "@sentrello/db/documents";
  * second copy of this query is the shape that eventually answers differently
  * from the first.
  */
-export { quotesGross } from "@sentrello/db/documents";
+export { creditedAgainst, quotesGross } from "@sentrello/db/documents";

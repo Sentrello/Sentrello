@@ -12,7 +12,7 @@ import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { secrets } from "@sentrello/module-sdk";
-import { events, clicks, customers, settings } from "./schema";
+import { clicks, customers, events, settings } from "./schema";
 import { fanOut } from "./webhooks";
 
 /**

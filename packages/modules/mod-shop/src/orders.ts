@@ -1,6 +1,6 @@
 import {
-  type DbTx,
   and,
+  type DbTx,
   db,
   desc,
   eq,
@@ -15,8 +15,8 @@ import { contactHasEmail } from "@sentrello/db/crm";
 import { postingsInBase, rateOn } from "@sentrello/db/currency";
 import {
   CORE_ACCOUNTS,
-  type LedgerTx,
   ensureAccount,
+  type LedgerTx,
   moneyAccount,
   postJournalEntry,
 } from "@sentrello/db/ledger";
@@ -37,6 +37,7 @@ import {
   orderDespatchedEmail,
   orderPaidEmail,
 } from "@sentrello/email/templates";
+import type { PaymentEvent, PaymentProvider } from "@sentrello/module-sdk";
 import { returnStock, takeStock } from "./catalogue";
 import {
   type Checkout,
@@ -49,8 +50,6 @@ import type { Executor } from "./executor";
 import { withSeat } from "./helpers";
 import { shipAllocated } from "./inventory";
 import { activeAccount, providerFrom, refundedByProcessor } from "./payments";
-
-import type { PaymentEvent, PaymentProvider } from "@sentrello/module-sdk";
 import { shopVariants } from "./schema";
 import {
   shopAppliedPaymentEvents,

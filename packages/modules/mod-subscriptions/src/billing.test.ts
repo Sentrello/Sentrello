@@ -5,8 +5,8 @@ import { defaultDueDate } from "@sentrello/db/documents";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { registerForTest } from "@sentrello/module-sdk";
 import {
-  CATCH_UP_LIMIT,
   billingRaceWindowForTest,
+  CATCH_UP_LIMIT,
   periodNote,
   runSubscriptionBilling,
 } from "./billing";

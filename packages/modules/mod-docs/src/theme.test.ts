@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { render } from "./render";
 import { breadcrumbs, buildSidebar, flatten, neighbours } from "./sidebar";
-import { url, type PageView, type SiteChrome, page, safeHref } from "./theme";
+import { type PageView, page, type SiteChrome, safeHref, url } from "./theme";
 
 const site = (over: Partial<SiteChrome> = {}): SiteChrome => ({
   title: "Docs",

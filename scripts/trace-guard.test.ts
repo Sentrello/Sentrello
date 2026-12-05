@@ -657,7 +657,6 @@ describe("refuses a named reference product", () => {
 
   test("with no list configured the check is silent", () => {
     process.env.SENTRELLO_REFERENCE_NAMES = undefined;
-    // biome-ignore lint/performance/noDelete: the guard reads absence, not "undefined"
     delete process.env.SENTRELLO_REFERENCE_NAMES;
     expect(findViolations("modelled on Quellstone's deal pipeline")).toEqual(
       [],

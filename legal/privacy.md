@@ -62,13 +62,13 @@ Two deliberate exceptions, both of which you switch on yourself:
 
 Collected when you buy a subscription or create an account on `sentrello.com`.
 
-| Data | Why | Lawful basis (EU/UK) |
-|---|---|---|
-| Name, email address | To create the account, send the license key, and reach you about it | Performance of a contract |
-| Billing address, country, tax identifiers | To charge the right tax and issue a compliant invoice | Legal obligation |
-| Payment card details | Taken and stored by Stripe. We receive the last four digits, the brand and the expiry, never the full number | Performance of a contract |
-| Subscription and invoice history | To run the subscription, and to keep our own books | Legal obligation |
-| Support correspondence | To answer you, and to find the same fault for the next person | Legitimate interests |
+| Data                                                                                                                                                         | Why                                                                                                                               | Lawful basis (EU/UK)                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Name, email address                                                                                                                                          | To create the account, send the license key, and reach you about it                                                               | Performance of a contract                                               |
+| Billing address, country, tax identifiers                                                                                                                    | To charge the right tax and issue a compliant invoice                                                                             | Legal obligation                                                        |
+| Payment card details                                                                                                                                         | Taken and stored by Stripe. We receive the last four digits, the brand and the expiry, never the full number                      | Performance of a contract                                               |
+| Subscription and invoice history                                                                                                                             | To run the subscription, and to keep our own books                                                                                | Legal obligation                                                        |
+| Support correspondence                                                                                                                                       | To answer you, and to find the same fault for the next person                                                                     | Legitimate interests                                                    |
 | Your acceptance of these agreements: the date and time, the version of the documents shown to you, the address the request came from, and the browser string | To evidence that the Terms of Service, Terms of Sale and Software License Agreement were accepted, and which wording was accepted | Legal obligation, and our legitimate interest in being able to prove it |
 
 ### B. Visiting the website
@@ -113,15 +113,15 @@ Settings at any time.
 We use seven providers. Your own instance's data reaches none of them unless
 you connect them yourself.
 
-| Provider | What it does for us | Where |
-|---|---|---|
-| DigitalOcean | Hosting for `sentrello.com`, the license server, and their backups | United States |
-| Stripe | Payments, subscriptions, invoices, tax calculation | United States, Ireland |
-| Resend | Transactional email — license keys, receipts, password resets | United States |
-| Cloudflare | DNS, proxy and edge protection for our domains | Global network |
-| Google | Analytics on `sentrello.com` only, with consent where consent is required | United States |
-| GitHub | Public source code, release artifacts, issue and pull-request discussion | United States |
-| DataForSEO | Search and domain data, for Sentrello SEO Cloud customers only | United States |
+| Provider     | What it does for us                                                       | Where                  |
+| ------------ | ------------------------------------------------------------------------- | ---------------------- |
+| DigitalOcean | Hosting for `sentrello.com`, the license server, and their backups        | United States          |
+| Stripe       | Payments, subscriptions, invoices, tax calculation                        | United States, Ireland |
+| Resend       | Transactional email — license keys, receipts, password resets             | United States          |
+| Cloudflare   | DNS, proxy and edge protection for our domains                            | Global network         |
+| Google       | Analytics on `sentrello.com` only, with consent where consent is required | United States          |
+| GitHub       | Public source code, release artifacts, issue and pull-request discussion  | United States          |
+| DataForSEO   | Search and domain data, for Sentrello SEO Cloud customers only            | United States          |
 
 Six of those seven process on our instruction and nothing else, under terms
 that say so. GitHub is the exception, and the honest description of it is
@@ -190,17 +190,17 @@ staging site, and not on your instance.
 
 ## 6. How long we keep things
 
-| What | How long |
-|---|---|
-| Account and subscription records | While the account exists, and for as long after as tax and accounting law requires |
-| Invoices and payment records | Seven years, which covers the tax and accounting retention periods of the countries we sell in |
-| License token records | 90 days |
-| Payment webhook payloads | Emptied after 30 days; the record that it happened is kept for two years |
-| Web server logs | Rotated on the host as they age out; not archived |
-| Your acceptance of these agreements | Kept, and not swept. It is the only record that a bargain both sides are held to was struck, and it is one row |
-| Support correspondence | Two years from the last message |
-| Usage reports (if opted in) | One current record per instance, overwritten each time it reports. No history is kept |
-| SEO Cloud lookup records, including the keyword | While the subscription is open, because the allowance is counted from them |
+| What                                            | How long                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Account and subscription records                | While the account exists, and for as long after as tax and accounting law requires                             |
+| Invoices and payment records                    | Seven years, which covers the tax and accounting retention periods of the countries we sell in                 |
+| License token records                           | 90 days                                                                                                        |
+| Payment webhook payloads                        | Emptied after 30 days; the record that it happened is kept for two years                                       |
+| Web server logs                                 | Rotated on the host as they age out; not archived                                                              |
+| Your acceptance of these agreements             | Kept, and not swept. It is the only record that a bargain both sides are held to was struck, and it is one row |
+| Support correspondence                          | Two years from the last message                                                                                |
+| Usage reports (if opted in)                     | One current record per instance, overwritten each time it reports. No history is kept                          |
+| SEO Cloud lookup records, including the keyword | While the subscription is open, because the allowance is counted from them                                     |
 
 ---
 

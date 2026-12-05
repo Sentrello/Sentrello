@@ -12,12 +12,12 @@ const send = (url: string, init: RequestInit = {}) =>
   fetch(url, { ...init, signal: init.signal ?? deadline() });
 
 import { secrets } from "@sentrello/module-sdk";
+import type { ClientContext, ServerContext } from "./mtd-headers";
 import {
   explainMissing,
   fraudPreventionHeaders,
   missingHeaders,
 } from "./mtd-headers";
-import type { ClientContext, ServerContext } from "./mtd-headers";
 
 /**
  * Talking to HMRC, for Making Tax Digital.

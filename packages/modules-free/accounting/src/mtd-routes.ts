@@ -21,7 +21,7 @@ import {
 } from "./mtd";
 import type { ClientContext } from "./mtd-headers";
 import { periodFrom } from "./reports";
-import { type VatReturn, forHmrc } from "./vat-return";
+import { forHmrc, type VatReturn } from "./vat-return";
 import { vatBoxesFor } from "./vat-scheme";
 
 /**

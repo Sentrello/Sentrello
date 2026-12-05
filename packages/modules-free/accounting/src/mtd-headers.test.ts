@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import {
-  REQUIRED_HEADERS,
   fraudPreventionHeaders,
   missingHeaders,
+  REQUIRED_HEADERS,
 } from "./mtd-headers";
 
 /**

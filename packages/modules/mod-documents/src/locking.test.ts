@@ -6,7 +6,7 @@ import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { dropOrganization, dropUsers } from "@sentrello/db/testing";
 import { registerForTest } from "@sentrello/module-sdk";
 import documentsModule from "./index";
-import { documentEvents, documentVersions, documents } from "./schema";
+import { documentEvents, documents, documentVersions } from "./schema";
 
 /**
  * A file somebody is working on, and what that stops.

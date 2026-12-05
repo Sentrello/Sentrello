@@ -103,7 +103,7 @@ You may not use the Software or our services to:
 - remove, disable or work around license verification, or run paid features
   without a subscription that covers them;
 - use the Sentrello name or marks outside [the trademark
-  guidelines](trademark.md).
+guidelines](trademark.md).
 
 We may suspend a license key that is being used this way. For anything short of
 abuse we will write to you first.

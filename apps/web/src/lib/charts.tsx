@@ -101,13 +101,7 @@ function Empty({ children }: { children: ReactNode }) {
  * `aria-hidden` because the same figures are already in the chart's own
  * `aria-label` — a screen reader that read both would say everything twice.
  */
-function Readout({
-  at,
-  children,
-}: {
-  at: number;
-  children: ReactNode;
-}) {
+function Readout({ at, children }: { at: number; children: ReactNode }) {
   const right = at > 55;
   return (
     <div

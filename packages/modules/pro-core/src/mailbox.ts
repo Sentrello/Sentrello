@@ -32,9 +32,9 @@ import { secrets } from "@sentrello/module-sdk";
 import { refuseUnwritable } from "./helpers";
 import {
   type AppCredentials,
-  type MailProvider,
-  MailboxAuthError,
   addressOf,
+  MailboxAuthError,
+  type MailProvider,
   providerFor,
 } from "./mailbox-providers";
 import { apps, connections, entries } from "./mailbox-schema";

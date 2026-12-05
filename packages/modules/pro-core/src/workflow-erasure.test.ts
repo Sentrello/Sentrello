@@ -5,8 +5,8 @@ import { and, db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { recordChanged } from "@sentrello/db/record-events";
 import {
-  type RegisteredPersonalData,
   personalDataSources,
+  type RegisteredPersonalData,
   registerForTest,
 } from "@sentrello/module-sdk";
 import proCore from "./index";

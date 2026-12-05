@@ -5,8 +5,6 @@ import { db, schema } from "@sentrello/db";
 import { isEnabled } from "@sentrello/db/modules";
 import { eq, like, sql } from "@sentrello/db/orm";
 import {
-  type SentrelloEnv,
-  type SentrelloModule,
   addCrawlable,
   addPersonalData,
   addSearchProvider,
@@ -17,6 +15,8 @@ import {
   defineModule,
   personalDataSources,
   registerForTest,
+  type SentrelloEnv,
+  type SentrelloModule,
   searchProviders,
 } from "@sentrello/module-sdk";
 import { Hono } from "hono";

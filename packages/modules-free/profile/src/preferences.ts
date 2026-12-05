@@ -15,9 +15,9 @@
  */
 
 import {
-  RequestFieldError,
   asChoice,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 
 export interface Preferences {

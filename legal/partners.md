@@ -42,14 +42,14 @@ renewing.
 
 ## 2. Tiers
 
-| | Associate | Partner | Advanced | Premier |
-|---|---|---|---|---|
-| Annual fee | $740 | $2,950 | $2,950 | $2,950 |
-| Commission on every license you place | 10% | 15% | 25% | 35% |
-| Live instances required | — | 3 | 12 | 30 |
-| Certified staff required | — | 1 | 3 | 6 |
-| Retention floor | — | — | 70% | 80% |
-| Listed in the partner directory | — | yes | yes, ranked | yes, ranked |
+|                                       | Associate | Partner | Advanced    | Premier     |
+| ------------------------------------- | --------- | ------- | ----------- | ----------- |
+| Annual fee                            | $740      | $2,950  | $2,950      | $2,950      |
+| Commission on every license you place | 10%       | 15%     | 25%         | 35%         |
+| Live instances required               | —         | 3       | 12          | 30          |
+| Certified staff required              | —         | 1       | 3           | 6           |
+| Retention floor                       | —         | —       | 70%         | 80%         |
+| Listed in the partner directory       | —         | yes     | yes, ranked | yes, ranked |
 
 One fee covers all three official tiers: you do not pay more for being better at
 this. Fees are annual, in United States dollars, and non-refundable on the same
@@ -112,7 +112,7 @@ Every tier:
 - a Sentrello Pro license for **your own instance**, included in the fee, for
   your own business use and for demonstrations;
 - the partner mark, to use under [the trademark
-  guidelines](trademark.md);
+guidelines](trademark.md);
 - the partner knowledge base and implementation material.
 
 Partner and above, additionally:

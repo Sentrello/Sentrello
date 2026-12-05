@@ -1,4 +1,4 @@
-import { RequestFieldError, asWholeNumber } from "@sentrello/db/request-values";
+import { asWholeNumber, RequestFieldError } from "@sentrello/db/request-values";
 import { dayFrom } from "@sentrello/db/timezone";
 
 /**

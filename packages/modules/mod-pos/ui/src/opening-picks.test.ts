@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type PickableGroup, openingPicks } from "./opening-picks";
+import { openingPicks, type PickableGroup } from "./opening-picks";
 
 /**
  * "Ticked by default" ticks something.

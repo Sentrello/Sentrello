@@ -93,7 +93,7 @@ You may not:
 2. **Operate it for third parties** — hosting, managed service, agency
    arrangement, "as a service", or running an instance on behalf of another
    business — except under a signed [Partner
-   Agreement](partners.md);
+Agreement](partners.md);
 3. **Use it beyond the instances your license activates**, or share a license
    key with another business;
 4. **Remove, disable, bypass or tamper with license verification**, the license
@@ -101,7 +101,7 @@ You may not:
 5. **Publish the source**, post it to a repository, paste it into a forum or an
    issue, or include it in a support ticket to anybody but us;
 6. **Use our name or marks** outside [the trademark
-   guidelines](trademark.md).
+guidelines](trademark.md).
 
 Each of these is a material breach, and a breach of 2.2(1), (3) or (4)
 terminates this license immediately.
@@ -159,7 +159,7 @@ features by any other means.
 
 **You may keep the files.** We do not ask you to delete the bundles or the
 backups that contain them, because a backup you cannot restore is not a backup.
-The license to *run* them is what ends.
+The license to _run_ them is what ends.
 
 **Sentrello Core remains yours**, under the AGPLv3, permanently. Nothing about
 the end of a subscription touches that.

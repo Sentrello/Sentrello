@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import {
-  type Issue,
-  type PullRequest,
   age,
   bucket,
   claim,
   esc,
   helpBoard,
+  type Issue,
   outside,
+  type PullRequest,
   prBoard,
 } from "./dashboards";
 

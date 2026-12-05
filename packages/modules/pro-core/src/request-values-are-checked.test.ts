@@ -13,17 +13,17 @@ import { expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  WHY_NOT_DEFAULTED,
-  WHY_NOT_FLAG,
-  WHY_NOT_GUESSED,
-  WHY_NOT_NUMBER,
-  WHY_NOT_STRING,
   coercedFlagSites,
   coercedNumberSites,
   coercedTextSites,
   defaultedChoiceSites,
   guessedShapeSites,
   sourcesUnder,
+  WHY_NOT_DEFAULTED,
+  WHY_NOT_FLAG,
+  WHY_NOT_GUESSED,
+  WHY_NOT_NUMBER,
+  WHY_NOT_STRING,
 } from "@sentrello/db/request-coercion-sweep";
 
 const REPO = resolve(import.meta.dir, "../../../..");

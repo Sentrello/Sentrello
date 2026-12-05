@@ -1191,13 +1191,7 @@ function Subscribers() {
  * sent as the same text the box holds, so there is one import route, one set
  * of rules, and nothing new on the server to get wrong.
  */
-function ImportPanel({
-  lists,
-  onDone,
-}: {
-  lists: List[];
-  onDone: () => void;
-}) {
+function ImportPanel({ lists, onDone }: { lists: List[]; onDone: () => void }) {
   const qc = useQueryClient();
   const [csv, setCsv] = useState("");
   const [chosenFile, setChosenFile] = useState<string | null>(null);

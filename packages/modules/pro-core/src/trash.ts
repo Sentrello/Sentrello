@@ -24,8 +24,8 @@ import {
   pageWindow,
 } from "@sentrello/db/list-query";
 import {
-  RECORD_EVENT_PAYLOADS,
   onRecordChanged,
+  RECORD_EVENT_PAYLOADS,
   recordChanged,
 } from "@sentrello/db/record-events";
 import { asText } from "@sentrello/db/text-columns";
@@ -39,10 +39,10 @@ import type {
 import {
   CONTACT_LINKS_RESTORE,
   type ContactLinksRestore,
-  type ReleasedLinks,
   deletionsCanBeRestored,
   hasService,
   moduleService,
+  type ReleasedLinks,
   removeAttachment,
 } from "@sentrello/module-sdk";
 import { records } from "./trash-schema";

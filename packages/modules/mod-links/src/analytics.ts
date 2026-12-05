@@ -18,7 +18,7 @@ import { asChoice } from "@sentrello/db/request-values";
 import { momentAt, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { asTotal } from "./helpers";
-import { events, clicks, link as linkTable } from "./schema";
+import { clicks, events, link as linkTable } from "./schema";
 
 /**
  * What happened, grouped however somebody asks.

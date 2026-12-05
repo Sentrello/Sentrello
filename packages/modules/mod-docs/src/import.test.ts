@@ -9,9 +9,9 @@ import {
 } from "./frontmatter";
 import { testConnection } from "./github";
 import {
-  type SourceFile,
   importFiles,
   labelFromName,
+  type SourceFile,
   stripNumberPrefix,
   titleFromBody,
 } from "./import";

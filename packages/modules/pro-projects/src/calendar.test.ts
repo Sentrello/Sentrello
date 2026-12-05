@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import {
+  addWorkingDays,
   type Calendar,
   DEFAULT_CALENDAR,
-  addWorkingDays,
   finishFrom,
   isWorkingDay,
   nextWorkingDay,

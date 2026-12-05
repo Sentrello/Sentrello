@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NavigationProvider } from "../lib/navigation";
-import { HealthPanel, WhoOwesPanel, moved } from "./dashboard";
+import { HealthPanel, moved, WhoOwesPanel } from "./dashboard";
 
 /**
  * Whether this instance is on the current release, said on the screen somebody

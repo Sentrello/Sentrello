@@ -7,8 +7,8 @@ import { and, asc, db, eq, isNull, schema } from "@sentrello/db";
 import {
   type DimensionKind,
   KINDS,
-  type Tagging,
   ownedDimension,
+  type Tagging,
   taggingFrom,
 } from "@sentrello/db/ledger";
 import { asFlag, asTextOrNothing } from "@sentrello/db/request-values";
@@ -37,7 +37,7 @@ import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
  * bundle, and the check has to be one implementation or it drifts. Re-exported
  * so this file's own routes keep working.
  */
-export { type DimensionKind, KINDS, type Tagging, ownedDimension, taggingFrom };
+export { type DimensionKind, KINDS, ownedDimension, type Tagging, taggingFrom };
 
 export function registerDimensions(ctx: ModuleContext) {
   ctx.app.get(

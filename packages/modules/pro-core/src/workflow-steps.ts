@@ -12,12 +12,12 @@ import { moneyLocale } from "@sentrello/module-sdk/money-locale";
 import { callOut } from "./workflow-http";
 import { daysLater } from "./workflow-schedule";
 import {
-  type RunContext,
   fillAll,
+  type RunContext,
   withoutCredentials,
 } from "./workflow-template";
-import { holds } from "./workflow-triggers";
 import type { Condition } from "./workflow-triggers";
+import { holds } from "./workflow-triggers";
 
 /**
  * The things an automation can actually do.

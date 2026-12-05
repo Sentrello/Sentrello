@@ -6,12 +6,12 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { and, db, eq, inArray, schema, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import {
-  type SentrelloModule,
   attachmentFile,
   createModuleApp,
   personalDataSources,
   registerForTest,
   retentionText,
+  type SentrelloModule,
   searchProviders,
 } from "@sentrello/module-sdk";
 import proCore from "./index";

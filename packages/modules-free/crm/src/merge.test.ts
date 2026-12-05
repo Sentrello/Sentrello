@@ -5,14 +5,14 @@ import { db, schema } from "@sentrello/db";
 import { postJournalEntry } from "@sentrello/db/ledger";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import {
+  addContactLink,
   CONTACT_LINKS_RESTORE,
   type ContactLink,
   type ContactLinksRestore,
-  type ReleasedLinks,
-  type SentrelloEnv,
-  addContactLink,
   clearContactLinks,
   contactLinks,
+  type ReleasedLinks,
+  type SentrelloEnv,
 } from "@sentrello/module-sdk";
 import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";

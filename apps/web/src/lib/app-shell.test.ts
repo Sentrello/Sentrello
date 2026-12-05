@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import {
+  childrenOf,
   GROUP_ICONS,
   GROUP_ORDER,
-  type NavEntry,
-  childrenOf,
   moduleNodes,
+  type NavEntry,
   panelNodes,
   panelWorthShowing,
   railGroups,
