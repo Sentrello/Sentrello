@@ -57,9 +57,18 @@ release and compares the new command's SHA-256 with the entry for
 list was signed by Sentrello's release workflow, run from `main` on GitHub.
 The same workflow run from any other branch doesn't count.
 
+The list's first line names the release it belongs to, `# sentrello 2.0.0`,
+and that line is part of what's signed. The update checks it against the
+version it just installed. Without it, an older release's list, genuine and
+signed, could be handed over in place of the new one, and an older command
+would pass every check. When the update couldn't find out which version it
+was installing, because GitHub didn't answer, there's nothing to check the
+list against, so the command is left alone.
+
 If anything doesn't line up, you keep the command you already have. That
 covers a checksum that doesn't match, a list with no entry for the file, a
-list that can't be downloaded, and a signature that doesn't check out. The
+list that can't be downloaded, a list for a different version, and a
+signature that doesn't check out. The
 update itself has finished by then, so it says why the command wasn't
 replaced and prints the two lines to replace it by hand, once you've checked
 the file yourself.
@@ -74,6 +83,12 @@ checks both.
 The installer does the same for the command and the update agent. Every 2.0
 release carries `checksums.txt`; 1.x releases don't, which is one more reason
 an update never goes back to them.
+
+The two release candidates, 2.0.0-rc.1 and 2.0.0-rc.2, came out before the
+list named its release, so their lists have no version line. Neither the
+update nor the installer will take a command or an update agent from them.
+The instance still updates or installs; you replace the command by hand with
+the lines the update prints, the same way as coming from 1.x below.
 
 ## Checking it worked
 
@@ -141,7 +156,9 @@ your people, your records and their numbering. Every module is now part of
 the product, so the ones you didn't have before are there too.
 
 `sha256sum` has to print `sentrello: OK` before you install it. Anything else,
-stop: the file isn't the one the release published.
+stop: the file isn't the one the release published. A warning that one line
+is improperly formatted is fine. That's the `# sentrello 2.0.0` line at the
+top, and it should name the version in `R`.
 
 A few things from 1.x are left behind. None of them does any harm, and this
 tidies them up. The licence settings and files go because 2.0 has no licences,

@@ -110,13 +110,17 @@ case "\$url" in
   */checksums.txt.sigstore.json)
     [ -n "\$out" ] && printf '%s' "\${SIGNED_BY:-https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main}" > "\$out"
     exit 0 ;;
-  # The release's checksums: right by default, and wrong, short of an entry or
-  # absent when \$SUMS says so.
+  # The release's checksums: right by default, and wrong, short of an entry,
+  # absent, for another release or naming none when \$SUMS says so. The first
+  # line names the release the URL asked for, as release.yml writes it.
   */checksums.txt)
     [ "\${SUMS:-good}" = none ] && exit 22
     sum="\$(printf '#!/bin/sh\nexit 0\n' | sha256sum | cut -d' ' -f1)"
     [ "\${SUMS:-good}" = bad ] && sum=0000000000000000000000000000000000000000000000000000000000000000
+    ver="\$(printf '%s' "\$url" | sed -n 's|.*/download/v\([^/]*\)/checksums.txt\$|\1|p')"
+    [ "\${SUMS:-good}" = other ] && ver=0.4.9
     {
+      [ "\${SUMS:-good}" = unnamed ] || printf '# sentrello %s\n' "\$ver"
       [ "\${SUMS:-good}" = missing ] || printf '%s  sentrello\n%s  update-agent.sh\n' "\$sum" "\$sum"
       printf '%s  sentrello_0.5.0.sbom.spdx.json\n' "\$sum"
     } > "\$out"
@@ -199,7 +203,7 @@ contains "and GitHub's issuer" "$(cat "$HOME_DIR/cosigned")" \
 # The command runs as root on every update. One that does not match the
 # release's checksums.txt, that the list does not name, or whose list is
 # missing or unsigned, is refused, and the old command stays where it was.
-for case in bad missing none cosign branch; do
+for case in bad missing none other unnamed cosign branch; do
   setup ""
   printf '#!/bin/sh\n# the old one\n' > "$HOME_DIR/bin/sentrello"
   chmod +x "$HOME_DIR/bin/sentrello"
@@ -218,6 +222,10 @@ for case in bad missing none cosign branch; do
     bad)     why="sentrello does not match the release's checksums.txt" ;;
     missing) why="has no entry for sentrello" ;;
     none)    why="could not download checksums.txt" ;;
+    # An older release's list, genuine and signed, served for this one.
+    other)   why="belongs to 0.4.9, not 0.5.0" ;;
+    # Every release up to 2.0.0-rc.2 has a list that names no version.
+    unnamed) why="doesn't say which release it belongs to" ;;
     cosign)  why="is not signed by Sentrello's release workflow" ;;
     branch)  why="is not signed by Sentrello's release workflow" ;;
   esac

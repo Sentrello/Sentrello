@@ -278,10 +278,12 @@ We would rather list these than have you find them.
   timestamps, so a rebuild of those comes out different.
 - **Only part of an install is checked against the release.** The installer
   and `sentrello update` compare the `sentrello` command and the update agent
-  with the release's `checksums.txt`, and refuse either one on a mismatch or a
-  missing entry (`deploy/sentrello`, `deploy/install.sh`). They check that
-  list's signature only when `cosign` is on the host; without it, a release
-  whose files and checksums were both replaced would pass. The image is still
+  with the release's `checksums.txt`, and refuse either one on a mismatch, a
+  missing entry, or a list whose first line names a different release than
+  the one being installed (`deploy/sentrello`, `deploy/install.sh`). They
+  check that list's signature only when `cosign` is on the host; without it,
+  a release whose files and checksums were both replaced would pass, version
+  line and all. The image is still
   pulled by tag and the registry trusted, and `install.sh` itself, fetched
   with `curl | bash`, checks nothing about its own copy.
 - **Rate limits live in memory.** They are per process, which is right for the

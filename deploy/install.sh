@@ -655,7 +655,8 @@ $COMPOSE restart app </dev/null >/dev/null
 
 # --- management CLI -----------------------------------------------------------
 # From the same release as the image, so the command and the app it manages
-# were built together. `latest` has no tag to name, so it takes the newest.
+# were built together. `latest` has no tag to name, so it takes the newest,
+# and with no version to hold its checksums.txt to, both files are refused.
 if [ "$VERSION" = latest ]; then
   ASSETS="${RELEASES}/latest/download"
 else
@@ -673,15 +674,26 @@ RELEASE_ISSUER='https://token.actions.githubusercontent.com'
 # The same two checks `sentrello update` makes; this script runs on its own
 # under `curl | bash`, so it can't borrow them from there.
 #
-# Fetch checksums.txt from the release at $1 (a `…/download/vX` or
-# `…/latest/download` URL) into the directory $2, and check its signature when
-# cosign is on this host. Says why and returns 1 when it can't be trusted.
+# Fetch checksums.txt from the release at $1 (a `…/download/vX` URL) into the
+# directory $2, check its signature when cosign is on this host, and check that
+# it is the list for version $3. Says why and returns 1 when it can't be
+# trusted.
+#
+# The version is the list's first line, `# sentrello X`, written before it is
+# signed. Without it an older release's list, genuine and signed, could be
+# served in place of the one asked for, and its files would pass: a downgrade
+# nothing noticed. A list with no such line, which is every release up to
+# 2.0.0-rc.2, is refused, and so is a download with no version to hold it to.
 #
 # Without cosign the checksums are still compared, which catches a file
 # damaged or swapped on its way here but not a release whose checksums.txt
 # was replaced too; that is said once, so nobody takes it for more than it is.
 fetch_release_sums() {
-  local base="$1" dir="$2"
+  local base="$1" dir="$2" want="$3" says
+  case "$want" in
+    [0-9]*) ;;
+    *) red "no release version was found to check ${base}/checksums.txt against"; return 1 ;;
+  esac
   if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt" "${base}/checksums.txt" 2>/dev/null; then
     red "could not download checksums.txt from ${base}, so nothing from that release can be checked"
     return 1
@@ -699,14 +711,24 @@ fetch_release_sums() {
   else
     info "cosign is not installed, so downloads are checked against the release's checksums.txt but its signature is not"
   fi
+  says="$(head -1 "$dir/checksums.txt" | sed -n 's/^# sentrello \([^ ]*\)$/\1/p')"
+  if [ -z "$says" ]; then
+    red "checksums.txt from ${base} doesn't say which release it belongs to, so it can't be checked against ${want}"
+    return 1
+  fi
+  if [ "$says" != "$want" ]; then
+    red "checksums.txt from ${base} belongs to ${says}, not ${want}"
+    return 1
+  fi
 }
 
 # Whether the file $1 is the one the release's checksums.txt (in $3) lists as
 # $2. The name has to match exactly, and a release that does not list it is
-# refused rather than trusted.
+# refused rather than trusted. The `# sentrello X` line is skipped: its second
+# word is a file name too.
 matches_release_sum() {
   local file="$1" name="$2" dir="$3" want got
-  want="$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1; exit }' "$dir/checksums.txt")"
+  want="$(awk -v n="$name" '/^#/ { next } $2 == n || $2 == "*" n { print $1; exit }' "$dir/checksums.txt")"
   if [ -z "$want" ]; then
     red "the release's checksums.txt has no entry for ${name}, so it can't be checked"
     return 1
@@ -722,7 +744,7 @@ matches_release_sum() {
 # them is refused in turn, and the instance itself is unaffected.
 SUMS_DIR="$(mktemp -d)"
 SUMS_OK=
-fetch_release_sums "$ASSETS" "$SUMS_DIR" && SUMS_OK=1
+fetch_release_sums "$ASSETS" "$SUMS_DIR" "$VERSION" && SUMS_OK=1
 
 # A fixed name in a world-writable directory, fetched by root: any local
 # account could have put a symlink there first and had this write through it.

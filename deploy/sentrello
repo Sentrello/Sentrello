@@ -199,15 +199,26 @@ latest_release() {
 RELEASE_SIGNER='https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main'
 RELEASE_ISSUER='https://token.actions.githubusercontent.com'
 
-# Fetch checksums.txt from the release at $1 (a `…/download/vX` or
-# `…/latest/download` URL) into the directory $2, and check its signature when
-# cosign is on this host. Says why and returns 1 when it can't be trusted.
+# Fetch checksums.txt from the release at $1 (a `…/download/vX` URL) into the
+# directory $2, check its signature when cosign is on this host, and check that
+# it is the list for version $3. Says why and returns 1 when it can't be
+# trusted.
+#
+# The version is the list's first line, `# sentrello X`, written before it is
+# signed. Without it an older release's list, genuine and signed, could be
+# served in place of the one asked for, and its files would pass: a downgrade
+# nothing noticed. A list with no such line, which is every release up to
+# 2.0.0-rc.2, is refused, and so is a download with no version to hold it to.
 #
 # Without cosign the checksums are still compared, which catches a file
 # damaged or swapped on its way here but not a release whose checksums.txt
 # was replaced too; that is said once, so nobody takes it for more than it is.
 fetch_release_sums() {
-  local base="$1" dir="$2"
+  local base="$1" dir="$2" want="$3" says
+  case "$want" in
+    [0-9]*) ;;
+    *) red "no release version was found to check ${base}/checksums.txt against"; return 1 ;;
+  esac
   if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt" "${base}/checksums.txt" 2>/dev/null; then
     red "could not download checksums.txt from ${base}, so nothing from that release can be checked"
     return 1
@@ -225,14 +236,24 @@ fetch_release_sums() {
   else
     info "cosign is not installed, so downloads are checked against the release's checksums.txt but its signature is not"
   fi
+  says="$(head -1 "$dir/checksums.txt" | sed -n 's/^# sentrello \([^ ]*\)$/\1/p')"
+  if [ -z "$says" ]; then
+    red "checksums.txt from ${base} doesn't say which release it belongs to, so it can't be checked against ${want}"
+    return 1
+  fi
+  if [ "$says" != "$want" ]; then
+    red "checksums.txt from ${base} belongs to ${says}, not ${want}"
+    return 1
+  fi
 }
 
 # Whether the file $1 is the one the release's checksums.txt (in $3) lists as
 # $2. The name has to match exactly, and a release that does not list it is
-# refused rather than trusted.
+# refused rather than trusted. The `# sentrello X` line is skipped: its second
+# word is a file name too.
 matches_release_sum() {
   local file="$1" name="$2" dir="$3" want got
-  want="$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1; exit }' "$dir/checksums.txt")"
+  want="$(awk -v n="$name" '/^#/ { next } $2 == n || $2 == "*" n { print $1; exit }' "$dir/checksums.txt")"
   if [ -z "$want" ]; then
     red "the release's checksums.txt has no entry for ${name}, so it can't be checked"
     return 1
@@ -262,9 +283,10 @@ matches_release_sum() {
 #   - Refused unless it parses. `bash -n` on something truncated by a dropped
 #     connection is the difference between a new version and no working
 #     `sentrello` at all.
-#   - Refused unless the release's checksums.txt lists it with the same
-#     SHA-256, and unless cosign, when it is here, says that list was signed
-#     by the release workflow. The old command stays, and the reason is said.
+#   - Refused unless the release's checksums.txt names the version just
+#     installed and lists it with the same SHA-256, and unless cosign, when it
+#     is here, says that list was signed by the release workflow. The old
+#     command stays, and the reason is said.
 #   - Never fatal. The update has already succeeded by the time this runs, and
 #     an instance that is on the new release with an older management script is
 #     in a worse place if this is allowed to fail the whole command.
@@ -301,7 +323,7 @@ refresh_cli() {
     return 0
   fi
   sums="$(mktemp -d)"
-  if ! fetch_release_sums "$base" "$sums" || ! matches_release_sum "$new" sentrello "$sums"; then
+  if ! fetch_release_sums "$base" "$sums" "$version" || ! matches_release_sum "$new" sentrello "$sums"; then
     rm -rf "$sums"
     ${CLI_SUDO:-} rm -f "$new"
     info "the sentrello command was left as it was, and still manages this instance."

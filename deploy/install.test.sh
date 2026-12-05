@@ -89,13 +89,17 @@ case "\$url" in
     [ -n "\${NO_CLI:-}" ] && exit 22
     [ -n "\$out" ] && echo '{}' > "\$out"
     exit 0 ;;
-  # The release's checksums: right by default, and wrong or short of an entry
-  # when \$SUMS says so.
+  # The release's checksums: right by default, and wrong, short of an entry,
+  # for another release or naming none when \$SUMS says so. The first line
+  # names the release the URL asked for, as release.yml writes it.
   */checksums.txt)
     [ -n "\${NO_CLI:-}" ] && exit 22
     sum="\$(printf '#!/bin/sh\nexit 0\n' | sha256sum | cut -d' ' -f1)"
     [ "\${SUMS:-}" = bad ] && sum=0000000000000000000000000000000000000000000000000000000000000000
+    ver="\$(printf '%s' "\$url" | sed -n 's|.*/download/v\([^/]*\)/checksums.txt\$|\1|p')"
+    [ "\${SUMS:-}" = other ] && ver=0.8.0
     {
+      [ "\${SUMS:-}" = unnamed ] || printf '# sentrello %s\n' "\$ver"
       [ "\${SUMS:-}" = missing ] || printf '%s  sentrello\n%s  update-agent.sh\n' "\$sum" "\$sum"
       printf '%s  install.sh\n' "\$sum"
     } > "\$out"
@@ -204,7 +208,7 @@ contains "and says so"                     "$out" "staying on 0.9.0"
 # The command and the update agent both run as root. Each is checked against
 # the release's checksums.txt, and one that does not match, or that the list
 # does not name, is not installed; the instance itself still is.
-for case in bad missing; do
+for case in bad missing other unnamed; do
   setup
   printf '#!/bin/sh\nexit 0\n' > "$BIN/systemctl"; chmod +x "$BIN/systemctl"
   SUMS="$case" out="$(run_install SENTRELLO_DOMAIN=books.example.com \
@@ -215,7 +219,23 @@ for case in bad missing; do
   check    "checksums $case: and is not put anywhere" "$(grep -c '/sentrello$' "$INSTALLED")" "0"
   contains "checksums $case: and neither is the update agent" "$out" \
     "the update agent from https://github.com/Sentrello/Sentrello/releases/download/v0.9.0 could not be checked"
+  case "$case" in
+    # An older release's list, genuine and signed, served for this one.
+    other)   contains "checksums other: says whose list it is" "$out" "belongs to 0.8.0, not 0.9.0" ;;
+    # Every release up to 2.0.0-rc.2 has a list that names no version.
+    unnamed) contains "checksums unnamed: says it names no release" "$out" \
+               "doesn't say which release it belongs to" ;;
+  esac
 done
+
+# GitHub unreachable on a first install: the image follows :latest, and the
+# files from latest/download have no version to hold their list to.
+setup
+RELEASE="" out="$(run_install SENTRELLO_DOMAIN=books.example.com \
+          SENTRELLO_ADMIN_EMAIL=owner@example.com)"
+contains "no version: the instance still installs" "$out" "Sentrello is running."
+contains "no version: the command is refused, and says why" "$out" "no release version was found"
+check    "no version: and is not put anywhere" "$(grep -c '/sentrello$' "$INSTALLED")" "0"
 
 # A matching download is installed, and its list was asked of cosign with the
 # release workflow's identity.
