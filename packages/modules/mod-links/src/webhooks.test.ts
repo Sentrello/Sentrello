@@ -129,7 +129,9 @@ test("an address inside our own network is not on the internet", () => {
   ]) {
     expect(isPrivateAddress(address), address).toBe(true);
   }
-  for (const address of ["203.0.113.9", "8.8.8.8", "2001:db8::1"]) {
+  // 2001:db8::/32 is documentation-only and refused since 4 December 2026,
+  // so the public IPv6 example is a real resolver's address.
+  for (const address of ["203.0.113.9", "8.8.8.8", "2001:4860:4860::8888"]) {
     expect(isPrivateAddress(address), address).toBe(false);
   }
 });

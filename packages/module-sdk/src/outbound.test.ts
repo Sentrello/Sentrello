@@ -33,6 +33,53 @@ describe("isPrivateAddress", () => {
     }
   });
 
+  // Each of these was let through until 4 December 2026.
+  test.each([
+    ["192.0.0.1", "IETF protocol assignments"],
+    ["198.18.0.1", "benchmarking"],
+    ["198.19.255.254", "benchmarking, top of the /15"],
+    ["224.0.0.1", "multicast"],
+    ["239.255.255.250", "multicast, top of the block"],
+    ["240.0.0.1", "reserved"],
+    ["255.255.255.255", "broadcast"],
+    ["0:0:0:0:0:0:0:1", "loopback, spelt out"],
+    ["::7f00:1", "IPv4-compatible loopback"],
+    ["febf::1", "link-local, top of fe80::/10"],
+    ["fec0::1", "site-local"],
+    ["ff02::1", "multicast"],
+    ["64:ff9b::7f00:1", "NAT64 of 127.0.0.1"],
+    ["64:ff9b::a9fe:a9fe", "NAT64 of the metadata service"],
+    ["64:ff9b:1::1", "local-use NAT64"],
+    ["2002:7f00:1::1", "6to4 of 127.0.0.1"],
+    ["2002:a00:1::", "6to4 of 10.0.0.1"],
+    ["::ffff:0:7f00:1", "IPv4-translated loopback"],
+    ["fe80::1%eth0", "link-local with a zone"],
+    ["2001:0:4136:e378:8000:63bf:3fff:fdd2", "Teredo"],
+    ["2001::1", "Teredo, shortest form"],
+    ["2001:db8::1", "documentation"],
+    ["2001:db8:ffff:ffff::1", "documentation, top of the /32"],
+    ["100::1", "discard-only"],
+    ["100::ffff:ffff:ffff:ffff", "discard-only, top of the /64"],
+  ])("refuses %s (%s)", (address) => {
+    expect(isPrivateAddress(address)).toBe(true);
+  });
+
+  test.each([
+    ["198.17.255.255", "one below benchmarking"],
+    ["198.20.0.1", "one above benchmarking"],
+    ["192.0.1.1", "one past protocol assignments"],
+    ["223.255.255.255", "one below multicast"],
+    ["64:ff9b::808:808", "NAT64 of 8.8.8.8"],
+    ["2002:808:808::1", "6to4 of 8.8.8.8"],
+    ["fe7f::1", "one below link-local"],
+    ["2001:4860:4860::8888", "a public resolver"],
+    ["2001:1::1", "one past Teredo"],
+    ["2001:db9::1", "one past documentation"],
+    ["100:0:0:1::1", "one past discard-only"],
+  ])("allows %s (%s)", (address) => {
+    expect(isPrivateAddress(address)).toBe(false);
+  });
+
   test("allows the public internet", () => {
     for (const address of [
       "8.8.8.8",
@@ -80,6 +127,33 @@ describe("mayCall", () => {
     // localhost is the classic honest-check bypass: the string looks like a
     // name, the address is loopback.
     const verdict = await mayCall("https://localhost/hook");
+    expect(verdict.ok).toBe(false);
+  });
+
+  test("refuses a name when any address it resolves to is private", async () => {
+    const resolve = async () => ["93.184.216.34", "10.0.0.7"];
+    const verdict = await mayCall("https://mixed.example/hook", { resolve });
+    expect(verdict.ok).toBe(false);
+    // The private one last, and first: the order is the resolver's to choose.
+    const reversed = await mayCall("https://mixed.example/hook", {
+      resolve: async () => ["::1", "93.184.216.34"],
+    });
+    expect(reversed.ok).toBe(false);
+  });
+
+  test("allows a name whose every address is public", async () => {
+    const verdict = await mayCall("https://public.example/hook", {
+      resolve: async () => ["93.184.216.34", "2606:2800:220:1::1"],
+    });
+    expect(verdict.ok).toBe(true);
+  });
+
+  test("refuses a name that resolves to nothing", async () => {
+    const verdict = await mayCall("https://nothing.example/hook", {
+      resolve: async () => {
+        throw new Error("ENOTFOUND");
+      },
+    });
     expect(verdict.ok).toBe(false);
   });
 
