@@ -30,8 +30,10 @@ import type { SentrelloApp } from "@sentrello/module-sdk";
 export function shellPolicy(html: string): string {
   const hashes: string[] = [];
   // Inline only: a script with a `src` is fetched, and `'self'` decides it.
+  // The end tag is matched the way a browser reads it, where `</script >`
+  // closes a script too; stopping short would hash more than the script.
   for (const [, attributes, body] of html.matchAll(
-    /<script\b([^>]*)>([\s\S]*?)<\/script>/gi,
+    /<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi,
   )) {
     if (/\bsrc\s*=/i.test(attributes ?? "") || !body) continue;
     const digest = new Bun.CryptoHasher("sha256").update(body).digest("base64");

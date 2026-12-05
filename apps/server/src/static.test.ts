@@ -139,6 +139,21 @@ test("the shell names its one inline script by hash and allows no other", async 
   }
 });
 
+test("a script closed with a space in its end tag is hashed as the browser reads it", () => {
+  // `</script >` ends a script in a browser. Read as text, it would run the
+  // match on to the next end tag and hash two scripts and the markup between
+  // as one, which names nothing the browser will ever run.
+  const digest = (body: string) =>
+    `'sha256-${new Bun.CryptoHasher("sha256").update(body).digest("base64")}'`;
+  const policy = shellPolicy(
+    "<script>one()</script ><p>between</p><script>two()</SCRIPT\n>",
+  );
+
+  expect(policy).toContain(digest("one()"));
+  expect(policy).toContain(digest("two()"));
+  expect(policy.match(/sha256-/g)).toHaveLength(2);
+});
+
 test("every way of reaching the shell carries the policy, and an asset does not", async () => {
   const app = createModuleApp();
   serveWeb(app, dist);
