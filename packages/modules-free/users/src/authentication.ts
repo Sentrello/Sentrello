@@ -6,7 +6,11 @@ import {
 import { forgetPasswordFloor } from "@sentrello/auth/password-floor";
 import { and, db, eq, schema } from "@sentrello/db";
 import { policyFor } from "@sentrello/db/lockout";
-import { asFlag, asWholeNumberOrNothing } from "@sentrello/db/request-values";
+import {
+  asFlag,
+  asWholeNumber,
+  asWholeNumberOrNothing,
+} from "@sentrello/db/request-values";
 import {
   forgetSessionLength,
   forgetTwoFactorPolicy,
@@ -251,8 +255,9 @@ export function registerAuthentication(ctx: ModuleContext) {
           }
         }
         const lockoutAfterAttempts =
-          (body.lockoutAfterAttempts as number | undefined) ??
-          current.lockoutAfterAttempts;
+          body.lockoutAfterAttempts === undefined
+            ? current.lockoutAfterAttempts
+            : asWholeNumber(body.lockoutAfterAttempts, "lockoutAfterAttempts");
 
         // A zero or negative window would count every failure ever made
         // against an address as still inside it — not a smaller number, a
@@ -270,7 +275,9 @@ export function registerAuthentication(ctx: ModuleContext) {
           }
         }
         const lockoutMinutes =
-          (body.lockoutMinutes as number | undefined) ?? current.lockoutMinutes;
+          body.lockoutMinutes === undefined
+            ? current.lockoutMinutes
+            : asWholeNumber(body.lockoutMinutes, "lockoutMinutes");
 
         if (body.eventRetentionDays !== undefined) {
           if (!whole(body.eventRetentionDays)) {
@@ -285,8 +292,9 @@ export function registerAuthentication(ctx: ModuleContext) {
           }
         }
         const eventRetentionDays =
-          (body.eventRetentionDays as number | undefined) ??
-          current.eventRetentionDays;
+          body.eventRetentionDays === undefined
+            ? current.eventRetentionDays
+            : asWholeNumber(body.eventRetentionDays, "eventRetentionDays");
 
         // The interaction worth naming: zero retention means
         // "keep forever", which by definition cannot be shorter than any

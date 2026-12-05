@@ -18,6 +18,7 @@ import { join } from "node:path";
  * directory being renamed.
  */
 const MODULES = join(import.meta.dir, "..", "modules");
+const FREE = join(import.meta.dir, "..", "modules-free");
 
 function family(prefix: string): string[] {
   return readdirSync(MODULES, { withFileTypes: true })
@@ -50,4 +51,14 @@ export const SWEPT = [
     "mod-shop",
     "mod-subscriptions",
   ].map((name) => join(MODULES, name)),
+  ...[
+    "account",
+    "accounting",
+    "archive",
+    "dashboard",
+    "money",
+    "profile",
+    "settings",
+    "users",
+  ].map((name) => join(FREE, name)),
 ];
