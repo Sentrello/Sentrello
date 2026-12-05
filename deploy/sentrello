@@ -690,36 +690,13 @@ case "${1:-status}" in
       die "not a version number: $WANT"
     fi
 
-    # Before anything is pulled or migrated. Migrations are additive, but they
-    # are not reversible, and the machine this runs on is one neither the owner
-    # nor we can easily recover if an update goes wrong halfway. A failed dump
-    # stops the update rather than warning and carrying on — the whole point is
-    # to not be holding nothing when it matters.
-    if [ -z "$NO_BACKUP" ]; then
-      make_backup pre-update || die "not updating without a backup (override with --no-backup)"
-      # The update takes one of these every time, so without pruning they grow
-      # until the disk is full.
-      prune_backups pre-update
-    fi
-
-    # An instance installed before the version became a variable has the tag
-    # baked into its compose file, where nothing can move it. Repair it here,
-    # or update would go on quietly reinstalling the same version forever.
-    if grep -qE '^\s*image: *ghcr\.io/sentrello/core:' docker-compose.yml; then
-      pinned="$(sed -nE 's|^\s*image: *ghcr\.io/sentrello/core:(.+)$|\1|p' docker-compose.yml | head -1)"
-      grep -q '^CORE_IMAGE=' .env || echo "CORE_IMAGE=ghcr.io/sentrello/core" >> .env
-      grep -q '^SENTRELLO_VERSION=' .env || echo "SENTRELLO_VERSION=${pinned}" >> .env
-      sed -i.bak -E 's|^(\s*)image: *ghcr\.io/sentrello/core:.+$|\1image: ${CORE_IMAGE}:${SENTRELLO_VERSION}|' docker-compose.yml
-      rm -f docker-compose.yml.bak
-      set -a; . .env; set +a
-      info "unpinned the image tag (was ${pinned})"
-    fi
-
-    # Which version to move to: the newest published release, by number rather
-    # than following :latest. Both end up on the same image, but a number is a
-    # version this instance is *on* — which is what makes "go back to the one
-    # that worked" possible, and what lets the app in the browser offer an
-    # update rather than have one arrive on the next restart.
+    # Work out whether there is anything to do before spending time and disk
+    # on a pre-update backup. The target selection needs no filesystem changes.
+    #
+    # The newest release is selected by number rather than following :latest.
+    # Both end up on the same image, but a number is a version this instance is
+    # *on* — which makes "go back to the one that worked" possible and lets the
+    # browser offer an update instead of waiting for the next restart.
     #
     # An `if`, not `[ … ] && …`. Under `set -e` the short form *exits the
     # script* when the test fails, so an empty answer made `update` print
@@ -747,6 +724,31 @@ case "${1:-status}" in
         info "already on ${now}, and the newest release is ${TARGET}; nothing to do"
         exit 0
       fi
+    fi
+
+    # Before anything is pulled or migrated. Migrations are additive, but they
+    # are not reversible, and the machine this runs on is one neither the owner
+    # nor we can easily recover if an update goes wrong halfway. A failed dump
+    # stops the update rather than warning and carrying on — the whole point is
+    # to not be holding nothing when it matters.
+    if [ -z "$NO_BACKUP" ]; then
+      make_backup pre-update || die "not updating without a backup (override with --no-backup)"
+      # The update takes one of these every time, so without pruning they grow
+      # until the disk is full.
+      prune_backups pre-update
+    fi
+
+    # An instance installed before the version became a variable has the tag
+    # baked into its compose file, where nothing can move it. Repair it here,
+    # or update would go on quietly reinstalling the same version forever.
+    if grep -qE '^\s*image: *ghcr\.io/sentrello/core:' docker-compose.yml; then
+      pinned="$(sed -nE 's|^\s*image: *ghcr\.io/sentrello/core:(.+)$|\1|p' docker-compose.yml | head -1)"
+      grep -q '^CORE_IMAGE=' .env || echo "CORE_IMAGE=ghcr.io/sentrello/core" >> .env
+      grep -q '^SENTRELLO_VERSION=' .env || echo "SENTRELLO_VERSION=${pinned}" >> .env
+      sed -i.bak -E 's|^(\s*)image: *ghcr\.io/sentrello/core:.+$|\1image: ${CORE_IMAGE}:${SENTRELLO_VERSION}|' docker-compose.yml
+      rm -f docker-compose.yml.bak
+      set -a; . .env; set +a
+      info "unpinned the image tag (was ${pinned})"
     fi
 
     # What to go back to if this update breaks something. Captured before
