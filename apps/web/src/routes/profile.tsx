@@ -486,7 +486,11 @@ function Sessions({
  * authenticator on the same machine they are reading this on has no camera to
  * point at their own screen.
  */
-function TwoFactor() {
+/**
+ * `onEnabled` lets a screen that exists only to get this done move on once it
+ * is: the shell a required factor shut out needs a fresh start to open.
+ */
+export function TwoFactor({ onEnabled }: { onEnabled?: () => void } = {}) {
   const session = useSession();
   const enabled = Boolean(
     (session.data?.user as { twoFactorEnabled?: boolean } | undefined)
@@ -545,6 +549,7 @@ function TwoFactor() {
     setSecret(null);
     setUri(null);
     session.refetch?.();
+    onEnabled?.();
   }
 
   async function turnOff() {
