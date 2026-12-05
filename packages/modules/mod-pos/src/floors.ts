@@ -8,7 +8,6 @@ import {
 import { and, asc, db, eq, inArray, or, schema } from "@sentrello/db";
 import { ownedIds } from "@sentrello/db/owned";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asIdOrNothing,
@@ -16,6 +15,7 @@ import {
   asTextOrNothing,
   asWholeNumber,
   asWholeNumberOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import {
@@ -29,8 +29,8 @@ import {
   floors,
   tableAssignments,
   tables,
-  ticketTables,
   tickets,
+  ticketTables,
 } from "./schema";
 import { whoIsAt } from "./sign-in";
 

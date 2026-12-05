@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { LAYOUTS } from "./share";
-import { validColour, validateTemplate } from "./templates";
+import { validateTemplate, validColour } from "./templates";
 
 /**
  * The colour is written straight into a stylesheet on a page strangers open,

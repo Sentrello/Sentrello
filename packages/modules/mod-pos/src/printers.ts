@@ -13,11 +13,11 @@ import {
   refuseUnwritable,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
-import { isPrivateAddress } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type Queued, enqueue, newPollToken } from "./cloudprnt";
+import { isPrivateAddress } from "@sentrello/module-sdk";
+import { enqueue, newPollToken, type Queued } from "./cloudprnt";
 import { escpos } from "./escpos";
-import { type Printer, printJobs, printers, terminals } from "./schema";
+import { type Printer, printers, printJobs, terminals } from "./schema";
 
 /**
  * Getting bytes to a printer, and deciding which printer.

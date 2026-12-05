@@ -1,8 +1,8 @@
 import { dayOf } from "@sentrello/db/day";
 import { bpToPpm, documentTotals } from "@sentrello/db/money";
 import {
-  type Interval,
   anchorFrom,
+  type Interval,
   inTrial,
   nextRun,
 } from "@sentrello/db/subscriptions";

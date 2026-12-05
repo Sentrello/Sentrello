@@ -1,7 +1,7 @@
 import {
   type Credit,
-  SENTRELLO_CREDIT,
   creditFooter,
+  SENTRELLO_CREDIT,
 } from "@sentrello/db/credit";
 import {
   CUSTOMER_THEME_CSS,

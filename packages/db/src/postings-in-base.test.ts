@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { RATE_SCALE, postingsInBase, toBaseCents } from "./currency";
+import { postingsInBase, RATE_SCALE, toBaseCents } from "./currency";
 
 /**
  * An entry converted into base currency still balances, or it never posts.

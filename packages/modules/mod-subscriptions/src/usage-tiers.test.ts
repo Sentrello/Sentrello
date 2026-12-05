@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { MoneyError } from "@sentrello/db/money";
-import { type UsageCharging, checkCharging, priceCharge } from "./usage-tiers";
+import { checkCharging, priceCharge, type UsageCharging } from "./usage-tiers";
 
 /**
  * The arithmetic that decides what a metered customer pays, against the model

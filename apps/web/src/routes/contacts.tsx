@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { announce } from "../lib/announce";
-import { type Contact, type Tag, api } from "../lib/api";
+import { api, type Contact, type Tag } from "../lib/api";
 import { useSession } from "../lib/auth";
 import { Avatar } from "../lib/avatar";
 import {
   type CrmSettings,
-  StatusDot,
   managerName,
+  StatusDot,
   useCrmManagers,
   useCrmSettings,
 } from "../lib/crm-settings";
@@ -18,9 +18,9 @@ import {
   FilterGroup,
   FilterPanel,
   FilterToggle,
+  listQueryString,
   Pagination,
   SortMenu,
-  listQueryString,
   useLastSeenRanges,
   useListQuery,
   useListState,
@@ -28,21 +28,21 @@ import {
 import { useNavigation } from "../lib/navigation";
 import {
   GroupMenu,
+  groupedSections,
   type ListGroup,
   SavedViews,
-  groupedSections,
 } from "../lib/saved-views";
 import {
   Button,
+  daysFromToday,
   Empty,
   ErrorNote,
   Loading,
+  muted,
   Page,
   PageActions,
   Select,
   Toolbar,
-  daysFromToday,
-  muted,
   textOn,
 } from "../lib/ui";
 import { ContactForm } from "./contact-form";

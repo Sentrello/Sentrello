@@ -1,5 +1,5 @@
 import { and, asActor, db, eq, schema } from "@sentrello/db";
-import { DEFAULT_BASE_URL, configuredBaseUrl } from "@sentrello/db/base-url";
+import { configuredBaseUrl, DEFAULT_BASE_URL } from "@sentrello/db/base-url";
 import {
   hipaaRulesFor,
   idleMinutesFor,

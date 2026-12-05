@@ -8,9 +8,9 @@ import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { moneyLocale } from "@sentrello/db/portal";
 import { asFlag } from "@sentrello/db/request-values";
 import {
+  callerKey,
   type ModuleContext,
   type RouteContext,
-  callerKey,
   rateLimit,
 } from "@sentrello/module-sdk";
 import { posSettingsFor } from "./adjustments";

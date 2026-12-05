@@ -7,9 +7,9 @@ import {
 import { and, db, eq, isNull, schema, sql } from "@sentrello/db";
 import { type Credit, creditFooter, creditFor } from "@sentrello/db/credit";
 import { baseCurrency } from "@sentrello/db/currency";
-import { moneyLocale } from "@sentrello/db/portal";
-import { accountUrlFor } from "@sentrello/db/portal";
+import { accountUrlFor, moneyLocale } from "@sentrello/db/portal";
 import { asFlag } from "@sentrello/db/request-values";
+import type { ModuleContext, Next, RouteContext } from "@sentrello/module-sdk";
 import {
   CUSTOMER_THEME_CSS,
   type CustomerTheme,
@@ -20,7 +20,6 @@ import {
   rateLimit,
   themeAttribute,
 } from "@sentrello/module-sdk";
-import type { ModuleContext, Next, RouteContext } from "@sentrello/module-sdk";
 import { type JobMoney, jobMoney } from "./money";
 import { ownedProject } from "./projects";
 import { project, projectShare, task, taskStatus } from "./schema";

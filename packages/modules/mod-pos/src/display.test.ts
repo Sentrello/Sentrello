@@ -345,7 +345,6 @@ test("pairing answers with an address, not a token to assemble", async () => {
      * holds the *string* "undefined", and the next file to read it would
      * believe an address that cannot be fetched.
      */
-    // biome-ignore lint/performance/noDelete: see above
     if (was === undefined) delete process.env.SENTRELLO_BASE_URL;
     else process.env.SENTRELLO_BASE_URL = was;
   }

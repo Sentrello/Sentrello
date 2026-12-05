@@ -22,8 +22,8 @@ import { entryDay } from "@sentrello/db/ledger";
 import { percentFromPpm } from "@sentrello/db/money";
 import { postedSales } from "@sentrello/db/sale-place";
 import { timezoneFor } from "@sentrello/db/timezone";
-import { csvDownload, toCsv } from "@sentrello/module-sdk";
 import type { ModuleContext } from "@sentrello/module-sdk";
+import { csvDownload, toCsv } from "@sentrello/module-sdk";
 import { euCountry, isConsumerSupply } from "./distance-selling";
 
 /**

@@ -62,14 +62,14 @@ covers it.
 
 Collected when you email us, ask about the concierge service, or hire us.
 
-| Data | Why | Lawful basis (EU/UK) |
-|---|---|---|
-| Name, email address, phone number if you give one, business name | To answer you and arrange the call | Steps taken at your request before a contract |
-| What you tell us about your business and the systems it runs on | To work out what would help, and to write the quote | Steps taken at your request before a contract |
-| Quotes, the work agreed, and our notes on it | To do the job and to show what was agreed | Performance of a contract |
-| Billing address, country, tax identifiers | To invoice you and charge the right tax | Legal obligation |
-| Invoices and payment records | To keep our own books | Legal obligation |
-| Correspondence | To answer you, and to find the same fault for the next person | Legitimate interests |
+| Data                                                             | Why                                                           | Lawful basis (EU/UK)                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------- |
+| Name, email address, phone number if you give one, business name | To answer you and arrange the call                            | Steps taken at your request before a contract |
+| What you tell us about your business and the systems it runs on  | To work out what would help, and to write the quote           | Steps taken at your request before a contract |
+| Quotes, the work agreed, and our notes on it                     | To do the job and to show what was agreed                     | Performance of a contract                     |
+| Billing address, country, tax identifiers                        | To invoice you and charge the right tax                       | Legal obligation                              |
+| Invoices and payment records                                     | To keep our own books                                         | Legal obligation                              |
+| Correspondence                                                   | To answer you, and to find the same fault for the next person | Legitimate interests                          |
 
 If you pay by card, the card is handled by our payment provider. We see the
 last four digits, the brand and the expiry, never the full number.
@@ -97,13 +97,13 @@ Analytics is separate and isn't always on. See section 5.
 Your own instance's data reaches none of these unless you connect them
 yourself.
 
-| Provider | What it does for us | Where |
-|---|---|---|
-| Cloudflare | Hosting, DNS, proxy and edge protection for `sentrello.com` | Global network |
-| Stripe | Card payments for concierge invoices, and the records of past subscriptions | United States, Ireland |
-| Resend | Email we send from our systems | United States |
-| Google | Analytics on `sentrello.com` only, with consent where consent is required | United States |
-| GitHub | Public source code, releases, issues, discussions and pull requests | United States |
+| Provider   | What it does for us                                                         | Where                  |
+| ---------- | --------------------------------------------------------------------------- | ---------------------- |
+| Cloudflare | Hosting, DNS, proxy and edge protection for `sentrello.com`                 | Global network         |
+| Stripe     | Card payments for concierge invoices, and the records of past subscriptions | United States, Ireland |
+| Resend     | Email we send from our systems                                              | United States          |
+| Google     | Analytics on `sentrello.com` only, with consent where consent is required   | United States          |
+| GitHub     | Public source code, releases, issues, discussions and pull requests         | United States          |
 
 All but GitHub process on our instruction and nothing else, under terms that
 say so. GitHub is different: it isn't working on our behalf at all. The code
@@ -169,14 +169,14 @@ isn't on your instance.
 
 ## 6. How long we keep things
 
-| What | How long |
-|---|---|
-| Enquiries that didn't become a job | Two years from the last message |
-| Quotes, agreed work and notes on it | Seven years from the end of the job |
+| What                                                      | How long                                                                                            |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Enquiries that didn't become a job                        | Two years from the last message                                                                     |
+| Quotes, agreed work and notes on it                       | Seven years from the end of the job                                                                 |
 | Invoices and payment records, past subscriptions included | Seven years, which covers the tax and accounting retention periods of the countries we have sold in |
-| Correspondence | Two years from the last message |
-| Data from your instance that we copied for a job | Deleted when the job ends |
-| Web server logs | Not archived |
+| Correspondence                                            | Two years from the last message                                                                     |
+| Data from your instance that we copied for a job          | Deleted when the job ends                                                                           |
+| Web server logs                                           | Not archived                                                                                        |
 
 ---
 

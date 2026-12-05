@@ -7,8 +7,8 @@ import { and, db, eq, schema } from "@sentrello/db";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { groupNames, idFrom } from "./groups";
 import {
-  type EffectiveRoles,
   customPermissions,
+  type EffectiveRoles,
   effectiveRoles,
   permissionsForRole,
 } from "./roles";

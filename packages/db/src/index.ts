@@ -1,15 +1,14 @@
 export * from "./actor";
 export * from "./client";
-export * from "./schema";
+// Escaping a spreadsheet cell. Also `@sentrello/db/csv-cell`, which opens no
+// connection.
+export * from "./csv-cell";
 
 // Table builders and query helpers. Also available as `@sentrello/db/orm`,
 // which is the import to use from a schema file: that subpath never opens a
 // database connection.
 export * from "./orm";
-
-// Escaping a spreadsheet cell. Also `@sentrello/db/csv-cell`, which opens no
-// connection.
-export * from "./csv-cell";
+export * from "./schema";
 
 /*
  * Loaded for its side effect: Core declares which of its tables are evidence

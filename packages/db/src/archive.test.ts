@@ -2,12 +2,12 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import {
   ARCHIVE_FORMAT,
   type ArchivePlan,
-  VerificationFailed,
   planArchive,
   removeArchived,
   restoreArchive,
   retentionCutoff,
   retentionYears,
+  VerificationFailed,
   verifyArchive,
   writeArchive,
 } from "./archive";

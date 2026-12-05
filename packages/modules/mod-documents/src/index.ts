@@ -3,8 +3,12 @@
  * evidence of money and which are not, before it registers a policy that
  * sweeps one. `addRetention` refuses a table no repository has placed.
  */
-import { dayAfter, demandDate, demandDay } from "@sentrello/db/timezone";
-import { dayFrom } from "@sentrello/db/timezone";
+import {
+  dayAfter,
+  dayFrom,
+  demandDate,
+  demandDay,
+} from "@sentrello/db/timezone";
 import "./classification";
 import { clientIp } from "@sentrello/auth";
 import {
@@ -53,10 +57,10 @@ import { diskFullMessage, diskState } from "./disk";
 import { byUrgency, expiryOf } from "./expiry";
 import { registerExpiryNotices } from "./expiry-notices";
 import {
-  type FolderRow,
   archivePath,
   canMove,
   descendants,
+  type FolderRow,
   pathTo,
   tree,
 } from "./folders";
@@ -73,17 +77,17 @@ import {
   documentEvents,
   documentFolders,
   documentShares,
+  documents,
   documentUploadLinks,
   documentVersions,
-  documents,
 } from "./schema";
 import { sharePage, uploadPage } from "./share-page";
 import { check, hashPassword, hashToken, newToken, rowMatches } from "./shares";
 import {
-  MAX_BYTES,
-  MAX_EDITABLE_BYTES,
   isText,
   keyOrganization,
+  MAX_BYTES,
+  MAX_EDITABLE_BYTES,
   maxArchiveBytes,
   orgSegment,
   pathFor,

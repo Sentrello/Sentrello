@@ -9,7 +9,6 @@ import { unreachableMessage } from "./unreachable";
  */
 const online = (value: boolean | undefined) => {
   if (value === undefined) {
-    // biome-ignore lint/performance/noDelete: restoring the global for the next test
     delete (globalThis as { navigator?: unknown }).navigator;
     return;
   }

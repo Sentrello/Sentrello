@@ -1,7 +1,7 @@
 import { and, db, eq, inArray, sql } from "@sentrello/db";
 import { putAway } from "@sentrello/db/modules";
-import { fetchRepository } from "./github";
 import type { Connection, SyncedImage } from "./github";
+import { fetchRepository } from "./github";
 import { type ImportResult, importFiles } from "./import";
 import { trimSlashes } from "./render";
 import {

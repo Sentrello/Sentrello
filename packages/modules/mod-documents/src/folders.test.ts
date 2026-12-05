@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import {
-  type FolderRow,
   archivePath,
   canMove,
   descendants,
+  type FolderRow,
   pathTo,
   tree,
 } from "./folders";

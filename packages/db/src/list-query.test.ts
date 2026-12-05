@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import type { ListSpec } from "./list-query";
 import {
-  UNPAGED_MAX,
   capUnpaged,
   inChunks,
   listParams,
   orderByWith,
+  UNPAGED_MAX,
 } from "./list-query";
 import * as schema from "./schema";
 

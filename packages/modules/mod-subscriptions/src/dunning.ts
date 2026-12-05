@@ -5,7 +5,7 @@ import { creditedAgainst } from "@sentrello/db/documents";
 import { invoiceStatus } from "@sentrello/db/money";
 import { ensurePortalToken, moneyLocale } from "@sentrello/db/portal";
 import { momentAt, partsIn, timezoneFor } from "@sentrello/db/timezone";
-import { chargeInvoice, optOutSet, optedOut } from "./autopay";
+import { chargeInvoice, optedOut, optOutSet } from "./autopay";
 import {
   finalNoticeEmail,
   paymentFailedEmail,

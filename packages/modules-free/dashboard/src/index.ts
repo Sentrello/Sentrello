@@ -12,9 +12,9 @@ import { countExpression } from "@sentrello/db/list-query";
 import { centsFromDriver, sumCents } from "@sentrello/db/money";
 import { timezoneFor } from "@sentrello/db/timezone";
 import {
-  type RegisteredWidget,
   allOnboarding,
   defineModule,
+  type RegisteredWidget,
   resolveGuide,
   routeRegistered,
 } from "@sentrello/module-sdk";
@@ -35,7 +35,6 @@ import { readHealth } from "./health";
 import {
   ANSWERED_ELSEWHERE,
   CORE_WIDGETS,
-  WIDGET_LOAD_TIMEOUT_MS,
   clearStored,
   declaredWidgets,
   defaultLayout,
@@ -44,6 +43,7 @@ import {
   mergeLayout,
   readStored,
   shownTabs,
+  WIDGET_LOAD_TIMEOUT_MS,
   withArrivals,
   withTimeout,
   writeStored,

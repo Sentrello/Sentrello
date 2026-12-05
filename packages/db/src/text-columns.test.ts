@@ -67,7 +67,7 @@ test("the refusal names the field and says what would happen", () => {
  * too.
  */
 import { sql } from "drizzle-orm";
-import { TextColumnError, ValueColumnError, guardWrites } from "./text-columns";
+import { guardWrites, TextColumnError, ValueColumnError } from "./text-columns";
 
 function pretend() {
   const seen: unknown[] = [];

@@ -313,4 +313,4 @@ async function forgetOrphanedSchedules(
   }
 }
 
-export { runReminders, lateFeeFor, rulesDue } from "./reminders";
+export { lateFeeFor, rulesDue, runReminders } from "./reminders";

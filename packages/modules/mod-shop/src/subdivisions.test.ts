@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import {
-  PlaceFieldError,
   hasSubdivisions,
   normalisePlace,
+  PlaceFieldError,
   subdivisionCode,
 } from "./subdivisions";
 

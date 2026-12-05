@@ -9,9 +9,9 @@ import { type DbTx, db, schema } from "@sentrello/db";
 import { lockState, policyFor } from "@sentrello/db/lockout";
 import {
   ACTION_TEXT,
-  type SecurityAction,
   recent,
   record,
+  type SecurityAction,
 } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext } from "@sentrello/module-sdk";

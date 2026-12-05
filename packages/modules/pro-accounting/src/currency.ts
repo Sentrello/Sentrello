@@ -5,8 +5,8 @@ import {
 } from "@sentrello/auth/hono";
 import { db, desc, eq, schema } from "@sentrello/db";
 import {
-  RATE_SCALE,
   baseCurrency,
+  RATE_SCALE,
   rateOn,
   setBaseCurrency,
   toBaseCents,
@@ -21,7 +21,7 @@ import { demandDate } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 
 /** Re-exported so this module's callers keep their import. */
-export { RATE_SCALE, baseCurrency, rateOn, toBaseCents };
+export { baseCurrency, RATE_SCALE, rateOn, toBaseCents };
 
 /**
  * More than one currency, without the books becoming unreadable.

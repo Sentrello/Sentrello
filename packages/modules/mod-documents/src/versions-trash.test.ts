@@ -8,7 +8,7 @@ import { registerForTest } from "@sentrello/module-sdk";
 import { fakeDiskForTest } from "./disk";
 import documentsModule from "./index";
 import { pruneTrash, pruneVersions, runRetention } from "./retention";
-import { documentEvents, documentVersions, documents } from "./schema";
+import { documentEvents, documents, documentVersions } from "./schema";
 import { pathFor } from "./storage";
 
 /**

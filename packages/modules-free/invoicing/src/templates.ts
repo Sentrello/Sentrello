@@ -15,8 +15,8 @@ import {
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import {
   AVATAR_RULES,
-  type ProcessedImage,
   callerKey,
+  type ProcessedImage,
   processImage,
   rateLimit,
   uploadBodyLimit,

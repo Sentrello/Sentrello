@@ -18,7 +18,7 @@
  *
  *   bun run scripts/sbom.ts > sbom.cdx.json
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");

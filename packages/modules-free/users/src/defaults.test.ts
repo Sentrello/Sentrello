@@ -6,15 +6,15 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { and, db, eq, inArray, schema } from "@sentrello/db";
 import {
   ADMINS_RUN_PEOPLE_SHIPPED,
-  DEFAULT_GROUPS,
   DEFAULT_GROUP_POLICIES,
+  DEFAULT_GROUPS,
   DEFAULT_PROJECTS_POLICIES,
   DEFAULT_TILL_POLICIES,
   DEFAULT_USER_POLICIES,
   PROJECTS_POLICIES_SHIPPED,
-  SUPERVISE_SHIPPED,
   policyKind,
   policyLabel,
+  SUPERVISE_SHIPPED,
   seedDefaults,
 } from "./defaults";
 import { BUILT_IN, builtInPermissions } from "./roles";

@@ -8,9 +8,9 @@ import {
   ErrorNote,
   Field,
   Input,
+  muted,
   Page,
   SectionHeading,
-  muted,
 } from "../../lib/ui";
 import { Matrix, Policies as PolicyTable, policyLabel } from "./policy-ui";
 

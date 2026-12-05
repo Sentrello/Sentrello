@@ -3,8 +3,11 @@ import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { and, db, desc, eq, inArray, isNull, schema, sql } from "@sentrello/db";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
-import { registerForTest } from "@sentrello/module-sdk";
-import { HONEYPOT_FIELD, resetRateLimits } from "@sentrello/module-sdk";
+import {
+  HONEYPOT_FIELD,
+  registerForTest,
+  resetRateLimits,
+} from "@sentrello/module-sdk";
 import { MAX_SUBMISSION_BYTES, splitName } from "./forms";
 import crm from "./index";
 

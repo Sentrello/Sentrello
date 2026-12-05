@@ -30,9 +30,9 @@ import { spawn } from "node:child_process";
 import { SQL } from "bun";
 import {
   type ConsoleMessage,
+  chromium,
   type Locator,
   type Page,
-  chromium,
 } from "playwright";
 
 /**

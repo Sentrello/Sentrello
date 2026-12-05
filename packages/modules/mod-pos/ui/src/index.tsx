@@ -9,10 +9,10 @@ import { useEffect, useRef, useState } from "react";
 import { everyPage } from "./every-page";
 import { browserStore } from "./idb";
 import {
-  type LocalTicket,
   drain,
   enqueue,
   holdTicket,
+  type LocalTicket,
   letGo,
   mintNumber,
   pending,
@@ -1907,7 +1907,10 @@ function Pos() {
     mutationFn: ({
       how,
       partId,
-    }: { how: "cash" | "card"; partId?: string }) => {
+    }: {
+      how: "cash" | "card";
+      partId?: string;
+    }) => {
       const key = partId ?? "whole";
       tenderOp.current[key] ??= crypto.randomUUID();
       return api<{

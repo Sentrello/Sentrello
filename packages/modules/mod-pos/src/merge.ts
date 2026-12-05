@@ -12,8 +12,8 @@ import {
   billParts,
   lineFires,
   ticketLineModifiers,
-  ticketTables,
   tickets,
+  ticketTables,
 } from "./schema";
 import { shop } from "./shop-api";
 import { wayPrice } from "./ways";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type Question, checkAnswers } from "./questions";
+import { checkAnswers, type Question } from "./questions";
 
 /**
  * The booking form is on a public page, so `required` in the markup is a

@@ -7,18 +7,18 @@ import {
 import { and, db, eq, inArray, isNull, sql } from "@sentrello/db";
 import { dayIn } from "@sentrello/db/day";
 import {
-  CORE_ACCOUNTS,
   bankAccountFor,
+  CORE_ACCOUNTS,
   ensureAccount,
   ownedAccount,
   postJournalEntry,
 } from "@sentrello/db/ledger";
 import { centsFromDriver, sumCents } from "@sentrello/db/money";
 import {
-  RequestFieldError,
   asFlag,
   asIdOrNothing,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { timezoneFor } from "@sentrello/db/timezone";
@@ -37,6 +37,7 @@ import {
 import { rateFor } from "./settings";
 import { ownedTask } from "./tasks";
 
+export type { JobMoney } from "./money";
 /**
  * What the job was supposed to cost, and what it is costing.
  *
@@ -63,7 +64,6 @@ import { ownedTask } from "./tasks";
  * their cost rate, plus everything bought.
  */
 export { jobMoney, jobMoneyMany } from "./money";
-export type { JobMoney } from "./money";
 
 type PricedLine = {
   kind: string;

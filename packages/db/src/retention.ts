@@ -8,10 +8,10 @@ import {
   retentionPolicies,
   retentionTableName,
 } from "@sentrello/module-sdk";
-import { type SQL, inArray, sql } from "drizzle-orm";
+import { inArray, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "./client";
-import { type Payload, emptied } from "./erasure";
+import { emptied, type Payload } from "./erasure";
 import * as schema from "./schema";
 
 /**

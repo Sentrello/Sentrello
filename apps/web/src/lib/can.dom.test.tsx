@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { type Meta, may, setGrants } from "./api";
-import { Button, MenuItem, Select, formatMoney, setFormats } from "./ui";
+import { Button, formatMoney, MenuItem, Select, setFormats } from "./ui";
 
 /**
  * What a screen is told about what this person may do.

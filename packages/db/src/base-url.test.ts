@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { DEFAULT_BASE_URL, baseUrl, configuredBaseUrl } from "./base-url";
+import { baseUrl, configuredBaseUrl, DEFAULT_BASE_URL } from "./base-url";
 
 /**
  * Every absolute link names the configured address, never the request's.

@@ -6,7 +6,6 @@ import {
 import { and, asc, db, eq, schema, sql } from "@sentrello/db";
 import { baseCurrency } from "@sentrello/db/currency";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asIdOrNothing,
@@ -15,6 +14,7 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText, checkedText, notText } from "@sentrello/db/text-columns";
 import type { ModuleContext } from "@sentrello/module-sdk";

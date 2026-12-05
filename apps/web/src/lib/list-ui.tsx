@@ -12,14 +12,14 @@ import { Icon, type IconName } from "./icons";
 import { useNavigation } from "./navigation";
 import {
   Button,
-  ErrorNote,
-  Input,
-  Select,
   border,
   businessPeriodStarts,
+  ErrorNote,
   formatCount,
   formatMoney,
+  Input,
   muted,
+  Select,
 } from "./ui";
 
 /**
@@ -946,6 +946,7 @@ export function useLastSeenRanges() {
   return useMemo(() => lastSeenRanges(), []);
 }
 
+export type { PickableRecord } from "./record-picker";
 /**
  * The picker that answers the capped list, re-exported here so modules get it.
  *
@@ -961,7 +962,6 @@ export function useLastSeenRanges() {
  * `record-picker.tsx` itself imports, so re-exporting there would be a cycle.
  */
 export { RecordPicker } from "./record-picker";
-export type { PickableRecord } from "./record-picker";
 
 /**
  * Saved views, re-exported so a module can mount them.

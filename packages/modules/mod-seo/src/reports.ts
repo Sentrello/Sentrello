@@ -20,8 +20,8 @@ import { dayIn } from "@sentrello/db/day";
 import { asFlag } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { dayFrom, timezoneFor } from "@sentrello/db/timezone";
-import { calendarDay, callerKey, rateLimit } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
+import { calendarDay, callerKey, rateLimit } from "@sentrello/module-sdk";
 import { ownedProject } from "./projects";
 import {
   aiMentions,

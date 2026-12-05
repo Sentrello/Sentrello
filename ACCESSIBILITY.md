@@ -9,13 +9,13 @@ offers.
 
 ## Why you may need this
 
-| Where | What applies |
-|---|---|
-| European Union | European Accessibility Act, in force since 28 June 2025. It covers e-commerce, so a business selling online in the EU is in scope |
-| EU public sector | EN 301 549, which points at WCAG |
-| United Kingdom | Public Sector Bodies Accessibility Regulations; Equality Act duties more generally |
-| United States | Section 508 for federal procurement; ADA Title III for commercial sites |
-| Canada | Accessible Canada Act; AODA in Ontario requires WCAG 2.0 AA of private organizations with fifty or more staff |
+| Where            | What applies                                                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| European Union   | European Accessibility Act, in force since 28 June 2025. It covers e-commerce, so a business selling online in the EU is in scope |
+| EU public sector | EN 301 549, which points at WCAG                                                                                                  |
+| United Kingdom   | Public Sector Bodies Accessibility Regulations; Equality Act duties more generally                                                |
+| United States    | Section 508 for federal procurement; ADA Title III for commercial sites                                                           |
+| Canada           | Accessible Canada Act; AODA in Ontario requires WCAG 2.0 AA of private organizations with fifty or more staff                     |
 
 If you are answering a procurement questionnaire, this page is the honest
 version of what such a questionnaire asks for.
@@ -44,7 +44,7 @@ controls, targets too small to hit — and it cannot see most of the rest.
 
 **Not yet verified by hand:**
 
-- **Screen reader use end to end.** That every screen can be *operated* by
+- **Screen reader use end to end.** That every screen can be _operated_ by
   somebody using JAWS, NVDA or VoiceOver, rather than merely exposing correct
   names to a testing tool.
 - **Keyboard-only journeys.** Individual controls are reachable; complete tasks

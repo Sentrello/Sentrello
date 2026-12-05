@@ -10,9 +10,9 @@ import { putAway } from "@sentrello/db/modules";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import {
-  HONEYPOT_FIELD,
   callerKey,
   corsHeaders,
+  HONEYPOT_FIELD,
   looksAutomated,
   normalizeOrigin,
   originAllowed,

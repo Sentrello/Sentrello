@@ -28,7 +28,7 @@
  *
  *   bun run --cwd apps/web build && node apps/web/scripts/check-classes.mjs
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const here = join(import.meta.dirname, "..");

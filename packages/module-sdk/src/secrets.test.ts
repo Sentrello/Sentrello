@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { MissingSecretKey, hint, isSealed, open, seal } from "./secrets";
+import { hint, isSealed, MissingSecretKey, open, seal } from "./secrets";
 
 /**
  * Credentials a business pastes into a settings screen end up in the database,

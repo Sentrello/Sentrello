@@ -11,8 +11,8 @@ import {
 import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { ensurePortalToken } from "@sentrello/db/portal";
 import { timezoneFor } from "@sentrello/db/timezone";
-import { calendarDay } from "@sentrello/module-sdk";
 import type { ModuleContext, SummaryFigure } from "@sentrello/module-sdk";
+import { calendarDay } from "@sentrello/module-sdk";
 import { linkContact } from "./orders";
 import { shopCustomers } from "./schema";
 import { shopOrders } from "./schema-sales";

@@ -7,7 +7,6 @@ import { and, asc, db, eq, isNull, sql } from "@sentrello/db";
 import { bpToPpm } from "@sentrello/db/money";
 import { ownedIdOrNothing } from "@sentrello/db/owned";
 import {
-  RequestFieldError,
   asFlag,
   asStoredCents,
   asStoredCentsOrNothing,
@@ -15,6 +14,7 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { demandDay } from "@sentrello/db/timezone";

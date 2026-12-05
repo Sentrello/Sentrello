@@ -8,8 +8,8 @@ import { moneyLocale } from "@sentrello/module-sdk/money-locale";
  * be rethemed from one file.
  */
 import {
-  type ReactNode,
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -21,10 +21,10 @@ import {
 import { createPortal } from "react-dom";
 import { may } from "./api";
 import {
-  ELSEWHERE,
-  SERVED,
   countriesByName,
   countryName,
+  ELSEWHERE,
+  SERVED,
 } from "./country-data";
 import { Icon } from "./icons";
 import { unreachableMessage } from "./unreachable";
@@ -1451,7 +1451,9 @@ export function Loading({
    * nobody sees it; over one, nobody is left wondering.
    */
   after = 0,
-}: { after?: number } = {}) {
+}: {
+  after?: number;
+} = {}) {
   const [show, setShow] = useState(after === 0);
   useEffect(() => {
     if (after === 0) return;
@@ -1728,12 +1730,12 @@ export function Tabs({
   );
 }
 
-export { PageActions, PageSubtitle } from "./page-header";
 export {
   CustomFieldEditor,
   CustomFields,
   CustomValues,
 } from "./custom-fields";
+export { PageActions, PageSubtitle } from "./page-header";
 
 /**
  * A row's "…" menu, drawn where nothing can clip it.
@@ -1951,6 +1953,7 @@ export function RowMenu({
       </button>
       {open && typeof document !== "undefined"
         ? createPortal(
+            // biome-ignore lint/a11y/noStaticElementInteractions: the blur closes the menu when focus leaves it; it is not a control
             <div
               ref={panel}
               className="menu-panel"

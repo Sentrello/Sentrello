@@ -11,12 +11,12 @@ import {
   Field,
   Input,
   Loading,
+  muted,
   Page,
   Row,
   SectionHeading,
   Table,
   Toolbar,
-  muted,
 } from "../../lib/ui";
 import { policyLabel } from "./policy-ui";
 

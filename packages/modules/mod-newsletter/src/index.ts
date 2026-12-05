@@ -13,27 +13,27 @@ import { and, asc, db, desc, eq, schema, sql } from "@sentrello/db";
 import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { ownedIdOrNothing } from "@sentrello/db/owned";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asTextOrNothing,
   asWholeNumberOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
+import type { RouteContext } from "@sentrello/module-sdk";
 import {
-  MARKETING_OPT_OUT,
   defineModule,
+  MARKETING_OPT_OUT,
   publicBodyLimit,
   secrets,
 } from "@sentrello/module-sdk";
-import type { RouteContext } from "@sentrello/module-sdk";
 import { registerNewsletterAccountSection } from "./account-section";
 import { recordBounce, registerBounceWebhook } from "./bounces";
 import { registerCampaigns } from "./campaigns";
 import { registerNewsletterForms } from "./forms";
 import { asTotal } from "./helpers";
 import { registerImport } from "./import";
-import { UUID, registerLists } from "./lists";
+import { registerLists, UUID } from "./lists";
 import { registerMaintenance, runDueVacuums } from "./maintenance";
 import { registerNewsletterOnboarding } from "./onboarding";
 import { registerNewsletterPersonalData } from "./personal-data";
@@ -44,8 +44,8 @@ import {
   bounces,
   campaignClicks,
   campaignMessages,
-  campaignViews,
   campaigns,
+  campaignViews,
   lists,
   newsletterSettings,
   subscribers,

@@ -1,5 +1,5 @@
-import { Hono, type MiddlewareHandler } from "hono";
 import type { Context, Next } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 
 /**
@@ -356,51 +356,60 @@ export interface SentrelloModule {
 }
 
 import { type AccountSection, addAccountSection } from "./account";
-import { type ComputedColumns, addComputedColumns } from "./computed-columns";
-import { type ContactLink, addContactLink } from "./contact-links";
-import { type CrawlableSurface, addCrawlable } from "./crawlable";
+import { addComputedColumns, type ComputedColumns } from "./computed-columns";
+import { addContactLink, type ContactLink } from "./contact-links";
+import { addCrawlable, type CrawlableSurface } from "./crawlable";
 import {
   isEmptyUpdate,
   isMalformedUuid,
   isStatementTimeout,
 } from "./malformed-id";
-import { type OnboardingGuide, addOnboarding } from "./onboarding";
+import { addOnboarding, type OnboardingGuide } from "./onboarding";
 import {
-  type PaymentWebhookConsumer,
   addPaymentWebhook,
+  type PaymentWebhookConsumer,
 } from "./payments/webhooks";
-import { type PersonalDataSource, addPersonalData } from "./personal-data";
+import { addPersonalData, type PersonalDataSource } from "./personal-data";
 import {
+  addRetention,
   type NotStatutory,
   type RetentionPolicy,
   type RetentionTable,
-  addRetention,
 } from "./retention";
-import { type SearchProvider, addSearchProvider } from "./search";
+import { addSearchProvider, type SearchProvider } from "./search";
 import { provideService } from "./services";
-import { type ModuleSummary, addSummary } from "./summaries";
-import { type ModuleWidget, addWidget } from "./widgets";
+import { addSummary, type ModuleSummary } from "./summaries";
+import { addWidget, type ModuleWidget } from "./widgets";
 
-export * from "./attachments";
-export * from "./file-safety";
 export * from "./account";
+export * from "./archive-destination";
+export * from "./attachments";
+/**
+ * Bank connections. Kept beside the payment processors because it is the same
+ * argument: one contract, two providers, and the credentials belong to the
+ * business rather than to us.
+ */
+export * as banking from "./banking";
 // Light or dark on every customer-facing page, one cookie across all of them.
 export * from "./calendar-day";
-export * from "./customer-theme";
-export * from "./search";
-export * from "./retention";
-export * from "./csv";
-/**
- * The container an archive is written in. A zip, because the business that
- * takes one off its server has to be able to open it in ten years without us.
- */
-export * from "./zip";
-export * from "./archive-destination";
-export * from "./images";
-export * from "./customer-session";
 export * from "./caller";
+export * from "./computed-columns";
+export * from "./crawlable";
+export * from "./csv";
+export * from "./customer-session";
+export * from "./customer-theme";
+export * from "./file-safety";
+export * from "./images";
+export * from "./onboarding";
+export * from "./origin";
+/**
+ * The judgement every outbound call to a customer-typed URL goes through,
+ * and the signature it carries. One implementation for every repository —
+ * a second copy of an SSRF guard is a copy that lets one range through.
+ */
+export * from "./outbound";
+export * from "./personal-data";
 export * from "./public-endpoints";
-export * from "./server-access";
 /**
  * Read from disk, so it is imported by tests rather than by a running
  * instance. Exported from here because Core's modules and the rest have the
@@ -408,6 +417,7 @@ export * from "./server-access";
  * subtly wrong in one place only.
  */
 export * from "./reachability";
+export * from "./retention";
 /*
  * The text-scanning helpers, because three repositories' guards read source
  * and every one of them has now reported the file that *documents* a rule as
@@ -415,30 +425,20 @@ export * from "./reachability";
  * a scanner says so.
  */
 export { exceptedAbove, lineOf, stripComments } from "./scan-text";
-/**
- * The judgement every outbound call to a customer-typed URL goes through,
- * and the signature it carries. One implementation for every repository —
- * a second copy of an SSRF guard is a copy that lets one range through.
- */
-export * from "./outbound";
-export * from "./unregistered";
-/**
- * Bank connections. Kept beside the payment processors because it is the same
- * argument: one contract, two providers, and the credentials belong to the
- * business rather than to us.
- */
-export * as banking from "./banking";
-export * as secrets from "./secrets";
-export * from "./stripe-signature";
 export * from "./scoped";
+export * from "./search";
+export * as secrets from "./secrets";
+export * from "./server-access";
+export * from "./stripe-signature";
 export * from "./summaries";
-export * from "./widgets";
-export * from "./personal-data";
-export * from "./computed-columns";
-export * from "./crawlable";
-export * from "./origin";
-export * from "./onboarding";
 export * from "./unread-fields";
+export * from "./unregistered";
+export * from "./widgets";
+/**
+ * The container an archive is written in. A zip, because the business that
+ * takes one off its server has to be able to open it in ten years without us.
+ */
+export * from "./zip";
 
 /**
  * The context a route handler receives.
@@ -622,12 +622,12 @@ export function registerForTest(
 
   return app;
 }
+export * from "./contact-links";
 export * from "./custom-fields";
 export * from "./malformed-id";
-export * from "./services";
-export * from "./contact-links";
 export * from "./payments/account";
-export * from "./payments/provider";
-export * from "./payments/webhooks";
-export * from "./payments/stripe";
 export * from "./payments/paypal";
+export * from "./payments/provider";
+export * from "./payments/stripe";
+export * from "./payments/webhooks";
+export * from "./services";

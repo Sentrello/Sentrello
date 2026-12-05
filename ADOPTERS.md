@@ -9,6 +9,6 @@ To add yourself, open a pull request that adds a row, or say so in
 add it for you. Only list an organization you're allowed to speak for.
 
 | Who | What Sentrello does for you | Since |
-|---|---|---|
+| --- | --------------------------- | ----- |
 
 Nobody's listed yet. Be the first.

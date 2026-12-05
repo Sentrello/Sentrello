@@ -6,8 +6,8 @@
 export {
   flatRateVatReturn,
   forHmrc,
-  limitedCostFigures,
   type LimitedCostFigures,
-  vatReturn,
+  limitedCostFigures,
   type VatReturn,
+  vatReturn,
 } from "@sentrello/db/tax";

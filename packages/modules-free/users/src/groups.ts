@@ -13,8 +13,8 @@ import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { alias } from "drizzle-orm/pg-core";
 import { policyKind, seedDefaults } from "./defaults";
 import {
-  BUILT_IN,
   applyRoles,
+  BUILT_IN,
   customPermissions,
   knownRoles,
   membersOfGroup,

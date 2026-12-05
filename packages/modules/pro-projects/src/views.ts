@@ -19,9 +19,9 @@ import {
 import { dayIn } from "@sentrello/db/day";
 import { sumCents } from "@sentrello/db/money";
 import {
-  RequestFieldError,
   asFlag,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { timezoneFor } from "@sentrello/db/timezone";

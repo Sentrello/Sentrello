@@ -19,10 +19,10 @@ import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { recordConsent } from "@sentrello/db/consent";
 import { contactHasEmail } from "@sentrello/db/crm";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";

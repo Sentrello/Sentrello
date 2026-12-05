@@ -11,8 +11,8 @@ import { resolveOrderType } from "./order-types";
 import {
   type OrderType,
   tables,
-  ticketTables,
   tickets,
+  ticketTables,
   wayPrices,
 } from "./schema";
 import { shop } from "./shop-api";

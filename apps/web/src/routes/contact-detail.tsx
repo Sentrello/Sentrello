@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Contact, api, hasModule, may } from "../lib/api";
+import { api, type Contact, hasModule, may } from "../lib/api";
 import { isDecided, useCrmSettings } from "../lib/crm-settings";
 import { CustomValues } from "../lib/custom-fields";
 import { Icon } from "../lib/icons";
@@ -13,26 +13,26 @@ import {
 import { RelatedLink, useNavigation, useRecordTitle } from "../lib/navigation";
 import { TagChips } from "../lib/tags";
 import { TaskList } from "../lib/tasks";
-import { type TimelineEntry, mergeTimeline } from "../lib/timeline";
+import { mergeTimeline, type TimelineEntry } from "../lib/timeline";
 import {
   Button,
+  border,
   Card,
   ConfirmButton,
   Empty,
   ErrorNote,
   Field,
+  formatDate,
+  formatMoney,
   Input,
   Loading,
+  muted,
   Page,
   REFUSED,
   SectionHeading,
   Select,
   Textarea,
   Toolbar,
-  border,
-  formatDate,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 import { ContactForm } from "./contact-form";
 import { StatusLabel } from "./contacts";

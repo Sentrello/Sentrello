@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type SlotOptions, generateSlots } from "./slots";
+import { generateSlots, type SlotOptions } from "./slots";
 
 /**
  * A lunch break, which the published page has always offered.

@@ -32,6 +32,7 @@ import {
  * own scope. Every business table below references `organizations`.
  */
 import { organizations } from "./auth-schema";
+
 export * from "./auth-schema";
 
 /**

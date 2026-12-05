@@ -6,17 +6,17 @@ import { db, eq, inArray, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { sweepRetention } from "@sentrello/db/retention";
 import {
-  type RegisteredPersonalData,
   addRetention,
   personalDataSources,
+  type RegisteredPersonalData,
   registerForTest,
   retentionPolicies,
 } from "@sentrello/module-sdk";
 import proCore from "./index";
 import {
   RETENTION_DEFAULTS,
-  RUN_LOG_POLICY,
   type Retention,
+  RUN_LOG_POLICY,
 } from "./workflow-retention";
 import {
   definitions,

@@ -3,19 +3,19 @@ import { useState } from "react";
 import { api, may } from "../../lib/api";
 import { useNavigation, useRecordTitle } from "../../lib/navigation";
 import {
+  activeTab,
   Card,
   ConfirmButton,
   Empty,
   ErrorNote,
+  formatDate,
   Loading,
   MenuItem,
+  muted,
   Page,
   REFUSED,
   SectionHeading,
   Tabs,
-  activeTab,
-  formatDate,
-  muted,
 } from "../../lib/ui";
 import { AccessMatrix, type Grant } from "./access-matrix";
 import { everybody } from "./everybody";

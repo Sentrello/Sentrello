@@ -8,14 +8,14 @@ import { makeOrganization } from "@sentrello/db/testing";
 import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
 import proCore from "./index";
 import {
-  STALE_AFTER_MS,
   dispatch,
   resumeRun,
   runByHand,
+  STALE_AFTER_MS,
   sweepWorkflows,
 } from "./workflow-engine";
 import { definitions, runSteps, runs, versions } from "./workflow-schema";
-import { type StepResult, runStep } from "./workflow-steps";
+import { runStep, type StepResult } from "./workflow-steps";
 import type { RunContext } from "./workflow-template";
 
 /**

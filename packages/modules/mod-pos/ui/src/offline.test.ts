@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
 import {
-  type LocalTicket,
-  type QueuedOperation,
   drain,
   enqueue,
   heldTickets,
   holdTicket,
+  type LocalTicket,
   letGo,
   memoryStore,
   mintNumber,
   pending,
+  type QueuedOperation,
   recallCatalogue,
   rememberCatalogue,
   ringUp,

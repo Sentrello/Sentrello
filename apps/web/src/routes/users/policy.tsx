@@ -4,16 +4,16 @@ import { api } from "../../lib/api";
 import { roleApi } from "../../lib/auth";
 import { useNavigation, useRecordTitle } from "../../lib/navigation";
 import {
+  activeTab,
   Button,
   Card,
   Empty,
   ErrorNote,
   Loading,
+  muted,
   Page,
   SectionHeading,
   Tabs,
-  activeTab,
-  muted,
 } from "../../lib/ui";
 import { tabFromSearch } from "./person";
 import { Matrix, policyLabel } from "./policy-ui";

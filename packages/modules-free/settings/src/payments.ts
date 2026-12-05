@@ -3,7 +3,7 @@ import {
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
-import { type DbTx, and, asc, db, eq, schema, sql } from "@sentrello/db";
+import { and, asc, type DbTx, db, eq, schema, sql } from "@sentrello/db";
 import { baseUrl } from "@sentrello/db/base-url";
 import { dayIn, dayLabel } from "@sentrello/db/day";
 import type { PaymentAccount } from "@sentrello/db/payments";
