@@ -10,8 +10,8 @@ import type { ModuleContext } from "@sentrello/module-sdk";
 /**
  * Who can own a record in this CRM.
  *
- * The reference keeps its own `sales` table, with an `administrator` flag and a
- * password of its own. We do not: the platform already knows who works here
+ * Not a table of its own, with an `administrator` flag and a password of its
+ * own, as some CRMs keep: the platform already knows who works here
  * and what they may do, and a module that invents a second list of people is
  * a second place to forget to remove somebody who has left.
  *
