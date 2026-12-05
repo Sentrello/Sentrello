@@ -16,10 +16,10 @@ import { displayFilename, safeExtension } from "./attachments";
 /**
  * Email that files itself.
  *
- * The reference product's best idea: a business CCs one address on the mail it
- * was already sending, and the message lands on the customer's record as a
- * note. Nobody has to remember to copy a conversation into the CRM, which is
- * the reason CRMs are full of contacts nobody has spoken to for a year.
+ * A business CCs one address on the mail it was already sending, and the
+ * message lands on the customer's record as a note. Nobody has to remember to
+ * copy a conversation into the CRM, which is the reason CRMs are full of
+ * contacts nobody has spoken to for a year.
  *
  * The endpoint is unauthenticated by necessity — a mail provider posts to it,
  * and it holds no session. What stands in for one:

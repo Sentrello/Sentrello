@@ -1551,8 +1551,8 @@ const tables = {
     },
     /**
      * What the list row needs beyond the contact's own columns: its tags, and
-     * how much is outstanding on it. The reference shows both on every row, and both
-     * are the reason somebody picks one contact out of a page of them.
+     * how much is outstanding on it. Both show on every row, because both are
+     * the reason somebody picks one contact out of a page of them.
      */
     async enrich(rows: Record<string, unknown>[], orgId: string) {
       const ids = rows.map((row) => String(row.id));
@@ -3474,7 +3474,7 @@ export default defineModule({
       icon: "building",
       requires: { crm: ["read"] },
     });
-    // The pipeline. Named Deals as the reference has it.
+    // The pipeline. Named Deals, the word most CRMs use.
     ctx.registerNav({
       id: "deals",
       label: "Deals",

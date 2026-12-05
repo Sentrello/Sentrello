@@ -1,10 +1,10 @@
 /**
  * The CRM's own dashboard: four questions, answered on opening it.
  *
- * Modelled on the reference's, which is a good dashboard because it is short —
- * who is going cold, what is about to land, what happened lately, what is due.
- * Its "Welcome" stepper is deliberately absent: a panel explaining the product
- * to somebody who already uses it is a panel they scroll past forever.
+ * Kept short, which is what makes a dashboard good: who is going cold, what is
+ * about to land, what happened lately, what is due. There is deliberately no
+ * "Welcome" stepper: a panel explaining the product to somebody who already
+ * uses it is a panel they scroll past forever.
  *
  * Deliberately separate from the platform dashboard. That one answers "how is
  * the business doing" across every module; this one answers "what is happening
