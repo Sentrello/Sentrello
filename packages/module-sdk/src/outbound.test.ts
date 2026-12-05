@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import {
   isLinkLocalAddress,
+  isOffLimits,
   isPrivateAddress,
   mayCall,
   mayRelayTo,
@@ -264,12 +265,70 @@ describe("mayRelayTo", () => {
     expect(verdict.ok).toBe(false);
   });
 
-  test("lets a name that resolves to nothing through to fail on its own", async () => {
+  test("refuses a name that resolves to nothing", async () => {
     const verdict = await mayRelayTo("nothing.example", {
       resolve: async () => {
         throw new Error("ENOTFOUND");
       },
     });
-    expect(verdict.ok).toBe(true);
+    expect(verdict.ok).toBe(false);
+  });
+
+  test("hands back the address it judged, for the caller to connect to", async () => {
+    const verdict = await mayRelayTo("mail.example", as("10.0.0.25"));
+    expect(verdict).toEqual({ ok: true, address: "10.0.0.25" });
+  });
+});
+
+/**
+ * The rule shared by everything allowed inside the network: the metadata
+ * service is off limits in every spelling that can reach it.
+ */
+describe("isOffLimits", () => {
+  test("refuses metadata, link-local in every wrapping, and nowhere", () => {
+    for (const address of [
+      "169.254.169.254",
+      "100.100.100.200", // metadata in carrier-NAT space
+      "168.63.129.16", // metadata on a public address
+      "fd00:ec2::254", // metadata in unique-local IPv6
+      "fd00:ec2:0:0:0:0:0:254",
+      "::ffff:100.100.100.200",
+      "fe80::1",
+      "febf::1",
+      "::ffff:169.254.169.254",
+      "::ffff:a9fe:a9fe",
+      "64:ff9b::a9fe:a9fe", // NAT64
+      "2002:a9fe:a9fe::1", // 6to4
+      "2001:0:4136:e378:8000:63bf:3fff:fdd2", // Teredo
+      "0.0.0.0",
+      "::",
+      "::0",
+      "224.0.0.1",
+      "255.255.255.255",
+      "ff02::1",
+    ]) {
+      expect({ address, off: isOffLimits(address) }).toEqual({
+        address,
+        off: true,
+      });
+    }
+  });
+
+  test("allows public, private, loopback and unique-local", () => {
+    for (const address of [
+      "93.184.216.34",
+      "10.0.0.25",
+      "192.168.1.50",
+      "127.0.0.1",
+      "100.64.0.1",
+      "::1",
+      "fd00::50",
+      "2606:2800:220:1::1",
+    ]) {
+      expect({ address, off: isOffLimits(address) }).toEqual({
+        address,
+        off: false,
+      });
+    }
   });
 });

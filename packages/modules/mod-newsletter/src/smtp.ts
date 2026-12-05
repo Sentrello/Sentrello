@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import {
   activeOrganizationId,
   requirePermission,
@@ -89,7 +90,7 @@ function headers(value: unknown): Record<string, string> {
  * Private and loopback are fine, since a relay on the office network or this
  * machine is common; link-local is where a cloud host's credentials are.
  */
-async function refuseUnrelayable(host: string): Promise<void> {
+async function refuseUnrelayable(host: string): Promise<string> {
   const verdict = await mayRelayTo(host);
   if (!verdict.ok) {
     throw new RequestFieldError(
@@ -97,6 +98,7 @@ async function refuseUnrelayable(host: string): Promise<void> {
       `host ${host} can't be used: ${verdict.why}`,
     );
   }
+  return verdict.address;
 }
 
 /**
@@ -405,7 +407,7 @@ export function registerSmtp(ctx: ModuleContext) {
         .limit(1);
       if (!server) return c.json({ error: "not found" }, 404);
       // Judged again here, not only when saved: a name's answer can change.
-      await refuseUnrelayable(server.host);
+      const address = await refuseUnrelayable(server.host);
 
       try {
         const mail = (await import("@sentrello/email")) as {
@@ -420,7 +422,7 @@ export function registerSmtp(ctx: ModuleContext) {
             409,
           );
         }
-        await mail.verifySmtp(transportFor(server));
+        await mail.verifySmtp(transportFor(server, address));
         return c.json({ ok: true });
       } catch (err) {
         // The provider's own words. "authentication failed" and "connection
@@ -470,7 +472,7 @@ export async function ownAdapter(
       smtpAdapter?: (config: unknown) => EmailAdapter;
     };
     if (!mail.smtpAdapter) return null;
-    return mail.smtpAdapter(transportFor(server));
+    return mail.smtpAdapter(transportFor(server, verdict.address));
   } catch (err) {
     console.warn(
       `[newsletter] falling back to the platform's mail: ${
@@ -481,10 +483,20 @@ export async function ownAdapter(
   }
 }
 
-/** The stored row as the mail client wants it, password opened at the last moment. */
-export function transportFor(server: typeof smtpServers.$inferSelect) {
+/**
+ * The stored row as the mail client wants it, password opened at the last moment.
+ *
+ * Pointed at the address `mayRelayTo` judged rather than the name, so the
+ * mail client's own lookup cannot land somewhere else; the name stays the one
+ * the certificate is checked against.
+ */
+export function transportFor(
+  server: typeof smtpServers.$inferSelect,
+  address: string,
+) {
+  const servername = isIP(server.host) ? undefined : server.host;
   return {
-    host: server.host,
+    host: address,
     port: server.port,
     secure: server.tls === "tls",
     requireTLS: server.tls === "starttls",
@@ -506,7 +518,10 @@ export function transportFor(server: typeof smtpServers.$inferSelect) {
     // because nobody thinks about a mail timeout in thousandths.
     connectionTimeout: server.waitTimeoutSeconds * 1000,
     socketTimeout: server.idleTimeoutSeconds * 1000,
-    tls: server.skipTlsVerify ? { rejectUnauthorized: false } : undefined,
+    tls: {
+      ...(servername ? { servername } : {}),
+      ...(server.skipTlsVerify ? { rejectUnauthorized: false } : {}),
+    },
   };
 }
 

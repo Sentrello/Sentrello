@@ -244,6 +244,16 @@ test("a printer has to be on this network", async () => {
   expect((await mayPrintTo("   ")).ok).toBe(false);
   expect((await mayPrintTo("febf::1")).ok).toBe(false); // link-local, top of fe80::/10
   expect((await mayPrintTo("::ffff:169.254.169.254")).ok).toBe(false);
+  // The metadata service in the spellings a private-only check let through.
+  for (const address of [
+    "64:ff9b::a9fe:a9fe",
+    "2002:a9fe:a9fe::1",
+    "fd00:ec2::254",
+    "100.100.100.200",
+    "::0",
+  ]) {
+    expect((await mayPrintTo(address)).ok, address).toBe(false);
+  }
 
   // And the same judgement at the moment it is typed, not only at send time.
   const refused = await add({

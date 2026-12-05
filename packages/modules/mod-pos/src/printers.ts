@@ -14,7 +14,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import {
-  isLinkLocalAddress,
+  isOffLimits,
   isPrivateAddress,
   resolveAll,
 } from "@sentrello/module-sdk";
@@ -52,6 +52,11 @@ const DEADLINE_MS = 2_500;
 export interface Sent {
   ok: true;
 }
+export interface Dialable {
+  ok: true;
+  /** The address that was judged, which is the one to connect to. */
+  address: string;
+}
 export interface NotSent {
   ok: false;
   why: string;
@@ -64,7 +69,7 @@ export async function mayPrintTo(
     /** Every address a name resolves to; a test's stand-in for DNS. */
     resolve?: (host: string) => Promise<string[]>;
   } = {},
-): Promise<Sent | NotSent> {
+): Promise<Dialable | NotSent> {
   const bare = host.trim().replace(/^\[|\]$/g, "");
   if (!bare) return { ok: false, why: "that printer has no address" };
 
@@ -78,16 +83,13 @@ export async function mayPrintTo(
     const why = refusal(address);
     if (why) return { ok: false, why };
   }
-  return { ok: true };
+  return { ok: true, address: addresses[0] as string };
 }
 
 /** Why a printer may not be at this one address, or nothing when it may. */
 function refusal(address: string): string | null {
-  if (address === "0.0.0.0" || address === "::") {
-    return "that is not an address anything can be sent to";
-  }
-  if (isLinkLocalAddress(address)) {
-    return "that address belongs to the host this server runs on, not to a printer";
+  if (isOffLimits(address)) {
+    return "that address belongs to the host this server runs on, or to nothing, not to a printer";
   }
   if (!isPrivateAddress(address)) {
     return "a printer has to be on this network — that address is out on the internet";
@@ -123,7 +125,8 @@ export async function sendTo(
     return allowed;
   }
 
-  const result = await write(printer.host, printer.port, bytes);
+  // The judged address, not the name: a second lookup could answer otherwise.
+  const result = await write(allowed.address, printer.port, bytes);
   await remember(printer.id, result.ok ? null : result.why);
   return result;
 }

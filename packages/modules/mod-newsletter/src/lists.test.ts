@@ -548,7 +548,7 @@ test("a choice, a name, tags or attributes of the wrong kind are refused, not de
   // The mail server's numbers and words: `{}` for a port used to keep 587 and
   // answer 200, and "tsl" for tls kept starttls.
   const made = await send("POST", "/api/newsletter/smtp", {
-    host: "smtp.example.test",
+    host: "10.0.0.21",
   });
   expect(made.status).toBe(201);
   const { server } = (await made.json()) as { server: { id: string } };

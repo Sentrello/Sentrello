@@ -1495,7 +1495,7 @@ test("a mail server's password is never returned, only a hint", async () => {
     method: "POST",
     headers,
     body: JSON.stringify({
-      host: "smtp.example.test",
+      host: "10.0.0.21",
       port: 587,
       username: "postmaster",
       password: "hunter2-the-real-one",
@@ -1535,7 +1535,7 @@ test("a mail server carries the extra headers it was given", async () => {
     method: "POST",
     headers,
     body: JSON.stringify({
-      host: "headers.example.test",
+      host: "10.0.0.22",
       customHeaders: {
         "X-PM-Message-Stream": "broadcast",
         "  ": "dropped, because a blank name is not a header",
@@ -1571,7 +1571,7 @@ test("editing a server without sending a password keeps the stored one", async (
     method: "POST",
     headers,
     body: JSON.stringify({
-      host: "keep.example.test",
+      host: "10.0.0.23",
       username: "u",
       password: "keep-me",
     }),
@@ -1738,7 +1738,7 @@ test("a mail server falls back rather than taking the module down", async () => 
 
   const [server] = await db
     .insert(smtpServers)
-    .values({ organizationId: orgId, host: "fallback.example.test" })
+    .values({ organizationId: orgId, host: "10.0.0.24" })
     .returning();
   if (!server) throw new Error("no server");
 
