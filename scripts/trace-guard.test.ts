@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   findViolations,
   isExcludedPath,
@@ -561,7 +562,10 @@ test("the instructions file itself is still exempt, by path", () => {
  * checks the mechanism rather than the contents.
  */
 describe("refuses a named reference product", () => {
-  const listPath = `${tmpdir()}/trace-guard-reference-names-${Date.now()}.txt`;
+  const listPath = join(
+    mkdtempSync(join(tmpdir(), "trace-guard-")),
+    "reference-names.txt",
+  );
   writeFileSync(
     listPath,
     "# invented, every one\nQuellstone\nMarrowbight\nfen\n=Ninety\n",

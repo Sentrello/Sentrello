@@ -162,7 +162,7 @@ const components = fromLockfile()
       : a.name.localeCompare(b.name),
   )
   .map((c) => {
-    const purl = `pkg:npm/${c.name.replace("@", "%40")}@${c.version}`;
+    const purl = `pkg:npm/${c.name.replaceAll("@", "%40")}@${c.version}`;
     const hash = c.integrity;
     return {
       type: "library",
