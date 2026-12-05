@@ -27,7 +27,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { normalizeOrigin } from "@sentrello/module-sdk";
-import { refuseUnwritable } from "./helpers";
+import { objectOrNothing, refuseUnwritable } from "./helpers";
 import {
   lists,
   newsletterSettings,
@@ -975,10 +975,7 @@ export function registerLists(
         {
           email,
           name: asTextOrNothing(body.name, "name"),
-          attribs:
-            body.attribs && typeof body.attribs === "object"
-              ? (body.attribs as Record<string, unknown>)
-              : undefined,
+          attribs: objectOrNothing(body.attribs, "attribs"),
         },
         "business",
       );

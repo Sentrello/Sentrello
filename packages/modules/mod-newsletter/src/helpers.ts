@@ -1,3 +1,5 @@
+import { RequestFieldError } from "@sentrello/db/request-values";
+
 /**
  * A 64-bit total from Postgres, read back as a number, or refused.
  *
@@ -28,3 +30,22 @@ export function asTotal(value: unknown): number {
 }
 
 export { refuseUnwritable } from "@sentrello/db/request-values";
+
+/**
+ * An object of named values, or nothing (absent or null), or a refusal.
+ * `typeof x === "object"` let a list through as attributes, and a number or
+ * a word was dropped with a 200, so a caller never learned its data was lost.
+ */
+export function objectOrNothing(
+  value: unknown,
+  field: string,
+): Record<string, unknown> | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  throw new RequestFieldError(
+    field,
+    `${field} has to be an object of named values`,
+  );
+}

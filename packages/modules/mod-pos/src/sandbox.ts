@@ -4,6 +4,7 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { and, db, eq, inArray, isNotNull, sql } from "@sentrello/db";
+import { asFlag } from "@sentrello/db/request-values";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { posSettingsFor } from "./adjustments";
 import {
@@ -94,14 +95,13 @@ export function registerSandbox(ctx: ModuleContext) {
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as { on?: boolean };
-      if (typeof body.on !== "boolean") {
-        return c.json({ error: "say whether to rehearse or to go live" }, 400);
-      }
+      // True to rehearse, false to go live: nothing else is an answer.
+      const on = asFlag(body.on, "on");
 
       await posSettingsFor(orgId);
       const [row] = await db
         .update(settings)
-        .set({ sandbox: body.on })
+        .set({ sandbox: on })
         .where(eq(settings.organizationId, orgId))
         .returning();
 
@@ -114,9 +114,9 @@ export function registerSandbox(ctx: ModuleContext) {
        */
       const state = await held(orgId);
       return c.json({
-        sandbox: row?.sandbox ?? body.on,
+        sandbox: row?.sandbox ?? on,
         held: state,
-        note: body.on
+        note: on
           ? "Nothing rung up from now on reaches the books, the stock or the takings."
           : state.openBills > 0
             ? `Sales from now on take real money, move real stock and post to the books. ${state.openBills} rehearsal bill${state.openBills === 1 ? "" : "s"} still open, and ${state.openBills === 1 ? "it stays a rehearsal" : "they stay rehearsals"}.`

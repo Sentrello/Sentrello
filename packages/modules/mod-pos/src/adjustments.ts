@@ -13,6 +13,7 @@ import {
 import { moneyLocale } from "@sentrello/db/portal";
 import {
   asFlag,
+  asList,
   asStoredCentsOrNothing,
   asTextOrNothing,
   asWholeNumber,
@@ -1837,12 +1838,9 @@ export function registerAdjustments(ctx: ModuleContext) {
        */
       // A list or a refusal, as the tip presets are: anything else was
       // skipped with a 200 beside whatever else the save held.
-      if (body.notePresets !== undefined && !Array.isArray(body.notePresets)) {
-        return c.json({ error: "notePresets is a list of phrases" }, 400);
-      }
-      if (Array.isArray(body.notePresets)) {
+      if (body.notePresets !== undefined) {
         const seen = new Set<string>();
-        patch.notePresets = (body.notePresets as unknown[])
+        patch.notePresets = asList(body.notePresets, "notePresets")
           .map((one, i) =>
             (asTextOrNothing(one, `notePresets[${i}]`) ?? "")
               .trim()
