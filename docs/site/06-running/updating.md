@@ -23,6 +23,8 @@ minutes.
 3. **Starts the new version**, then runs the platform's migrations against it,
    then restarts the app so it picks up the schema it just got.
 4. **Waits for the instance to answer**, and says so when it does.
+5. **Replaces the `sentrello` command** with the one from the release it just
+   installed, so the command and the app it manages match.
 
 A module brings its own tables, and those are built when the app starts rather
 than by the updater. Which means they are built twice during an update: once
@@ -44,6 +46,34 @@ the old schema. That window is seconds long, and the way out of it is
 migration step fails, and what the section below is about. Not waiting, and not
 the backup: the backup is for the case where you want the *data* back as it
 was, which a rollback deliberately does not do.
+
+## How the new command is checked
+
+The `sentrello` command runs as root, so the update doesn't take the new one on
+trust. Every release publishes a `checksums.txt` beside its files, signed by
+the workflow that built it. The update downloads that list from the same
+release and compares the new command's SHA-256 with the entry for
+`sentrello`. If `cosign` is installed on your server, it also checks that the
+list was signed by Sentrello's release workflow, run from `main` on GitHub.
+The same workflow run from any other branch doesn't count.
+
+If anything doesn't line up, you keep the command you already have. That
+covers a checksum that doesn't match, a list with no entry for the file, a
+list that can't be downloaded, and a signature that doesn't check out. The
+update itself has finished by then, so it says why the command wasn't
+replaced and prints the two lines to replace it by hand, once you've checked
+the file yourself.
+
+Without `cosign`, the update says so once and checks the checksums only. That
+catches a file damaged or swapped on its way to you. It can't catch a release
+whose `checksums.txt` was replaced along with the file, which is what the
+signature is for. Install `cosign` from your distribution or from
+[its releases](https://github.com/sigstore/cosign/releases) and every update
+checks both.
+
+The installer does the same for the command and the update agent. Every 2.0
+release carries `checksums.txt`; 1.x releases don't, which is one more reason
+an update never goes back to them.
 
 ## Checking it worked
 
@@ -99,8 +129,10 @@ first, then update:
 
 ```bash
 R=https://github.com/Sentrello/Sentrello/releases/download/v2.0.0
-sudo curl -fsSL -o /usr/local/bin/sentrello $R/sentrello
-sudo chmod 755 /usr/local/bin/sentrello
+cd "$(mktemp -d)"
+curl -fsSLO $R/sentrello -O $R/checksums.txt
+sha256sum -c --ignore-missing checksums.txt
+sudo install -m 755 sentrello /usr/local/bin/sentrello
 sudo sentrello update 2.0.0
 ```
 
@@ -108,14 +140,18 @@ It takes the usual backup, migrates, and comes back with everything you had:
 your people, your records and their numbering. Every module is now part of
 the product, so the ones you didn't have before are there too.
 
+`sha256sum` has to print `sentrello: OK` before you install it. Anything else,
+stop: the file isn't the one the release published.
+
 A few things from 1.x are left behind. None of them does any harm, and this
 tidies them up. The licence settings and files go because 2.0 has no licences,
 and the update agent is replaced with the current one:
 
 ```bash
+curl -fsSLO $R/update-agent.sh
+sha256sum -c --ignore-missing checksums.txt
+sudo install -m 755 update-agent.sh /opt/sentrello/update-agent.sh
 cd /opt/sentrello
-sudo curl -fsSL -o update-agent.sh $R/update-agent.sh
-sudo chmod 755 update-agent.sh
 sudo sed -i '/^SENTRELLO_LICENSE_/d' secrets/.env
 sudo rm -f data/license_token.jwt bundles/.sentrello-fetched
 sudo sentrello restart

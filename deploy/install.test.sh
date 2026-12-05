@@ -85,6 +85,21 @@ case "\$url" in
     # Pretty-printed, as GitHub answers: a space after every colon.
     printf '{\n  "tag_name": "v%s",\n  "name": "v%s"\n}\n' "\${RELEASE}" "\${RELEASE}"
     exit 0 ;;
+  */checksums.txt.sigstore.json)
+    [ -n "\${NO_CLI:-}" ] && exit 22
+    [ -n "\$out" ] && echo '{}' > "\$out"
+    exit 0 ;;
+  # The release's checksums: right by default, and wrong or short of an entry
+  # when \$SUMS says so.
+  */checksums.txt)
+    [ -n "\${NO_CLI:-}" ] && exit 22
+    sum="\$(printf '#!/bin/sh\nexit 0\n' | sha256sum | cut -d' ' -f1)"
+    [ "\${SUMS:-}" = bad ] && sum=0000000000000000000000000000000000000000000000000000000000000000
+    {
+      [ "\${SUMS:-}" = missing ] || printf '%s  sentrello\n%s  update-agent.sh\n' "\$sum" "\$sum"
+      printf '%s  install.sh\n' "\$sum"
+    } > "\$out"
+    exit 0 ;;
   */download/*)
     [ -n "\${NO_CLI:-}" ] && exit 22
     [ -n "\$out" ] && printf '#!/bin/sh\nexit 0\n' > "\$out"
@@ -110,6 +125,9 @@ EOF
   printf '#!/bin/sh\nexit 127\n' > "$BIN/free"
   printf '#!/bin/sh\nexit 1\n' > "$BIN/sudo"
   printf '#!/bin/sh\nexit 0\n' > "$BIN/sleep"
+  # cosign: records what it was asked and says yes.
+  printf '#!/bin/sh\necho "$*" >> "%s"\n' "$HOME_DIR/cosigned" > "$BIN/cosign"
+  SUMS=""
   chmod +x "$BIN"/*
 }
 
@@ -118,7 +136,7 @@ run_install() {
     SENTRELLO_UNATTENDED=1 \
     PATH="$BIN:$PATH" \
     RELEASE="${RELEASE-0.9.0}" HEALTH="${HEALTH:-}" NO_CLI="${NO_CLI:-}" \
-    FAIL_MIGRATE="${FAIL_MIGRATE:-}" \
+    FAIL_MIGRATE="${FAIL_MIGRATE:-}" SUMS="${SUMS:-}" \
     env "$@" bash "$INSTALL" 2>&1 )
 }
 
@@ -180,6 +198,35 @@ check "the first run pins a release"       "$(dotenv . SENTRELLO_VERSION)" "0.9.
 RELEASE="" out="$(run_install)"
 check "an offline re-run stays on it"      "$(dotenv . SENTRELLO_VERSION)" "0.9.0"
 contains "and says so"                     "$out" "staying on 0.9.0"
+
+# --- downloads that are not what the release published ------------------------
+#
+# The command and the update agent both run as root. Each is checked against
+# the release's checksums.txt, and one that does not match, or that the list
+# does not name, is not installed; the instance itself still is.
+for case in bad missing; do
+  setup
+  printf '#!/bin/sh\nexit 0\n' > "$BIN/systemctl"; chmod +x "$BIN/systemctl"
+  SUMS="$case" out="$(run_install SENTRELLO_DOMAIN=books.example.com \
+          SENTRELLO_ADMIN_EMAIL=owner@example.com)"
+  contains "checksums $case: the instance still installs" "$out" "Sentrello is running."
+  contains "checksums $case: the command is refused" "$out" \
+    "the sentrello command from https://github.com/Sentrello/Sentrello/releases/download/v0.9.0 could not be checked"
+  check    "checksums $case: and is not put anywhere" "$(grep -c '/sentrello$' "$INSTALLED")" "0"
+  contains "checksums $case: and neither is the update agent" "$out" \
+    "the update agent from https://github.com/Sentrello/Sentrello/releases/download/v0.9.0 could not be checked"
+done
+
+# A matching download is installed, and its list was asked of cosign with the
+# release workflow's identity.
+setup
+out="$(run_install SENTRELLO_DOMAIN=books.example.com SENTRELLO_ADMIN_EMAIL=owner@example.com)"
+# Wherever this host lets it go: /usr/local/bin when writable, else the instance.
+check    "a command that matches its checksum is installed" "$(grep -c '/sentrello$' "$INSTALLED")" "1"
+contains "after checking the release's checksums.txt" "$(cat "$URLS")" \
+  "github.com/Sentrello/Sentrello/releases/download/v0.9.0/checksums.txt"
+contains "and its signature" "$(cat "$HOME_DIR/cosigned")" \
+  "--certificate-oidc-issuer https://token.actions.githubusercontent.com"
 
 # --- migrations fail ---------------------------------------------------------
 #

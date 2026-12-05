@@ -105,6 +105,22 @@ case "\$url" in
     if [ -z "\${ANSWER:-}" ]; then exit 22; fi
     printf '{\n  "tag_name": "v%s"\n}\n' "\$ANSWER"
     exit 0 ;;
+  # The bundle, standing for whoever signed it: the release workflow on main
+  # unless \$SIGNED_BY names another identity.
+  */checksums.txt.sigstore.json)
+    [ -n "\$out" ] && printf '%s' "\${SIGNED_BY:-https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main}" > "\$out"
+    exit 0 ;;
+  # The release's checksums: right by default, and wrong, short of an entry or
+  # absent when \$SUMS says so.
+  */checksums.txt)
+    [ "\${SUMS:-good}" = none ] && exit 22
+    sum="\$(printf '#!/bin/sh\nexit 0\n' | sha256sum | cut -d' ' -f1)"
+    [ "\${SUMS:-good}" = bad ] && sum=0000000000000000000000000000000000000000000000000000000000000000
+    {
+      [ "\${SUMS:-good}" = missing ] || printf '%s  sentrello\n%s  update-agent.sh\n' "\$sum" "\$sum"
+      printf '%s  sentrello_0.5.0.sbom.spdx.json\n' "\$sum"
+    } > "\$out"
+    exit 0 ;;
   */download/*)
     [ -n "\$out" ] && printf '#!/bin/sh\nexit 0\n' > "\$out"
     exit 0 ;;
@@ -116,13 +132,32 @@ EOF
   # nothing at all here.
   printf '#!/bin/sh\nexit 0\n' > "$HOME_DIR/bin/sleep"
 
-  chmod +x "$HOME_DIR/bin/docker" "$HOME_DIR/bin/curl" "$HOME_DIR/bin/sleep"
+  # cosign: records what it was asked, and passes only when the identity it
+  # was told to expect is exactly the one in the bundle, as the real one does.
+  # \$COSIGN_EXIT fails it outright.
+  cat > "$HOME_DIR/bin/cosign" <<EOF
+#!/bin/sh
+echo "\$*" >> "$HOME_DIR/cosigned"
+[ -n "\${COSIGN_EXIT:-}" ] && exit "\$COSIGN_EXIT"
+bundle=""; want=""; prev=""
+for a in "\$@"; do
+  [ "\$prev" = "--bundle" ] && bundle="\$a"
+  [ "\$prev" = "--certificate-identity" ] && want="\$a"
+  prev="\$a"
+done
+[ -n "\$want" ] && [ "\$(cat "\$bundle")" = "\$want" ]
+EOF
+  SUMS=""; COSIGN_EXIT=""; SIGNED_BY=""
+
+  chmod +x "$HOME_DIR/bin/docker" "$HOME_DIR/bin/curl" "$HOME_DIR/bin/sleep" "$HOME_DIR/bin/cosign"
 }
 
 run_update() {
   ( cd "$HOME_DIR" \
-    && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" ANSWER="${ANSWER:-}" \
-       HEALTH="${HEALTH:-}" bash "$CLI" update --no-backup 2>&1 )
+    && SENTRELLO_HOME="$HOME_DIR" PATH="${RUN_PATH:-$HOME_DIR/bin:$PATH}" ANSWER="${ANSWER:-}" \
+       HEALTH="${HEALTH:-}" SUMS="${SUMS:-}" COSIGN_EXIT="${COSIGN_EXIT:-}" \
+       SIGNED_BY="${SIGNED_BY:-}" \
+       bash "$CLI" update --no-backup 2>&1 )
 }
 
 echo "sentrello update"
@@ -152,6 +187,58 @@ contains "it asks the repository the app asks" "$(cat "$URLS")" \
 contains "and the command comes from that release" "$(cat "$URLS")" \
   "github.com/Sentrello/Sentrello/releases/download/v0.5.0/sentrello"
 contains "and says it was replaced" "$out" "the sentrello command was updated too"
+contains "after checking it against that release's checksums" "$(cat "$URLS")" \
+  "github.com/Sentrello/Sentrello/releases/download/v0.5.0/checksums.txt"
+contains "whose signature names the release workflow" "$(cat "$HOME_DIR/cosigned")" \
+  "--certificate-identity https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main"
+contains "and GitHub's issuer" "$(cat "$HOME_DIR/cosigned")" \
+  "--certificate-oidc-issuer https://token.actions.githubusercontent.com"
+
+# --- a download that is not what the release published ------------------------
+#
+# The command runs as root on every update. One that does not match the
+# release's checksums.txt, that the list does not name, or whose list is
+# missing or unsigned, is refused, and the old command stays where it was.
+for case in bad missing none cosign branch; do
+  setup ""
+  printf '#!/bin/sh\n# the old one\n' > "$HOME_DIR/bin/sentrello"
+  chmod +x "$HOME_DIR/bin/sentrello"
+  if [ "$case" = cosign ]; then
+    COSIGN_EXIT=1 ANSWER=0.5.0 out="$(run_update)"
+  elif [ "$case" = branch ]; then
+    # The release workflow, run from a branch somebody pushed: a real
+    # signature, from the wrong place.
+    SIGNED_BY="https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/someones-branch" \
+      ANSWER=0.5.0 out="$(run_update)"
+  else
+    SUMS="$case" ANSWER=0.5.0 out="$(run_update)"
+  fi
+  SUMS=""; COSIGN_EXIT=""; SIGNED_BY=""
+  case "$case" in
+    bad)     why="sentrello does not match the release's checksums.txt" ;;
+    missing) why="has no entry for sentrello" ;;
+    none)    why="could not download checksums.txt" ;;
+    cosign)  why="is not signed by Sentrello's release workflow" ;;
+    branch)  why="is not signed by Sentrello's release workflow" ;;
+  esac
+  contains "checksums $case: the command is refused, and says why" "$out" "$why"
+  contains "checksums $case: and the old command stays" "$(cat "$HOME_DIR/bin/sentrello")" "# the old one"
+  contains "checksums $case: and it says how to replace it by hand" "$out" "install -m 755"
+  contains "checksums $case: and the update itself still finishes" "$out" "done"
+done
+
+# --- no cosign on the host ---------------------------------------------------
+# Checksums only, said once, and the command is still replaced.
+setup ""
+rm -f "$HOME_DIR/bin/cosign"
+printf '#!/bin/sh\n# the old one\n' > "$HOME_DIR/bin/sentrello"
+chmod +x "$HOME_DIR/bin/sentrello"
+NO_COSIGN_PATH="$(printf '%s' "$PATH" | tr ':' '\n' | while read -r d; do
+  [ -x "$d/cosign" ] || printf '%s:' "$d"; done)"
+RUN_PATH="$HOME_DIR/bin:$NO_COSIGN_PATH" ANSWER=0.5.0 out="$(run_update)"
+RUN_PATH=""
+contains "without cosign the command is still checked and replaced" "$out" "the sentrello command was updated too"
+check    "and that is said once" "$(printf '%s\n' "$out" | grep -c 'cosign is not installed')" "1"
 
 # --- a version somebody asked for by name ------------------------------------
 setup ""
