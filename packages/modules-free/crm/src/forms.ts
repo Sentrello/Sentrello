@@ -1687,7 +1687,7 @@ function readFields(value: unknown): FormFields {
       );
     }
     const entry = field as Record<string, unknown>;
-    // shortcut: only name and type are checked, the keys every reader uses;
+    // Known limit: only name and type are checked, the keys every reader uses;
     // check options and the rest if a reader ever trusts their shape.
     asText(entry.name, `fields[${i}].name`);
     asText(entry.type, `fields[${i}].type`);
