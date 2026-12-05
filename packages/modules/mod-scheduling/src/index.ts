@@ -670,7 +670,8 @@ export default defineModule({
                   const origin = asText(raw, field).trim();
                   // Each one goes into a header as one source: a space, `;`,
                   // `,` or quote would start another, or another directive.
-                  if (/[\s;,'"]/.test(origin)) {
+                  // An empty one is no address at all; the screen never sends one.
+                  if (!origin || /[\s;,'"]/.test(origin)) {
                     throw new RequestFieldError(
                       field,
                       `${field} has to be one address, such as example.com or https://example.com`,
@@ -683,7 +684,20 @@ export default defineModule({
             body.serviceAreaCodes === null
               ? current.serviceAreaCodes
               : asList(body.serviceAreaCodes, "serviceAreaCodes").map(
-                  (raw, i) => asText(raw, `serviceAreaCodes[${i}]`).trim(),
+                  (raw, i) => {
+                    const field = `serviceAreaCodes[${i}]`;
+                    const code = asText(raw, field).trim();
+                    // An empty code is ignored wherever the area is read, so
+                    // storing one keeps something that means nothing. The
+                    // screen drops blanks before it sends.
+                    if (!code) {
+                      throw new RequestFieldError(
+                        field,
+                        `${field} has to be a postcode or the start of one`,
+                      );
+                    }
+                    return code;
+                  },
                 ),
         };
 
