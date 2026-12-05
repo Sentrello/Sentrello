@@ -549,5 +549,5 @@ export const PROVIDERS: Record<string, MailProvider> = {
 };
 
 export function providerFor(id: string): MailProvider | null {
-  return PROVIDERS[id] ?? null;
+  return (Object.hasOwn(PROVIDERS, id) ? PROVIDERS[id] : undefined) ?? null;
 }

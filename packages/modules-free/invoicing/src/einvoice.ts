@@ -277,7 +277,10 @@ function unitCode(unit: string): string {
   const raw = unit.trim();
   if (!raw) return "EA";
   if (/^[A-Z0-9]{2,3}$/.test(raw)) return raw;
-  return UNIT_CODES[raw.toLowerCase()] ?? "C62";
+  const key = raw.toLowerCase();
+  return (
+    (Object.hasOwn(UNIT_CODES, key) ? UNIT_CODES[key] : undefined) ?? "C62"
+  );
 }
 
 /** An IBAN as the wire wants it: no spaces, upper case. Null when absent. */

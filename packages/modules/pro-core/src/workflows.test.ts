@@ -557,6 +557,20 @@ test("running it by hand on a record that is not ours finds nothing", async () =
   expect(res.status).toBe(404);
 });
 
+/** The entity comes from the request, and only the four it names are tables. */
+test("running it by hand on an entity every object inherits is refused", async () => {
+  const id = await live([
+    { name: "chase", kind: "create-task", settings: { title: "Never" } },
+  ]);
+  for (const entity of ["constructor", "__proto__", "toString"]) {
+    const res = await post(`/api/workflows/${id}/run`, {
+      entity,
+      recordId: crypto.randomUUID(),
+    });
+    expect(res.status).toBe(400);
+  }
+});
+
 /** An automation that is not turned on has nothing to run. */
 test("running a paused automation by hand says so rather than guessing", async () => {
   const id = await live([

@@ -97,7 +97,7 @@ const ENTITIES: Record<string, typeof schema.contacts | typeof schema.deals> = {
 };
 
 export function entityTable(name: string) {
-  return ENTITIES[name] ?? null;
+  return (Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : undefined) ?? null;
 }
 
 /**
