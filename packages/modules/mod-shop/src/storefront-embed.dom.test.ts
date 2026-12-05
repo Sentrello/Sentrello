@@ -153,6 +153,23 @@ async function storefront(
 /** Let the script's promises settle. */
 const settle = () => new Promise((r) => setTimeout(r, 25));
 
+/** Clicks what `selector` finds in `host`'s shadow root; a missing one fails here, not later. */
+function press(
+  // Only what it uses: the document here is happy-dom's, not the DOM's.
+  host: {
+    shadowRoot: { querySelector(selector: string): unknown } | null;
+  } | null,
+  selector: string,
+): void {
+  const target = host?.shadowRoot?.querySelector(selector) as
+    | { click: () => void }
+    | null
+    | undefined;
+  if (!target)
+    throw new Error(`nothing in the shadow root matches ${selector}`);
+  target.click();
+}
+
 test("a product grid draws what is for sale", async () => {
   const { window } = await storefront();
   window.document.body.innerHTML =
@@ -223,12 +240,10 @@ test("the basket shows a total and leaves for checkout by the fragment", async (
     "<sentrello-shop-products></sentrello-shop-products><sentrello-shop-cart></sentrello-shop-cart>";
   await settle();
 
-  const grid = window.document.querySelector("sentrello-shop-products");
-  (
-    grid?.shadowRoot?.querySelector("button[data-variant]") as unknown as {
-      click: () => void;
-    }
-  ).click();
+  press(
+    window.document.querySelector("sentrello-shop-products"),
+    "button[data-variant]",
+  );
   await settle();
 
   const cart = window.document.querySelector("sentrello-shop-cart");
@@ -262,12 +277,10 @@ test("the cart button counts what is in the basket and asks the page to open it"
     opened += 1;
   });
 
-  const grid = window.document.querySelector("sentrello-shop-products");
-  (
-    grid?.shadowRoot?.querySelector("button[data-variant]") as unknown as {
-      click: () => void;
-    }
-  ).click();
+  press(
+    window.document.querySelector("sentrello-shop-products"),
+    "button[data-variant]",
+  );
   await settle();
 
   const button = window.document.querySelector("sentrello-shop-cart-button");
@@ -278,11 +291,7 @@ test("the cart button counts what is in the basket and asks the page to open it"
    * a panel fighting their header would be worse than none — so it says it was
    * clicked and the page decides.
    */
-  (
-    button?.shadowRoot?.querySelector("button") as unknown as {
-      click: () => void;
-    }
-  ).click();
+  press(button, "button");
   await settle();
   expect(opened).toBe(1);
 });

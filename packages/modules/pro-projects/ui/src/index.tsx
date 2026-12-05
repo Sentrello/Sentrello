@@ -1248,7 +1248,10 @@ function ProjectDetail({
               headers={["Task", "Hours", { label: "Charge", money: true }]}
             >
               {billable.data.lines.map((l, i) => (
-                <Row key={`${l.subject}-${i}`}>
+                <Row
+                  // biome-ignore lint/suspicious/noArrayIndexKey: billable lines are totals by subject, which may be empty
+                  key={`${l.subject}-${i}`}
+                >
                   <td>{l.subject ?? "Time on the job"}</td>
                   <td>{hours(l.minutes)}</td>
                   <td>{formatMoney(l.chargeCents)}</td>

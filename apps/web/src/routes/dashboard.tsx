@@ -1086,6 +1086,7 @@ function Arrange({
       <div className="flex flex-col gap-(--gap-stack)">
         {draft.map((tab, i) => (
           <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: a draft tab has no id, and two can share a name
             key={`tab-${i}-${tab.name}`}
             className="border-t pt-3 border-line"
           >

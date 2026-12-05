@@ -604,7 +604,7 @@ test("the dashboard shows a business nothing but its own", async () => {
       if (!/widgets|tabs|startHere/.test(path) && value.length > 0) {
         nonEmpty.push(`${path} has ${value.length}`);
       }
-      value.forEach((v, i) => walk(v, `${path}[${i}]`));
+      for (const [i, v] of value.entries()) walk(v, `${path}[${i}]`);
       return;
     }
     if (value && typeof value === "object") {

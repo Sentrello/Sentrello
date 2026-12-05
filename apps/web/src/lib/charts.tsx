@@ -152,6 +152,7 @@ function Grid({
     >
       {Array.from({ length: rows + 1 }, (_, i) => (
         <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: a gridline is its position
           key={`${i}-${rows}`}
           className="flex items-center gap-1.5"
           style={{ height: 0 }}
