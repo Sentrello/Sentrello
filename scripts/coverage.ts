@@ -1,5 +1,9 @@
 /**
- * The whole repository's statement coverage, the way the badge states it.
+ * The whole repository's line coverage, the way the badge states it.
+ *
+ * Lines, not statements: Bun's coverage counts lines, and that is what its
+ * lcov carries. On this code a line is close to one statement, but the
+ * figure is lines and is reported as lines.
  *
  * `bun test --coverage` reports only the files some test loaded. A file no
  * test ever imports is not in its table at all, so the figure it prints is
@@ -135,7 +139,10 @@ if (import.meta.main) {
    */
   const loaded = new Map(
     [...readLcov(readFileSync(lcov, "utf8"))].filter(
-      ([file]) => !file.startsWith("../") && !file.startsWith("/"),
+      // And only what is measured: `EXCLUDED` is the rule for a file a test
+      // happened to load as much as for one nothing loaded.
+      ([file]) =>
+        !file.startsWith("../") && !file.startsWith("/") && measured(file),
     ),
   );
   const unloaded: [string, number][] = [];

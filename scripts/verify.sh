@@ -76,6 +76,10 @@ step() {
     echo "ok"
   else
     echo "FAILED"
+    # The test runner's summary is at the end and the failing test's name is
+    # not: a suite of seven thousand ends "1 fail" twenty lines after the one
+    # line that says which. Print those lines first, then the tail.
+    printf '%s\n' "$out" | grep -E '^\(fail\)|^# Unhandled error' | head -20 | sed 's/^/      /'
     printf '%s\n' "$out" | tail -20 | sed 's/^/      /'
     failed=1
     # A missing relation is almost never the code's fault.
