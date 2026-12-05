@@ -6,9 +6,9 @@ import {
 import { and, db, eq, inArray, isNull, or, schema, sql } from "@sentrello/db";
 import { companyNames, contactNames } from "@sentrello/db/crm";
 import {
-  type ListSpec,
   allConditions,
   countExpression,
+  type ListSpec,
   orderByWith as listOrderWith,
   listParams,
   pageWindow,
@@ -40,7 +40,7 @@ import {
   taskWatcher,
   timeEntry,
 } from "./schema";
-import { DEFAULT_STATUSES, calendarFor } from "./settings";
+import { calendarFor, DEFAULT_STATUSES } from "./settings";
 
 /**
  * What a project read carries and an edit does not write.

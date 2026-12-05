@@ -10,14 +10,14 @@ import shopModule from "./index";
 import {
   shopCategories,
   shopMedia,
-  shopOptionValues,
   shopOptions,
+  shopOptionValues,
   shopProductCollections,
   shopProducts,
   shopSettings,
   shopVariantPrices,
-  shopVariantValues,
   shopVariants,
+  shopVariantValues,
 } from "./schema";
 import { shopDiscounts } from "./schema-sales";
 

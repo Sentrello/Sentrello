@@ -6,14 +6,14 @@ import {
   Card,
   ErrorNote,
   Field,
+  formatDate,
   Input,
   Loading,
+  muted,
   Page,
   REFUSED,
   SecretInput,
   SectionHeading,
-  formatDate,
-  muted,
 } from "../../lib/ui";
 import { policyLabel } from "./policy-ui";
 

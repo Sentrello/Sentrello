@@ -8,16 +8,16 @@ import { registerForTest } from "@sentrello/module-sdk";
 import shopModule from "./index";
 import { combinations, saidAbout, variantName } from "./product-types";
 import {
-  shopAttributeValues,
   shopAttributes,
-  shopOptionValues,
+  shopAttributeValues,
   shopOptions,
+  shopOptionValues,
   shopProductAttributeValues,
+  shopProducts,
   shopProductTypeAttributes,
   shopProductTypes,
-  shopProducts,
-  shopVariantValues,
   shopVariants,
+  shopVariantValues,
 } from "./schema";
 import { shopAuditLog } from "./schema-sales";
 

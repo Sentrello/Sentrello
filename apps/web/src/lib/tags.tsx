@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api, may } from "./api";
-import { Button, ErrorNote, Input, REFUSED, muted, textOn } from "./ui";
+import { Button, ErrorNote, Input, muted, REFUSED, textOn } from "./ui";
 
 /**
  * The tag editor, for anything that can wear a tag.

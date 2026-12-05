@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { and, db, desc, eq, schema } from "@sentrello/db";
 import {
   type ArchivePlan,
-  type Verification,
   planArchive,
   removeArchived,
+  type Verification,
   verifyArchive,
   writeArchive,
 } from "@sentrello/db/archive";

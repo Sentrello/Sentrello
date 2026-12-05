@@ -8,9 +8,12 @@ import {
   ConfirmButton,
   ErrorNote,
   Field,
+  formatDate,
+  formatMoney,
   Input,
   Loading,
   MenuItem,
+  muted,
   Page,
   REFUSED,
   Row,
@@ -22,9 +25,6 @@ import {
   Toolbar,
   Warning,
   Writable,
-  formatDate,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 
 /**
@@ -454,7 +454,10 @@ function TaxRates({
     mutationFn: ({
       id,
       patch,
-    }: { id: string; patch: Record<string, unknown> }) =>
+    }: {
+      id: string;
+      patch: Record<string, unknown>;
+    }) =>
       api(`/api/invoicing/taxes/${id}`, {
         method: "PATCH",
         body: JSON.stringify(patch),

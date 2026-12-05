@@ -4,9 +4,9 @@ import { and, db, eq, schema, sql } from "@sentrello/db";
 import { asTextOrNothing } from "@sentrello/db/request-values";
 import {
   type ArchiveDestination,
-  type DestinationConfig,
   archiveDestination,
   archiveDestinations,
+  type DestinationConfig,
   registerArchiveDestination,
   secrets,
 } from "@sentrello/module-sdk";

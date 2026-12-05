@@ -2,15 +2,15 @@ import { ChoiceOptionsInput } from "./choice-options";
 import type { CustomField } from "./crm-settings";
 import {
   Button,
+  border,
   Card,
   Field,
+  formatDate,
   Input,
+  muted,
   type Needs,
   Select,
   Writable,
-  border,
-  formatDate,
-  muted,
 } from "./ui";
 
 /**
@@ -200,6 +200,7 @@ export function CustomFieldEditor({
           <ul className="mb-3 flex flex-col gap-(--gap-toolbar)">
             {fields.map((field, index) => (
               <li
+                // biome-ignore lint/suspicious/noArrayIndexKey: a field added here has no id until it is saved
                 key={`${field.appliesTo}-${field.id}-${index}`}
                 className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,8rem)_minmax(0,8rem)_auto]"
               >

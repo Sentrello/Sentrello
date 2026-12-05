@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cluster, type Clusterable, overlap } from "./clustering";
+import { type Clusterable, cluster, overlap } from "./clustering";
 
 /**
  * Which keywords belong on one page.

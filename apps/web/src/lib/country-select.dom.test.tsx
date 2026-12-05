@@ -9,10 +9,10 @@ import { afterAll, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  SERVED,
   countryName,
   postcodeLabel,
   regionLabel,
+  SERVED,
 } from "./country-data";
 import { CountrySelect } from "./ui";
 

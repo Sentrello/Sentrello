@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
-import { db, eq, sql } from "@sentrello/db";
-import { schema } from "@sentrello/db";
+import { db, eq, schema, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import { registerForTest } from "@sentrello/module-sdk";

@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { db, eq } from "@sentrello/db";
-import { type Place, locate } from "./geo";
+import { locate, type Place } from "./geo";
 import { settings, visitorSalts } from "./schema";
 
 /**

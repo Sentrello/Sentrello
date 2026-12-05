@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { type Meta, api, setGrants, setLoadedModules } from "./lib/api";
+import { api, type Meta, setGrants, setLoadedModules } from "./lib/api";
 import { AppShell } from "./lib/app-shell";
 import { signOut, useSession } from "./lib/auth";
 import {

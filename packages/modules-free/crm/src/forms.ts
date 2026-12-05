@@ -20,26 +20,24 @@ import { timezoneFor } from "@sentrello/db/timezone";
 import { emailAdapter, systemFrom } from "@sentrello/email";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import {
-  MAX_ATTACHMENT_BYTES,
   attachmentFile,
   attachmentHeaders,
   callerKey,
   checkUpload,
+  corsHeaders,
   csvDownload,
   displayFilename,
+  HONEYPOT_FIELD,
+  looksAutomated,
+  MAX_ATTACHMENT_BYTES,
+  normalizeOrigin,
+  originAllowed,
+  rateLimit,
   readCapped as readCappedTo,
   removeAttachment,
   scannerAddress,
   storeAttachment,
   toCsv,
-} from "@sentrello/module-sdk";
-import {
-  HONEYPOT_FIELD,
-  corsHeaders,
-  looksAutomated,
-  normalizeOrigin,
-  originAllowed,
-  rateLimit,
 } from "@sentrello/module-sdk";
 import { embedScript } from "./forms-loader";
 import { html, problemPage, thanksPage, wantsHtml } from "./forms-reply";

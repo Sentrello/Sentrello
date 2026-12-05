@@ -4,8 +4,8 @@ import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { and, db, eq, inArray, like, schema } from "@sentrello/db";
 import {
-  CORE_ACCOUNTS,
   bankAccountFor,
+  CORE_ACCOUNTS,
   ensureAccount,
   postJournalEntry,
 } from "@sentrello/db/ledger";

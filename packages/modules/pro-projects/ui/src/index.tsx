@@ -1248,7 +1248,10 @@ function ProjectDetail({
               headers={["Task", "Hours", { label: "Charge", money: true }]}
             >
               {billable.data.lines.map((l, i) => (
-                <Row key={`${l.subject}-${i}`}>
+                <Row
+                  // biome-ignore lint/suspicious/noArrayIndexKey: billable lines are totals by subject, which may be empty
+                  key={`${l.subject}-${i}`}
+                >
                   <td>{l.subject ?? "Time on the job"}</td>
                   <td>{hours(l.minutes)}</td>
                   <td>{formatMoney(l.chargeCents)}</td>
@@ -1728,6 +1731,7 @@ function BoardScreen() {
       ) : (
         <div className="flex gap-(--gap-toolbar) overflow-x-auto pb-2">
           {shown.map((col) => (
+            // biome-ignore lint/a11y/noStaticElementInteractions: a drop target; keyboard users move a task with its column select
             <div
               key={col.id ?? col.label}
               className="min-w-64 flex-1"
@@ -1751,6 +1755,7 @@ function BoardScreen() {
                 if (!t) return null;
                 return (
                   <Card key={id} className="mb-(--gap-toolbar)">
+                    {/* biome-ignore lint/a11y/noStaticElementInteractions: dragging is an addition; keyboard users move a task with its column select */}
                     <div
                       draggable={!readOnly}
                       onDragStart={(e) =>

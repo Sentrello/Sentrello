@@ -1,8 +1,8 @@
 import { and, db, eq, inArray, lt, or, schema } from "@sentrello/db";
 import {
   CORE_ACCOUNTS,
-  PeriodClosedError,
   ensureAccount,
+  PeriodClosedError,
   postJournalEntry,
 } from "@sentrello/db/ledger";
 import { nextSequenceNumber } from "@sentrello/db/numbering";

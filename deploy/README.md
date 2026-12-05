@@ -4,15 +4,15 @@ Everything that puts Sentrello on a server lives here: the installer, the
 `sentrello` command it leaves behind, the agent that lets you update from
 Settings, and the image they all run.
 
-| File | What it is |
-|---|---|
-| `install.sh` | The installer. Attached to every release. |
-| `sentrello` | The management command: status, update, rollback, backup, restore, logs. |
-| `update-agent.sh` | Runs `sentrello update` on the host when you press Update in Settings. |
-| `Dockerfile` | The image, `ghcr.io/sentrello/core`. Every module is in it. |
-| `docker-entrypoint.sh` | Links the platform's packages into any module you add to `bundles/`. |
-| `build-image.sh` | Builds that image, for one machine or for both architectures. |
-| `*.test.sh` | Tests for the three scripts. They fake the container engine and the network. |
+| File                   | What it is                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `install.sh`           | The installer. Attached to every release.                                    |
+| `sentrello`            | The management command: status, update, rollback, backup, restore, logs.     |
+| `update-agent.sh`      | Runs `sentrello update` on the host when you press Update in Settings.       |
+| `Dockerfile`           | The image, `ghcr.io/sentrello/core`. Every module is in it.                  |
+| `docker-entrypoint.sh` | Links the platform's packages into any module you add to `bundles/`.         |
+| `build-image.sh`       | Builds that image, for one machine or for both architectures.                |
+| `*.test.sh`            | Tests for the three scripts. They fake the container engine and the network. |
 
 ## Installing
 

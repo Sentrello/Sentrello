@@ -11,8 +11,8 @@
 
 import {
   type Credit,
-  SENTRELLO_CREDIT,
   creditFooter,
+  SENTRELLO_CREDIT,
 } from "@sentrello/db/credit";
 import { invoiceState } from "@sentrello/db/money";
 import {

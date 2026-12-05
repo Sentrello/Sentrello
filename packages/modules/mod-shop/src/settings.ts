@@ -1,7 +1,7 @@
 import { db, eq, schema } from "@sentrello/db";
 import {
-  RequestFieldError,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { normalizeOrigin } from "@sentrello/module-sdk";
 import type { Executor } from "./executor";

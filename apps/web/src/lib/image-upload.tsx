@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { may } from "./api";
 import { Avatar } from "./avatar";
-import { ErrorNote, REFUSED, muted } from "./ui";
+import { ErrorNote, muted, REFUSED } from "./ui";
 
 /**
  * Putting a picture on a record, and taking it off again.

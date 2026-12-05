@@ -100,7 +100,7 @@ You may not use the Services to:
 - attack, overload or probe `sentrello.com`, beyond good-faith security
   research reported to security@sentrello.com;
 - use the Sentrello name or marks outside [the trademark
-  guidelines](trademark.md).
+guidelines](trademark.md).
 
 We may refuse or stop concierge work for anybody who does. For anything short
 of abuse we'll write to you first.

@@ -7,9 +7,9 @@ import {
 import { and, db, eq, gte, inArray, lte, schema, sql } from "@sentrello/db";
 import { lineTotals, sumCents } from "@sentrello/db/money";
 import {
-  RequestFieldError,
   asFlag,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { demandDay } from "@sentrello/db/timezone";

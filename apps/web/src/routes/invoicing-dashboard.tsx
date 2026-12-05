@@ -3,18 +3,18 @@ import { api, may } from "../lib/api";
 import { PairedBars, type PairedPoint } from "../lib/charts";
 import { useNavigation } from "../lib/navigation";
 import {
+  briefMoney,
   Card,
   ErrorNote,
-  Loading,
-  SectionHeading,
-  StatFigure,
-  Warning,
-  briefMoney,
   formatCount,
   formatDate,
   formatMoney,
+  Loading,
   monthLabel,
   muted,
+  SectionHeading,
+  StatFigure,
+  Warning,
 } from "../lib/ui";
 
 /**

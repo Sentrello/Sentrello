@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
+import type {
+  SentrelloListUi,
+  SentrelloUi,
+} from "@sentrello/module-sdk/ui-runtime";
 import {
   CHART_MEMBERS,
   LIST_UI_MEMBERS,
   UI_MEMBERS,
-} from "@sentrello/module-sdk/ui-runtime";
-import type {
-  SentrelloListUi,
-  SentrelloUi,
 } from "@sentrello/module-sdk/ui-runtime";
 import * as charts from "./charts";
 import * as listUi from "./list-ui";

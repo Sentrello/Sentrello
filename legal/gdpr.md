@@ -58,7 +58,7 @@ your processor, for that job only. Where Article 28 applies, we sign a data
 processing agreement with you before we start. [The privacy
 policy](privacy.md) sets out what we do and don't do with that data.
 
-Where we *are* a controller is the far smaller set of data in the privacy
+Where we _are_ a controller is the far smaller set of data in the privacy
 policy: your enquiries and correspondence, the work we agree with you, our
 invoices, and the website.
 
@@ -66,15 +66,15 @@ invoices, and the website.
 
 ## 2. Lawful bases, purpose by purpose
 
-| Purpose | Data | Lawful basis |
-|---|---|---|
-| Answering an enquiry and writing a quote | Name, contact details, what you tell us about your business | Article 6(1)(b), steps taken at your request before a contract |
-| Doing the concierge work you hired us for | The work agreed, our notes on it | 6(1)(b), performance of a contract |
-| Invoicing and taking payment | Billing address, tax identifiers, card metadata | 6(1)(b), and 6(1)(c) for the tax record |
-| Keeping tax and accounting records, past subscriptions included | Invoices, payments | 6(1)(c), legal obligation |
-| Answering correspondence | Correspondence | 6(1)(f), legitimate interests in answering the people who write to us |
-| Security logs, abuse investigation | IP address, user agent, timestamps | 6(1)(f), legitimate interests in keeping the site up |
-| Website analytics | Cookie identifiers, page views | 6(1)(a), consent, and not collected before it's given |
+| Purpose                                                         | Data                                                        | Lawful basis                                                          |
+| --------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| Answering an enquiry and writing a quote                        | Name, contact details, what you tell us about your business | Article 6(1)(b), steps taken at your request before a contract        |
+| Doing the concierge work you hired us for                       | The work agreed, our notes on it                            | 6(1)(b), performance of a contract                                    |
+| Invoicing and taking payment                                    | Billing address, tax identifiers, card metadata             | 6(1)(b), and 6(1)(c) for the tax record                               |
+| Keeping tax and accounting records, past subscriptions included | Invoices, payments                                          | 6(1)(c), legal obligation                                             |
+| Answering correspondence                                        | Correspondence                                              | 6(1)(f), legitimate interests in answering the people who write to us |
+| Security logs, abuse investigation                              | IP address, user agent, timestamps                          | 6(1)(f), legitimate interests in keeping the site up                  |
+| Website analytics                                               | Cookie identifiers, page views                              | 6(1)(a), consent, and not collected before it's given                 |
 
 We don't process special category data on our own account, we don't profile,
 and we take no automated decisions with legal effect.
@@ -154,7 +154,7 @@ relevant supervisory authority within 72 hours where the GDPR requires it, and
 tell you without undue delay. During concierge work, we'll tell you without
 undue delay of any breach affecting the data we're processing for you.
 
-A breach of *your* instance is otherwise yours to notify, because we won't know
+A breach of _your_ instance is otherwise yours to notify, because we won't know
 about it: we hold no telemetry that would tell us, and no access that would let
 us look.
 

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
-  type CategoryRow,
-  type PageRow,
   breadcrumbs,
   buildSidebar,
+  type CategoryRow,
   flatten,
   neighbours,
+  type PageRow,
 } from "./sidebar";
 
 const category = (

@@ -20,11 +20,11 @@
  * holding the string a browser sent.
  */
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asNumber,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 
 export type FieldType = "text" | "number" | "date" | "select" | "checkbox";

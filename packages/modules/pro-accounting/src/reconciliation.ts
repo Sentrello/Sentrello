@@ -4,8 +4,8 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import {
-  type DbTx,
   and,
+  type DbTx,
   db,
   desc,
   eq,

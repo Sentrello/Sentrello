@@ -200,7 +200,6 @@ export default defineModule({
   },
 });
 
-export { temporaryPassword } from "./password";
 /**
  * What one person holds, for the shell to hand the browser.
  *
@@ -211,3 +210,4 @@ export { temporaryPassword } from "./password";
  * `mayAccess` so the fast answer and the enforced one cannot drift.
  */
 export { resolveAccess } from "./access";
+export { temporaryPassword } from "./password";

@@ -4,12 +4,12 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { and, db, desc, eq, sql } from "@sentrello/db";
-import { defineMiddleware } from "@sentrello/module-sdk";
 import type {
   ModuleContext,
   RetentionPolicy,
   RouteContext,
 } from "@sentrello/module-sdk";
+import { defineMiddleware } from "@sentrello/module-sdk";
 import { shopAuditLog } from "./schema-sales";
 
 /**

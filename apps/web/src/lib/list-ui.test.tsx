@@ -76,6 +76,16 @@ test("a flat resource still reads its rows under its own name", () => {
  * same cache key to get at it. One cache entry serves both, so nothing else
  * was, or needed to be, fetched.
  */
+function ProbeWithTotals({ resource }: { resource: string }) {
+  const { rows, response } = useListQuery<{ id: string }>(resource, STATE);
+  const totals = (response as { totals?: { paidCount: number } })?.totals;
+  return (
+    <>
+      {rows.map((r) => r.id).join(",")}:{totals?.paidCount}
+    </>
+  );
+}
+
 test("a caller can read a field beside rows and total from the same response", () => {
   const qc = new QueryClient();
   const query = listQueryString(STATE, true);
@@ -84,16 +94,6 @@ test("a caller can read a field beside rows and total from the same response", (
     total: 1,
     totals: { paidCount: 3, paidCents: 500, awaiting: 1 },
   });
-
-  function ProbeWithTotals({ resource }: { resource: string }) {
-    const { rows, response } = useListQuery<{ id: string }>(resource, STATE);
-    const totals = (response as { totals?: { paidCount: number } })?.totals;
-    return (
-      <>
-        {rows.map((r) => r.id).join(",")}:{totals?.paidCount}
-      </>
-    );
-  }
 
   const html = renderToStaticMarkup(
     <QueryClientProvider client={qc}>
@@ -157,17 +157,17 @@ test("a trailing slash on the resource does not empty the rows key", () => {
  * a campaigns screen watching a send in progress, say, where the row that
  * changes is flipped by a background job, not by anything the viewer did.
  */
+function PollingProbe() {
+  useListQuery<{ id: string }>("campaigns", STATE, {
+    refetchInterval: 5000,
+  });
+  return null;
+}
+
 test("a caller that asks to poll gets the interval on the underlying query", () => {
   const qc = new QueryClient();
   const query = listQueryString(STATE, true);
   qc.setQueryData(["campaigns", query], { campaigns: [], total: 0 });
-
-  function PollingProbe() {
-    useListQuery<{ id: string }>("campaigns", STATE, {
-      refetchInterval: 5000,
-    });
-    return null;
-  }
 
   renderToStaticMarkup(
     <QueryClientProvider client={qc}>
@@ -190,26 +190,26 @@ test("a caller that asks to poll gets the interval on the underlying query", () 
  * `query.state.data` proves `useListQuery` forwards it unchanged and that
  * it is actually evaluated, not just accepted and left unused.
  */
+function PollingWhileRunningProbe() {
+  useListQuery<{ id: string }>("campaigns", STATE, {
+    refetchInterval: (q) => {
+      const campaigns = q.state.data?.campaigns as
+        | { status: string }[]
+        | undefined;
+      return campaigns?.some((c) => c.status === "running") ? 5000 : false;
+    },
+  });
+  return null;
+}
+
 test("the function form of refetchInterval reaches the query and reads its data", () => {
   const qc = new QueryClient();
   const query = listQueryString(STATE, true);
   qc.setQueryData(["campaigns", query], { campaigns: [], total: 0 });
 
-  function PollingProbe() {
-    useListQuery<{ id: string }>("campaigns", STATE, {
-      refetchInterval: (q) => {
-        const campaigns = q.state.data?.campaigns as
-          | { status: string }[]
-          | undefined;
-        return campaigns?.some((c) => c.status === "running") ? 5000 : false;
-      },
-    });
-    return null;
-  }
-
   renderToStaticMarkup(
     <QueryClientProvider client={qc}>
-      <PollingProbe />
+      <PollingWhileRunningProbe />
     </QueryClientProvider>,
   );
   const cached = qc.getQueryCache().find({ queryKey: ["campaigns", query] });

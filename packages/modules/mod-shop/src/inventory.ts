@@ -1,8 +1,8 @@
 import { and, asc, db, eq, inArray, sql } from "@sentrello/db";
 import {
   CORE_ACCOUNTS,
-  type LedgerTx,
   ensureAccount,
+  type LedgerTx,
   postJournalEntry,
 } from "@sentrello/db/ledger";
 import {

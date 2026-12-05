@@ -8,9 +8,9 @@ import {
 import { and, asc, db, desc, eq, inArray, schema, sql } from "@sentrello/db";
 import { redactPayloads } from "@sentrello/db/erasure";
 import {
-  type ListSpec,
   allConditions,
   countExpression,
+  type ListSpec,
   orderByWith as listOrderWith,
   listParams,
   pageWindow,
@@ -18,8 +18,8 @@ import {
 } from "@sentrello/db/list-query";
 import { onRecordChanged } from "@sentrello/db/record-events";
 import {
-  RequestFieldError,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
@@ -47,7 +47,7 @@ import {
   runs,
   versions,
 } from "./workflow-schema";
-import { KNOWN_STEP_KINDS, entityTable } from "./workflow-steps";
+import { entityTable, KNOWN_STEP_KINDS } from "./workflow-steps";
 import { type RunContext, withoutCredentials } from "./workflow-template";
 import { type Condition, holds } from "./workflow-triggers";
 

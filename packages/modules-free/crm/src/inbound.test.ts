@@ -7,8 +7,8 @@ import type { SentrelloEnv } from "@sentrello/module-sdk";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import {
-  addressOf,
   addressesOf,
+  addressOf,
   candidateAddresses,
   htmlToText,
   parseInbound,

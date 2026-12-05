@@ -7,6 +7,37 @@
  * open a database connection. Schema files and migration tooling import from
  * here; anything that actually queries imports `db` from the package root.
  */
+
+/**
+ * The type a generated column's expression returns.
+ *
+ * `generatedAlwaysAs` takes a function so the table can refer to its own
+ * columns, and the function has to say what it returns or TypeScript widens it
+ * to something Drizzle will not accept.
+ */
+export type { SQL } from "drizzle-orm";
+
+export {
+  and,
+  asc,
+  between,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  lte,
+  ne,
+  not,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 export {
   /**
    * Sixty-four bits, for a counter that is not money in cents.
@@ -55,37 +86,6 @@ export {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-
-export {
-  and,
-  asc,
-  between,
-  desc,
-  eq,
-  gt,
-  gte,
-  ilike,
-  inArray,
-  isNotNull,
-  notInArray,
-  isNull,
-  like,
-  lt,
-  lte,
-  ne,
-  not,
-  or,
-  sql,
-} from "drizzle-orm";
-
-/**
- * The type a generated column's expression returns.
- *
- * `generatedAlwaysAs` takes a function so the table can refer to its own
- * columns, and the function has to say what it returns or TypeScript widens it
- * to something Drizzle will not accept.
- */
-export type { SQL } from "drizzle-orm";
 
 import { sql as drizzleSql } from "drizzle-orm";
 

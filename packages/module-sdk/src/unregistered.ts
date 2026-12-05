@@ -3,8 +3,8 @@ import {
   registeredRoutes,
   requestedPaths,
   sameShape,
+  templateRoutes,
 } from "./reachability";
-import { templateRoutes } from "./reachability";
 
 /**
  * The other direction: a screen asking for a route nobody registered.

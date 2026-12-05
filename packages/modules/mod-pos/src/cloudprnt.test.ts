@@ -6,7 +6,7 @@ import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import shopModule from "@sentrello/mod-shop";
 import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
 import posModule from "./index";
-import { printJobs, printers } from "./schema";
+import { printers, printJobs } from "./schema";
 
 /**
  * A printer that collects its own work, driven the way a printer drives it.

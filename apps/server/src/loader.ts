@@ -4,7 +4,6 @@ import type {
   SentrelloModule,
   SentrelloSession,
 } from "@sentrello/module-sdk";
-import { addPersonalData } from "@sentrello/module-sdk";
 import {
   addAccountSection,
   addComputedColumns,
@@ -12,6 +11,7 @@ import {
   addCrawlable,
   addOnboarding,
   addPaymentWebhook,
+  addPersonalData,
   addRetention,
   addSearchProvider,
   addSummary,

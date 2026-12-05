@@ -6,28 +6,28 @@ import {
 import { and, asc, db, eq, inArray } from "@sentrello/db";
 import { ownedIdOrNothing } from "@sentrello/db/owned";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asIdOrNothing,
   asStoredCentsOrNothing,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { slugify } from "./catalogue";
 import {
-  shopAttributeValues,
   shopAttributes,
-  shopOptionValues,
+  shopAttributeValues,
   shopOptions,
+  shopOptionValues,
   shopProductAttributeValues,
+  shopProducts,
   shopProductTypeAttributes,
   shopProductTypes,
-  shopProducts,
   shopTaxClasses,
-  shopVariantValues,
   shopVariants,
+  shopVariantValues,
 } from "./schema";
 
 /**

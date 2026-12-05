@@ -4,9 +4,9 @@ import { activePaymentAccount } from "@sentrello/db/payments";
 import { contactByPortalToken, moneyLocale } from "@sentrello/db/portal";
 import { asTextOrNothing } from "@sentrello/db/request-values";
 import {
-  type Interval,
   anchorFrom,
   cancellation,
+  type Interval,
   inTrial,
   nextRun,
 } from "@sentrello/db/subscriptions";

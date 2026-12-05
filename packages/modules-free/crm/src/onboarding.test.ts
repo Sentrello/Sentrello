@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { db, eq, schema } from "@sentrello/db";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
-import { allOnboarding, clearOnboarding } from "@sentrello/module-sdk";
-import { registerForTest } from "@sentrello/module-sdk";
+import {
+  allOnboarding,
+  clearOnboarding,
+  registerForTest,
+} from "@sentrello/module-sdk";
 import crm from "./index";
 
 /**

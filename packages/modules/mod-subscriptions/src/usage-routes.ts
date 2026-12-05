@@ -35,7 +35,7 @@ import {
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { refuseUnwritable } from "./helpers";
 import { meters, planUsage, readings } from "./schema";
-import { type UsageTier, checkCharging } from "./usage-tiers";
+import { checkCharging, type UsageTier } from "./usage-tiers";
 
 /**
  * Meters, what a plan charges for them, and the readings themselves.

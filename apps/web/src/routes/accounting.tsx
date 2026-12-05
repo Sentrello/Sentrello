@@ -2,19 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   type Account,
-  type ProfitAndLoss,
   api,
   hasModule,
   may,
+  type ProfitAndLoss,
 } from "../lib/api";
 import type { CustomField } from "../lib/crm-settings";
 import { CustomFields } from "../lib/custom-fields";
 import { Icon } from "../lib/icons";
 import {
+  listQueryString,
   PAGINATION_THRESHOLD,
   Pagination,
   SortMenu,
-  listQueryString,
   useArrivingFilters,
   useListState,
 } from "../lib/list-ui";
@@ -22,15 +22,20 @@ import { toCents } from "../lib/money";
 import { SavedViews } from "../lib/saved-views";
 import {
   Button,
+  businessToday,
   Card,
   ConfirmButton,
   Dialog,
   Empty,
   ErrorNote,
   Field,
+  formatCount,
+  formatDate,
+  formatMoney,
   Input,
   Loading,
   MenuItem,
+  muted,
   Page,
   PageActions,
   REFUSED,
@@ -44,11 +49,6 @@ import {
   Toolbar,
   Warning,
   Writable,
-  businessToday,
-  formatCount,
-  formatDate,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 
 /**
@@ -1913,7 +1913,10 @@ function EntryCard({
         label={`${entry.memo ?? "Entry"}, ${formatDate(entry.postedOn)}`}
       >
         {entry.lines.map((line, i) => (
-          <Row key={`${line.id}-${i}`}>
+          <Row
+            // biome-ignore lint/suspicious/noArrayIndexKey: `id` is the entry's, shared by all its lines
+            key={`${line.id}-${i}`}
+          >
             <td className="py-2">
               {line.accountCode ? (
                 <>

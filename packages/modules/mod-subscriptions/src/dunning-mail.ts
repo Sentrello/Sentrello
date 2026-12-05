@@ -15,9 +15,9 @@
  * neither needed nor checked. Routing a debt notice through the marketing
  * opt-in would let an unticked box silence an invoice.
  */
-import { calendarDay } from "@sentrello/module-sdk";
 
 import { formatMoney } from "@sentrello/email/templates";
+import { calendarDay } from "@sentrello/module-sdk";
 
 const escapeHtml = (s: string) =>
   s.replace(

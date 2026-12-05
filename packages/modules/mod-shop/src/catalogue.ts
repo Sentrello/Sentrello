@@ -7,12 +7,12 @@ import { onPreorder } from "./preorder";
 import { windowedPrices } from "./price-windows";
 import { takeComponents } from "./recipes";
 import {
-  shopOptionValues,
   shopOptions,
+  shopOptionValues,
   shopProducts,
   shopVariantPrices,
-  shopVariantValues,
   shopVariants,
+  shopVariantValues,
 } from "./schema";
 
 /**

@@ -1,4 +1,4 @@
-import { type Store, memoryStore } from "./offline";
+import { memoryStore, type Store } from "./offline";
 
 /**
  * The same store, kept where a closed tab cannot lose it.

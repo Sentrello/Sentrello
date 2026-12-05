@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import {
-  SENTRELLO_CREDIT,
   creditFooter,
   creditFor,
   instanceCredit,
+  SENTRELLO_CREDIT,
 } from "./credit";
 
 /**

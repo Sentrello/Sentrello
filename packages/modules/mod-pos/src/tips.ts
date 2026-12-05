@@ -19,9 +19,9 @@ import { postingAllowed } from "./books";
 import { cannotTakeOut, holdOpenDrawer, openDrawerFor } from "./drawers";
 import { type Share, splitGratuity } from "./gratuity";
 import {
-  type Tip,
   drawerEvents,
   settings as posSettings,
+  type Tip,
   tickets,
   tipShares,
   tips,

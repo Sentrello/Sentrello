@@ -5954,13 +5954,7 @@ function Figure({
   );
 }
 
-function Breakdown({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: AccountTotal[];
-}) {
+function Breakdown({ title, rows }: { title: string; rows: AccountTotal[] }) {
   if (rows.length === 0) {
     return (
       <p className="mb-2 text-sm" style={muted}>

@@ -1,4 +1,4 @@
-import { type DbTx, and, db, eq, isNull, schema } from "@sentrello/db";
+import { and, type DbTx, db, eq, isNull, schema } from "@sentrello/db";
 import { asIdOrNothing } from "@sentrello/db/request-values";
 import {
   type DiscountOutcome,
@@ -8,9 +8,9 @@ import {
 } from "./discounts";
 import {
   type AppliedChange,
+  applyProration,
   type ChangeTarget,
   type ProrationQuote,
-  applyProration,
   prorationPolicyFor,
   quoteChange,
   resolveTarget,

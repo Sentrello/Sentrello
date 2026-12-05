@@ -8,9 +8,9 @@ import { baseUrl } from "@sentrello/db/base-url";
 import { MOVED } from "@sentrello/db/concurrency";
 import { dayIn, dayOf } from "@sentrello/db/day";
 import {
-  InvoiceMoved,
   copyInvoice,
   holdInvoice,
+  InvoiceMoved,
   unmoved,
   voidInvoice,
 } from "@sentrello/db/documents";
@@ -19,7 +19,7 @@ import {
   postInvoiceIssued,
   reverseJournalEntries,
 } from "@sentrello/db/ledger";
-import { MoneyError, invoiceStatus } from "@sentrello/db/money";
+import { invoiceStatus, MoneyError } from "@sentrello/db/money";
 import { nextDocumentNumber } from "@sentrello/db/numbering";
 import { asText } from "@sentrello/db/text-columns";
 import { dayFrom, timezoneFor } from "@sentrello/db/timezone";

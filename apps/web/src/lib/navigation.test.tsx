@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type View, trailAfterOpening } from "./navigation";
+import { trailAfterOpening, type View } from "./navigation";
 
 /**
  * The trail is what lets a screen offer the way back, so its bookkeeping is

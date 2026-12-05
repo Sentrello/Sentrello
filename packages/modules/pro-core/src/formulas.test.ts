@@ -5,12 +5,12 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, inArray, schema, watchQueries } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import {
-  type SentrelloModule,
   createModuleApp,
   registerForTest,
+  type SentrelloModule,
 } from "@sentrello/module-sdk";
 import { fields as formulaFields } from "./formula-schema";
-import { type FormulaDef, computeFormulas } from "./formulas";
+import { computeFormulas, type FormulaDef } from "./formulas";
 import proCore from "./index";
 
 /**

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { db, eq, schema } from "@sentrello/db";
 import { dayIn } from "./day";
 import { raiseInvoice } from "./documents";
-import { PeriodClosedError, ensureAccount, postJournalEntry } from "./ledger";
+import { ensureAccount, PeriodClosedError, postJournalEntry } from "./ledger";
 import { dropOrganization, makeOrganization } from "./testing";
 
 /**

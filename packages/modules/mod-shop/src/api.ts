@@ -26,6 +26,22 @@
  */
 
 export {
+  catalogueFor,
+  /** Ownership, for a till that is handed ids it has to check are ours. */
+  ownsProduct,
+  priceIn,
+  productOfVariant,
+  /**
+   * What a scanner just read, resolved to one sellable variant or nothing.
+   *
+   * Here rather than as a route of its own, because the till is where a scan
+   * happens and the catalogue is where the answer lives. Unique per business,
+   * so it answers one thing or none — a scan that resolved to two would make
+   * the till pick one and be wrong half the time, at a counter, silently.
+   */
+  variantByBarcode,
+} from "./catalogue";
+export {
   type Checkout,
   checkoutByToken,
   createCheckout,
@@ -42,6 +58,7 @@ export {
   shopPlace,
   viewCheckout,
 } from "./checkout";
+export { freeToSell } from "./inventory";
 export {
   applyPaymentEvent,
   /**
@@ -76,21 +93,4 @@ export {
  * ledger is a customer and an accountant holding different documents.
  */
 export { apportion, spread } from "./pricing";
-export {
-  catalogueFor,
-  /** Ownership, for a till that is handed ids it has to check are ours. */
-  ownsProduct,
-  priceIn,
-  productOfVariant,
-  /**
-   * What a scanner just read, resolved to one sellable variant or nothing.
-   *
-   * Here rather than as a route of its own, because the till is where a scan
-   * happens and the catalogue is where the answer lives. Unique per business,
-   * so it answers one thing or none — a scan that resolved to two would make
-   * the till pick one and be wrong half the time, at a counter, silently.
-   */
-  variantByBarcode,
-} from "./catalogue";
-export { freeToSell } from "./inventory";
 export { settingsFor } from "./settings";

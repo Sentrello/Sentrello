@@ -2,17 +2,17 @@ import { decodeSpreadsheet } from "@sentrello/module-sdk/csv-read";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api";
-import { type Sheet, guessMapping, parseCsv } from "../lib/csv";
+import { guessMapping, parseCsv, type Sheet } from "../lib/csv";
 import {
   Button,
   Card,
   ErrorNote,
+  muted,
   Row,
   SectionHeading,
   Select,
   Table,
   Warning,
-  muted,
 } from "../lib/ui";
 
 /**

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ZipError, crc32, readZip, writeZip } from "./zip";
+import { crc32, readZip, writeZip, ZipError } from "./zip";
 
 const encode = (text: string) => new TextEncoder().encode(text);
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);

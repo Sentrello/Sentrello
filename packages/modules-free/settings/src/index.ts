@@ -6,8 +6,8 @@ import {
 import { db, schema } from "@sentrello/db";
 import { baseUrl } from "@sentrello/db/base-url";
 import {
-  MARKET_CURRENCIES,
   baseCurrencyLocked,
+  MARKET_CURRENCIES,
   setBaseCurrency,
 } from "@sentrello/db/currency";
 import { asTextOrNothing } from "@sentrello/db/request-values";

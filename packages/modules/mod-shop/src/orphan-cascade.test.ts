@@ -5,28 +5,28 @@ import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import { registerForTest } from "@sentrello/module-sdk";
 import shopModule from "./index";
 import {
-  shopAttributeValues,
   shopAttributes,
+  shopAttributeValues,
   shopCategories,
   shopCustomerSessions,
   shopCustomers,
   shopMedia,
-  shopOptionValues,
   shopOptions,
+  shopOptionValues,
   shopProductAttributeValues,
   shopProductCollections,
+  shopProducts,
   shopProductTypeAttributes,
   shopProductTypes,
-  shopProducts,
   shopVariantPrices,
-  shopVariantValues,
   shopVariants,
+  shopVariantValues,
 } from "./schema";
 import {
   shopStock,
   shopStockLayers,
-  shopWarehouseZones,
   shopWarehouses,
+  shopWarehouseZones,
 } from "./schema-inventory";
 import {
   shopCheckoutLines,

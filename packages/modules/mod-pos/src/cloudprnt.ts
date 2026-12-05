@@ -1,13 +1,13 @@
 import { and, asc, db, eq, inArray, lt, or, sql } from "@sentrello/db";
 import { asTextOrNothing } from "@sentrello/db/request-values";
 import {
+  callerKey,
   type ModuleContext,
   type RouteContext,
-  callerKey,
   rateLimit,
 } from "@sentrello/module-sdk";
 import { escpos } from "./escpos";
-import { type PrintJob, type Printer, printJobs, printers } from "./schema";
+import { type Printer, type PrintJob, printers, printJobs } from "./schema";
 
 /**
  * The printer that collects its own work.

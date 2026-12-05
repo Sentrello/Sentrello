@@ -18,7 +18,7 @@ import {
   webhookDeliveries,
   webhooks,
 } from "./schema";
-import { RETRY_MINUTES, deliverDue, fanOut } from "./webhooks";
+import { deliverDue, fanOut, RETRY_MINUTES } from "./webhooks";
 
 /**
  * The promise a webhook makes, proven: it fires when the thing happened, it
@@ -396,8 +396,8 @@ test("an endpoint's life is in the security ledger, its secret is not", async ()
     .where(eq(schema.securityEvents.organizationId, orgId));
   const created = events.find((e) => e.action === "links.webhook.created");
   const deleted = events.find((e) => e.action === "links.webhook.deleted");
-  expect((created?.detail as { url: string }).url).toBe(ENDPOINT);
-  expect((deleted?.detail as { url: string }).url).toBe(ENDPOINT);
+  expect((created?.detail as { url: string } | undefined)?.url).toBe(ENDPOINT);
+  expect((deleted?.detail as { url: string } | undefined)?.url).toBe(ENDPOINT);
   // Enough to investigate with, never enough to sign with.
   for (const event of events) {
     expect(JSON.stringify(event.detail)).not.toContain(hookSecret);

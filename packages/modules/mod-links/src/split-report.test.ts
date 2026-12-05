@@ -5,7 +5,7 @@ import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { registerForTest } from "@sentrello/module-sdk";
 import links from "./index";
-import { events, clicks, link as linkTable } from "./schema";
+import { clicks, events, link as linkTable } from "./schema";
 
 /**
  * Which destination won, which is the only question a split test asks.
