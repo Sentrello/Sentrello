@@ -48,8 +48,8 @@ export type Payload = PgColumn | { column: PgColumn; keys: string[] };
  * would have to know all four and would be wrong about the fifth.
  *
  * It errs wide: a log that merely *refers* to the erased person by id is
- * redacted too. That is the right direction to be wrong in — the reference is
- * to them — and it never leaves the organization, because the caller's
+ * redacted too. That is the right direction to be wrong in — the id points
+ * at them — and it never leaves the organization, because the caller's
  * `organizationId` is on the same `where`.
  *
  * Exported because a caller sometimes has to read the matching rows *before*
