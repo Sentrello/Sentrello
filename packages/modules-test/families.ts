@@ -31,3 +31,13 @@ export const MOD = family("mod-");
 
 /** Absolute paths of the `pro-*` packages. */
 export const PRO = family("pro-");
+
+/**
+ * Where `request-values-are-read` walks: the `pro-*` family, where it began,
+ * and each module brought under it since. It grows a few modules at a time,
+ * each with its findings fixed, until it is every module (#70).
+ */
+export const SWEPT = [
+  ...PRO,
+  ...["mod-documents", "mod-links"].map((name) => join(MODULES, name)),
+];

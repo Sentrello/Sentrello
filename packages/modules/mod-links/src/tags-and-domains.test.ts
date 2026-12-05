@@ -260,6 +260,10 @@ test("a link edit of the wrong shape is refused, not quietly cleared", async () 
   for (const wrong of [
     { geo: "US" },
     { testVariants: "half" },
+    // A list whose entries aren't objects: `null.url` used to answer 500.
+    { testVariants: [null, null] },
+    { testVariants: ["https://a.test", "https://b.test"] },
+    { testVariants: [[], []] },
     { previewImageUrl: "not a picture" },
     { cloak: "yes" },
   ]) {
