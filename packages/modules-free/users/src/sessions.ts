@@ -13,8 +13,8 @@ import { effectiveRoles, twoFactorRequired } from "./roles";
 /**
  * Which devices are signed in, and getting one of them out.
  *
- * The reference puts this in front of the administrator and in front of the person
- * themselves, and both are right. Somebody who has left a laptop on a train
+ * This is in front of the administrator and in front of the person themselves,
+ * and both are right. Somebody who has left a laptop on a train
  * wants to end that session without waiting for anybody; an administrator
  * whose foreman has just been dismissed wants every device of theirs out now.
  */
