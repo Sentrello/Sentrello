@@ -86,6 +86,14 @@ const isGroup = (node: SegmentRule | SegmentGroup): node is SegmentGroup =>
  * be plain: fields are known, operators fit their field, values are present
  * where the operator needs one and numeric where it compares numbers.
  */
+/**
+ * A segment somebody sent, as the group it was checked to be, or why it is
+ * not one. The routes store and count what this returns, never the raw body.
+ */
+export function readSegment(node: unknown): SegmentGroup | string {
+  return invalidSegment(node) ?? (node as SegmentGroup);
+}
+
 export function invalidSegment(
   node: unknown,
   depth = 0,
@@ -387,8 +395,10 @@ export function registerSegments(ctx: ModuleContext) {
         definition?: unknown;
         listIds?: unknown;
       };
-      const why = invalidSegment(body.definition);
-      if (why) return c.json({ error: why }, 400);
+      const definition = readSegment(body.definition);
+      if (typeof definition === "string") {
+        return c.json({ error: definition }, 400);
+      }
 
       const asked = Array.isArray(body.listIds)
         ? body.listIds.filter((id) => typeof id === "string" && UUID.test(id))
@@ -407,7 +417,7 @@ export function registerSegments(ctx: ModuleContext) {
       const people = await audienceIds(
         orgId,
         chosen,
-        segmentCondition(body.definition as SegmentGroup),
+        segmentCondition(definition),
       );
       return c.json({ total: people.length });
     },
@@ -425,8 +435,10 @@ export function registerSegments(ctx: ModuleContext) {
       };
       const name = asText(body.name, "name").trim();
       if (!name) return c.json({ error: "a segment needs a name" }, 400);
-      const why = invalidSegment(body.definition);
-      if (why) return c.json({ error: why }, 400);
+      const definition = readSegment(body.definition);
+      if (typeof definition === "string") {
+        return c.json({ error: definition }, 400);
+      }
 
       try {
         const [made] = await db
@@ -434,7 +446,8 @@ export function registerSegments(ctx: ModuleContext) {
           .values({
             organizationId: orgId,
             name,
-            definition: body.definition as Record<string, unknown>,
+            // Spread: the column is typed as any object, which an interface is not.
+            definition: { ...definition },
           })
           .returning();
         return c.json({ segment: made }, 201);
@@ -464,9 +477,11 @@ export function registerSegments(ctx: ModuleContext) {
         patch.name = name;
       }
       if (body.definition !== undefined) {
-        const why = invalidSegment(body.definition);
-        if (why) return c.json({ error: why }, 400);
-        patch.definition = body.definition;
+        const definition = readSegment(body.definition);
+        if (typeof definition === "string") {
+          return c.json({ error: definition }, 400);
+        }
+        patch.definition = definition;
       }
 
       try {

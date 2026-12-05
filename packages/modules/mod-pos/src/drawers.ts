@@ -12,6 +12,7 @@ import {
 } from "@sentrello/db/ledger";
 import {
   asStoredCents,
+  asTextOrNothing,
   asWholeNumberOrNothing,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
@@ -249,7 +250,7 @@ export function registerDrawers(ctx: ModuleContext) {
         .values({
           organizationId: orgId,
           userId,
-          terminalId: body.terminalId ?? null,
+          terminalId: asTextOrNothing(body.terminalId, "terminalId"),
           openingFloatCents: float,
           // A drawer pulled while the till is rehearsing is counted and balanced
           // like any other, and its difference is nobody's to write off.

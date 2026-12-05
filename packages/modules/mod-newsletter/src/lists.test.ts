@@ -532,6 +532,18 @@ test("a choice, a name, tags or attributes of the wrong kind are refused, not de
     );
     expect(res.status, JSON.stringify(wrong)).toBe(400);
   }
+  // Added by hand, a list passed `typeof === "object"` and was kept as the
+  // attributes, and a word was dropped with a 201.
+  for (const attribs of [["vip"], "vip", 5]) {
+    const res = await send("POST", "/api/newsletter/subscribers", {
+      email: `attribs-${suffix}@example.test`,
+      attribs,
+    });
+    expect(res.status, JSON.stringify(attribs)).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain(
+      "attribs",
+    );
+  }
 
   // The mail server's numbers and words: `{}` for a port used to keep 587 and
   // answer 200, and "tsl" for tls kept starttls.

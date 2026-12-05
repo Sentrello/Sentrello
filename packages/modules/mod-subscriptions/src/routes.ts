@@ -58,6 +58,7 @@ import {
   asFlag,
   asIdOrNothing,
   asStoredCents,
+  asTextOrNothing,
   asWholeNumber,
   fits,
 } from "@sentrello/db/request-values";
@@ -269,7 +270,7 @@ export function registerSubscriptions(ctx: ModuleContext) {
         .values({
           organizationId: orgId,
           name,
-          description: (body.description as string) ?? null,
+          description: asTextOrNothing(body.description, "description"),
           unitPriceCents: unitPriceCents as number,
           unit: "subscription",
           kind: "service",
@@ -711,7 +712,7 @@ export function registerSubscriptions(ctx: ModuleContext) {
           organizationId: orgId,
           kind: "subscription",
           contactId,
-          name: (body.name as string) ?? plan?.name ?? null,
+          name: asTextOrNothing(body.name, "name") ?? plan?.name ?? null,
           planItemId,
           quantity,
           unitPriceCents,
@@ -731,7 +732,7 @@ export function registerSubscriptions(ctx: ModuleContext) {
           startedAt: startsOn,
           trialEndsAt,
           autoSend: asFlag(body.autoSend, "autoSend", false),
-          externalRef: (body.externalRef as string) ?? null,
+          externalRef: asTextOrNothing(body.externalRef, "externalRef"),
         })
         .returning();
 
@@ -993,7 +994,8 @@ export function registerSubscriptions(ctx: ModuleContext) {
       if (body.autoSend !== undefined)
         patch.autoSend = asFlag(body.autoSend, "autoSend");
       if (body.externalRef !== undefined) {
-        patch.externalRef = body.externalRef || null;
+        patch.externalRef =
+          asTextOrNothing(body.externalRef, "externalRef") || null;
       }
 
       /**

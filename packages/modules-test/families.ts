@@ -43,7 +43,10 @@ export const SWEPT = [
     "mod-docs",
     "mod-documents",
     "mod-links",
+    "mod-newsletter",
+    "mod-pos",
     "mod-scheduling",
     "mod-seo",
+    "mod-subscriptions",
   ].map((name) => join(MODULES, name)),
 ];
