@@ -954,6 +954,40 @@ test("a body of null, a number or text is a 400, not a 500", async () => {
   }
 });
 
+/*
+ * And sign-in still reads its own body. Behind a real socket a request body is
+ * a stream, and a cloned one wrapped in `new Request(raw, …)` never yields it,
+ * which is how the check above first hung every sign-in. `server.fetch` with a
+ * string body does not show it, so this one goes through a listening server.
+ */
+test("sign-in still reads its body after the body check", async () => {
+  const server = (await import("./index")).default;
+  const listening = Bun.serve({
+    port: 0,
+    fetch: (req, bun) => server.fetch(req, bun),
+  });
+  try {
+    const res = await fetch(
+      `http://localhost:${listening.port}/api/auth/sign-in/email`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: process.env.SENTRELLO_BASE_URL ?? "http://localhost",
+        },
+        body: JSON.stringify({
+          email: "nobody@example.test",
+          password: "not-the-password",
+        }),
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    expect(res.status).toBe(401);
+  } finally {
+    listening.stop(true);
+  }
+});
+
 /**
  * A change that changes nothing is the caller's mistake too.
  *

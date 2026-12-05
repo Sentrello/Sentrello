@@ -341,10 +341,17 @@ app.use("*", async (c, next) => {
  * destructured, so it answered 500 from every one of them. Read from a clone,
  * so a webhook that checks a signature over the raw bytes still reads them;
  * a body that does not parse is left to the route and the SyntaxError above.
+ *
+ * Not for `/api/auth/*`. That handler wraps the request in `new Request(raw,
+ * …)`, and under Bun 1.3.14 a request that has been cloned and is then wrapped
+ * that way never yields its body: sign-in hung until the browser gave up.
+ * Better Auth reads its own bodies. Known limit: another route that wraps
+ * `c.req.raw` the same way would hang too, and there is none today.
  */
 app.use("/api/*", async (c, next) => {
   const type = c.req.header("content-type") ?? "";
   if (!type.toLowerCase().startsWith("application/json")) return next();
+  if (c.req.path.startsWith("/api/auth/")) return next();
   const text = await c.req.raw.clone().text();
   let body: unknown = {};
   try {
