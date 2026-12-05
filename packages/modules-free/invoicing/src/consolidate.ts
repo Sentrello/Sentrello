@@ -10,7 +10,7 @@ import { invoiceDefaultsFor } from "@sentrello/db/documents";
 import { ownedContact } from "@sentrello/db/ledger";
 import { MoneyError } from "@sentrello/db/money";
 import { nextDocumentNumber } from "@sentrello/db/numbering";
-import { asTextOrNothing } from "@sentrello/db/request-values";
+import { asList, asTextOrNothing } from "@sentrello/db/request-values";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import {
@@ -62,11 +62,12 @@ export function registerConsolidate(ctx: ModuleContext) {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as ConsolidateBody;
 
-      const ids = Array.isArray(body.invoiceIds)
-        ? (body.invoiceIds as unknown[]).filter(
-            (id): id is string => typeof id === "string" && id.length > 0,
-          )
-        : [];
+      const ids =
+        body.invoiceIds === undefined || body.invoiceIds === null
+          ? []
+          : asList(body.invoiceIds, "invoiceIds").filter(
+              (id): id is string => typeof id === "string" && id.length > 0,
+            );
       if (ids.length < 2) {
         return c.json({ error: "pick at least two drafts to merge" }, 400);
       }
