@@ -20,7 +20,7 @@
     "@sentrello/module-sdk": "*"
   },
   "devDependencies": {
-    "@happy-dom/global-registrator": "^20.14.5",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@sentrello/db": "*",
     "@sentrello/module-crm": "*",
     "@sentrello/module-sdk": "*",
