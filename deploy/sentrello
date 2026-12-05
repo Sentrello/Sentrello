@@ -265,6 +265,14 @@ matches_release_sum() {
   fi
 }
 
+# Stop unless $1 is a published release: fetch its checksums.txt into the
+# directory $2 and check it as fetch_release_sums does. Every command that
+# moves an instance to a version it hasn't run asks this before it pulls.
+require_release() {
+  fetch_release_sums "${RELEASES}/download/v$1" "$2" "$1" \
+    || die "${1} has no release that can be checked, so nothing was pulled or changed. Releases are listed at ${RELEASES}"
+}
+
 # This script is written once, by install.sh, and never again.
 #
 # So every fix made here reaches new installs only. Two are already in this
@@ -291,15 +299,11 @@ matches_release_sum() {
 #     an instance that is on the new release with an older management script is
 #     in a worse place if this is allowed to fail the whole command.
 refresh_cli() {
-  local version="$1" target new CLI_SUDO base url sums
+  local version="$1" sums="$2" target new CLI_SUDO url
   target="$(command -v sentrello 2>/dev/null || echo /usr/local/bin/sentrello)"
-  # From the release just installed, so the command matches the app it manages.
-  if printf '%s' "$version" | grep -qE '^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$'; then
-    base="${RELEASES}/download/v${version}"
-  else
-    base="${RELEASES}/latest/download"
-  fi
-  url="${base}/sentrello"
+  # From the release just installed, so the command matches the app it manages,
+  # checked against the list require_release already fetched and checked.
+  url="${RELEASES}/download/v${version}/sentrello"
   new="$(dirname "$target")/.sentrello.new"
 
   # The same decision install.sh makes, with one difference: `-n`, so a host
@@ -312,8 +316,11 @@ refresh_cli() {
     CLI_SUDO="sudo -n"
   fi
 
-  ${CLI_SUDO:-} curl -fsSL --max-time 30 "$url" \
-    -o "$new" 2>/dev/null || return 0
+  if ! ${CLI_SUDO:-} curl -fsSL --max-time 30 "$url" -o "$new" 2>/dev/null; then
+    ${CLI_SUDO:-} rm -f "$new"
+    info "could not download the sentrello command from ${url}, so the one here was left as it was"
+    return 0
+  fi
   if ! bash -n "$new" 2>/dev/null; then
     ${CLI_SUDO:-} rm -f "$new"
     return 0
@@ -322,16 +329,13 @@ refresh_cli() {
     ${CLI_SUDO:-} rm -f "$new"
     return 0
   fi
-  sums="$(mktemp -d)"
-  if ! fetch_release_sums "$base" "$sums" "$version" || ! matches_release_sum "$new" sentrello "$sums"; then
-    rm -rf "$sums"
+  if ! matches_release_sum "$new" sentrello "$sums"; then
     ${CLI_SUDO:-} rm -f "$new"
     info "the sentrello command was left as it was, and still manages this instance."
     info "To replace it by hand once you have checked the file yourself:"
     info "  curl -fsSL ${url} -o sentrello.new && sudo install -m 755 sentrello.new ${target}"
     return 0
   fi
-  rm -rf "$sums"
   ${CLI_SUDO:-} chmod 0755 "$new" 2>/dev/null || true
   if ${CLI_SUDO:-} mv "$new" "$target" 2>/dev/null; then
     info "the sentrello command was updated too"
@@ -712,18 +716,6 @@ case "${1:-status}" in
       die "not a version number: $WANT"
     fi
 
-    # Before anything is pulled or migrated. Migrations are additive, but they
-    # are not reversible, and the machine this runs on is one neither the owner
-    # nor we can easily recover if an update goes wrong halfway. A failed dump
-    # stops the update rather than warning and carrying on — the whole point is
-    # to not be holding nothing when it matters.
-    if [ -z "$NO_BACKUP" ]; then
-      make_backup pre-update || die "not updating without a backup (override with --no-backup)"
-      # The update takes one of these every time, so without pruning they grow
-      # until the disk is full.
-      prune_backups pre-update
-    fi
-
     # An instance installed before the version became a variable has the tag
     # baked into its compose file, where nothing can move it. Repair it here,
     # or update would go on quietly reinstalling the same version forever.
@@ -743,18 +735,23 @@ case "${1:-status}" in
     # that worked" possible, and what lets the app in the browser offer an
     # update rather than have one arrive on the next restart.
     #
+    # A named version wins over what GitHub happens to call latest right now:
+    # someone pressed a button that said 0.2.1, and a newer release appearing
+    # in the seconds since must not silently arrive instead. So GitHub is only
+    # asked when nothing was named.
+    #
     # An `if`, not `[ … ] && …`. Under `set -e` the short form *exits the
     # script* when the test fails, so an empty answer made `update` print
-    # nothing after "Updating Sentrello" and do nothing. Unreachable leaves
-    # TARGET as :latest, which still updates: an instance that cannot reach
-    # GitHub must not be an instance that cannot update.
-    TARGET="latest"
-    served="$(latest_release)"
-    if [ -n "$served" ]; then TARGET="$served"; fi
-
-    # A named version wins over what GitHub happens to call latest right now: someone pressed a button that said 0.2.1, and a newer release
-    # appearing in the seconds since must not silently arrive instead.
-    if [ -n "$WANT" ]; then TARGET="$WANT"; fi
+    # nothing after "Updating Sentrello" and do nothing. Unreachable used to
+    # fall back to the `latest` tag; it stops now, with a reason, because
+    # `latest` has no release to check it against (below).
+    TARGET="$WANT"
+    if [ -z "$TARGET" ]; then
+      TARGET="$(latest_release)"
+      if [ -z "$TARGET" ]; then
+        die "could not ask GitHub which release is newest, so nothing was changed. Try again later, or name the release: sentrello update <version>"
+      fi
+    fi
     # Asked by name, any version goes, except back across a major release:
     # that runs an older release's migrations over a newer schema.
     if [ -n "$WANT" ]; then refuse_older_major "$TARGET" "$(current_version)"; fi
@@ -762,7 +759,7 @@ case "${1:-status}" in
     # "The newest release" never means an older one. Asked by name, any
     # version goes; asked for whatever is newest, an instance already ahead of
     # it, on a pre-release for instance, stays where it is.
-    if [ -z "$WANT" ] && [ "$TARGET" != latest ]; then
+    if [ -z "$WANT" ]; then
       now="$(curl -s --max-time 5 "http://127.0.0.1:${HOST_PORT}/healthz" 2>/dev/null \
         | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true)"
       if [ -n "$now" ] && ! version_newer "$TARGET" "$now"; then
@@ -777,6 +774,27 @@ case "${1:-status}" in
     # own predecessor, which would make rollback a no-op exactly when it is
     # needed.
     PREVIOUS="${SENTRELLO_VERSION:-}"
+
+    # Only a published release, and before anything is pulled. A tag can have
+    # a signed image and no release: 2.0.0-rc.3 is one, and `update 2.0.0-rc.3`
+    # pulled it, ran it, said done and left a command nothing could check.
+    # The release's checksums.txt, naming this version and signed when cosign
+    # is here, is what makes it a release; it also checks the command below.
+    RELEASE_SUMS="$(mktemp -d)"
+    trap 'rm -rf "$RELEASE_SUMS"' EXIT
+    require_release "$TARGET" "$RELEASE_SUMS"
+
+    # Before anything is pulled or migrated. Migrations are additive, but they
+    # are not reversible, and the machine this runs on is one neither the owner
+    # nor we can easily recover if an update goes wrong halfway. A failed dump
+    # stops the update rather than warning and carrying on — the whole point is
+    # to not be holding nothing when it matters.
+    if [ -z "$NO_BACKUP" ]; then
+      make_backup pre-update || die "not updating without a backup (override with --no-backup)"
+      # The update takes one of these every time, so without pruning they grow
+      # until the disk is full.
+      prune_backups pre-update
+    fi
 
     info "updating to ${TARGET}…"
     $ENGINE pull "${CORE_IMAGE:-ghcr.io/sentrello/core}:${TARGET}" >/dev/null \
@@ -816,7 +834,7 @@ case "${1:-status}" in
     # way back.
     prune_old_core_images "$TARGET" "$PREVIOUS" || true
 
-    refresh_cli "$TARGET"
+    refresh_cli "$TARGET" "$RELEASE_SUMS"
     info "done"
     ;;
 
@@ -874,6 +892,18 @@ case "${1:-status}" in
     # Not across a major release, and not when the current one is unknown.
     refuse_older_major "$TARGET" "$(current_version)"
 
+    # The recorded previous version ran here before, installed by an update or
+    # the installer that checked it then, and its image is kept for this. Going
+    # back to it asks for no release files, and uses the kept image when the
+    # registry can't be reached, which is often when a rollback is wanted. Any
+    # other version is a switch to something this instance has never run, so
+    # it has to be a release, the same as for update.
+    if [ "$TARGET" != "${SENTRELLO_PREVIOUS_VERSION:-}" ]; then
+      RELEASE_SUMS="$(mktemp -d)"
+      trap 'rm -rf "$RELEASE_SUMS"' EXIT
+      require_release "$TARGET" "$RELEASE_SUMS"
+    fi
+
     # Taken before rolling back as well as before updating. Going back is also
     # a change, and if the owner later decides the rollback was the mistake,
     # this is the copy of the state they were in.
@@ -883,8 +913,11 @@ case "${1:-status}" in
     fi
 
     info "going back to ${TARGET}…"
-    $ENGINE pull "${CORE_IMAGE:-ghcr.io/sentrello/core}:${TARGET}" >/dev/null \
-      || die "could not pull ${TARGET} — it may no longer be published"
+    if ! $ENGINE pull "${CORE_IMAGE:-ghcr.io/sentrello/core}:${TARGET}" >/dev/null; then
+      $ENGINE image inspect "${CORE_IMAGE:-ghcr.io/sentrello/core}:${TARGET}" >/dev/null 2>&1 \
+        || die "could not pull ${TARGET} — it may no longer be published"
+      info "could not reach the registry, so the copy of ${TARGET} already here is used"
+    fi
 
     # The versions trade places: after this, "previous" is the release just
     # left, and running rollback again undoes the rollback. Someone who rolls

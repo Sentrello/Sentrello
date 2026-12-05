@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sentrello installer, attached to every release on GitHub.
 #
-#   curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+#   curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v<version>/install.sh | bash
 #
 # Installs a self-hosted Sentrello instance: checks the container engine, asks
 # for a domain and an administrator, generates secrets, pulls the image (which
@@ -50,9 +50,19 @@ UNIT_DIR="${SENTRELLO_UNIT_DIR:-/etc/systemd/system}"
 RELEASES="${SENTRELLO_RELEASES_URL:-https://github.com/Sentrello/Sentrello/releases}"
 RELEASES_API="${SENTRELLO_RELEASES_API:-https://api.github.com/repos/Sentrello/Sentrello/releases/latest}"
 CORE_IMAGE="${SENTRELLO_CORE_IMAGE:-ghcr.io/sentrello/core}"
-# Resolved below from the latest release when it is not named explicitly. Kept
-# as a variable here so `SENTRELLO_VERSION=2.0.0 curl … | bash` still pins.
-VERSION="${SENTRELLO_VERSION:-}"
+# The release this copy was published in. The release workflow writes it into
+# the install.sh it attaches, so the installer from vX installs vX, release
+# candidates included, which GitHub's "latest" never points at. Empty here in
+# the repository, where the latest release is asked for below instead.
+RELEASE_VERSION=""
+# `SENTRELLO_VERSION=2.0.0 curl … | bash` still pins whatever this copy says.
+VERSION="${SENTRELLO_VERSION:-$RELEASE_VERSION}"
+# This installer's own address, for the messages that say to run it again.
+if [ -n "$RELEASE_VERSION" ]; then
+  INSTALLER_URL="${RELEASES}/download/v${RELEASE_VERSION}/install.sh"
+else
+  INSTALLER_URL="${RELEASES}/latest/download/install.sh"
+fi
 # The loopback port the app binds. Override when something else already has 3000.
 HTTP_PORT="${SENTRELLO_HTTP_PORT:-3000}"
 # The database this instance owns. Overridable because a machine can hold more
@@ -282,7 +292,7 @@ if [ -n "${FREE_MB:-}" ] && [ "$FREE_MB" -lt 2048 ] 2>/dev/null; then
   die "only ${FREE_MB}MB free where $SENTRELLO_HOME lives. Sentrello needs about
     2GB for the images, and room after that for your data. Free some space, or
     install somewhere larger:
-      curl -fsSL ${RELEASES}/latest/download/install.sh | SENTRELLO_HOME=/srv/sentrello bash"
+      curl -fsSL ${INSTALLER_URL} | SENTRELLO_HOME=/srv/sentrello bash"
 fi
 
 ENV_FILE="$SENTRELLO_HOME/secrets/.env"
@@ -567,7 +577,7 @@ if ! $COMPOSE up -d; then
   die "could not start the stack — see the error above.
     A common cause: something else on this machine is already using port
     ${HTTP_PORT}. Free it, or install on a different port:
-      curl -fsSL ${RELEASES}/latest/download/install.sh | SENTRELLO_HTTP_PORT=3001 bash"
+      curl -fsSL ${INSTALLER_URL} | SENTRELLO_HTTP_PORT=3001 bash"
 fi
 
 info "waiting for the database…"

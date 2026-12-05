@@ -171,6 +171,30 @@ check    "the bundles folder is made"     "$([ -d "$HOME_DIR/opt/bundles" ] && e
 contains "and mounted into the app"       "$(cat "$HOME_DIR/opt/docker-compose.yml")" "./bundles:/bundles"
 contains "and named to the loader"        "$(cat "$HOME_DIR/opt/docker-compose.yml")" "SENTRELLO_BUNDLES_DIR: /bundles"
 
+# --- the installer from a release installs that release ----------------------
+#
+# GitHub's "latest" never points at a release candidate, so 2.0.0-rc.4's own
+# install.sh asked for latest and installed 1.17.15. The release workflow
+# writes the version into the copy it publishes; this is that copy.
+setup
+sed 's/^RELEASE_VERSION=""$/RELEASE_VERSION="0.9.5"/' "$INSTALL" > "$HOME_DIR/install.sh"
+out="$(INSTALL="$HOME_DIR/install.sh" run_install SENTRELLO_DOMAIN=books.example.com \
+        SENTRELLO_ADMIN_EMAIL=owner@example.com)"
+check    "a stamped installer pins its own release" "$(dotenv . SENTRELLO_VERSION)" "0.9.5"
+contains "and pulls it"                    "$(cat "$PULLED")" "ghcr.io/sentrello/core:0.9.5"
+contains "and takes the command from it"   "$(cat "$URLS")" \
+  "github.com/Sentrello/Sentrello/releases/download/v0.9.5/sentrello"
+case "$(cat "$URLS")" in
+  *api.github.com*) bad "and never asks GitHub which release is latest" ;;
+  *) ok "and never asks GitHub which release is latest" ;;
+esac
+# A version named on the command line still wins.
+setup
+sed 's/^RELEASE_VERSION=""$/RELEASE_VERSION="0.9.5"/' "$INSTALL" > "$HOME_DIR/install.sh"
+out="$(INSTALL="$HOME_DIR/install.sh" run_install SENTRELLO_VERSION=0.9.1 \
+        SENTRELLO_DOMAIN=books.example.com SENTRELLO_ADMIN_EMAIL=owner@example.com)"
+check    "SENTRELLO_VERSION still wins over the stamp" "$(dotenv . SENTRELLO_VERSION)" "0.9.1"
+
 # --- the second run ----------------------------------------------------------
 #
 # People re-run installers: after a failure, after a reboot, because a web page

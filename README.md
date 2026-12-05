@@ -42,7 +42,8 @@
 On any Linux server with Docker or Podman:
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+V=2.0.0-rc.4
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | SENTRELLO_VERSION=$V bash
 ```
 
 **Podman needs a compose provider** — `dnf install podman-compose`, `apt

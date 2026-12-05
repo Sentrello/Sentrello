@@ -1,7 +1,8 @@
 # Running Sentrello yourself
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+V=2.0.0-rc.4
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | SENTRELLO_VERSION=$V bash
 ```
 
 The installer asks two questions, the domain and an administrator email, then
@@ -120,7 +121,8 @@ it out of `/opt` entirely, set the directory yourself and no privileges are
 needed at all:
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | SENTRELLO_HOME=~/sentrello bash
+V=2.0.0-rc.4
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | SENTRELLO_VERSION=$V SENTRELLO_HOME=~/sentrello bash
 ```
 
 Running the whole thing as root works and is what most single-purpose servers

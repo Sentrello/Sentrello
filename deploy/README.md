@@ -17,7 +17,8 @@ Settings, and the image they all run.
 ## Installing
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+V=2.0.0-rc.4
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | SENTRELLO_VERSION=$V bash
 ```
 
 You'll be asked for a domain and an administrator email. That's all it needs.
@@ -34,8 +35,9 @@ Cloud-init, Ansible, a CI job. The prompts read from `/dev/tty` so that
 answers up front:
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh \
-  | SENTRELLO_UNATTENDED=1 \
+V=2.0.0-rc.4
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh \
+  | SENTRELLO_UNATTENDED=1 SENTRELLO_VERSION=$V \
     SENTRELLO_DOMAIN=books.example.com \
     SENTRELLO_ADMIN_EMAIL=you@example.com \
     bash
