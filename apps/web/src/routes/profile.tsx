@@ -522,16 +522,17 @@ export function TwoFactor({ onEnabled }: { onEnabled?: () => void } = {}) {
     const { data, error } = await authClient.twoFactor.enable({ password });
     setBusy(false);
     setPassword("");
-    if (error) {
-      setError(error.message ?? "That did not work");
+    // Only an authenticator-app answer carries the URI and backup codes; an
+    // "otp" one (a code by email) has nothing for this screen to show.
+    if (error || data?.method !== "totp") {
+      setError(error?.message ?? "That did not work");
       return;
     }
     // The URI is what the QR encodes; the secret inside it is what somebody
     // types when they are setting the app up on this very machine.
-    const totpUri = data?.totpURI ?? "";
-    setUri(totpUri);
-    setSecret(new URL(totpUri).searchParams.get("secret"));
-    setBackupCodes(data?.backupCodes ?? []);
+    setUri(data.totpURI);
+    setSecret(new URL(data.totpURI).searchParams.get("secret"));
+    setBackupCodes(data.backupCodes);
   }
 
   async function confirm() {

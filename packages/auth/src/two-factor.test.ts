@@ -40,6 +40,9 @@ test("enabling hands back codes but leaves 2FA off until one is proved", async (
     body: { password },
     headers,
   });
+  // 1.7 answers with the method it set up; with none asked for, that is an app.
+  expect(enabled.method).toBe("totp");
+  if (enabled.method !== "totp") throw new Error(`enabled ${enabled.method}`);
 
   expect(enabled.totpURI).toContain("otpauth://totp/");
   // A secret to type in, since there is no QR code to scan.
