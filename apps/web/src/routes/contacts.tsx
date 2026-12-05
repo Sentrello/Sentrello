@@ -583,8 +583,9 @@ function BulkActions({
           done += 1;
         } catch (err) {
           // A plain Error is drawn as "Something went wrong", which hid the
-          // count; ErrorNote prints what is on `serverMessage`.
-          const said = `${done} of ${count} tagged, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${count} tagged, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
           throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
@@ -617,7 +618,8 @@ function BulkActions({
           // stopping halfway through a selection of forty.
           refused.push(
             (err as { serverMessage?: string }).serverMessage ??
-              (err as Error).message,
+              // Not `message`: on a bare 500 that is the request's log line.
+              "One could not be deleted.",
           );
         }
       }

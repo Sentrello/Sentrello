@@ -12,7 +12,12 @@ import { createRoot } from "react-dom/client";
 import { NavigationProvider } from "../lib/navigation";
 import { Invoices } from "./invoices";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * The invoice list, as somebody chasing money reads it.
@@ -52,11 +57,14 @@ function invoice(over: Record<string, unknown>) {
 let rows: unknown[] = [];
 let calls: { url: string; method: string }[] = [];
 let refuseDeleteOf = "";
+/** A delete that fails the way a crash does: a 500 with no sentence. */
+let crashOn = "";
 
 const realFetch = globalThis.fetch;
 beforeEach(() => {
   calls = [];
   refuseDeleteOf = "";
+  crashOn = "";
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
@@ -79,6 +87,9 @@ beforeEach(() => {
     ) {
       status = 403;
       body = { error: "Not yours to delete" };
+    } else if (method === "DELETE" && crashOn && path.endsWith(crashOn)) {
+      status = 500;
+      body = {};
     }
     return new Response(JSON.stringify(body), {
       status,
@@ -109,6 +120,11 @@ async function draw() {
     );
   });
   await settle();
+  // And on until the screen is past its loading line: the shared runner is
+  // many times slower than a laptop, and a fixed wait alone was not enough.
+  for (let i = 0; i < 100 && node.textContent?.includes("Loading…"); i++) {
+    await settle();
+  }
   return {
     node,
     stop: () => {
@@ -263,6 +279,36 @@ test("a delete refused part-way says how many went first", async () => {
   await act(async () => button(node, "Really delete 2")?.click());
   await settle();
   expect(node.textContent).toContain("1 of 2 deleted");
+  stop();
+});
+
+/**
+ * And when the server says nothing at all. The fallback was the error's own
+ * message, which for a bare 500 is the request's log line
+ * ("DELETE /api/invoices/b failed") — the thing this note exists to keep
+ * off the screen.
+ */
+test("a delete that crashes part-way says so without the request line", async () => {
+  rows = [
+    invoice({ id: "a", number: "INV-0001" }),
+    invoice({ id: "b", number: "INV-0002" }),
+  ];
+  crashOn = "/b";
+  const { node, stop } = await draw();
+  for (const n of ["INV-0001", "INV-0002"]) {
+    act(() =>
+      node
+        .querySelector<HTMLInputElement>(`[aria-label="Select ${n}"]`)
+        ?.click(),
+    );
+  }
+  act(() => button(node, "Delete")?.click());
+  await act(async () => button(node, "Really delete 2")?.click());
+  await settle();
+  expect(node.textContent).toContain(
+    "1 of 2 deleted, then: the next one failed",
+  );
+  expect(node.textContent).not.toContain("/api/invoices");
   stop();
 });
 

@@ -11,7 +11,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ContactDuplicates } from "./contacts-duplicates";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * Proposed duplicates, and which way round a merge goes.
@@ -72,6 +77,11 @@ async function draw() {
     );
   });
   await settle();
+  // And on until the screen is past its loading line: the shared runner is
+  // many times slower than a laptop, and a fixed wait alone was not enough.
+  for (let i = 0; i < 100 && node.textContent?.includes("Loading…"); i++) {
+    await settle();
+  }
   return {
     node,
     stop: () => {

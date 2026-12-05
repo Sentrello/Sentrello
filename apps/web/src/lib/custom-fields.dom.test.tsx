@@ -12,7 +12,12 @@ import type { CustomField } from "./crm-settings";
 import { CustomFieldEditor, CustomFields, CustomValues } from "./custom-fields";
 import { type } from "./typing";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * A business's own fields: filled in on a form, shown on the record, and

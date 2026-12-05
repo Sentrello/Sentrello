@@ -12,7 +12,12 @@ import { createRoot } from "react-dom/client";
 import { NavigationProvider } from "../lib/navigation";
 import { InvoicingDashboard } from "./invoicing-dashboard";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * The invoicing dashboard: the figures, what is late, what is unsent, and the
@@ -62,9 +67,14 @@ async function draw() {
       </QueryClientProvider>,
     );
   });
-  await act(async () => {
-    await new Promise((done) => setTimeout(done, 30));
-  });
+  // Until the screen is past its loading line: the shared runner is many
+  // times slower than a laptop, and one fixed wait was not enough there.
+  for (let i = 0; i < 100; i++) {
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 30));
+    });
+    if (!node.textContent?.includes("Loading…")) break;
+  }
   return {
     node,
     stop: () => {

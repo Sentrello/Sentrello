@@ -213,8 +213,9 @@ function Products() {
           done += 1;
         } catch (err) {
           // A plain Error is drawn as "Something went wrong", which hid the
-          // count; ErrorNote prints what is on `serverMessage`.
-          const said = `${done} of ${ids.length} changed, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${ids.length} changed, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
           throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
@@ -231,8 +232,9 @@ function Products() {
           done += 1;
         } catch (err) {
           // A plain Error is drawn as "Something went wrong", which hid the
-          // count; ErrorNote prints what is on `serverMessage`.
-          const said = `${done} of ${ids.length} deleted, then: ${(err as { serverMessage?: string }).serverMessage ?? (err as Error).message}`;
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${ids.length} deleted, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
           throw Object.assign(new Error(said), { serverMessage: said });
         }
       }

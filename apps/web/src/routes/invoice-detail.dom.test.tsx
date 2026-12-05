@@ -1,0 +1,395 @@
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+
+GlobalRegistrator.register({ url: "http://localhost/" });
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { NavigationProvider } from "../lib/navigation";
+import { type } from "../lib/typing";
+import { InvoiceDetail } from "./invoice-detail";
+
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
+
+/**
+ * One invoice: the document, the money against it, and what can be done.
+ *
+ * Nothing loaded this screen in a test. The figures in its side card — what
+ * was paid, what was credited, what is still due — are the ones a business
+ * reads out to a customer on the phone, and the actions offered depend on
+ * where the document is, so both are read back here.
+ */
+function detail(over: Record<string, unknown> = {}) {
+  const { invoice: inv, ...rest } = over as { invoice?: object };
+  return {
+    invoice: {
+      id: "inv-1",
+      number: "INV-0042",
+      kind: "invoice",
+      status: "issued",
+      currency: "USD",
+      contactId: "c1",
+      issueDate: "2026-11-02T00:00:00.000Z",
+      dueDate: "2026-12-02T00:00:00.000Z",
+      subtotalCents: 30_000,
+      discountCents: 0,
+      discountType: null,
+      taxCents: 2_400,
+      totalCents: 32_400,
+      notes: "Thanks for the work.",
+      paymentTerms: "Net 30",
+      published: true,
+      shareToken: "tok",
+      viewCount: 3,
+      firstViewedAt: "2026-11-03T12:00:00.000Z",
+      lastViewedAt: "2026-11-20T12:00:00.000Z",
+      referenceInvoiceId: null,
+      ...inv,
+    },
+    earlyPayment: {
+      deadline: null,
+      savingCents: 0,
+      discountedTotalCents: 0,
+      open: false,
+    },
+    earlyDiscountTakenCents: 0,
+    lines: [
+      {
+        id: "l1",
+        description: "Roof survey",
+        quantityMilli: 1500,
+        unit: "hour",
+        unitPriceCents: 20_000,
+        taxRateBp: 800,
+      },
+    ],
+    payments: [],
+    bands: [{ id: "b1", name: "State tax 8%", rateBp: 800, taxCents: 2_400 }],
+    contact: { id: "c1", name: "Harbour Bakery", email: null },
+    tags: [],
+    paidCents: 0,
+    creditedCents: 0,
+    balanceDue: 32_400,
+    computedStatus: "issued",
+    availableCreditCents: 0,
+    ...rest,
+  };
+}
+
+let served: ReturnType<typeof detail> = detail();
+let ready = {
+  ready: false,
+  missing: ["a buyer country"],
+  addressedTo: "",
+  country: "FR",
+  inScope: true,
+};
+let calls: { url: string; method: string; body?: string }[] = [];
+let refuse = "";
+
+const realFetch = globalThis.fetch;
+beforeEach(() => {
+  calls = [];
+  refuse = "";
+  served = detail();
+  ready = {
+    ready: false,
+    missing: ["a buyer country"],
+    addressedTo: "",
+    country: "FR",
+    inScope: true,
+  };
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    calls.push({ url, method, body: init?.body as string | undefined });
+    const path = url.split("?")[0] ?? "";
+    let body: unknown = {};
+    let status = 200;
+    if (refuse && path === refuse) {
+      status = 409;
+      body = { error: "The books are closed for that day." };
+    } else if (path === "/api/invoices/inv-1" && method === "GET") {
+      body = served;
+    } else if (path === "/api/invoices/inv-1/einvoice") {
+      body = ready;
+    } else if (path === "/api/einvoice/connection") {
+      body = { connection: null };
+    } else if (path === "/api/invoices/inv-1/einvoice/submissions") {
+      body = { submissions: [] };
+    } else if (path === "/api/invoices/inv-1/payments") {
+      body = { creditGrantedCents: 1_000 };
+    } else if (path === "/api/tags") {
+      body = { tags: [] };
+    } else if (path.endsWith("/share") || path.endsWith("/portal-link")) {
+      body = { url: "http://localhost/p/x" };
+    }
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+});
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+async function settle() {
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 30));
+  });
+}
+
+async function draw(recordId: string | null = "inv-1") {
+  const node = document.createElement("div");
+  document.body.append(node);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const root = createRoot(node);
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <NavigationProvider
+          initial={{
+            moduleId: "invoicing",
+            recordId: recordId ?? undefined,
+            title: "Invoice",
+          }}
+        >
+          <InvoiceDetail />
+        </NavigationProvider>
+      </QueryClientProvider>,
+    );
+  });
+  await settle();
+  // And on until the screen is past its loading line: the shared runner is
+  // many times slower than a laptop, and a fixed wait alone was not enough.
+  for (let i = 0; i < 100 && node.textContent?.includes("Loading…"); i++) {
+    await settle();
+  }
+  return {
+    node,
+    stop: () => {
+      // Unmounted here, or React's scheduled work outlives the DOM that
+      // afterAll removes and fails the run with "window is not defined".
+      act(() => root.unmount());
+      client.clear();
+      node.remove();
+    },
+  };
+}
+
+function button(node: ParentNode, label: string) {
+  return [...node.querySelectorAll("button")].find(
+    (b) => b.textContent?.trim() === label,
+  );
+}
+
+test("the document reads as the customer sees it, with its figures", async () => {
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("Invoice INV-0042");
+  expect(text).toContain("Harbour Bakery");
+  expect(text).toContain("Roof survey");
+  // 1.5 hours at $200.
+  expect(text).toContain("1.50hour");
+  expect(text).toContain("$300.00");
+  expect(text).toContain("State tax 8%$24.00");
+  expect(text).toContain("Total$324.00");
+  expect(text).toContain("Still due$324.00");
+  expect(text).toContain("Net 30");
+  expect(text).toContain("Thanks for the work.");
+  expect(text).toContain("3 times, last on Nov 20, 2026");
+  expect(text).toContain("Nothing received yet.");
+  // Why it cannot go out as a structured e-invoice yet.
+  expect(text).toContain(
+    "Not yet sendable as a structured e-invoice: a buyer country.",
+  );
+  stop();
+});
+
+test("with no record chosen it says so rather than asking for nothing", async () => {
+  const { node, stop } = await draw(null);
+  expect(node.textContent).toContain("No invoice selected");
+  expect(calls.filter((c) => c.url.includes("undefined"))).toEqual([]);
+  stop();
+});
+
+test("a draft is issued from here, and cannot be paid yet", async () => {
+  served = detail({
+    invoice: { status: "draft", published: false, firstViewedAt: null },
+    computedStatus: "draft",
+  });
+  const { node, stop } = await draw();
+  expect(node.textContent).toContain("No link sent");
+  expect(node.textContent).not.toContain("Still due");
+  expect(node.textContent).not.toContain("Payments");
+  expect(node.textContent).not.toContain("Credit note");
+
+  await act(async () => button(node, "Issue it")?.click());
+  await settle();
+  expect(calls).toContainEqual({
+    url: "/api/invoices/inv-1/issue",
+    method: "POST",
+    body: undefined,
+  });
+  stop();
+});
+
+test("a part-paid invoice shows the money against it and offers no void", async () => {
+  served = detail({
+    payments: [
+      {
+        id: "p1",
+        amountCents: 10_000,
+        method: "cash",
+        receivedAt: "2026-11-10T00:00:00.000Z",
+      },
+    ],
+    paidCents: 10_000,
+    creditedCents: 2_400,
+    balanceDue: 20_000,
+    computedStatus: "partial",
+  });
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("Paid−$100.00");
+  expect(text).toContain("Credited−$24.00");
+  expect(text).toContain("Still due$200.00");
+  expect(text).toContain("cash");
+  expect(text).toContain("Stored as “issued”, but the payments say “partial”");
+  expect(button(node, "Void it")).toBeUndefined();
+  expect(button(node, "Credit note")).toBeDefined();
+  stop();
+});
+
+test("recording a payment sends the amount in cents, the method and the reference", async () => {
+  const { node, stop } = await draw();
+  const amount = node.querySelector<HTMLInputElement>(
+    '[aria-label="Amount received"]',
+  );
+  const ref = node.querySelector<HTMLInputElement>(
+    '[aria-label="Payment reference"]',
+  );
+  if (!amount || !ref) throw new Error("no payment form");
+  type(amount, "1,234.56");
+  type(ref, "  FT123  ");
+  const how = node.querySelector<HTMLSelectElement>(
+    '[aria-label="Payment method"]',
+  );
+  await act(async () => {
+    if (!how) return;
+    how.value = "card";
+    how.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  await act(async () => button(node, "Record it")?.click());
+  await settle();
+  const sent = calls.find(
+    (c) => c.url === "/api/invoices/inv-1/payments" && c.method === "POST",
+  );
+  expect(JSON.parse(sent?.body ?? "{}")).toEqual({
+    amountCents: 123_456,
+    method: "card",
+    receivedAt: null,
+    applyEarlyDiscount: false,
+    gatewayRef: "FT123",
+  });
+  // More than owed is held as credit, and the screen says so.
+  expect(node.textContent).toContain("$10.00 more than owed");
+  stop();
+});
+
+test("paid in full fills in the balance", async () => {
+  const { node, stop } = await draw();
+  act(() => button(node, "Paid in full")?.click());
+  expect(
+    node.querySelector<HTMLInputElement>('[aria-label="Amount received"]')
+      ?.value,
+  ).toBe("324.00");
+  stop();
+});
+
+test("an early payment can take its discount, at the discounted total", async () => {
+  served = detail({
+    earlyPayment: {
+      deadline: "2026-11-12T00:00:00.000Z",
+      savingCents: 648,
+      discountedTotalCents: 31_752,
+      open: true,
+    },
+  });
+  const { node, stop } = await draw();
+  expect(node.textContent).toContain("They paid early — take $6.48 off");
+  const box = [...node.querySelectorAll<HTMLInputElement>("label input")].find(
+    (i) => i.type === "checkbox",
+  );
+  act(() => box?.click());
+  expect(
+    node.querySelector<HTMLInputElement>('[aria-label="Amount received"]')
+      ?.value,
+  ).toBe("317.52");
+  stop();
+});
+
+test("credit the customer already holds can be applied", async () => {
+  served = detail({ availableCreditCents: 5_000 });
+  const { node, stop } = await draw();
+  expect(node.textContent).toContain("$50.00 of credit");
+  await act(async () => button(node, "Apply it")?.click());
+  await settle();
+  expect(calls.some((c) => c.url === "/api/invoices/inv-1/apply-credit")).toBe(
+    true,
+  );
+  stop();
+});
+
+test("a refused action says why", async () => {
+  refuse = "/api/invoices/inv-1/void";
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Void it")?.click());
+  await settle();
+  expect(node.textContent).toContain("The books are closed for that day.");
+  stop();
+});
+
+test("sharing and the portal link both post, and say they copied", async () => {
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Copy a link")?.click());
+  await act(async () => button(node, "Copy portal link")?.click());
+  await settle();
+  expect(node.textContent).toContain("Link copied");
+  expect(node.textContent).toContain("Portal link copied");
+  expect(calls.map((c) => c.url)).toContain("/api/contacts/c1/portal-link");
+  await act(async () => button(node, "Stop sharing")?.click());
+  await settle();
+  expect(calls.map((c) => c.url)).toContain("/api/invoices/inv-1/unshare");
+  stop();
+});
+
+test("a ready document offers the structured downloads", async () => {
+  ready = { ...ready, ready: true, missing: [] };
+  const { node, stop } = await draw();
+  expect(button(node, "E-invoice (XML)")).toBeDefined();
+  expect(button(node, "Peppol XML")).toBeDefined();
+  expect(node.textContent).not.toContain("Not yet sendable");
+  stop();
+});
+
+test("a credit note is never paid against", async () => {
+  served = detail({ invoice: { kind: "credit_note" } });
+  const { node, stop } = await draw();
+  expect(node.textContent).toContain("Credit note INV-0042");
+  expect(node.textContent).not.toContain("Record a payment");
+  stop();
+});
