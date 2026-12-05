@@ -23,10 +23,10 @@
   "dependencies": {
     "@sentrello/auth": "*",
     "@sentrello/db": "*",
-    "hono": "^4.13.5"
+    "hono": "^4.13.23"
   },
   "devDependencies": {
-    "@types/react": "^19.0.0"
+    "@types/react": "^19.3.3"
   },
   "license": "AGPL-3.0-or-later"
 }

@@ -34,7 +34,7 @@
     "@sentrello/pro-accounting": "*",
     "@sentrello/pro-core": "*",
     "@sentrello/pro-projects": "*",
-    "hono": "^4.13.5"
+    "hono": "^4.13.23"
   },
   "license": "AGPL-3.0-or-later"
 }
