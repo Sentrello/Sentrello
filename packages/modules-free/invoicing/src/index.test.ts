@@ -1547,6 +1547,33 @@ test("a malformed quote line is refused the same way", async () => {
   expect(res.status).toBe(400);
 });
 
+test("an edit's lines that are not lines are refused, and the lines kept", async () => {
+  const made = await app.request("http://localhost/api/invoices", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      contactId,
+      currency: "USD",
+      status: "draft",
+      lines: [{ description: "Kept line", quantity: 1, unitPrice: 2500 }],
+    }),
+  });
+  const { invoice } = (await made.json()) as { invoice: { id: string } };
+  for (const lines of ["Kept line", { description: "x" }, [null], ["x"]]) {
+    const res = await app.request(
+      `http://localhost/api/invoices/${invoice.id}`,
+      { method: "PATCH", headers, body: JSON.stringify({ lines }) },
+    );
+    expect(res.status, JSON.stringify(lines)).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain("lines");
+  }
+  const kept = await db
+    .select({ description: schema.invoiceLines.description })
+    .from(schema.invoiceLines)
+    .where(eq(schema.invoiceLines.invoiceId, invoice.id));
+  expect(kept.map((l) => l.description)).toEqual(["Kept line"]);
+});
+
 test("a rejected invoice leaves nothing behind", async () => {
   const before = await db
     .select()

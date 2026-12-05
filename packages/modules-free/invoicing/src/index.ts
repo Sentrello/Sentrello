@@ -96,6 +96,7 @@ import {
   parseEarlyPayment,
   prepareDocument,
   quotesGross,
+  readLines,
   taxesOnLines,
   unsavedOnAnEdit,
   writeTaxBands,
@@ -1751,9 +1752,12 @@ export default defineModule({
           }
         }
 
-        let incomingLines: IncomingLine[] | null = Array.isArray(body.lines)
-          ? (body.lines as IncomingLine[])
-          : null;
+        // Absent or null leaves the lines; anything else has to be lines.
+        const sentLines =
+          body.lines === undefined || body.lines === null
+            ? null
+            : readLines(body.lines);
+        let incomingLines: IncomingLine[] | null = sentLines;
         if (exemptionCertificateId && !incomingLines) {
           const stored = await db
             .select()
@@ -1774,7 +1778,7 @@ export default defineModule({
          * for a certificate — the one already on the invoice. It was read from
          * the body alone, so setting a certificate took the discount off.
          */
-        const discount = Array.isArray(body.lines)
+        const discount = sentLines
           ? parseDiscount(body)
           : parseDiscount({
               discountType: invoice.discountType,
@@ -2109,11 +2113,12 @@ export default defineModule({
         const discount = parseDiscount(body);
 
         let prepared: Awaited<ReturnType<typeof prepareDocument>> | null = null;
-        if (Array.isArray(body.lines)) {
+        if (body.lines !== undefined && body.lines !== null) {
+          const lines = readLines(body.lines);
           try {
             prepared = await prepareDocument(
               orgId,
-              body.lines as IncomingLine[],
+              lines,
               discount,
               // The quote's own answer — see the invoice patch above.
               quote.pricesIncludeTax,

@@ -11,9 +11,11 @@ import { ownedIds } from "@sentrello/db/owned";
 import {
   asChoice,
   asIdOrNothing,
+  asList,
   asTextOrNothing,
   asWholeNumberOrNothing,
   fits,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 
 /**
@@ -97,6 +99,24 @@ export interface PreparedDocument {
   taxCents: number;
   totalCents: number;
   bands: ReturnType<typeof documentTotals>["bands"];
+}
+
+/**
+ * A document's lines as a request sends them: a list of objects, or a 400
+ * naming the entry. Each line's own fields are read where they are priced.
+ * A `null` among them reached `line.taxDefinitionIds` and was a 500, and a
+ * `lines` that was not a list was taken as "leave the lines as they are".
+ */
+export function readLines(value: unknown): IncomingLine[] {
+  return asList(value, "lines").map((line, i) => {
+    if (typeof line !== "object" || line === null || Array.isArray(line)) {
+      throw new RequestFieldError(
+        `lines[${i}]`,
+        `lines[${i}] has to be a line, an object of its fields`,
+      );
+    }
+    return line as IncomingLine;
+  });
 }
 
 /**
