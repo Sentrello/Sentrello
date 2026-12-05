@@ -2830,8 +2830,12 @@ test("a negative or fractional setting is refused rather than stored", async () 
     // One address per entry: a `;` would start another directive.
     { allowedOrigins: ["example.com; script-src *"] },
     { allowedOrigins: ["a.example b.example"] },
+    // An empty entry is no address and no postcode.
+    { allowedOrigins: [""] },
+    { allowedOrigins: ["example.com", "  "] },
     { serviceAreaCodes: "SW1A" },
     { serviceAreaCodes: [{}] },
+    { serviceAreaCodes: [" "] },
   ]) {
     const res = await put(body);
     expect(res.status, `${JSON.stringify(body)} was accepted`).toBe(400);
