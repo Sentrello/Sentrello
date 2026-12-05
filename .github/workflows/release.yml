@@ -39,6 +39,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Asked before anything is built or tagged: the draft step at the end
+      # needs these notes, and by then the tag is pushed and can't be taken
+      # back. Missing them once cost 2.0.0-rc.3 its release.
+      - name: Check the release notes are written
+        run: |
+          notes="docs/releases/v$VERSION.md"
+          [ -s "$notes" ] || { echo "write $notes and merge it to main before releasing" >&2; exit 1; }
       - name: Check the tag is free
         run: |
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
