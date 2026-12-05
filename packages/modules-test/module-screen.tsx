@@ -17,6 +17,7 @@
  * The file that uses this registers happy-dom first, the way every DOM test
  * here does; this only draws.
  */
+import { afterEach } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,6 +28,17 @@ import {
 import { NavigationProvider } from "../../apps/web/src/lib/navigation";
 
 export { installRuntime };
+
+/*
+ * Whatever a test drew is taken down after it as well as by its own `stop`,
+ * so a failed assertion cannot leave a mounted root, an open act() or a
+ * stubbed fetch behind for every later file. Registered here, while the
+ * test file that imports this is loading, so it applies to that file.
+ */
+const left: (() => void)[] = [];
+afterEach(() => {
+  for (const undo of left.splice(0).reverse()) undo();
+});
 
 /** One request a screen made, so a test can read what a button sent. */
 export interface Call {
@@ -89,13 +101,11 @@ export function serve(routes: Routes) {
     }
     return reply(200, body ?? {});
   }) as typeof fetch;
-  return {
-    calls,
-    unserved,
-    restore: () => {
-      globalThis.fetch = real;
-    },
+  const restore = () => {
+    globalThis.fetch = real;
   };
+  left.push(restore);
+  return { calls, unserved, restore };
 }
 
 function reply(status: number, body: unknown): Response {
@@ -156,6 +166,16 @@ export async function draw(screenId: string, recordId?: string) {
     defaultOptions: { queries: { retry: false } },
   });
   const root = createRoot(node);
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    act(() => root.unmount());
+    client.clear();
+    node.remove();
+    actions.remove();
+  };
+  left.push(stop);
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
@@ -172,12 +192,7 @@ export async function draw(screenId: string, recordId?: string) {
     node,
     /** The screen and its primary action, as one piece of text. */
     text: () => `${actions.textContent ?? ""} ${node.textContent ?? ""}`,
-    stop: () => {
-      act(() => root.unmount());
-      client.clear();
-      node.remove();
-      actions.remove();
-    },
+    stop,
   };
 }
 

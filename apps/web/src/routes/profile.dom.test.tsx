@@ -5,18 +5,48 @@ GlobalRegistrator.register({ url: "http://localhost/" });
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import * as auth from "../lib/auth";
 import { NavigationProvider } from "../lib/navigation";
 import { type } from "../lib/typing";
-import { ProfileScreen } from "./profile";
+
+/*
+ * The session and the second factor, stood in for where the card reads
+ * them. Both go through the auth client, which captured `fetch` when it was
+ * first imported, so the stub below never answers them; and its methods are
+ * made fresh on every read, so a spy on one never sticks. `mock.module`
+ * replaces them for the rest of the run, not only this file, so anything
+ * left unset here falls through to the real one.
+ *
+ * Copied out first: once the module is replaced, its namespace reads the
+ * stand-in, and a fallback through it would call itself.
+ */
+const real = { ...(await import("../lib/auth")) };
+type Answer = { data?: unknown; error?: { message?: string } | null };
+/** Nobody signed in, settled: what a test sees unless it signs somebody in. */
+const SIGNED_OUT = { data: null, isPending: false, refetch: () => {} };
+let session: unknown = SIGNED_OUT;
+let twoFactor: Record<string, (input: unknown) => Promise<Answer>> | null =
+  null;
+mock.module("../lib/auth", () => ({
+  ...real,
+  useSession: (() =>
+    // biome-ignore lint/correctness/useHookAtTopLevel: which branch runs is fixed for a whole file, never between two renders of one tree.
+    session ?? real.useSession()) as unknown as typeof real.useSession,
+  authClient: new Proxy(real.authClient, {
+    get: (target, key) =>
+      key === "twoFactor" && twoFactor ? twoFactor : Reflect.get(target, key),
+  }),
+}));
+const { ProfileScreen } = await import("./profile");
 
 // After a beat: on a slow machine, work React scheduled before the last
 // unmount still runs here, and it reads `window`.
 afterAll(async () => {
+  session = null;
+  twoFactor = null;
   await new Promise((done) => setTimeout(done, 50));
   GlobalRegistrator.unregister();
 });
@@ -86,7 +116,17 @@ beforeEach(() => {
     });
   }) as typeof fetch;
 });
+/*
+ * Whatever a test drew is taken down here as well as by its own `stop()`,
+ * so a failed assertion cannot leave a mounted root behind for every later
+ * file to trip over.
+ */
+const left: (() => void)[] = [];
 afterEach(() => {
+  for (const undo of left.splice(0)) undo();
+  session = SIGNED_OUT;
+  twoFactor = null;
+  twoFactorRequired = false;
   globalThis.fetch = realFetch;
 });
 
@@ -124,6 +164,17 @@ async function draw() {
     defaultOptions: { queries: { retry: false } },
   });
   const root = createRoot(node);
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    // Unmounted here, or React's scheduled work outlives the DOM that
+    // afterAll removes and fails the run with "window is not defined".
+    act(() => root.unmount());
+    client.clear();
+    node.remove();
+  };
+  left.push(stop);
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
@@ -134,16 +185,7 @@ async function draw() {
     );
   });
   await drawn(node);
-  return {
-    node,
-    stop: () => {
-      // Unmounted here, or React's scheduled work outlives the DOM that
-      // afterAll removes and fails the run with "window is not defined".
-      act(() => root.unmount());
-      client.clear();
-      node.remove();
-    },
-  };
+  return { node, stop };
 }
 
 function button(node: ParentNode, label: string) {
@@ -243,23 +285,40 @@ test("changing the email and the password send what was typed", async () => {
   stop();
 });
 
-/*
- * The second factor goes through the auth client, which captured `fetch` once
- * when it was first imported, so the stub above cannot answer it. What this
- * card decides on its own — whether it is on, whether the role requires it,
- * and that a refusal leaves it off — is read here; the session is the one
- * thing replaced, and only for the test that needs it.
- */
+/** Signed in, with or without a second factor; `refetch` counts its calls. */
 function signedIn(enabled: boolean) {
-  return spyOn(auth, "useSession").mockImplementation((() => ({
+  const asked = { refetches: 0 };
+  session = {
     data: { user: { id: "u1", twoFactorEnabled: enabled } },
-    refetch: () => {},
-  })) as unknown as typeof auth.useSession);
+    isPending: false,
+    refetch: () => {
+      asked.refetches++;
+    },
+  };
+  return asked;
 }
+
+/** What the auth client is asked, and what each method answers. */
+function factor(answers: Record<string, Answer>) {
+  const sent: { method: string; input: unknown }[] = [];
+  twoFactor = Object.fromEntries(
+    ["enable", "verifyTotp", "disable"].map((method) => [
+      method,
+      async (input: unknown) => {
+        sent.push({ method, input });
+        return answers[method] ?? { data: null, error: null };
+      },
+    ]),
+  );
+  return sent;
+}
+
+const URI =
+  "otpauth://totp/Sentrello:dana%40example.test?secret=JBSWY3DPEHPK3PXP&issuer=Sentrello";
 
 test("a role that requires a second factor says so while it is off", async () => {
   twoFactorRequired = true;
-  const session = signedIn(false);
+  signedIn(false);
   const { node, stop } = await draw();
   await until(node, "Your role requires this.");
   expect(node.textContent).toContain("Your role requires this.");
@@ -267,16 +326,12 @@ test("a role that requires a second factor says so while it is off", async () =>
   expect(button(node, "Set up")?.disabled).toBe(true);
   type(box(node, "Your password"), "old-secret-1");
   expect(button(node, "Set up")?.disabled).toBe(false);
-  // Not pressed: the auth client keeps the fetch it had when it was first
-  // imported, so a press here goes to a real address and waits on whatever
-  // is or is not listening there.
   stop();
-  session.mockRestore();
 });
 
 test("with a second factor on, the requirement is met and turning off needs the password", async () => {
   twoFactorRequired = true;
-  const session = signedIn(true);
+  signedIn(true);
   const { node, stop } = await draw();
   await until(node, "On. Signing in asks for a code");
   expect(node.textContent).toContain("On. Signing in asks for a code");
@@ -285,5 +340,106 @@ test("with a second factor on, the requirement is met and turning off needs the 
   type(box(node, "Your password"), "old-secret-1");
   expect(button(node, "Turn off")?.disabled).toBe(false);
   stop();
-  session.mockRestore();
+});
+
+test("setting up shows the code to scan and type, then turns on only with a code", async () => {
+  const asked = signedIn(false);
+  const sent = factor({
+    enable: {
+      data: {
+        method: "totp",
+        totpURI: URI,
+        backupCodes: ["aaaa-1111", "bbbb-2222"],
+      },
+      error: null,
+    },
+  });
+  const { node, stop } = await draw();
+  type(box(node, "Your password"), "old-secret-1");
+  await press(node, "Set up");
+  expect(sent[0]).toEqual({
+    method: "enable",
+    input: { password: "old-secret-1" },
+  });
+  const text = node.textContent ?? "";
+  expect(text).toContain("Nothing changes until that code is accepted.");
+  // The secret out of the URI, for an app on this same machine.
+  expect(text).toContain("JBSWY3DPEHPK3PXP");
+  expect(
+    node.querySelector('[aria-label="Scan this with your authenticator app"]'),
+  ).not.toBeNull();
+  expect(text).toContain("aaaa-1111");
+  expect(text).toContain("bbbb-2222");
+  expect(button(node, "Turn on")?.disabled).toBe(true);
+
+  type(box(node, "Code from the app"), " 123456 ");
+  await press(node, "Turn on");
+  expect(sent[1]).toEqual({ method: "verifyTotp", input: { code: "123456" } });
+  expect(node.textContent).not.toContain("JBSWY3DPEHPK3PXP");
+  // The backup codes stay: they are shown once and this is that once.
+  expect(node.textContent).toContain("aaaa-1111");
+  expect(asked.refetches).toBe(1);
+  stop();
+});
+
+test("a refused password or code says why and leaves it off", async () => {
+  signedIn(false);
+  const sent = factor({
+    enable: { data: null, error: { message: "Invalid password" } },
+  });
+  const { node, stop } = await draw();
+  type(box(node, "Your password"), "wrong-one");
+  await press(node, "Set up");
+  expect(node.textContent).toContain("Invalid password");
+  expect(node.textContent).toContain("Off.");
+  // The password is not left sitting in the box after it was refused.
+  expect(box(node, "Your password").value).toBe("");
+  expect(sent).toHaveLength(1);
+
+  // An answer for a code by email has nothing to scan, and says so.
+  factor({ enable: { data: { method: "otp" }, error: null } });
+  type(box(node, "Your password"), "old-secret-1");
+  await press(node, "Set up");
+  expect(node.textContent).toContain("That did not work");
+  expect(node.textContent).not.toContain("Code from the app");
+
+  // A wrong code keeps the code on screen to try again.
+  const again = factor({
+    enable: {
+      data: { method: "totp", totpURI: URI, backupCodes: [] },
+      error: null,
+    },
+    verifyTotp: { data: null, error: { message: "Invalid code" } },
+  });
+  type(box(node, "Your password"), "old-secret-1");
+  await press(node, "Set up");
+  type(box(node, "Code from the app"), "000000");
+  await press(node, "Turn on");
+  expect(again.map((s) => s.method)).toEqual(["enable", "verifyTotp"]);
+  expect(node.textContent).toContain("Invalid code");
+  expect(node.textContent).toContain("JBSWY3DPEHPK3PXP");
+  stop();
+});
+
+test("turning off sends the password, and a refusal is shown", async () => {
+  const asked = signedIn(true);
+  const sent = factor({
+    disable: { data: null, error: { message: "Invalid password" } },
+  });
+  const { node, stop } = await draw();
+  type(box(node, "Your password"), "wrong-one");
+  await press(node, "Turn off");
+  expect(sent[0]).toEqual({
+    method: "disable",
+    input: { password: "wrong-one" },
+  });
+  expect(node.textContent).toContain("Invalid password");
+  expect(asked.refetches).toBe(0);
+
+  factor({ disable: { data: { status: true }, error: null } });
+  type(box(node, "Your password"), "old-secret-1");
+  await press(node, "Turn off");
+  expect(node.textContent).not.toContain("Invalid password");
+  expect(asked.refetches).toBe(1);
+  stop();
 });

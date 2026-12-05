@@ -52,7 +52,14 @@ beforeEach(() => {
     });
   }) as typeof fetch;
 });
+/*
+ * Whatever a test drew is taken down here as well as by its own `stop()`,
+ * so a failed assertion cannot leave a mounted root behind for every
+ * later file to trip over.
+ */
+const left: (() => void)[] = [];
 afterEach(() => {
+  for (const undo of left.splice(0)) undo();
   globalThis.fetch = realFetch;
 });
 
@@ -69,6 +76,11 @@ async function draw() {
     defaultOptions: { queries: { retry: false } },
   });
   const root = createRoot(node);
+  left.push(() => {
+    act(() => root.unmount());
+    client.clear();
+    node.remove();
+  });
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>

@@ -47,7 +47,14 @@ beforeEach(() => {
     });
   }) as typeof fetch;
 });
+/*
+ * Whatever a test drew is taken down here as well as by its own `stop()`,
+ * so a failed assertion cannot leave a mounted root behind for every
+ * later file to trip over.
+ */
+const left: (() => void)[] = [];
 afterEach(() => {
+  for (const undo of left.splice(0)) undo();
   globalThis.fetch = realFetch;
 });
 
@@ -62,6 +69,10 @@ async function draw(search: string) {
   const node = document.createElement("div");
   document.body.append(node);
   const root = createRoot(node);
+  left.push(() => {
+    act(() => root.unmount());
+    node.remove();
+  });
   await act(async () => root.render(<AcceptInvitation />));
   await settle();
   // And on until the screen is past its loading line: the shared runner is
