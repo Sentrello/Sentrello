@@ -12,7 +12,12 @@ import { createRoot } from "react-dom/client";
 import { NavigationProvider } from "../lib/navigation";
 import { Contacts } from "./contacts";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * The contact list: who is in the book, what is known about them at a glance,
@@ -46,11 +51,14 @@ let rows: unknown[] = [];
 let calls: { url: string; method: string; body?: string }[] = [];
 /** Contact ids whose DELETE the server refuses, with its sentence. */
 let keep: Record<string, string> = {};
+/** A contact whose DELETE fails with a bare 500. */
+let crash = "";
 
 const realFetch = globalThis.fetch;
 beforeEach(() => {
   calls = [];
   keep = {};
+  crash = "";
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
@@ -69,7 +77,9 @@ beforeEach(() => {
       status = 404;
     } else if (method === "DELETE") {
       const id = path.split("/").pop() ?? "";
-      if (keep[id]) {
+      if (id === crash) {
+        status = 500;
+      } else if (keep[id]) {
         status = 409;
         body = { error: keep[id] };
       }
@@ -109,6 +119,11 @@ async function draw() {
     );
   });
   await settle();
+  // And on until the screen is past its loading line: the shared runner is
+  // many times slower than a laptop, and a fixed wait alone was not enough.
+  for (let i = 0; i < 100 && node.textContent?.includes("Loading…"); i++) {
+    await settle();
+  }
   return {
     node,
     stop: () => {
@@ -201,5 +216,22 @@ test("a delete with refusals says what went and why the rest stayed", async () =
 
   expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(2);
   expect(node.textContent).toContain("1 deleted. Ben Birch has 3 invoices.");
+  stop();
+});
+
+test("a delete that crashes says it failed, not which request did", async () => {
+  rows = [
+    contact({ id: "a", name: "Ann Ash" }),
+    contact({ id: "b", name: "Ben Birch" }),
+  ];
+  crash = "b";
+  const { node, stop } = await draw();
+  tick(node, "Ann Ash");
+  tick(node, "Ben Birch");
+  act(() => button(node, "Delete")?.click());
+  await act(async () => button(node, "Really delete 2")?.click());
+  await settle();
+  expect(node.textContent).toContain("1 deleted. One could not be deleted.");
+  expect(node.textContent).not.toContain("/api/contacts");
   stop();
 });

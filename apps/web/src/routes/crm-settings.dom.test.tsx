@@ -14,7 +14,12 @@ import { NavigationProvider } from "../lib/navigation";
 import { type } from "../lib/typing";
 import { CrmSettings } from "./crm-settings";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * How a business shapes its CRM: the pipeline, task types, what counts as
@@ -131,6 +136,11 @@ async function draw() {
   // that only start once the settings have drawn the page.
   await settle();
   await settle();
+  // And on until the screen is past its loading line: the shared runner is
+  // many times slower than a laptop, and a fixed wait alone was not enough.
+  for (let i = 0; i < 100 && node.textContent?.includes("Loading…"); i++) {
+    await settle();
+  }
   return {
     node,
     stop: () => {

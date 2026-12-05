@@ -11,7 +11,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ImageUpload } from "./image-upload";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * A contact's or company's picture: add it, change it, take it off.

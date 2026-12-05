@@ -14,7 +14,12 @@ import { NavigationProvider } from "../lib/navigation";
 import { type } from "../lib/typing";
 import { Deals } from "./deals";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * The pipeline board: a column per stage, the money in each, and the moves.
@@ -120,6 +125,11 @@ async function draw() {
     );
   });
   await settle();
+  // And on until the screen is past its loading line: the shared runner is
+  // many times slower than a laptop, and a fixed wait alone was not enough.
+  for (let i = 0; i < 100 && node.textContent?.includes("Loading…"); i++) {
+    await settle();
+  }
   return {
     node,
     stop: () => {

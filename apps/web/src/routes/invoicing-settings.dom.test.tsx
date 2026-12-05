@@ -13,7 +13,12 @@ import { NavigationProvider } from "../lib/navigation";
 import { type } from "../lib/typing";
 import { InvoicingSettings } from "./invoicing-settings";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: on a slow machine, work React scheduled before the last
+// unmount still runs here, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * The invoicing settings: tax rates, the catalogue, letterheads, chasing,
@@ -176,9 +181,20 @@ async function draw() {
       </QueryClientProvider>,
     );
   });
-  // The cards below the first two start their own queries once drawn.
+  // The cards below the first two start their own queries once drawn, and
+  // the shared runner is many times slower than a laptop: wait for the
+  // screen rather than for a fixed time.
+  for (let i = 0; i < 100; i++) {
+    await settle();
+    const text = node.textContent ?? "";
+    if (text && !text.includes("Loading…")) break;
+  }
   await settle();
-  await settle();
+  // And on until the screen is past its loading line: the shared runner is
+  // many times slower than a laptop, and a fixed wait alone was not enough.
+  for (let i = 0; i < 100 && node.textContent?.includes("Loading…"); i++) {
+    await settle();
+  }
   return {
     node,
     stop: () => {
