@@ -4,8 +4,8 @@
  * A deliberately small YAML subset, not a YAML parser.
  *
  * What appears here is a flat map of scalars and lists of scalars — a title, a
- * position, some tags. That is what the reference documents and what people
- * actually write. Full YAML brings anchors, aliases, merge keys and a
+ * position, some tags. That is what people actually write in a page's
+ * header. Full YAML brings anchors, aliases, merge keys and a
  * type-resolution table, and parsing it means either a dependency whose
  * surface is far larger than the need or a hand-rolled version of the same
  * thing, which is worse.

@@ -52,10 +52,8 @@ const pgTable = docsSchema.table;
  *
  * One per organization, holding everything that is true of the whole site
  * rather than of one page: what it is called, what the navbar and footer say,
- * which colours it uses. The reference keeps all of this in a config file that
- * only a developer with a checkout can change; here it is rows, because the
- * person who wants to change the footer is rarely the person with the
- * checkout.
+ * which colours it uses. Rows, not a config file in a repository, because the
+ * person who wants to change the footer is rarely the person with a checkout.
  */
 export const docSites = pgTable(
   "doc_sites",
@@ -92,7 +90,7 @@ export const docSites = pgTable(
     navbar: jsonb("navbar").notNull().default([]),
     footer: jsonb("footer").notNull().default([]),
     footerCopyright: text("footer_copyright"),
-    /** "dark" or "light" — the reference's two footer styles. */
+    /** "dark" or "light": the footer's two looks, so it can match the site's colours. */
     footerStyle: text("footer_style").notNull().default("dark"),
 
     /** The banner above the navbar. Null when there is nothing to announce. */
@@ -118,7 +116,11 @@ export const docSites = pgTable(
      */
     fontFamily: text("font_family"),
 
-    /** Sidebar behaviour, matching the reference's two switches. */
+    /**
+     * Sidebar behaviour: whether a reader can hide the sidebar, and whether
+     * opening one section closes its siblings, for a sidebar long enough that
+     * two open sections push the third off the screen.
+     */
     sidebarHideable: boolean("sidebar_hideable").notNull().default(false),
     sidebarAutoCollapse: boolean("sidebar_auto_collapse")
       .notNull()
@@ -227,7 +229,7 @@ export const docVersions = pgTable(
 
     /** The one served when no version is named. Exactly one per site. */
     isDefault: boolean("is_default").notNull().default(false),
-    /** The one being written now, which the reference calls "current". */
+    /** The one being written now, ahead of every released version. */
     isCurrent: boolean("is_current").notNull().default(false),
 
     position: integer("position").notNull().default(0),
@@ -281,9 +283,9 @@ export const docLocales = pgTable(
 /**
  * A section of the sidebar.
  *
- * Self-referencing, so a category can hold categories. The reference builds
- * this from directory structure and a sidebars file; here the tree is the data,
- * which is what lets somebody reorder the sidebar without touching a file.
+ * Self-referencing, so a category can hold categories. The tree is the data,
+ * not something worked out from folders and a sidebars file, which is what lets
+ * somebody reorder the sidebar without touching a file.
  */
 export const docCategories = pgTable(
   "doc_categories",

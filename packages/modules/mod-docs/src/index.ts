@@ -54,9 +54,9 @@ import { escapeHtml, page, url } from "./theme";
 /**
  * Documentation, published.
  *
- * The reference is a static site generator: markdown files in a repository,
- * compiled by a build step, deployed as HTML. That is an excellent product for
- * people who have a repository and a deploy. It is the wrong shape here, where
+ * A static site generator, with markdown files in a repository compiled by a
+ * build step and deployed as HTML, suits people who have a repository and a
+ * deploy. It is the wrong shape here, where
  * the business that wants to publish a page is the business that runs this,
  * and the person writing it has a login rather than a checkout.
  *
