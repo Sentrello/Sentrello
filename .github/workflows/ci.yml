@@ -48,13 +48,8 @@ jobs:
   #
   # On pull requests only. Work pushed straight to `main` is the owner's own,
   # which is the one case the certificate has nothing to certify.
-  #
-  # Dependabot's pull requests are skipped, by the login GitHub opened the pull
-  # request as: a bot can't certify the DCO, and what it changes is a version
-  # number a maintainer reviews and merges. Not by a commit's author name,
-  # which anyone can set to `dependabot[bot]`.
   sign-off:
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    if: github.event_name == 'pull_request'
     # Pinned, not floating, until after launch.
     #
     # `ubuntu-latest` migrates to Ubuntu 26 from 19 October 2026, and GitHub says
@@ -77,6 +72,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          OPENED_BY: ${{ github.event.pull_request.user.login }}
         run: |
           missing=0
           # Subjects and names are the contributor's text. Workflow commands
@@ -84,6 +80,14 @@ jobs:
           token="$(openssl rand -hex 16)"
           echo "::stop-commands::$token"
           while read -r sha; do
+            # Dependabot's own commits: a bot can't certify the DCO, and what
+            # it changes is a version number a maintainer reviews and merges.
+            # Only on a pull request Dependabot opened, and only commits with
+            # its address: a person who pushes onto its branch still signs.
+            if [ "$OPENED_BY" = "dependabot[bot]" ] \
+              && [ "$(git show -s --format='%ae' "$sha")" = "49699333+dependabot[bot]@users.noreply.github.com" ]; then
+              continue
+            fi
             # The author's own line, not merely any sign-off: a message carrying
             # somebody else's would pass a plain grep for the phrase.
             author="$(git show -s --format='Signed-off-by: %an <%ae>' "$sha")"

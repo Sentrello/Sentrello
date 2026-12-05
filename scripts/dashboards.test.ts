@@ -69,7 +69,7 @@ test("a cell can't notify anyone or link to the wrong issue", () => {
   expect(esc("a <script> b")).toBe("a &lt;script> b");
   // A title can't close the link it sits in, or start one of its own.
   expect(esc("Fix typo](https://evil.example/login) [see")).toBe(
-    "Fix typo\\]\\(https://evil.example/login\\) \\[see",
+    "Fix typo\\]\\(https\\://evil.example/login\\) \\[see",
   );
   // An escaped backslash can't hand the pipe back to the table.
   expect(esc("a \\| **free** \\| x")).toBe(
@@ -78,6 +78,11 @@ test("a cell can't notify anyone or link to the wrong issue", () => {
   // A backtick in the title can't leave a mention outside its code span.
   expect(esc("ping `@jamesconwaydev")).toBe("ping \\``@jamesconwaydev`");
   expect(esc("x_@someone and a#12")).toBe("x\\_`@someone` and a`#12`");
+  // A bare address isn't autolinked, and GH-12 is a reference like #12.
+  expect(esc("see https://evil.example/x")).toBe(
+    "see https\\://evil.example/x",
+  );
+  expect(esc("fixes GH-12 and gh-3")).toBe("fixes `GH-12` and `gh-3`");
   expect(esc("![img](u) _a_ ~b~")).toBe("\\!\\[img\\]\\(u\\) \\_a\\_ \\~b\\~");
 });
 
