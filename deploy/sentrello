@@ -745,6 +745,11 @@ case "${1:-status}" in
       die "the recorded previous version is '${TARGET}', which is a tag rather than a release. Name the one to go back to: sentrello rollback <version>"
     fi
     [ "$TARGET" != "$NOW" ] || die "already running ${TARGET}"
+    # Not across a major release: 1.x on a 2.x database boots without the
+    # modules 2.0 made part of the product, and says nothing about it.
+    if [ "${TARGET%%.*}" -lt "${NOW%%.*}" ] 2>/dev/null; then
+      die "${TARGET} is an older major release than ${NOW}, and it would start without the modules added since. To go back that far, restore the backup the update took (sentrello restore) and reinstall ${TARGET}."
+    fi
 
     # Taken before rolling back as well as before updating. Going back is also
     # a change, and if the owner later decides the rollback was the mistake,

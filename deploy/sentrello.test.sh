@@ -330,6 +330,19 @@ out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" 
         bash "$CLI" rollback 0.20.0 --no-backup 2>&1 || true )"
 contains "a named version still rolls back" "$out" "going back to 0.20.0"
 
+# Never back across a major release: 1.17 on a 2.0 database starts without
+# twelve of its modules, and nothing says so.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=2.0.0
+SENTRELLO_PREVIOUS_VERSION=1.17.15
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        bash "$CLI" rollback --no-backup 2>&1 || true )"
+contains "going back across a major is refused" "$out" "older major release"
+check    "and nothing was pulled"               "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+
 # --- the instance you are standing in is the one you act on -------------------
 #
 # A host can hold more than one — a demo beside the real thing is ordinary.
