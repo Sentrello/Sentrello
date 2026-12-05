@@ -818,9 +818,8 @@ async function readLink(
     }
     if (body.geo && typeof body.geo === "object") {
       const cleaned: Record<string, string> = {};
-      for (const [country, target] of Object.entries(
-        body.geo as Record<string, unknown>,
-      )) {
+      // Narrowed to an object by the line above, so no cast is needed to read it.
+      for (const [country, target] of Object.entries(body.geo)) {
         if (!/^[A-Za-z]{2}$/.test(country)) {
           return { error: `"${country}" is not a country code`, status: 400 };
         }
@@ -852,12 +851,24 @@ async function readLink(
         };
       }
       const cleaned: { url: string; percent: number }[] = [];
-      for (const [i, raw] of (
-        body.testVariants as Record<string, unknown>[]
-      ).entries()) {
-        const safe = safeDestination(raw.url);
+      const variants: unknown[] = body.testVariants;
+      for (const [i, raw] of variants.entries()) {
+        // A list was checked, its entries were not: `[null, null]` read
+        // `null.url` and answered 500.
+        if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+          return {
+            error: `testVariants[${i}] has to be an object with a url and a percent`,
+            status: 400,
+          };
+        }
+        const variant = raw as Record<string, unknown>;
+        const safe = safeDestination(variant.url);
         // `Number(["50"])` is 50: a share in a list was taken as the share.
-        const percent = asNumber(raw.percent, `testVariants[${i}].percent`, 0);
+        const percent = asNumber(
+          variant.percent,
+          `testVariants[${i}].percent`,
+          0,
+        );
         if (!safe) {
           return { error: "a test address is not a web address", status: 400 };
         }

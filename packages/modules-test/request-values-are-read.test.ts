@@ -35,7 +35,7 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import ts from "typescript-api";
-import { PRO } from "./families";
+import { SWEPT } from "./families";
 
 const REPO = resolve(import.meta.dir, "..", "..");
 const SKIP = new Set(["node_modules", ".git", "dist", "drizzle", "build"]);
@@ -281,10 +281,10 @@ test("there is source to sweep", () => {
 });
 
 test("no route stores, flattens or reads as a flag a request value it never read", () => {
-  // The `pro-*` family: see `families.ts` for why a guard here names one.
+  // The modules in `SWEPT`: see `families.ts` for how that list grows.
   const offenders = unreadSites(
     REPO,
-    PRO.map((dir) => relative(REPO, dir)),
+    SWEPT.map((dir) => relative(REPO, dir)),
   );
   expect(offenders, `${WHY}:\n    ${offenders.join("\n    ")}`).toEqual([]);
 }, 60_000);

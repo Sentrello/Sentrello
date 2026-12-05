@@ -2130,7 +2130,7 @@ export default defineModule({
           } else {
             // A day, as the column holds it — and a real one: 30 February
             // used to roll into March and expire a certificate two days late.
-            const d = dayFrom(body.expiresOn);
+            const d = dayFrom(asText(body.expiresOn, "expiresOn"));
             if (!d) {
               return c.json({ error: "that is not a date" }, 400);
             }
