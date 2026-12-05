@@ -281,7 +281,7 @@ export function InvoicingDashboard() {
                   </button>
                   <span className="truncate">{invoice.contactName ?? "—"}</span>
                   <span style={{ color: "var(--text-danger)" }}>
-                    {invoice.daysLate} days
+                    {invoice.daysLate} day{invoice.daysLate === 1 ? "" : "s"}
                   </span>
                   <span className="ml-auto money">
                     {formatMoney(invoice.totalCents)}
