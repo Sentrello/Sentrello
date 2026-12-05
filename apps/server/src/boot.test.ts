@@ -988,6 +988,47 @@ test("sign-in still reads its body after the body check", async () => {
   }
 });
 
+/*
+ * And so does an ordinary route. If the hang above came from the clone itself
+ * rather than from the sign-in handler re-wrapping the request, every JSON
+ * write would hang behind a real socket, and only sign-in is exempt.
+ */
+test("a signed-in JSON write through a listening server is read, not hung", async () => {
+  const server = (await import("./index")).default;
+  const { headers, cleanUp } = await signedIn();
+  const listening = Bun.serve({
+    port: 0,
+    fetch: (req, bun) => server.fetch(req, bun),
+  });
+  try {
+    headers.set("content-type", "application/json");
+    headers.set("origin", process.env.SENTRELLO_BASE_URL ?? "http://localhost");
+    const ok = await fetch(`http://localhost:${listening.port}/api/contacts`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        name: "Through a socket",
+        email: "socket@example.test",
+      }),
+      signal: AbortSignal.timeout(4000),
+    });
+    expect(ok.status).toBe(201);
+    const refused = await fetch(
+      `http://localhost:${listening.port}/api/contacts`,
+      {
+        method: "POST",
+        headers,
+        body: "null",
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    expect(refused.status).toBe(400);
+  } finally {
+    listening.stop(true);
+    await cleanUp();
+  }
+});
+
 /**
  * A change that changes nothing is the caller's mistake too.
  *
