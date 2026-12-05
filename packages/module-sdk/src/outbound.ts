@@ -84,7 +84,11 @@ function inV4(address: string, base: string, bits: number): boolean {
  * runs to `febf`, which a `startsWith("fe80")` does not.
  */
 function v6Words(address: string): number[] {
-  let text = address.toLowerCase().replace(/%.*$/, ""); // a zone is not part of the address
+  // A zone is not part of the address. Cut at the index rather than with a
+  // regex, which CodeQL reads as polynomial on a long input.
+  const lower = address.toLowerCase();
+  const zone = lower.indexOf("%");
+  let text = zone === -1 ? lower : lower.slice(0, zone);
   const tail = text.split(":").pop() ?? "";
   if (isIP(tail) === 4) {
     const n = v4Number(tail);
@@ -144,6 +148,11 @@ export function isPrivateAddress(address: string): boolean {
     // Unspecified, loopback, and the deprecated IPv4-compatible block they sit in.
     if (zeros(0, 6)) return true;
     if (w[0] === 0x64 && w[1] === 0xff9b && w[2] === 1) return true; // local-use NAT64
+    // Teredo carries an IPv4 address too, obfuscated; refused whole rather
+    // than unwrapped. 2001:0::/32 only, not the rest of 2001::/16.
+    if (w[0] === 0x2001 && w[1] === 0) return true;
+    if (w[0] === 0x2001 && w[1] === 0xdb8) return true; // documentation
+    if (w[0] === 0x100 && zeros(1, 4)) return true; // discard-only, 100::/64
     if ((w[0] & 0xfe00) === 0xfc00) return true; // unique-local
     if ((w[0] & 0xffc0) === 0xfe80) return true; // link-local
     if ((w[0] & 0xffc0) === 0xfec0) return true; // site-local, deprecated but routed inside

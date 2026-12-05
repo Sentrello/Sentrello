@@ -54,6 +54,12 @@ describe("isPrivateAddress", () => {
     ["2002:a00:1::", "6to4 of 10.0.0.1"],
     ["::ffff:0:7f00:1", "IPv4-translated loopback"],
     ["fe80::1%eth0", "link-local with a zone"],
+    ["2001:0:4136:e378:8000:63bf:3fff:fdd2", "Teredo"],
+    ["2001::1", "Teredo, shortest form"],
+    ["2001:db8::1", "documentation"],
+    ["2001:db8:ffff:ffff::1", "documentation, top of the /32"],
+    ["100::1", "discard-only"],
+    ["100::ffff:ffff:ffff:ffff", "discard-only, top of the /64"],
   ])("refuses %s (%s)", (address) => {
     expect(isPrivateAddress(address)).toBe(true);
   });
@@ -67,6 +73,9 @@ describe("isPrivateAddress", () => {
     ["2002:808:808::1", "6to4 of 8.8.8.8"],
     ["fe7f::1", "one below link-local"],
     ["2001:4860:4860::8888", "a public resolver"],
+    ["2001:1::1", "one past Teredo"],
+    ["2001:db9::1", "one past documentation"],
+    ["100:0:0:1::1", "one past discard-only"],
   ])("allows %s (%s)", (address) => {
     expect(isPrivateAddress(address)).toBe(false);
   });
