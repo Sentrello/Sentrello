@@ -12,9 +12,9 @@ import { join } from "node:path";
  * message, which is how ten commits naming the marketing site reached a public
  * history and one of them reached a published release note.
  *
- * `get.sentrello.com` is deliberately absent from both. It is the address
- * inside every customer's install command and belongs in a README and in a
- * release note — product surface, not infrastructure.
+ * `get.sentrello.com` isn't listed. It was the public install address, not a
+ * private host, and it no longer answers; `deploy/installer.test.ts` keeps it
+ * out of the installer and the command.
  */
 
 export interface ForbiddenName {

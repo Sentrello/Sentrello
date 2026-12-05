@@ -27,7 +27,7 @@ Most problems announce themselves in one of those three.
 {
   "status": "ok",
   "database": "ok",
-  "version": "0.16.0",
+  "version": "2.0.0",
   "modules_loaded": ["dashboard", "crm", "invoicing"],
   "modules_failed": [],
   "jobs_unusable": [],

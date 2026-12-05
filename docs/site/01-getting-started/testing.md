@@ -20,7 +20,7 @@ curl -s https://example.com/healthz
 {
   "status": "ok",
   "database": "ok",
-  "version": "0.14.3",
+  "version": "2.0.0",
   "modules_loaded": ["dashboard", "crm", "invoicing", "accounting"],
   "modules_failed": [],
   "jobs_unusable": []

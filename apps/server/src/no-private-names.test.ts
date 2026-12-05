@@ -19,9 +19,9 @@ import { join } from "node:path";
  * where "the instance we saw this on" has to stay anonymous. Naming it points
  * at the one host worth attacking, from a page anybody can read.
  *
- * `get.sentrello.com` is deliberately allowed. It is the address inside every
- * customer's install command and appears in the README on purpose — product
- * surface, not infrastructure.
+ * `get.sentrello.com` isn't listed. It was the public install address, not a
+ * private host, and it no longer answers; `deploy/installer.test.ts` keeps it
+ * out of the installer and the command.
  *
  * A comment can be concrete without being identifying: "our own instance",
  * "a real instance", `example.com`, and the documentation address ranges.
