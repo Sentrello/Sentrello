@@ -282,6 +282,32 @@ esac
 RUNNING='{"version":"0.20.0"}' ANSWER=0.20.1 out="$(run_status)"
 contains "an instance behind the release is told" "$out" "0.20.1 is available"
 
+# Ahead of the newest release, which a pre-release always is: found on the
+# first 2.0.0-rc.1 install, told that 1.17.15 was available.
+RUNNING='{"version":"2.0.0-rc.1"}' ANSWER=1.17.15 out="$(run_status)"
+case "$out" in
+  *"is available"*) bad "an instance ahead of the release is not offered an older one (got '$out')" ;;
+  *) ok "an instance ahead of the release is not offered an older one" ;;
+esac
+RUNNING='{"version":"2.0.0-rc.1"}' ANSWER=2.0.0 out="$(run_status)"
+contains "a pre-release is told when its release is out" "$out" "2.0.0 is available"
+
+# The comparison itself, both ways round for every pair.
+eval "$(sed -n '/^version_newer() {/,/^}/p' "$CLI")"
+newer_cases=(
+  "2.0.0 1.17.15"
+  "1.10.0 1.9.9"
+  "2.0.0 2.0.0-rc.1"
+  "2.0.0-rc.2 2.0.0-rc.1"
+  "2.0.0-rc.1 1.17.15"
+)
+for pair in "${newer_cases[@]}"; do
+  set -- $pair
+  if version_newer "$1" "$2"; then ok "$1 is newer than $2"; else bad "$1 is newer than $2"; fi
+  if version_newer "$2" "$1"; then bad "$2 is not newer than $1"; else ok "$2 is not newer than $1"; fi
+done
+if version_newer 2.0.0 2.0.0; then bad "a version is not newer than itself"; else ok "a version is not newer than itself"; fi
+
 # --- rolling back to a tag is not rolling back -------------------------------
 #
 # Instances installed before the installer pinned a release recorded the

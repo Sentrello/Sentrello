@@ -134,6 +134,23 @@ RELEASES_API="${SENTRELLO_RELEASES_API:-https://api.github.com/repos/Sentrello/S
 # limit, made `update` print one line and stop. No error, no update, and an
 # exit status nothing was looking at. The tag is `v2.0.0`; GitHub's JSON has a
 # space after each colon.
+# Whether $1 is a newer release than $2. A pre-release sorts before the
+# release it leads to (2.0.0-rc.1 < 2.0.0), which `sort -V` alone gets the
+# wrong way round. Without this, a newer GitHub "latest" was any different
+# number: an instance on 2.0.0-rc.1 was told 1.17.15 was available, and
+# `sentrello update` would have installed it over the newer schema.
+version_newer() {
+  [ "$1" != "$2" ] || return 1
+  local a="${1%%-*}" b="${2%%-*}"
+  if [ "$a" != "$b" ]; then
+    [ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -1)" = "$a" ]
+    return
+  fi
+  case "$1" in *-*) ;; *) return 0 ;; esac
+  case "$2" in *-*) ;; *) return 1 ;; esac
+  [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]
+}
+
 latest_release() {
   curl -fsS --max-time 30 -H 'accept: application/vnd.github+json' "$RELEASES_API" 2>/dev/null \
     | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([0-9][0-9.]*\)".*/\1/p' \
@@ -165,7 +182,7 @@ refresh_cli() {
   local version="$1" target new CLI_SUDO url
   target="$(command -v sentrello 2>/dev/null || echo /usr/local/bin/sentrello)"
   # From the release just installed, so the command matches the app it manages.
-  if printf '%s' "$version" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+  if printf '%s' "$version" | grep -qE '^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$'; then
     url="${RELEASES}/download/v${version}/sentrello"
   else
     url="${RELEASES}/latest/download/sentrello"
@@ -548,7 +565,7 @@ case "${1:-status}" in
     running="$(printf '%s' "$health" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
     if [ -n "$running" ]; then
       latest="$(latest_release)"
-      if [ -n "$latest" ] && [ "$latest" != "$running" ]; then
+      if [ -n "$latest" ] && version_newer "$latest" "$running"; then
         bold "  $latest is available — sentrello update"
       fi
     fi
@@ -568,7 +585,7 @@ case "${1:-status}" in
         *) WANT="$arg" ;;
       esac
     done
-    if [ -n "$WANT" ] && ! printf '%s' "$WANT" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+    if [ -n "$WANT" ] && ! printf '%s' "$WANT" | grep -qE '^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$'; then
       die "not a version number: $WANT"
     fi
 
@@ -615,6 +632,18 @@ case "${1:-status}" in
     # A named version wins over what GitHub happens to call latest right now: someone pressed a button that said 0.2.1, and a newer release
     # appearing in the seconds since must not silently arrive instead.
     if [ -n "$WANT" ]; then TARGET="$WANT"; fi
+
+    # "The newest release" never means an older one. Asked by name, any
+    # version goes; asked for whatever is newest, an instance already ahead of
+    # it, on a pre-release for instance, stays where it is.
+    if [ -z "$WANT" ] && [ "$TARGET" != latest ]; then
+      now="$(curl -s --max-time 5 "http://127.0.0.1:${HOST_PORT}/healthz" 2>/dev/null \
+        | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true)"
+      if [ -n "$now" ] && ! version_newer "$TARGET" "$now"; then
+        info "already on ${now}, and the newest release is ${TARGET}; nothing to do"
+        exit 0
+      fi
+    fi
 
     # What to go back to if this update breaks something. Captured before
     # anything is overwritten, and only when it is actually a different
@@ -698,7 +727,7 @@ case "${1:-status}" in
         *) WANT="$arg" ;;
       esac
     done
-    if [ -n "$WANT" ] && ! printf '%s' "$WANT" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+    if [ -n "$WANT" ] && ! printf '%s' "$WANT" | grep -qE '^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$'; then
       die "not a version number: $WANT"
     fi
 
@@ -712,7 +741,7 @@ case "${1:-status}" in
     # the literal `latest`, so "going back" pulled the tag it had just moved
     # to, changed nothing, and said it had worked — on the one command whose
     # whole purpose is undoing a bad update.
-    if ! printf '%s' "$TARGET" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+    if ! printf '%s' "$TARGET" | grep -qE '^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$'; then
       die "the recorded previous version is '${TARGET}', which is a tag rather than a release. Name the one to go back to: sentrello rollback <version>"
     fi
     [ "$TARGET" != "$NOW" ] || die "already running ${TARGET}"
