@@ -578,6 +578,13 @@ test("column choices saved together on different lists all survive", async () =>
     .request("http://localhost/api/profile/columns", { headers })
     .then((r) => r.json())) as { columns: Record<string, string[]> };
   expect(shown.columns.list0).toBeUndefined();
+
+  // A name every object inherits is not a list the screen sent.
+  const inherited = await app.request(
+    "http://localhost/api/profile/columns/constructor",
+    { method: "PUT", headers, body: JSON.stringify({ hidden: "due" }) },
+  );
+  expect(inherited.status).toBe(400);
   expect(shown.columns.list1).toEqual(["due"]);
 });
 

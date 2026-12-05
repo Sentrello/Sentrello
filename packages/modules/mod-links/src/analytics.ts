@@ -79,7 +79,7 @@ export function registerAnalytics(ctx: ModuleContext) {
       const window = await periodFrom(c, orgId);
       const linkId = c.req.query("linkId");
       const groupBy = (c.req.query("groupBy") ?? "country") as Dimension;
-      if (!(groupBy in DIMENSIONS)) {
+      if (!Object.hasOwn(DIMENSIONS, groupBy)) {
         return c.json({ error: `nothing is grouped by ${groupBy}` }, 400);
       }
 

@@ -273,3 +273,12 @@ test("a report to a day includes that day's evening where the business is", asyn
     await db.delete(clicks).where(eq(clicks.clickId, clickId));
   }
 });
+
+/** A name every object inherits is not a dimension, and is refused as one. */
+test("analytics refuses to group by a name it does not have", async () => {
+  const res = await app.request(
+    `http://localhost/api/links/analytics?groupBy=constructor&linkId=${linkId}`,
+    { headers },
+  );
+  expect(res.status).toBe(400);
+});

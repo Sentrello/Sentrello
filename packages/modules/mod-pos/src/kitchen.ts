@@ -681,7 +681,7 @@ export function registerKitchen(ctx: ModuleContext) {
       const organizationId = activeOrganizationId(c.get("session"));
       if (!organizationId) return c.json({ error: "no organization" }, 400);
       const stage = c.req.param("stage");
-      if (!(stage in STAGES)) {
+      if (!Object.hasOwn(STAGES, stage)) {
         return c.json({ error: "that is not a stage" }, 400);
       }
       const column = STAGES[stage as keyof typeof STAGES];

@@ -99,7 +99,7 @@ export function fill(
   return body.replace(
     /\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g,
     (whole, key: string) => {
-      if (key in known) return out(known[key] ?? "");
+      if (Object.hasOwn(known, key)) return out(known[key] ?? "");
       if (key.startsWith("attribs.")) {
         const found = ctx.recipient.attribs[key.slice("attribs.".length)];
         // An attribute nobody set is nothing, not the word "undefined".

@@ -323,6 +323,17 @@ test("what the builder will not accept", async () => {
       rules: [{ field: "attribs.spend", op: "gt", value: "ten" }],
     },
     { match: "all", rules: [{ field: "attribs.city", op: "is" }] },
+    // Names every object inherits are not operators or fields either; these
+    // reached the query until 4 December 2026 and came back as a 500.
+    {
+      match: "all",
+      rules: [{ field: "attribs.spend", op: "constructor", value: "5" }],
+    },
+    {
+      match: "all",
+      rules: [{ field: "attribs.spend", op: "toString", value: "5" }],
+    },
+    { match: "all", rules: [{ field: "constructor", op: "is", value: "x" }] },
   ];
   for (const definition of cases) {
     const { status } = await preview(definition);

@@ -84,6 +84,24 @@ test("connecting needs everything the provider will ask for", async () => {
   });
   expect(noKind.status).toBe(400);
 
+  // A name every object inherits is not a provider. Everything else is
+  // filled in, so nothing but the kind can be what refuses it.
+  const inherited = await app.request("http://localhost/api/users/sso", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      kind: "constructor",
+      domain: "inherited.example",
+      issuer: "https://login.inherited.example",
+      clientId: "id",
+      clientSecret: "secret",
+    }),
+  });
+  expect(inherited.status).toBe(400);
+  expect(await inherited.json()).toEqual({
+    error: "choose a kind of provider",
+  });
+
   const noSecret = await app.request("http://localhost/api/users/sso", {
     method: "POST",
     headers,
