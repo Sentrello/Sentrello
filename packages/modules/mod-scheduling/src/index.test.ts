@@ -1079,6 +1079,22 @@ test("opening hours that close before they open are refused", async () => {
  * mean the module is reachable without a session at all. This is the test that
  * says the management side stays inside one organization.
  */
+test("opening hours that are not a list of days are refused by name", async () => {
+  for (const [hours, field] of [
+    [[null], "hours[0]"],
+    [[{ weekday: 1, opensAt: "09:00", closesAt: "17:00" }, 5], "hours[1]"],
+    ["Mon 9-5", "hours"],
+  ] as const) {
+    const res = await app.request("http://localhost/api/scheduling/hours", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ hours }),
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain(field);
+  }
+});
+
 test("another organization's diary is invisible from here", async () => {
   const theirs = await makeOrganization(
     `other-org-${crypto.randomUUID().slice(0, 8)}`,

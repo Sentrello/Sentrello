@@ -734,10 +734,16 @@ export default defineModule({
       requirePermission({ scheduling: ["update"] }),
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
-        const { hours } = await c.req.json().catch(() => ({}));
-        if (!Array.isArray(hours)) {
-          return c.json({ error: "hours must be an array" }, 400);
-        }
+        const { hours: sent } = await c.req.json().catch(() => ({}));
+        const hours = asList(sent, "hours").map((h, i) => {
+          if (h === null || typeof h !== "object" || Array.isArray(h)) {
+            throw new RequestFieldError(
+              `hours[${i}]`,
+              `hours[${i}] has to be one day's opening, with weekday, opensAt and closesAt`,
+            );
+          }
+          return h as { weekday: number; opensAt: string; closesAt: string };
+        });
 
         for (const h of hours) {
           if (!Number.isInteger(h.weekday) || h.weekday < 0 || h.weekday > 6) {
@@ -761,14 +767,12 @@ export default defineModule({
           .where(eq(businessHours.organizationId, orgId));
         if (hours.length > 0) {
           await db.insert(businessHours).values(
-            hours.map(
-              (h: { weekday: number; opensAt: string; closesAt: string }) => ({
-                organizationId: orgId,
-                weekday: h.weekday,
-                opensAt: h.opensAt,
-                closesAt: h.closesAt,
-              }),
-            ),
+            hours.map((h) => ({
+              organizationId: orgId,
+              weekday: h.weekday,
+              opensAt: h.opensAt,
+              closesAt: h.closesAt,
+            })),
           );
         }
         return c.json({ hours });

@@ -333,6 +333,29 @@ app.use("*", async (c, next) => {
   }
 });
 
+/**
+ * A body that is JSON and not an object, refused once for every route.
+ *
+ * `const { field } = await c.req.json()` is how most routes read a body, and
+ * a literal `null` (or `5`, or `"text"`) parses cleanly and then cannot be
+ * destructured, so it answered 500 from every one of them. Read from a clone,
+ * so a webhook that checks a signature over the raw bytes still reads them;
+ * a body that does not parse is left to the route and the SyntaxError above.
+ */
+app.use("/api/*", async (c, next) => {
+  const type = c.req.header("content-type") ?? "";
+  if (!type.toLowerCase().startsWith("application/json")) return next();
+  const text = await c.req.raw.clone().text();
+  let body: unknown = {};
+  try {
+    if (text.trim() !== "") body = JSON.parse(text);
+  } catch {}
+  if (body === null || typeof body !== "object") {
+    return c.json({ error: "the request body has to be a JSON object" }, 400);
+  }
+  return next();
+});
+
 mountAuth(app);
 registerBootstrapRoutes(app);
 

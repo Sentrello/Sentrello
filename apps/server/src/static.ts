@@ -89,7 +89,18 @@ export function serveWeb(app: SentrelloApp, distDir?: string) {
   const indexPath = resolve(root, "index.html");
 
   app.get("*", async (c) => {
-    const pathname = decodeURIComponent(new URL(c.req.url).pathname);
+    /*
+     * `/%zz` is not an address: its escape cannot be decoded, so it names no
+     * file and no screen. Answered here, the way the host answers the same
+     * escape on an API route, rather than left to throw: a host that mounts
+     * this without the server's error handler answered 500.
+     */
+    let pathname: string;
+    try {
+      pathname = decodeURIComponent(new URL(c.req.url).pathname);
+    } catch {
+      return c.json({ error: "not found" }, 404);
+    }
     if (pathname.startsWith("/api/")) return c.notFound();
 
     const requested = resolve(root, `.${pathname}`);

@@ -924,6 +924,37 @@ test("an address with a bad escape is a 404, not a 500", async () => {
 });
 
 /**
+ * A body that is JSON and not an object is the caller's mistake.
+ *
+ * `null` parses, and then `const { x } = null` throws, so every route that
+ * read its body that way answered 500 to it. Refused once, for all of them,
+ * before any route runs; a webhook still reads its raw bytes afterwards.
+ */
+test("a body of null, a number or text is a 400, not a 500", async () => {
+  const server = (await import("./index")).default;
+  const { headers, cleanUp } = await signedIn();
+  try {
+    headers.set("content-type", "application/json");
+    headers.set("origin", process.env.SENTRELLO_BASE_URL ?? "http://localhost");
+    for (const body of ["null", "5", '"text"']) {
+      const res = await server.fetch(
+        new Request("http://localhost/api/contacts", {
+          method: "POST",
+          headers,
+          body,
+        }),
+      );
+      expect(res.status, body).toBe(400);
+      expect(await res.json()).toEqual({
+        error: "the request body has to be a JSON object",
+      });
+    }
+  } finally {
+    await cleanUp();
+  }
+});
+
+/**
  * A change that changes nothing is the caller's mistake too.
  *
  * Every PATCH in this product builds a patch object from the fields it
