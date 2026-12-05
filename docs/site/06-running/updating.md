@@ -78,6 +78,57 @@ more than any amount of confidence. A rollback that has never been run is a
 plan, not a capability.
 :::
 
+A rollback never crosses a major release. On 2.0, `sentrello rollback` and
+the button in Settings both refuse to go back to 1.x: it would start without
+the modules 2.0 made part of the product, and nothing would tell you why they
+had gone. If you really need 1.x again, restore the backup the update took and
+reinstall that version.
+
+## Coming from 1.x
+
+A 1.x instance's own `sentrello` command fetched its updates from an address
+that no longer exists, so it can't find 2.0 by itself. Replace the command
+first, then update:
+
+```bash
+R=https://github.com/Sentrello/Sentrello/releases/download/v2.0.0
+sudo curl -fsSL -o /usr/local/bin/sentrello $R/sentrello
+sudo chmod 755 /usr/local/bin/sentrello
+sudo sentrello update 2.0.0
+```
+
+It takes the usual backup, migrates, and comes back with everything you had:
+your people, your records and their numbering. Every module is now part of
+the product, so the ones you didn't have before are there too.
+
+A few things from 1.x are left behind. None of them does any harm, and this
+tidies them up. The licence settings and files go because 2.0 has no licences,
+and the update agent is replaced with the current one:
+
+```bash
+cd /opt/sentrello
+sudo curl -fsSL -o update-agent.sh $R/update-agent.sh
+sudo chmod 755 update-agent.sh
+sudo sed -i '/^SENTRELLO_LICENSE_/d' secrets/.env
+sudo rm -f data/license_token.jwt bundles/.sentrello-fetched
+sudo sentrello restart
+```
+
+If you had Pro, its modules were downloaded into `bundles/`. They're built in
+now, and the old copies only add a warning to the log on each start. Remove
+them by name, and never with `bundles/*`, because a module of your own may
+live there too:
+
+```bash
+cd /opt/sentrello/bundles
+sudo rm -rf pro-core pro-accounting pro-projects scheduling shop pos documents \
+  newsletter docs seo subscriptions links
+sudo sentrello restart
+```
+
+If your instance lives somewhere other than `/opt/sentrello`, run these from
+its directory instead.
+
 ## Updating from the application
 
 **Settings → Updates** offers the same thing from a screen, for people who
