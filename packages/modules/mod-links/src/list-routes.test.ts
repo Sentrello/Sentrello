@@ -187,3 +187,13 @@ test("a link refuses an object or a list where text belongs", async () => {
     ]);
   }
 });
+
+/**
+ * An id or a refusal. The events list put `?linkId` straight into a filter on
+ * a uuid column, so a mistyped id was Postgres's error to report.
+ */
+test("the events list refuses a link id that is not an id", async () => {
+  expect((await req("/api/links/events?linkId=spring")).status).toBe(400);
+  const res = await req(`/api/links/events?linkId=${crypto.randomUUID()}`);
+  expect(res.status).toBe(200);
+});

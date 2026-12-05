@@ -694,3 +694,17 @@ test("a statement adds up one currency, not two", async () => {
     closingCents: 200_00,
   });
 });
+
+/**
+ * A date or a refusal. `new Date("soon")` is an Invalid Date, and the window
+ * built from it was nobody's.
+ */
+test("a statement refuses a window it cannot read", async () => {
+  for (const query of ["from=soon", "to=2026-13-45"]) {
+    const res = await app.request(
+      `http://localhost/api/invoicing/statements/${contactId}?${query}`,
+      { headers },
+    );
+    expect([query, res.status]).toEqual([query, 400]);
+  }
+});

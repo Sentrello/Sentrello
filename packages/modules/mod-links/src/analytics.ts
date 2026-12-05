@@ -14,7 +14,7 @@ import {
   schema,
   sql,
 } from "@sentrello/db";
-import { asChoice } from "@sentrello/db/request-values";
+import { asChoice, asIdOrNothing } from "@sentrello/db/request-values";
 import { momentAt, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { asTotal } from "./helpers";
@@ -481,15 +481,16 @@ export function registerAnalytics(ctx: ModuleContext) {
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const window = await periodFrom(c, orgId);
+      // An id or nothing. `?linkId=x` reached Postgres as a uuid, and its
+      // refusal came back a 404, as though the list itself were missing.
+      const linkId = asIdOrNothing(c.req.query("linkId"), "linkId");
       const rows = await db
         .select()
         .from(events)
         .where(
           and(
             eq(events.organizationId, orgId),
-            ...(c.req.query("linkId")
-              ? [eq(events.linkId, c.req.query("linkId") as string)]
-              : []),
+            ...(linkId ? [eq(events.linkId, linkId)] : []),
             ...(window.from ? [gte(events.at, window.from)] : []),
             ...(window.to ? [lte(events.at, window.to)] : []),
           ),

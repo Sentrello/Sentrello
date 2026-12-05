@@ -19,7 +19,7 @@ import {
 import { baseCurrency } from "@sentrello/db/currency";
 import { dayIn, dayOf } from "@sentrello/db/day";
 import { businessIdentity, moneyLocale } from "@sentrello/db/portal";
-import { timezoneFor } from "@sentrello/db/timezone";
+import { demandDate, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { calendarDay } from "@sentrello/module-sdk";
 
@@ -346,11 +346,11 @@ export function registerStatements(ctx: ModuleContext) {
       if (!contact) return c.json({ error: "not found" }, 404);
 
       /** Ninety days, which is the window somebody asking usually means. */
-      const to = c.req.query("to")
-        ? new Date(c.req.query("to") as string)
-        : new Date();
+      // Refused when unreadable: `new Date("soon")` is an Invalid Date, and
+      // the window built from it was nobody's.
+      const to = c.req.query("to") ? demandDate(c.req.query("to")) : new Date();
       const from = c.req.query("from")
-        ? new Date(c.req.query("from") as string)
+        ? demandDate(c.req.query("from"))
         : new Date(to.getTime() - 90 * 24 * 60 * 60 * 1000);
 
       /*
