@@ -7,6 +7,7 @@
   <a href="https://github.com/Sentrello/Sentrello/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Sentrello/Sentrello/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/Sentrello/Sentrello/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/Sentrello/Sentrello/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/Sentrello/Sentrello"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/Sentrello/Sentrello/badge"></a>
+  <a href="https://www.bestpractices.dev/projects/17498"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/17498/badge"></a>
   <a href="https://bun.sh"><img alt="Bun 1.3.14" src="https://img.shields.io/badge/bun-1.3.14-000000"></a>
   <a href="https://www.postgresql.org/"><img alt="PostgreSQL 17" src="https://img.shields.io/badge/postgres-17-336791"></a>
   <a href="https://www.typescriptlang.org/"><img alt="TypeScript strict" src="https://img.shields.io/badge/typescript-strict-3178c6"></a>

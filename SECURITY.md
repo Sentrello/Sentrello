@@ -45,9 +45,9 @@ Findings we particularly want:
   leak.
 - Authentication and session handling — sign-in, invitations, the first-run
   claim, password reset, two-factor, session revocation.
-- License verification. Tokens are Ed25519-signed and verified offline; a way
-  to forge one, or to make verification crash rather than fall back to Free, is
-  a real finding.
+- The public routes that answer webhooks and share links. Each is
+  authenticated by a signature or a token of its own, and a way past one is a
+  real finding.
 - The public form endpoints. They are internet-facing by design and carry an
   origin allow-list, rate limiting and a honeypot.
 - Anything that lets a lower-privileged role act as a higher one, or reach a
@@ -72,29 +72,33 @@ Worth knowing if you are reading the code rather than probing a server:
 - **Every business query is scoped by organization at the data layer**, not by
   the route remembering to. Platform-wide tests assert this rather than
   trusting it.
-- **Paid features are gated twice.** The loader refuses to register a module
-  the license doesn't cover, and each route checks permissions independently.
-  Neither gate is allowed to be the only one.
-- **License verification fails safe.** A missing, expired or malformed token
-  downgrades the instance to Free. It never crashes the application and never
-  grants more than the token says.
+- **Loading a module and using it are separate checks.** Modules load from
+  the built-in list plus whatever the operator puts in the bundles folder, and
+  every route still checks the caller's permission on its own. A module being
+  present never grants anybody anything.
+- **A bundle is trusted code.** Anything in the bundles folder runs inside the
+  app process with its full privileges, so installing one is the operator's
+  decision to trust its author. A flaw in a third-party bundle is for that
+  bundle's author.
 - **Money is integer cents and the ledger is double-entry.** Every financial
   event posts a balanced journal entry or throws. A bug that lets an unbalanced
   entry through is a security bug in our book, not a rounding complaint.
 - **Signature comparison is constant-time**, everywhere it happens.
-- **An instance phones home very little.** A paid instance sends one license
-  check an hour — a key and an instance id, and nothing else. It is hourly
-  rather than nightly because a verified token stays valid for 72 hours, so the
-  hourly call is what stops a canceled license promptly instead of up to three
-  days later. A Free instance need never contact us at all. Customer records
-  never leave the server.
+- **An instance never contacts Sentrello.** There is no license check, no
+  registration and no usage report. The only call it makes on its own behalf
+  is asking GitHub for the latest release number, and only when somebody
+  presses the button in Settings. Customer records go only to the services the
+  business connects itself.
+
+The full argument, threat model, trust boundaries and the known gaps included,
+is in the [assurance case](docs/site/03-platform/07-assurance-case.md).
 
 ## Supported versions
 
-Sentrello reached v1 on 1 October 2026 and still moves quickly. Security fixes land on the
-**latest release**, and `sentrello update` is the supported way to take them.
-There is no long-term-support branch yet; when there is, it will be described
-here.
+Security fixes land on the **latest release**, and `sentrello update` is the
+supported way to take them. 2.0.0 is the first open-source release; versions
+before it are not supported. There is no long-term-support branch; if that
+changes, it will be described here.
 
 ## Hardening your own instance
 
