@@ -8,6 +8,7 @@ import { auth, clientIp } from "./index";
 import {
   duringBootstrap,
   setupTokenAccepted,
+  setupTokenMissing,
   setupTokenRequired,
 } from "./signup-policy";
 
@@ -201,6 +202,9 @@ async function claim(owner: OwnerDetails) {
  * working through a list.
  */
 const BOOTSTRAP_LIMIT = 5;
+
+const SETUP_TOKEN_MISSING =
+  "This instance has no setup token, so it cannot be claimed from a browser. Set SENTRELLO_SETUP_TOKEN in the server's environment to a long random value, restart it, and enter that value here.";
 const BOOTSTRAP_WINDOW_MS = 60_000;
 
 export function registerBootstrapRoutes(app: SentrelloApp) {
@@ -209,6 +213,7 @@ export function registerBootstrapRoutes(app: SentrelloApp) {
     return c.json({
       needed,
       setupTokenRequired: setupTokenRequired(),
+      setupTokenMissing: setupTokenMissing(),
     });
   });
 
@@ -257,6 +262,20 @@ export function registerBootstrapRoutes(app: SentrelloApp) {
       });
     }
 
+    /*
+     * Told apart from a wrong token, because nothing typed into the claim
+     * screen can fix it: the person who can is at the server, and needs to
+     * be told which setting is missing.
+     */
+    if (setupTokenMissing()) {
+      return c.json(
+        {
+          error: "setup_token_not_configured",
+          message: SETUP_TOKEN_MISSING,
+        },
+        403,
+      );
+    }
     if (
       !setupTokenAccepted(setupToken || c.req.header("x-sentrello-setup-token"))
     ) {

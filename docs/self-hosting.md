@@ -8,7 +8,9 @@ The installer asks two questions, the domain and an administrator email, then
 generates its own database password and signing secrets, starts PostgreSQL and
 the app, and runs the migrations. It prints a **setup token** at the end — the
 first screen asks for it, which is what stops somebody who finds your address
-before you do from claiming your instance.
+before you do from claiming your instance. Built by hand instead, an instance
+needs `SENTRELLO_SETUP_TOKEN` set in its environment, or it refuses to be
+claimed.
 
 The app listens on `127.0.0.1:3000`. It is deliberately not exposed, and **the
 installer does not set up a reverse proxy or TLS for you** — putting those in
