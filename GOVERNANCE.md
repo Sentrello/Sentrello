@@ -26,7 +26,7 @@ Decisions happen in public, in issues, Discussions and pull requests.
 | Final decisions | James Conway ([@jamesconwaydev](https://github.com/jamesconwaydev)) | In public, in issues, Discussions and pull requests |
 | Security response | James Conway | Reports through [private vulnerability reporting](https://github.com/Sentrello/Sentrello/security/advisories/new) or security@sentrello.com, as [SECURITY.md](SECURITY.md) describes |
 | Releases | James Conway | Tagged from `main` and published by the release workflow |
-| Backup maintainer | [@foothillsdigital](https://github.com/foothillsdigital) | Reviews pull requests, and is required by [CODEOWNERS](.github/CODEOWNERS) for the code that signs people in, moves money or builds releases. Steps in as described under [Continuity](#continuity) |
+| Backup maintainer | [@foothillsdigital](https://github.com/foothillsdigital) | Reviews pull requests, and is asked by [CODEOWNERS](.github/CODEOWNERS) to review the code that signs people in, moves money or builds releases. The review is requested, not required to merge. Steps in as described under [Continuity](#continuity) |
 
 ## Continuity
 

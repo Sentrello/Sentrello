@@ -144,9 +144,9 @@ stored only as a SHA-256 hash (`packages/auth/src/api-keys.ts:29`).
 two separate checks in two places, described in
 [Architecture](/platform/architecture#the-two-gates-are-not-the-same-gate).
 Changing an email address needs the old inbox to confirm before the new one is
-written. In the repository, changes to sign-in, permissions, money, the books
-and the release pipeline need a second maintainer's review
-(`.github/CODEOWNERS`).
+written. In the repository, a change to sign-in, permissions, money, the books
+or the release pipeline asks the other maintainer for a review
+(`.github/CODEOWNERS`). It asks; it doesn't block. See the known gaps.
 
 **Least common mechanism.** Public routes do not share the signed-in session.
 Shop customers sign in with a cookie of their own
@@ -199,9 +199,10 @@ Each row names the mechanism and the test or guard that fails if it goes away.
   it is written, without anybody adding it to a list.
 - **Static analysis.** CodeQL with `security-and-quality` queries, and
   Scorecard, both in `.github/workflows`.
-- **Review.** `.github/CODEOWNERS` requires a second maintainer's review for
-  sign-in and permissions, money and the books, the shop, the till,
-  subscriptions and the workflows; [GOVERNANCE.md](https://github.com/Sentrello/Sentrello/blob/main/GOVERNANCE.md)
+- **Review.** `.github/CODEOWNERS` asks the other maintainer to review
+  changes to sign-in and permissions, money and the books, the shop, the
+  till, subscriptions, the workflow engine, and the CI and release
+  workflows; [GOVERNANCE.md](https://github.com/Sentrello/Sentrello/blob/main/GOVERNANCE.md)
   explains who reviews.
 - **Private vulnerability reporting**, through GitHub or by email, as described
   in [SECURITY.md](https://github.com/Sentrello/Sentrello/blob/main/SECURITY.md).
@@ -210,6 +211,10 @@ Each row names the mechanism and the test or guard that fails if it goes away.
 
 We would rather list these than have you find them.
 
+- **No change needs a second person's approval to merge.** Review on the
+  sensitive paths is requested through CODEOWNERS, not required by the
+  branch rules, so either maintainer can merge a change to the ledger or
+  the sign-in code without one.
 - **No dynamic analysis or fuzzing yet.** The guards above are static or
   example-based. Nothing throws generated input at the running server.
 - **One organization per instance is assumed.** The scoping is built and tested
