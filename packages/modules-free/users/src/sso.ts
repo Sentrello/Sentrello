@@ -61,7 +61,7 @@ const KINDS = {
 type Kind = keyof typeof KINDS;
 
 const isKind = (value: unknown): value is Kind =>
-  typeof value === "string" && value in KINDS;
+  typeof value === "string" && Object.hasOwn(KINDS, value);
 
 /** A domain, as somebody would type it: `example.com`, never an address. */
 export function cleanDomain(input: unknown, field = "domain"): string | null {

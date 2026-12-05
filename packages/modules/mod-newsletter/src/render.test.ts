@@ -58,6 +58,8 @@ test("anything it does not recognise is left exactly as typed", () => {
     "{{ if .Subscriber.Admin }}boom{{ end }}",
   );
   expect(fill("{{ Date }}", ctx)).toBe("{{ Date }}");
+  // Nor is a name every object inherits: this printed a function's source.
+  expect(fill("{{ constructor }}", ctx)).toBe("{{ constructor }}");
 });
 
 test("a subscriber's own name cannot put markup in the letter", () => {

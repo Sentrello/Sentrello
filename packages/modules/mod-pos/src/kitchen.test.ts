@@ -465,6 +465,10 @@ test("marking a stage twice keeps the first time", async () => {
   );
   expect(second.already).toBe(true);
   expect(second.fire.readyAt).toBe(first.fire.readyAt);
+
+  // A name every object inherits is not a stage.
+  const inherited = await post(`/api/pos/pass/${fireId}/constructor`);
+  expect(inherited.status).toBe(400);
 });
 
 /** A split bill is one kitchen order, however many people pay for it. */

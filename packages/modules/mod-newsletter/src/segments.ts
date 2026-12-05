@@ -53,7 +53,13 @@ type Condition = ReturnType<typeof sql>;
 
 /** Operators that compare text, valid on every field. */
 const STRING_OPS = new Set(["is", "is_not", "contains", "starts_with"]);
-/** Operators that compare numbers — attribute fields only. */
+/**
+ * Operators that compare numbers — attribute fields only.
+ *
+ * Asked with `Object.hasOwn`, never `in`: `in` also finds what every object
+ * inherits, so an operator called "constructor" passed the validator and
+ * reached the query as a function, and the preview answered with a 500.
+ */
 const NUMBER_OPS: Record<string, string> = {
   gt: ">",
   gte: ">=",
@@ -109,7 +115,7 @@ export function invalidSegment(
     const { field, op, value } = rule;
     if (typeof field !== "string") return "a rule names a field";
     const attribKey = field.startsWith("attribs.") ? field.slice(8) : null;
-    if (!attribKey && !(field in COLUMNS)) {
+    if (!attribKey && !Object.hasOwn(COLUMNS, field)) {
       return `"${field}" is not a field a segment can use`;
     }
     if (
@@ -120,7 +126,7 @@ export function invalidSegment(
     }
 
     if (typeof op !== "string") return "a rule names how to compare";
-    const numeric = op in NUMBER_OPS;
+    const numeric = Object.hasOwn(NUMBER_OPS, op);
     const presence = PRESENCE_OPS.has(op);
     if (!numeric && !presence && !STRING_OPS.has(op)) {
       return `"${op}" is not a comparison a segment can make`;
@@ -169,7 +175,7 @@ function ruleCondition(rule: SegmentRule): Condition {
   if (op === "missing" && attribKey !== null) {
     return sql`not (${subscribers.attribs} ? ${attribKey})`;
   }
-  if (op in NUMBER_OPS && attribKey !== null) {
+  if (Object.hasOwn(NUMBER_OPS, op) && attribKey !== null) {
     const text = attribText(attribKey);
     // Text first: an attribute holding "tall" must not blow up a cast, it
     // must simply not be a number that compares.
