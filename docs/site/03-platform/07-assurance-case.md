@@ -169,7 +169,7 @@ Each row names the mechanism and the test or guard that fails if it goes away.
 | Weakness | How it is countered | What keeps it so |
 |---|---|---|
 | SQL injection (CWE-89) | Every query is built through Drizzle, which sends values as parameters. The few `sql.raw` calls take constants: table names and operators from fixed lists. | Code review; CodeQL's `security-and-quality` queries (`.github/workflows/codeql.yml`) |
-| Cross-site scripting (CWE-79) | React escapes everything it renders. The two `dangerouslySetInnerHTML` uses draw a generated icon set and a QR code the server encoded, never typed text. Server-rendered public pages escape every value (`escapeHtml` in `packages/email/src/templates.ts:15` and `packages/modules/mod-docs/src/theme.ts:66`). Published docs render Markdown with raw HTML off (`packages/modules/mod-docs/src/render.ts:151`). The newsletter archive, the one public page that shows HTML staff wrote, is served under a CSP with no script source at all (`packages/modules/mod-newsletter/src/public.ts:1198`), and in-app previews sit in a sandboxed iframe. | Biome's `noDangerouslySetInnerHtml` rule (each use carries a written reason); `apps/web/src/lib/icons.test.tsx` refuses icon markup with a script or an outside reference |
+| Cross-site scripting (CWE-79) | React escapes everything it renders. The two `dangerouslySetInnerHTML` uses draw a generated icon set and a QR code the server encoded, never typed text. Server-rendered public pages escape every value (`escapeHtml` in `packages/email/src/templates.ts:15` and `packages/modules/mod-docs/src/theme.ts:66`). Published docs render Markdown with raw HTML off (`packages/modules/mod-docs/src/render.ts:151`). The newsletter archive, the one public page that shows HTML staff wrote, is served under a CSP with no script source at all (`packages/modules/mod-newsletter/src/public.ts:1198`), and in-app previews sit in a sandboxed iframe. Behind all of that, the app shell is served with a content security policy that takes scripts from the instance only and names its one inline script by hash (`shellPolicy`, `apps/server/src/static.ts:30`). | `apps/server/src/static.test.ts`; Biome's `noDangerouslySetInnerHtml` rule (each use carries a written reason); `apps/web/src/lib/icons.test.tsx` refuses icon markup with a script or an outside reference |
 | Uploaded content run as the app | Attachments are served as `application/octet-stream`, as a download, under `default-src 'none'` and `nosniff` (`packages/module-sdk/src/attachments.ts:184`) | `packages/module-sdk/src/attachments.test.ts` |
 | Clickjacking (CWE-1021) | `X-Frame-Options: DENY` and `frame-ancestors 'none'` on everything except the embed endpoints (`apps/server/src/index.ts:277`) | `apps/server/src/boot.test.ts` |
 | Cross-site request forgery (CWE-352) | Better Auth rejects sign-in and account requests from an origin other than the configured base URL, and its session cookie is `HttpOnly` and `SameSite=Lax`. Public form posts check the origin against the business's own allow-list (`originAllowed`, `packages/module-sdk/src/public-endpoints.ts:95`). An API key is only ever read from the `Authorization` header, which a browser never adds on its own. | `packages/auth/src/origin.test.ts`; `scripts/reads-are-not-writes.ts` and its test |
@@ -223,9 +223,12 @@ We would rather list these than have you find them.
 - **Third-party bundles are fully trusted.** A module in the bundles folder
   (`apps/server/src/optional-modules.ts:186`) runs in the app process with
   access to everything. There is no sandbox and no signature check on bundles.
-- **No content security policy for the app itself.** The signed-in screens get
-  `frame-ancestors 'none'` but no `script-src`, so React's escaping is the only
-  layer against script injection there.
+- **The app's content security policy is strict about scripts and loose about
+  styles and pictures.** It allows inline styles and images from any `https`
+  address, because the newsletter and documentation previews inherit it and
+  have to show an email as it will arrive. Server-rendered pages outside the
+  app are not covered by it: one that sets no policy of its own still gets
+  only `frame-ancestors 'none'`.
 - **Signed-in API writes have no origin check of their own.** They rely on the
   session cookie being `SameSite=Lax`, which stops other sites but not a
   hostile page on a sibling subdomain of the same site.
