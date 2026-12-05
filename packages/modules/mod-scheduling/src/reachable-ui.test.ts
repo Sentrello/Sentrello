@@ -39,9 +39,9 @@ async function accepted(): Promise<string[]> {
     "nothing updates the settings row in this file any more",
   ).toBeGreaterThan(0);
   const update = routes.slice(at, routes.indexOf(".where(", at));
-  // `counts.x` is a body field read and checked before the update.
+  // `counts.x` and `lists.x` are body fields read and checked before the update.
   const names = [
-    ...update.matchAll(/(?:body|counts)\.([A-Za-z][A-Za-z0-9]*)/g),
+    ...update.matchAll(/(?:body|counts|lists)\.([A-Za-z][A-Za-z0-9]*)/g),
   ].map(([, name]) => name as string);
   return [...new Set(names)];
 }

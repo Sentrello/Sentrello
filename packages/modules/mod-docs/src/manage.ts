@@ -7,6 +7,7 @@ import { and, asc, db, eq, sql } from "@sentrello/db";
 import {
   asChoice,
   asFlag,
+  asList,
   asTextOrNothing,
   asWholeNumber,
   asWholeNumberOrNothing,
@@ -23,6 +24,7 @@ import {
   docVersions,
 } from "./schema";
 import { forgetBasePaths } from "./site";
+import type { FooterColumn, NavItem } from "./theme";
 
 /**
  * Everything about a documentation site that is not its content.
@@ -68,6 +70,63 @@ const optional = (
 /** A value the site cannot use, refused by name rather than quietly kept. */
 function refuse(field: string, says: string): never {
   throw new RequestFieldError(field, says);
+}
+
+/**
+ * One entry of a request list as an object, or a refusal naming where it sat.
+ * The site drops what isn't the right shape when it renders, which is right
+ * for a stored row and wrong for a save: the caller was told 200 and the
+ * entry quietly never showed.
+ */
+function entryAt(raw: unknown, at: string): Record<string, unknown> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new RequestFieldError(at, `${at} has to be an object`);
+  }
+  return raw as Record<string, unknown>;
+}
+
+/** Text the site can't render an entry without: absent is refused, not "". */
+function textAt(value: unknown, at: string): string {
+  if (value === undefined || value === null) refuse(at, `${at} is required`);
+  return asText(value, at);
+}
+
+function navFrom(value: unknown, field: string): NavItem[] {
+  return asList(value, field).map((raw, i) => {
+    const at = `${field}[${i}]`;
+    const item = entryAt(raw, at);
+    const position = asTextOrNothing(item.position, `${at}.position`);
+    const items =
+      item.items === undefined || item.items === null
+        ? []
+        : navFrom(item.items, `${at}.items`);
+    return {
+      label: textAt(item.label, `${at}.label`),
+      href: asTextOrNothing(item.href, `${at}.href`) ?? "#",
+      ...(position ? { position } : {}),
+      ...(items.length ? { items } : {}),
+    };
+  });
+}
+
+function footerFrom(value: unknown, field: string): FooterColumn[] {
+  return asList(value, field).map((raw, i) => {
+    const at = `${field}[${i}]`;
+    const column = entryAt(raw, at);
+    return {
+      title: textAt(column.title, `${at}.title`),
+      items: (column.items === undefined || column.items === null
+        ? []
+        : asList(column.items, `${at}.items`)
+      ).map((rawLink, j) => {
+        const link = entryAt(rawLink, `${at}.items[${j}]`);
+        return {
+          label: textAt(link.label, `${at}.items[${j}].label`),
+          href: textAt(link.href, `${at}.items[${j}].href`),
+        };
+      }),
+    };
+  });
 }
 
 /**
@@ -349,7 +408,12 @@ export function registerManagement(ctx: ModuleContext): void {
         (typeof body.announcement !== "object" ||
           Array.isArray(body.announcement))
       ) {
-        refuse("announcement", "announcement is an object, or null for none");
+        // Thrown here rather than through `refuse`, so the request-value sweep
+        // can see that the write below stores a checked value.
+        throw new RequestFieldError(
+          "announcement",
+          "announcement is an object, or null for none",
+        );
       }
 
       await db
@@ -418,8 +482,13 @@ export function registerManagement(ctx: ModuleContext): void {
             body.sidebarAutoCollapse !== undefined
               ? asFlag(body.sidebarAutoCollapse, "sidebarAutoCollapse")
               : site.sidebarAutoCollapse,
-          ...(Array.isArray(body.navbar) ? { navbar: body.navbar } : {}),
-          ...(Array.isArray(body.footer) ? { footer: body.footer } : {}),
+          // Read entry by entry, so a malformed one is refused rather than dropped.
+          ...(Array.isArray(body.navbar)
+            ? { navbar: navFrom(body.navbar, "navbar") }
+            : {}),
+          ...(Array.isArray(body.footer)
+            ? { footer: footerFrom(body.footer, "footer") }
+            : {}),
           ...(body.announcement === undefined
             ? {}
             : { announcement: body.announcement }),

@@ -97,10 +97,10 @@ export function registerReports(ctx: ModuleContext) {
       // A report covers days, and "to today" means the business's today — not
       // the instant the button was pressed, which cut the last day in half.
       const toDate = body.toDate
-        ? dayFrom(body.toDate)
+        ? dayFrom(asText(body.toDate, "toDate"))
         : dayIn(new Date(), await timezoneFor(orgId));
       const fromDate = body.fromDate
-        ? dayFrom(body.fromDate)
+        ? dayFrom(asText(body.fromDate, "fromDate"))
         : toDate && new Date(toDate.getTime() - 30 * 86_400_000);
       if (!fromDate || !toDate) {
         return c.json({ error: "that is not a date" }, 400);

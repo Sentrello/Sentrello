@@ -6,6 +6,7 @@ import {
 import { and, db, desc, eq, sql } from "@sentrello/db";
 import {
   asFlag,
+  asList,
   asWholeNumber,
   RequestFieldError,
 } from "@sentrello/db/request-values";
@@ -84,14 +85,6 @@ export async function rateFor(
   };
 }
 
-/** A list from a request, or a refusal naming the field. */
-function listOf(value: unknown, field: string): unknown[] {
-  if (!Array.isArray(value)) {
-    throw new RequestFieldError(field, `${field} has to be a list`);
-  }
-  return value;
-}
-
 export function registerCalendarSettings(ctx: ModuleContext) {
   ctx.app.get(
     "/api/projects/settings/calendar",
@@ -122,7 +115,7 @@ export function registerCalendarSettings(ctx: ModuleContext) {
           ? DEFAULT_CALENDAR.weekdays
           : [
               ...new Set(
-                listOf(body.weekdays, "weekdays").map((d, i) => {
+                asList(body.weekdays, "weekdays").map((d, i) => {
                   const day = asWholeNumber(d, `weekdays[${i}]`);
                   if (day < 0 || day > 6) {
                     throw new RequestFieldError(
@@ -149,7 +142,7 @@ export function registerCalendarSettings(ctx: ModuleContext) {
 
       const holidays = [
         ...new Set(
-          listOf(body.holidays ?? [], "holidays").map((d, i) => {
+          asList(body.holidays ?? [], "holidays").map((d, i) => {
             const day = asDayOrNothing(d, `holidays[${i}]`);
             if (!day) {
               throw new RequestFieldError(

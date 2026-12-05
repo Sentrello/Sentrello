@@ -230,6 +230,18 @@ export function asIdOrNothing(value: unknown, field: string): string | null {
 }
 
 /**
+ * A list, or a refusal naming the field. Its entries are still the caller's
+ * to read: this only says a list arrived, not what is in it. Before this,
+ * `for (const x of body.list)` walked a string one letter at a time.
+ */
+export function asList(value: unknown, field: string): unknown[] {
+  if (!Array.isArray(value)) {
+    throw new RequestFieldError(field, `${field} has to be a list`);
+  }
+  return value;
+}
+
+/**
  * Text, or nothing (absent or null), or a refusal naming the field.
  *
  * `typeof body.x === "string" ? body.x : null` reads like a check and is a

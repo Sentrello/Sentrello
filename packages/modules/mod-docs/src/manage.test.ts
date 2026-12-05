@@ -715,7 +715,13 @@ test("a value the site cannot use is refused by name, and nothing else lands", a
     ["title", "   "],
     ["primaryColor", "puce"],
     ["navbar", "Home"],
+    // A list of the wrong things was saved, answered 200, and never showed:
+    // the site drops what it can't render.
+    ["navbar", [null]],
+    ["navbar", [{ label: { text: "Home" }, href: "/" }]],
+    ["navbar", [{ label: "Guides", items: "all" }]],
     ["footer", { columns: 2 }],
+    ["footer", [{ title: "Docs", items: [{ label: "Start" }] }]],
     ["announcement", "Sale on"],
     ["basePath", "  "],
   ] as const) {

@@ -39,5 +39,11 @@ export const PRO = family("pro-");
  */
 export const SWEPT = [
   ...PRO,
-  ...["mod-documents", "mod-links"].map((name) => join(MODULES, name)),
+  ...[
+    "mod-docs",
+    "mod-documents",
+    "mod-links",
+    "mod-scheduling",
+    "mod-seo",
+  ].map((name) => join(MODULES, name)),
 ];
