@@ -20,7 +20,9 @@ import { baseUrl } from "@sentrello/db/base-url";
 import {
   asFlag,
   asIdOrNothing,
+  asList,
   asWholeNumber,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { momentAt, timezoneFor } from "@sentrello/db/timezone";
@@ -710,15 +712,31 @@ export function registerOrdersApi(ctx: ModuleContext) {
         string,
         unknown
       >;
-      const named = Array.isArray(body.lines)
-        ? (body.lines as { lineId?: unknown; quantity?: unknown }[])
-            // Each read or refused by name: `Number([])` was a quantity of 0.
-            .map((l, i) => ({
-              lineId: asIdOrNothing(l?.lineId, `lines[${i}].lineId`) ?? "",
-              quantity: asWholeNumber(l?.quantity, `lines[${i}].quantity`, 0),
-            }))
-            .filter((l) => l.lineId)
-        : undefined;
+      // Absent is every line; anything else is a list of lines, each read or
+      // refused by name: `Number([])` was a quantity of 0, and a list that
+      // was not one was taken as "every line".
+      const named =
+        body.lines === undefined || body.lines === null
+          ? undefined
+          : asList(body.lines, "lines")
+              .map((raw, i) => {
+                if (typeof raw !== "object" || raw === null) {
+                  throw new RequestFieldError(
+                    `lines[${i}]`,
+                    `lines[${i}] has to be a line and a quantity`,
+                  );
+                }
+                const l = raw as { lineId?: unknown; quantity?: unknown };
+                return {
+                  lineId: asIdOrNothing(l.lineId, `lines[${i}].lineId`) ?? "",
+                  quantity: asWholeNumber(
+                    l.quantity,
+                    `lines[${i}].quantity`,
+                    0,
+                  ),
+                };
+              })
+              .filter((l) => l.lineId);
 
       const done = await fulfil(orgId, id, {
         lines: named,

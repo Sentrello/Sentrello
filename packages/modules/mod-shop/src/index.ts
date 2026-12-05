@@ -16,6 +16,7 @@ import {
   asChoice,
   asFlag,
   asIdOrNothing,
+  asStoredCents,
   asStoredCentsOrNothing,
   asTextOrNothing,
   asWholeNumber,
@@ -599,14 +600,11 @@ function registerCatalogue(ctx: ModuleContext) {
 
       const name = asText(body.name, "name").trim();
       if (!name) return c.json({ error: "a name is required" }, 400);
-      if (
-        !Number.isInteger(body.priceCents) ||
-        (body.priceCents as number) < 0
-      ) {
+      // Whole cents a column can keep, or a 400 naming the field.
+      const priceCents = asStoredCents(body.priceCents, "priceCents");
+      if (priceCents < 0) {
         return c.json({ error: "priceCents must be integer cents" }, 400);
       }
-      // A price no column can keep is a 400 naming it, not the database's 500.
-      fits(body.priceCents as number, "priceCents");
       const kind = asText(body.kind, "kind", "physical");
       if (!KINDS.has(kind)) {
         return c.json(
@@ -677,7 +675,7 @@ function registerCatalogue(ctx: ModuleContext) {
         .values({
           organizationId: orgId,
           productId: product.id,
-          priceCents: body.priceCents as number,
+          priceCents: priceCents,
           // Before the opening count below, so that count is valued at it
           // rather than arriving free and being charged at it when sold.
           costCents: costCents !== null && costCents >= 0 ? costCents : null,
@@ -1298,14 +1296,11 @@ function registerCatalogue(ctx: ModuleContext) {
           );
         return c.json({ removed: true });
       }
-      if (
-        !Number.isInteger(body.priceCents) ||
-        (body.priceCents as number) < 0
-      ) {
+      // Whole cents a column can keep, or a 400 naming the field.
+      const priceCents = asStoredCents(body.priceCents, "priceCents");
+      if (priceCents < 0) {
         return c.json({ error: "priceCents must be integer cents" }, 400);
       }
-      // A price no column can keep is a 400 naming it, not the database's 500.
-      fits(body.priceCents as number, "priceCents");
       const compareAtCents = asStoredCentsOrNothing(
         body.compareAtCents,
         "compareAtCents",
@@ -1316,7 +1311,7 @@ function registerCatalogue(ctx: ModuleContext) {
         .values({
           variantId: variant.id,
           currency,
-          priceCents: body.priceCents as number,
+          priceCents: priceCents,
           compareAtCents,
         })
         .onConflictDoUpdate({
@@ -1332,7 +1327,7 @@ function registerCatalogue(ctx: ModuleContext) {
            * the CMA takes an interest in.
            */
           set: {
-            priceCents: body.priceCents as number,
+            priceCents: priceCents,
             compareAtCents,
           },
         });

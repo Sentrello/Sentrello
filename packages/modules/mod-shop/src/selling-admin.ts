@@ -436,13 +436,11 @@ export function registerSellingAdmin(ctx: ModuleContext) {
           400,
         );
       }
-      if (
-        !Number.isInteger(body.priceCents) ||
-        (body.priceCents as number) < 0
-      ) {
+      // Whole cents a column can keep, or a 400 naming the field.
+      const priceCents = asStoredCents(body.priceCents, "priceCents");
+      if (priceCents < 0) {
         return c.json({ error: "priceCents must be integer cents" }, 400);
       }
-      fits(body.priceCents as number, "priceCents");
       const taxClassId = await ownedIdOrNothing(
         shopTaxClasses,
         orgId,
@@ -481,7 +479,7 @@ export function registerSellingAdmin(ctx: ModuleContext) {
           zoneId: zone.id,
           name: name.slice(0, 60),
           kind,
-          priceCents: body.priceCents as number,
+          priceCents: priceCents,
           taxClassId,
           minWeightGrams,
           maxWeightGrams,
