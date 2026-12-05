@@ -158,6 +158,9 @@ async function recordTheCardPayment(
 }
 
 beforeAll(async () => {
+  // A module loaded by an earlier file in the same process registers its own
+  // consumer, which would claim the event before the stand-in here.
+  clearPaymentWebhooks();
   process.env.SENTRELLO_SECRET_KEY ||= `test-secret-${suffix}`;
   registerPaymentWebhookEndpoint({
     app,
