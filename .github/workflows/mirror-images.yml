@@ -30,8 +30,13 @@ jobs:
           set -euo pipefail
           copy() {
             docker buildx imagetools create --tag "ghcr.io/sentrello/$2" "docker.io/$1"
+            # Into a variable first: `grep -m1` stops reading at the first
+            # match, the inspect dies writing into the closed pipe, and
+            # pipefail ended a run whose copies had both succeeded.
+            local inspected
+            inspected="$(docker buildx imagetools inspect "ghcr.io/sentrello/$2")"
             echo "ghcr.io/sentrello/$2 is now:"
-            docker buildx imagetools inspect "ghcr.io/sentrello/$2" | grep -m1 Digest
+            grep -m1 Digest <<<"$inspected"
           }
           copy oven/bun:1.3.14-slim bun:1.3.14-slim
           copy library/postgres:17 postgres:17
