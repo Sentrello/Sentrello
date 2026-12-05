@@ -109,6 +109,9 @@ EOF
   # on the assignment, and the customer saw nothing after "architecture:".
   printf '#!/bin/sh\nexit 127\n' > "$BIN/free"
   printf '#!/bin/sh\nexit 1\n' > "$BIN/sudo"
+  # The update-agent download is gated on systemctl; fake it so non-systemd
+  # hosts exercise the same release-download assertions as Linux.
+  printf '#!/bin/sh\nexit 0\n' > "$BIN/systemctl"
   printf '#!/bin/sh\nexit 0\n' > "$BIN/sleep"
   chmod +x "$BIN"/*
 }
