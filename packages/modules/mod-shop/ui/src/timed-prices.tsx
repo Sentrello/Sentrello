@@ -461,8 +461,12 @@ function OnOffer({
       ) : (
         w.items.map((i) => (
           <span key={i.variantId}>
-            {i.variantName ?? "An item"} {formatMoney(i.priceCents)}{" "}
-            <span style={muted}>was {formatMoney(i.ordinaryCents)}</span>{" "}
+            {/* In the item's own currency: the shop's can differ from the
+                business's, which is what a bare formatMoney prints. */}
+            {i.variantName ?? "An item"} {formatMoney(i.priceCents, i.currency)}{" "}
+            <span style={muted}>
+              was {formatMoney(i.ordinaryCents, i.currency)}
+            </span>{" "}
             <Button
               needs={{ shop: ["update"] }}
               onClick={() =>
@@ -486,7 +490,7 @@ function OnOffer({
             <option value="">Choose something…</option>
             {addable.map((v) => (
               <option key={v.id} value={v.id}>
-                {v.label} ({formatMoney(v.priceCents)})
+                {v.label} ({formatMoney(v.priceCents, currency ?? undefined)})
               </option>
             ))}
           </Select>

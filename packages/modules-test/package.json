@@ -6,7 +6,16 @@
   "dependencies": {
     "@sentrello/auth": "*",
     "@sentrello/db": "*",
-    "@sentrello/module-sdk": "*"
+    "@sentrello/module-sdk": "*",
+    "@tanstack/react-query": "^5.108.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
-  "license": "AGPL-3.0-or-later"
+  "license": "AGPL-3.0-or-later",
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "vite": "^8.4.1"
+  }
 }
