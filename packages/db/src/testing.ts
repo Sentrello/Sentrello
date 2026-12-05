@@ -87,7 +87,7 @@ export async function dropOrganization(...orgIds: string[]): Promise<void> {
 
   /*
    * Every table in this database that is keyed by an organization, whichever
-   * module's migration created it. `pgboss` is excluded because its tables are
+   * module's migration created it. `pgboss` and `pgboss_v12` are excluded because their tables are
    * the job queue's own and are not scoped to anybody.
    */
   const tables = (await db.execute(sql`
@@ -98,7 +98,7 @@ export async function dropOrganization(...orgIds: string[]): Promise<void> {
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     where c.relkind = 'r'
-      and n.nspname not in ('pg_catalog', 'information_schema', 'pgboss')
+      and n.nspname not in ('pg_catalog', 'information_schema', 'pgboss', 'pgboss_v12')
   `)) as unknown as { schema: string; name: string; scoped: boolean }[];
 
   const scoped = new Map(

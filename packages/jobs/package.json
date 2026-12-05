@@ -7,7 +7,7 @@
     "./dates": "./src/dates.ts"
   },
   "dependencies": {
-    "pg-boss": "^10.1.5",
+    "pg-boss": "^12.41.0",
     "@sentrello/db": "*",
     "@sentrello/email": "*",
     "drizzle-orm": "^0.45.4"

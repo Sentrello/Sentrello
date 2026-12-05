@@ -89,9 +89,7 @@ if (import.meta.main) {
   const stop = async () => {
     if (stopping) return;
     stopping = true;
-    await queue
-      ?.stop({ graceful: true, timeout: 7000, wait: true })
-      .catch(() => {});
+    await queue?.stop({ graceful: true, timeout: 7000 }).catch(() => {});
     process.exit(0);
   };
   process.on("SIGTERM", stop);
