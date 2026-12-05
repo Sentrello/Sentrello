@@ -7,9 +7,10 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     // The only module with a test beside its browser code: the till's offline
     // queue is UI logic, so its test lives here rather than in `src`. The
-    // other eight keep `types: []`, which is what stops a screen reaching for
-    // a server global that will not exist in a browser.
-    "types": ["bun"]
+    // others have only `vite/client`, which is what stops a screen reaching
+    // for a server global that will not exist in a browser. `vite/client` is
+    // what Vite gives the browser: CSS and asset imports, `import.meta.env`.
+    "types": ["bun", "vite/client"]
   },
   "include": ["ui/src"]
 }
