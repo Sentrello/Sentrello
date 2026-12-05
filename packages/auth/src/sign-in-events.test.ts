@@ -173,6 +173,8 @@ async function setUpTwoFactorAccount(accountEmail: string) {
     body: { password },
     headers: authedHeaders,
   });
+  if (enabled.method !== "totp")
+    throw new Error(`enabled ${enabled.method}, not an app`);
   const encodedSecret = new URL(enabled.totpURI).searchParams.get("secret");
   if (!encodedSecret) throw new Error("totpURI had no secret");
   const secret = new TextDecoder().decode(base32.decode(encodedSecret));
@@ -343,6 +345,8 @@ test("a trust-device sign-in is recorded as a success; the same account without 
     body: { password: trustPassword },
     headers: authedHeaders,
   });
+  if (enabled.method !== "totp")
+    throw new Error(`enabled ${enabled.method}, not an app`);
   const encodedSecret = new URL(enabled.totpURI).searchParams.get("secret");
   if (!encodedSecret) throw new Error("totpURI had no secret");
   const secret = new TextDecoder().decode(base32.decode(encodedSecret));

@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema } from "@sentrello/db";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import { registerForTest } from "@sentrello/module-sdk";
+import { sql } from "drizzle-orm";
 import usersModule from "./index";
 import { cleanDomain } from "./sso";
 
@@ -128,6 +131,81 @@ test("connecting needs everything the provider will ask for", async () => {
     }),
   });
   expect(badDomain.status).toBe(400);
+});
+
+/** Starts a SAML sign-in; Better Auth builds the identity provider to do it. */
+async function samlSignInUrl(providerId: string) {
+  const started = await auth.api.signInSSO({
+    body: { providerId, callbackURL: "/" },
+  });
+  return started.url;
+}
+
+test("a SAML connection names its provider, so sign-in can start", async () => {
+  const domain = `saml-${suffix}.example`;
+  const res = await app.request("http://localhost/api/users/sso", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      kind: "saml",
+      domain,
+      entryPoint: "https://idp.example/sso",
+      certificate: "MIIC",
+      issuer: "https://idp.example/entity",
+    }),
+  });
+  expect(res.status).toBe(201);
+  const { providerId } = (await res.json()) as { providerId: string };
+
+  expect(await samlSignInUrl(providerId)).toStartWith(
+    "https://idp.example/sso",
+  );
+});
+
+test("migration 0119 lets a SAML connection saved before Better Auth 1.7 sign in", async () => {
+  // Saved the 1.6 way: no idpMetadata, so the issuer stood in for the
+  // provider's entity id, and 1.7 refuses to build the provider without one.
+  const providerId = `saml-legacy-${suffix}`;
+  const issuer = "https://idp.example/legacy";
+  await db.insert(schema.ssoProvider).values({
+    id: providerId,
+    issuer,
+    providerId,
+    organizationId: orgId,
+    domain: `legacy-${suffix}.example`,
+    samlConfig: JSON.stringify({
+      entryPoint: "https://idp.example/legacy-sso",
+      cert: "MIIC",
+      callbackUrl: `http://localhost/api/auth/sso/saml2/sp/acs/${providerId}`,
+      spMetadata: { entityID: "http://localhost", binding: "post" },
+    }),
+  });
+  await expect(samlSignInUrl(providerId)).rejects.toThrow(
+    "idpMetadata.entityID",
+  );
+
+  await db.execute(
+    sql.raw(
+      readFileSync(
+        join(
+          import.meta.dir,
+          "../../../db/drizzle/0119_saml_names_its_identity_provider.sql",
+        ),
+        "utf8",
+      ),
+    ),
+  );
+
+  const [row] = await db
+    .select({ samlConfig: schema.ssoProvider.samlConfig })
+    .from(schema.ssoProvider)
+    .where(eq(schema.ssoProvider.id, providerId));
+  expect(JSON.parse(row?.samlConfig ?? "{}").idpMetadata).toEqual({
+    entityID: issuer,
+  });
+  expect(await samlSignInUrl(providerId)).toStartWith(
+    "https://idp.example/legacy-sso",
+  );
 });
 
 test("two connections cannot claim the same domain", async () => {

@@ -235,6 +235,9 @@ export function registerSso(ctx: ModuleContext) {
                   entityID: base,
                   binding: "post",
                 },
+                // Better Auth 1.7 no longer reads the provider's entity id
+                // from `issuer`, and refuses to sign anyone in without it.
+                idpMetadata: { entityID: issuer },
               },
             },
             headers: c.req.raw.headers,
