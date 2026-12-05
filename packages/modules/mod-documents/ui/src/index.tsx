@@ -146,8 +146,8 @@ function kindOf(mime: string | null): string {
 /**
  * A glyph per kind, drawn rather than fetched.
  *
- * The reference uses an icon font. A bundle customers download should not
- * carry one for eight shapes, and a letter in a tinted square is legible at
+ * Not an icon font: a bundle customers download should not carry one for
+ * eight shapes, and a letter in a tinted square is legible at
  * every size a file tile is ever drawn at.
  *
  * **The tint is the background, never the ink.** Drawing the letters in the
@@ -241,7 +241,7 @@ function Glyph({ kind, large }: { kind: string; large?: boolean }) {
 /**
  * The file store, in the shape of a file manager.
  *
- * Rebuilt against the reference on 2026-08-28. It was a table with three buttons
+ * Rebuilt on 2026-08-28. It was a table with three buttons
  * on every row, which is a spreadsheet of files rather than somewhere to keep
  * them: what a person does with files is look at them, pick some, and do one
  * thing to the lot.
@@ -251,7 +251,7 @@ function Glyph({ kind, large }: { kind: string; large?: boolean }) {
  * chosen. Dropping files anywhere on the listing uploads them into the folder
  * being looked at.
  *
- * Expiry stays, because it is ours rather than the reference's: a business
+ * Expiry stays, though a file manager rarely has one: a business
  * that needs to know when its public liability certificate lapses also needs
  * somewhere to put the lease.
  */
@@ -941,7 +941,7 @@ function CustomerPicker({
   );
 }
 
-/** Renaming, which the reference does in place and this does in a row. */
+/** Renaming, in a row of its own rather than in place, because it sets the contact too. */
 function Rename({ document, onDone }: { document: Doc; onDone: () => void }) {
   const [name, setName] = useState(document.name);
   const [contactId, setContactId] = useState(document.contactId ?? "");

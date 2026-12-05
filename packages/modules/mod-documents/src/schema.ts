@@ -307,7 +307,7 @@ export const documentEvents = pgTable(
 /**
  * The bytes a file used to be, kept when an edit replaces them.
  *
- * Not the reference's content-addressed store: our model is one blob per
+ * Not a content-addressed store: our model is one blob per
  * `fileKey`, and every in-place edit already writes its new bytes under a
  * fresh key — the only thing that made edits destructive was deleting the
  * old key afterwards. So a version is simply the old row's key and size,
