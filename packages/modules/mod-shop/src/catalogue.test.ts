@@ -226,9 +226,9 @@ test("a price that is not integer cents is refused", async () => {
     priceCents: 19.99,
   });
   expect(res.status).toBe(400);
-  expect((await res.json()) as { error: string }).toMatchObject({
-    error: "priceCents must be integer cents",
-  });
+  expect(((await res.json()) as { error: string }).error).toContain(
+    "priceCents has to be a whole number",
+  );
 });
 
 /*

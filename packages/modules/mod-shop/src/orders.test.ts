@@ -830,6 +830,19 @@ test("fulfilment can be partial, and completes when the last line goes", async (
     .from(shopOrderLines)
     .where(eq(shopOrderLines.orderId, placed.order.id));
 
+  // Lines that are not a list are refused, not read as "send every line".
+  for (const lines of ["all", { lineId: line?.id, quantity: 1 }, ["x"]]) {
+    const wrong = await app.request(
+      `http://localhost/api/shop/orders/${placed.order.id}/fulfillments`,
+      { method: "POST", headers, body: JSON.stringify({ lines }) },
+    );
+    expect(wrong.status, JSON.stringify(lines)).toBe(400);
+    expect(((await wrong.json()) as { error: string }).error).toContain(
+      "lines",
+    );
+  }
+  expect(await free(variantId)).toBe(6);
+
   const half = await app.request(
     `http://localhost/api/shop/orders/${placed.order.id}/fulfillments`,
     {
