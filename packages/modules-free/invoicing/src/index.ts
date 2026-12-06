@@ -468,11 +468,11 @@ export default defineModule({
         /**
          * A draft is not an accounting event.
          *
-         * The reference lets an invoice be drafted, corrected and only then
-         * sent, which is how people actually work — and posting a journal
-         * entry for something nobody has seen puts revenue in the books that
-         * may never be earned. `status` decides: a draft writes nothing to the
-         * ledger, and issuing it later does.
+         * An invoice can be drafted, corrected and only then sent, which is how
+         * people actually work — and posting a journal entry for something
+         * nobody has seen puts revenue in the books that may never be earned.
+         * `status` decides: a draft writes nothing to the ledger, and issuing
+         * it later does.
          */
         const asDraft = body.status === "draft";
 

@@ -25,11 +25,12 @@ import {
 /**
  * What a business's own documents look like.
  *
- * The reference makes this a HTML body with a template language in it, per template, rendered into
- * the page the customer opens. We do not: that page is same-origin with the
- * application, so a stored `<script>` written by anybody with invoicing:update
- * would run with an administrator's session the first time they previewed it.
- * A permission to edit invoice wording is not a permission to do anything.
+ * Not a HTML body with a template language in it, per template, rendered into
+ * the page the customer opens, as some invoicing tools keep: that page is
+ * same-origin with the application, so a stored `<script>` written by anybody
+ * with invoicing:update would run with an administrator's session the first
+ * time they previewed it. A permission to edit invoice wording is not a
+ * permission to do anything.
  *
  * What a small business actually wants is its logo, its colour and its own
  * wording, and those can be held as fields and escaped on the way out. If
