@@ -34,9 +34,9 @@ import { useUnsaved } from "../lib/unsaved";
  * entering somebody with a work and a personal address had to save, reopen
  * and edit.
  *
- * Laid out in the four groups the reference uses — identity, position, the ways
- * to reach them, and everything that is not a field — because that order is
- * the order somebody reads a business card in.
+ * Laid out in four groups — identity, position, the ways to reach them, and
+ * everything that is not a field — because that order is the order somebody
+ * reads a business card in.
  */
 
 const CONTACT_LABELS = ["Work", "Home", "Other"];

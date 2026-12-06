@@ -1393,10 +1393,10 @@ interface DocumentTemplate {
  * The three to start from.
  *
  * A business that has never thought about a letterhead should be able to have
- * one in a press, and see the difference before it presses. The reference ships
- * templates as HTML files; ours are a layout name and a colour, because the
- * page a customer opens is same-origin with this application and markup typed
- * into a settings box would run in it.
+ * one in a press, and see the difference before it presses. Templates are a
+ * layout name and a colour, not HTML, because the page a customer opens is
+ * same-origin with this application and markup typed into a settings box would
+ * run in it.
  */
 const SAMPLES: {
   id: string;

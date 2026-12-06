@@ -217,7 +217,7 @@ export type Company = {
 };
 
 /**
- * Headcount bands, matching the reference's.
+ * Headcount bands.
  *
  * Bands rather than a number because nobody knows the number, and the stored
  * value is the top of the band so it sorts correctly.

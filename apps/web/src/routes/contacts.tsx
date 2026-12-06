@@ -52,17 +52,16 @@ import { ContactsImport } from "./contacts-import";
 /**
  * Everybody the business deals with.
  *
- * Laid out the way the reference lays it out, because that layout is right: a
- * rail of filters on the left that narrows without leaving the screen, and a
- * table on the right that says who somebody is at a glance. The filters run
- * on the server — a business with two thousand contacts cannot filter a list
- * the browser has not finished downloading.
+ * The layout: a rail of filters on the left that narrows without leaving the
+ * screen, and a table on the right that says who somebody is at a glance. The
+ * filters run on the server — a business with two thousand contacts cannot
+ * filter a list the browser has not finished downloading.
  */
 export function Contacts() {
   const qc = useQueryClient();
   const { open, takeIntent } = useNavigation();
   // Opened with the form already up when somebody hit "+" on the CRM
-  // dashboard, which is where the reference sends that button too.
+  // dashboard.
   const [adding, setAdding] = useState(() => takeIntent() === "new");
   const [importing, setImporting] = useState(false);
 
@@ -70,8 +69,7 @@ export function Contacts() {
    * Which rows are ticked, for the actions that work on several at once.
    *
    * Tagging forty contacts one at a time is the job a CRM is supposed to
-   * remove, so the reference puts tag, export and delete behind a selection and this
-   * does the same.
+   * remove, so tag, export and delete sit behind a selection.
    */
   const [selected, setSelected] = useState<string[]>([]);
   const toggleSelected = (id: string, on: boolean) =>
@@ -368,7 +366,7 @@ export function Contacts() {
               {/*
                 A list of rows, not a table of columns.
               
-                The reference lays a contact out as one line — who they are, then what
+                A contact is laid out as one line — who they are, then what
                 little there is worth knowing at a glance — rather than as six
                 columns of which four are usually "—". A table of email, phone,
                 company and status spends most of its width on dashes; this
@@ -550,9 +548,9 @@ export function sinceLabel(value: string | null): string {
 /**
  * What you can do to several contacts at once.
  *
- * Tag, export and delete, which is the reference's set. Deleting is behind a second
- * click because it is the only one of the three that cannot be undone, and a
- * selection of forty is exactly when a misclick is expensive.
+ * Tag, export and delete. Deleting is behind a second click because it is the
+ * only one of the three that cannot be undone, and a selection of forty is
+ * exactly when a misclick is expensive.
  */
 function BulkActions({
   selected,
