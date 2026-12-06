@@ -25,10 +25,9 @@ import {
  * Several drafts for one customer, sent as one invoice.
  *
  * A business that raises a draft per job at the end of each visit has five
- * drafts for the same customer by Friday, and one of two bad options: send
- * five invoices, or retype the lot into a sixth. The reference product merges
- * them, and it is the right shape — the work was billed correctly, it is only
- * the envelope that should be one.
+ * drafts for the same customer by Friday, and one of two bad options: send five
+ * invoices, or retype the lot into a sixth. Merging them is the right shape —
+ * the work was billed correctly, it is only the envelope that should be one.
  *
  * The constraints are the whole feature, because each of them is a way to
  * produce a document that cannot be reconciled:

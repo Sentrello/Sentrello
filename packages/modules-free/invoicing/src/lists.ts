@@ -60,11 +60,11 @@ function issuedBetween(
 /**
  * The invoice and quote lists, with everything a real one needs.
  *
- * Both routes used to return every row in the table, unordered — which is
- * fine for the first ten and useless for the first thousand. The reference
- * organises its list by status above everything else, and it is right to: the
- * question somebody opens this screen with is almost always "what is unpaid"
- * or "what is still a draft", not "show me all of them".
+ * Both routes used to return every row in the table, unordered — which is fine
+ * for the first ten and useless for the first thousand. The list is organised
+ * by status above everything else, because the question somebody opens this
+ * screen with is almost always "what is unpaid" or "what is still a draft", not
+ * "show me all of them".
  *
  * Statuses that are not columns — overdue, unpaid — are computed here rather
  * than stored, because they depend on today's date. A stored "overdue" flag is
@@ -538,9 +538,9 @@ export function registerLists(ctx: ModuleContext) {
   /**
    * How many are in each tab, so the tab strip can say so.
    *
-   * The reference puts a count on every tab and it is the thing that makes the
-   * screen useful at a glance: "eleven unpaid, three overdue" is the state of
-   * the business, and it should not need eight clicks to find out.
+   * A count on every tab is the thing that makes the screen useful at a glance:
+   * "eleven unpaid, three overdue" is the state of the business, and it should
+   * not need eight clicks to find out.
    */
   ctx.app.get(
     "/api/invoices/counts",

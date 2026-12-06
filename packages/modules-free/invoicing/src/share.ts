@@ -25,8 +25,7 @@ import { type Template, templateFor } from "./templates";
 /**
  * One document, on a link, with no account anywhere.
  *
- * The reference gets two things right here that most invoicing products get
- * wrong, and both are kept.
+ * Two things that most invoicing products get wrong, and this gets right.
  *
  * **A link per document, not per customer.** The customer portal already lets
  * somebody see everything they owe; this is for the single invoice attached to
@@ -133,7 +132,7 @@ h1,.accent{color:var(--accent,inherit)}
 /**
  * Three documents that look like three documents.
  *
- * The reference lets a business write its own HTML template. We will not — the
+ * Not a business's own HTML template, as some invoicing tools allow — the
  * page a customer opens is same-origin with the application, so stored markup
  * is stored script (see templates.ts). What a business actually wants is a
  * letterhead that does not look like everybody else's, and three layouts we

@@ -21,11 +21,11 @@ import {
 /**
  * Writing an invoice or a quote, and the tax breakdown that goes with it.
  *
- * One path for both, because they are the same document at different moments:
- * a quote is what is being asked for, an invoice is what is owed, and the
- * arithmetic that decides either is identical. The reference keeps two nearly
- * identical services and they have already drifted — its quote totals do not
- * carry the banded tax its invoices do.
+ * One path for both, because they are the same document at different moments: a
+ * quote is what is being asked for, an invoice is what is owed, and the
+ * arithmetic that decides either is identical. Two nearly identical services
+ * drift apart — quote totals that stop carrying the banded tax invoices do is
+ * how it shows.
  *
  * Everything here runs inside the caller's transaction. A document whose lines
  * were written but whose tax bands were not is a document that will report one

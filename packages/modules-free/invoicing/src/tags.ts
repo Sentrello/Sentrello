@@ -10,11 +10,11 @@ import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 /**
  * The CRM's tags, on invoices and quotes.
  *
- * The reference product has its own `tags` table; we already have one, and a
- * module that keeps a second list of labels is a second place to rename
- * "Overdue — chase" and miss half of them. `taggables` was built with an
- * `entity_type` for exactly this, so an invoice is one more kind of thing that
- * can wear a label rather than a new mechanism.
+ * No `tags` table of its own; the CRM already has one, and a module that keeps
+ * a second list of labels is a second place to rename "Overdue — chase" and
+ * miss half of them. `taggables` was built with an `entity_type` for exactly
+ * this, so an invoice is one more kind of thing that can wear a label rather
+ * than a new mechanism.
  *
  * The tag is checked against the session's organisation before anything is
  * written. Without that check a guessed id would let one business label

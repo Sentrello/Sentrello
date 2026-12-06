@@ -142,9 +142,9 @@ export interface EInvoiceInput {
   seller: Party;
   buyer: Party;
   /**
-   * BT-10 — the reference the customer files invoices by. The Peppol network
-   * refuses a document without one (or an order reference), and a German
-   * public body's Leitweg-ID travels in this field.
+   * BT-10 — the buyer's own reference, which the customer files invoices by.
+   * The Peppol network refuses a document without one (or an order reference),
+   * and a German public body's Leitweg-ID travels in this field.
    */
   buyerReference?: string | null;
   /** BT-20 — "30 days net", or whatever the business writes. */
