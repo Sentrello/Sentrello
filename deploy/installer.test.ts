@@ -79,6 +79,30 @@ test("everything asks the same repository for releases", () => {
 });
 
 /**
+ * The installer runs alone under `curl | bash`, so it carries its own copy of
+ * the release check `sentrello update` makes. A fix made to one copy and not
+ * the other is a release one of them accepts and the other refuses.
+ */
+test("the installer and the command check a release the same way", () => {
+  const fns = [
+    "fetch_release_file",
+    "fetch_release_sums",
+    "matches_release_sum",
+  ];
+  const body = (script: string, name: string) => {
+    const start = script.indexOf(`\n${name}() {\n`);
+    expect({ name, found: start >= 0 }).toEqual({ name, found: true });
+    return script.slice(start, script.indexOf("\n}\n", start) + 3);
+  };
+  for (const name of fns) {
+    expect(body(installer, name)).toBe(body(cli, name));
+  }
+  for (const line of [/^RELEASE_SIGNER=.*$/m, /^RELEASE_ISSUER=.*$/m]) {
+    expect(installer.match(line)?.[0]).toBe(cli.match(line)?.[0]);
+  }
+});
+
+/**
  * Nothing is sold any more, so nothing is unlocked, fetched per module or
  * reported. A leftover call to a host that no longer exists is a timeout on
  * every install; a leftover question is one nobody can answer.

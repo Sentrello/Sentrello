@@ -116,10 +116,16 @@ sudo sentrello rollback
 Back to the previous version. **Your
 data is not changed.** A rollback undoes the code, not the records.
 
-Going back to the version you had before needs nothing from the release
-page, and when the registry can't be reached it uses the copy of that image
-still on the server. Name any other version, `sudo sentrello rollback 2.0.1`,
-and it has to be a release, checked the same way an update checks one.
+With no version named, it goes back to the one recorded before your last
+update, and it works offline. It needs nothing from GitHub, and when the
+registry can't be reached it uses the copy of that image still on the server.
+
+Name a version, `sudo sentrello rollback 2.0.1`, and it's a different
+matter: that one has to be a published release, checked the same way an
+update checks one, so GitHub has to be reachable. Releases up to
+2.0.0-rc.2 can't pass that check, because their checksums don't say which
+version they belong to. So from 2.0.0-rc.5, `sudo sentrello rollback
+2.0.0-rc.2` is refused.
 
 If the new version migrated something you need undone as well, restore the
 backup the update took:

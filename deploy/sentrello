@@ -199,10 +199,24 @@ latest_release() {
 RELEASE_SIGNER='https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main'
 RELEASE_ISSUER='https://token.actions.githubusercontent.com'
 
+# Download $1 to $2. Returns 1 when GitHub answered that there is no such
+# file, and 2 when it couldn't be asked: no route out, a timeout, or GitHub
+# answering with an error of its own. The two used to read the same, so a
+# blocked network was reported as a release that doesn't exist.
+fetch_release_file() {
+  local code
+  code="$(curl -fsSL --max-time 30 -o "$2" -w '%{http_code}' "$1" 2>/dev/null)" && return 0
+  case "$code" in
+    404|410) return 1 ;;
+    *) return 2 ;;
+  esac
+}
+
 # Fetch checksums.txt from the release at $1 (a `…/download/vX` URL) into the
 # directory $2, check its signature when cosign is on this host, and check that
 # it is the list for version $3. Says why and returns 1 when it can't be
-# trusted.
+# trusted, and returns 2, saying nothing, when GitHub couldn't be reached to
+# ask; the caller says that, since only it knows what was left undone.
 #
 # The version is the list's first line, `# sentrello X`, written before it is
 # signed. Without it an older release's list, genuine and signed, could be
@@ -214,18 +228,21 @@ RELEASE_ISSUER='https://token.actions.githubusercontent.com'
 # damaged or swapped on its way here but not a release whose checksums.txt
 # was replaced too; that is said once, so nobody takes it for more than it is.
 fetch_release_sums() {
-  local base="$1" dir="$2" want="$3" says
+  local base="$1" dir="$2" want="$3" says got=0
   case "$want" in
     [0-9]*) ;;
     *) red "no release version was found to check ${base}/checksums.txt against"; return 1 ;;
   esac
-  if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt" "${base}/checksums.txt" 2>/dev/null; then
-    red "could not download checksums.txt from ${base}, so nothing from that release can be checked"
-    return 1
-  fi
+  fetch_release_file "${base}/checksums.txt" "$dir/checksums.txt" || got=$?
+  case "$got" in
+    1) red "${base} has no checksums.txt, so nothing from that release can be checked"; return 1 ;;
+    2) return 2 ;;
+  esac
   if command -v cosign >/dev/null 2>&1; then
-    if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt.sigstore.json" \
-           "${base}/checksums.txt.sigstore.json" 2>/dev/null \
+    got=0
+    fetch_release_file "${base}/checksums.txt.sigstore.json" "$dir/checksums.txt.sigstore.json" || got=$?
+    [ "$got" != 2 ] || return 2
+    if [ "$got" != 0 ] \
        || ! cosign verify-blob "$dir/checksums.txt" \
               --bundle "$dir/checksums.txt.sigstore.json" \
               --certificate-identity "$RELEASE_SIGNER" \
@@ -268,9 +285,15 @@ matches_release_sum() {
 # Stop unless $1 is a published release: fetch its checksums.txt into the
 # directory $2 and check it as fetch_release_sums does. Every command that
 # moves an instance to a version it hasn't run asks this before it pulls.
+# GitHub out of reach is said as that, not as a release that isn't there.
 require_release() {
-  fetch_release_sums "${RELEASES}/download/v$1" "$2" "$1" \
-    || die "${1} has no release that can be checked, so nothing was pulled or changed. Releases are listed at ${RELEASES}"
+  local got=0
+  fetch_release_sums "${RELEASES}/download/v$1" "$2" "$1" || got=$?
+  case "$got" in
+    0) ;;
+    2) die "could not reach GitHub to check the ${1} release, so nothing was pulled or changed. Try again later." ;;
+    *) die "${1} has no release that can be checked, so nothing was pulled or changed. Releases are listed at ${RELEASES}" ;;
+  esac
 }
 
 # This script is written once, by install.sh, and never again.
