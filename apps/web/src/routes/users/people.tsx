@@ -9,8 +9,11 @@ import {
   Empty,
   ErrorNote,
   Field,
+  formatCount,
+  formatDate,
   Input,
   Loading,
+  muted,
   Page,
   Row,
   RowMenu,
@@ -18,9 +21,6 @@ import {
   Select,
   Table,
   Toolbar,
-  formatCount,
-  formatDate,
-  muted,
 } from "../../lib/ui";
 import { policyLabel } from "./policy-ui";
 
@@ -461,8 +461,8 @@ export function People() {
       </Toolbar>
 
       {/* "Policy", because that is what the nav, the person record and the
-          Policies screen all call it. This table said "Role" — the word the
-          reference used and the one the console deliberately moved away from. */}
+          Policies screen all call it. This table said "Role", the word the
+          console deliberately moved away from. */}
       {/*
        * An empty list has two quite different reasons, and this screen gave
        * the search one to both. "Clear the search, or the filters beside it"

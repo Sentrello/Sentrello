@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { Icon } from "./icons";
 import { useNavigation } from "./navigation";
-import { Warning, muted } from "./ui";
+import { muted, Warning } from "./ui";
 
 /**
  * Find anything, from anywhere.
@@ -130,7 +130,10 @@ export function FindButton() {
 function FindDialog({
   onClose,
   from,
-}: { onClose: () => void; from: React.RefObject<HTMLElement | null> }) {
+}: {
+  onClose: () => void;
+  from: React.RefObject<HTMLElement | null>;
+}) {
   const { go, open: openRecord } = useNavigation();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
@@ -347,15 +350,12 @@ function FindDialog({
               the field, which is the whole pattern — and a `<select>` cannot
               hold a row of three differently-styled pieces of text.
             */
-            // biome-ignore lint/a11y/useFocusableInteractive: focus belongs to the combobox
-            // biome-ignore lint/a11y/useSemanticElements: a select cannot draw these rows
             <div id="find-hits" role="listbox" aria-label="Results">
               {hits.map((hit, i) => (
                 <button
                   key={`${hit.kind}-${hit.opens.recordId ?? hit.title}`}
                   id={`find-hit-${i}`}
                   type="button"
-                  // biome-ignore lint/a11y/useSemanticElements: an <option> holds text, not three styled pieces of it
                   role="option"
                   aria-selected={i === at}
                   onMouseEnter={() => setAt(i)}

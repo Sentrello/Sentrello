@@ -101,13 +101,7 @@ function Empty({ children }: { children: ReactNode }) {
  * `aria-hidden` because the same figures are already in the chart's own
  * `aria-label` — a screen reader that read both would say everything twice.
  */
-function Readout({
-  at,
-  children,
-}: {
-  at: number;
-  children: ReactNode;
-}) {
+function Readout({ at, children }: { at: number; children: ReactNode }) {
   const right = at > 55;
   return (
     <div
@@ -152,6 +146,7 @@ function Grid({
     >
       {Array.from({ length: rows + 1 }, (_, i) => (
         <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: a gridline is its position
           key={`${i}-${rows}`}
           className="flex items-center gap-1.5"
           style={{ height: 0 }}

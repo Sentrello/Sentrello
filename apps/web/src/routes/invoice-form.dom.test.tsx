@@ -8,7 +8,7 @@ GlobalRegistrator.register({ url: "http://localhost/" });
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { type Root, createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { InvoiceForm } from "./invoice-form";
 
 afterAll(() => GlobalRegistrator.unregister());

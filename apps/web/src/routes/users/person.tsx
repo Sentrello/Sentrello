@@ -3,22 +3,22 @@ import { useState } from "react";
 import { api } from "../../lib/api";
 import { useNavigation, useRecordTitle } from "../../lib/navigation";
 import {
+  activeTab,
   Button,
   Card,
   ConfirmButton,
   Empty,
   ErrorNote,
+  formatDate,
   Loading,
   MenuItem,
+  muted,
   Page,
   Row,
   SectionHeading,
   Select,
   Table,
   Tabs,
-  activeTab,
-  formatDate,
-  muted,
 } from "../../lib/ui";
 import { AccessMatrix, type Grant } from "./access-matrix";
 import { policyLabel } from "./policy-ui";

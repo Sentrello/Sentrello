@@ -4,15 +4,15 @@ import { db, schema } from "@sentrello/db";
 import { baseUrl } from "@sentrello/db/base-url";
 import { asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
-import { NO_MAIL_SERVER, mailConfigured } from "@sentrello/email";
+import { mailConfigured, NO_MAIL_SERVER } from "@sentrello/email";
 import { defineModule, rateLimit } from "@sentrello/module-sdk";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { type Columns, MAX_LISTS, normalizeColumns } from "./columns";
 import {
-  DEFAULTS,
-  type Preferences,
   checkPreferences,
+  DEFAULTS,
   normalize,
+  type Preferences,
 } from "./preferences";
 
 /**
@@ -222,7 +222,7 @@ export default defineModule({
       };
       const asked = normalizeColumns({ [list]: body.hidden });
       // A list name this module would not store is a name the screen made up.
-      if (!(list in asked) && !Array.isArray(body.hidden)) {
+      if (!Object.hasOwn(asked, list) && !Array.isArray(body.hidden)) {
         return c.json({ error: "which list?" }, 400);
       }
 
@@ -241,16 +241,15 @@ export default defineModule({
        * added, which is what the bound on the whole map did before.
        */
       const stored = sql`case when jsonb_typeof(${schema.userPreferences.value}) = 'object' then ${schema.userPreferences.value} else '{}'::jsonb end`;
-      const entry = list in asked ? { [list]: asked[list] } : {};
-      const value =
-        list in asked
-          ? sql`case
+      const entry = Object.hasOwn(asked, list) ? { [list]: asked[list] } : {};
+      const value = Object.hasOwn(asked, list)
+        ? sql`case
               when ${stored} ? ${list}
                 or (select count(*) from jsonb_object_keys(${stored})) < ${MAX_LISTS}
               then ${stored} || ${JSON.stringify(entry)}::jsonb
               else ${stored}
             end`
-          : sql`${stored} - ${list}`;
+        : sql`${stored} - ${list}`;
 
       const [saved] = await db
         .insert(schema.userPreferences)

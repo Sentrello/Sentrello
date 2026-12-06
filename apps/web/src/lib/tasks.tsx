@@ -15,17 +15,17 @@ import { Icon } from "./icons";
 import { RecordPicker } from "./record-picker";
 import {
   Button,
+  businessToday,
   Dialog,
+  daysFromToday,
   Field,
   Input,
   MenuItem,
+  muted,
   REFUSED,
   RowMenu,
   Select,
   Warning,
-  businessToday,
-  daysFromToday,
-  muted,
 } from "./ui";
 
 export interface Task {
@@ -43,7 +43,7 @@ export interface Task {
   assigneeId?: string | null;
 }
 
-/** What the reference offers, and what a CRM task actually is. */
+/** What a CRM task actually is. */
 const TASK_TYPES = ["call", "email", "meeting", "demo", "follow-up", "other"];
 
 /**
@@ -134,7 +134,7 @@ function useTaskActions(invalidate: unknown[][]) {
  * The overflow menu.
  *
  * Four buttons and a boolean rather than a popover library, because that is all
- * it is. The items are the reference's four, in its order.
+ * it is.
  */
 function TaskMenu({
   onPostpone,
@@ -295,11 +295,11 @@ export function TaskRow({
 /**
  * Adding a task, or editing one.
  *
- * The reference's four fields — what it is, who it is about, when it is due,
- * what kind — plus the detail line, which is the difference between "call
- * Dave" and "he wants the revised figure for the second unit before he signs".
- * Nothing beyond that: a task somebody has to fill in eight boxes for is a task
- * they write on paper instead.
+ * Four fields — what it is, who it is about, when it is due, what kind — plus
+ * the detail line, which is the difference between "call Dave" and "he wants
+ * the revised figure for the second unit before he signs". Nothing beyond that:
+ * a task somebody has to fill in eight boxes for is a task they write on paper
+ * instead.
  *
  * The subject arrives fixed from a contact or company page, where the answer is
  * already known and asking again would be a question with one possible answer.

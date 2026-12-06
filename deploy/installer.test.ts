@@ -1,5 +1,14 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /**
@@ -66,6 +75,30 @@ test("everything asks the same repository for releases", () => {
   expect(cli).toContain(api);
   for (const script of [installer, cli]) {
     expect(script).toContain("https://github.com/Sentrello/Sentrello/releases");
+  }
+});
+
+/**
+ * The installer runs alone under `curl | bash`, so it carries its own copy of
+ * the release check `sentrello update` makes. A fix made to one copy and not
+ * the other is a release one of them accepts and the other refuses.
+ */
+test("the installer and the command check a release the same way", () => {
+  const fns = [
+    "fetch_release_file",
+    "fetch_release_sums",
+    "matches_release_sum",
+  ];
+  const body = (script: string, name: string) => {
+    const start = script.indexOf(`\n${name}() {\n`);
+    expect({ name, found: start >= 0 }).toEqual({ name, found: true });
+    return script.slice(start, script.indexOf("\n}\n", start) + 3);
+  };
+  for (const name of fns) {
+    expect(body(installer, name)).toBe(body(cli, name));
+  }
+  for (const line of [/^RELEASE_SIGNER=.*$/m, /^RELEASE_ISSUER=.*$/m]) {
+    expect(installer.match(line)?.[0]).toBe(cli.match(line)?.[0]);
   }
 });
 
@@ -228,7 +261,10 @@ test("a module copied into bundles/ can reach the platform", () => {
   expect(dockerfile).toContain(
     'ENTRYPOINT ["/usr/local/bin/sentrello-entrypoint"]',
   );
-  expect(dockerfile).toContain("COPY deploy/docker-entrypoint.sh");
+  // Executable whatever mode the checkout gave the script.
+  expect(dockerfile).toContain(
+    "COPY --from=pruned --chmod=755 /srv/Sentrello/deploy/docker-entrypoint.sh",
+  );
   expect(installer).toContain("./bundles:/bundles${MOUNT_SUFFIX}");
 
   const linked =
@@ -257,4 +293,94 @@ test("the image is built from our own registry", () => {
   expect(
     froms.filter((image) => !image.startsWith("ghcr.io/sentrello/")),
   ).toEqual([]);
+});
+
+/**
+ * The installer from a release installs that release.
+ *
+ * GitHub's "latest" never points at a release candidate, so an install.sh that
+ * asked for "latest" installed 1.17.15 from 2.0.0-rc.4's own release page, and
+ * `releases/latest/download/install.sh` was a 404. The release workflow writes
+ * the version into the copy it publishes; this runs the workflow's own lines
+ * over a copy and checks what comes out.
+ */
+test("the release workflow stamps its version into the installer it publishes", () => {
+  const workflow = read(".github/workflows/release.yml");
+  const gather = workflow.slice(
+    workflow.indexOf("- name: Gather the release files"),
+    workflow.indexOf("- id: provenance"),
+  );
+  const start = gather.indexOf("cp deploy/install.sh");
+  const stamp = gather.slice(start, gather.indexOf("syft ", start));
+  // Stamped before the list is made, or the list would not cover it.
+  expect(gather.indexOf("RELEASE_VERSION")).toBeLessThan(
+    gather.indexOf("sha256sum"),
+  );
+  expect(stamp).toContain("RELEASE_VERSION");
+  // One empty line in the repository for the stamp to find.
+  expect(installer.match(/^RELEASE_VERSION=.*$/gm)).toEqual([
+    'RELEASE_VERSION=""',
+  ]);
+  // Run where the workflow runs: a checkout with deploy/ and an empty
+  // dist-release/, here a temporary one so nothing lands in the repository.
+  const dir = mkdtempSync(join(tmpdir(), "stamp-"));
+  mkdirSync(join(dir, "deploy"));
+  mkdirSync(join(dir, "dist-release"));
+  for (const f of ["install.sh", "sentrello", "update-agent.sh"]) {
+    copyFileSync(join(here, f), join(dir, "deploy", f));
+  }
+  const run = Bun.spawnSync(
+    ["bash", "-euo", "pipefail", "-c", stamp.replace(/^\s+/gm, "")],
+    {
+      cwd: dir,
+      env: { ...process.env, VERSION: "2.0.0-rc.9" },
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  );
+  const stamped = readFileSync(join(dir, "dist-release/install.sh"), "utf8");
+  rmSync(dir, { recursive: true });
+  expect(run.exitCode).toBe(0);
+  expect(stamped.match(/^RELEASE_VERSION=.*$/gm)).toEqual([
+    'RELEASE_VERSION="2.0.0-rc.9"',
+  ]);
+  // Nothing else in the file changes.
+  expect(
+    stamped.replace('RELEASE_VERSION="2.0.0-rc.9"', 'RELEASE_VERSION=""'),
+  ).toBe(installer);
+});
+
+/**
+ * Every install command the documentation gives names one release, by its own
+ * download address, and that release has notes. `latest/download/install.sh`
+ * was the documented command while "latest" was a 1.x release with no
+ * installer at all, so the first command on every page was a 404.
+ */
+test("every documented install command names a real release", () => {
+  const pages = [
+    "README.md",
+    "docs/self-hosting.md",
+    "deploy/README.md",
+    ...readdirSync(join(repo, "docs/site"), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".md"))
+      .map((f) => `docs/site/${f}`),
+  ];
+  const commands: string[] = [];
+  const versions = new Set<string>();
+  for (const page of pages) {
+    const text = read(page);
+    for (const [line] of text.matchAll(/curl [^\n]*install\.sh/g)) {
+      commands.push(`${page}: ${line}`);
+    }
+    for (const [, v] of text.matchAll(/^V=(\S+)$/gm)) versions.add(v as string);
+  }
+  // A pattern that matched nothing would pass everything below.
+  expect(commands.length).toBeGreaterThan(4);
+  expect(
+    commands.filter((c) => !c.includes("/releases/download/v$V/install.sh")),
+  ).toEqual([]);
+  expect(versions.size).toBe(1);
+  const [version] = [...versions];
+  expect(existsSync(join(repo, `docs/releases/v${version}.md`))).toBe(true);
 });

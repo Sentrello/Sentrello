@@ -8,24 +8,24 @@ import { Icon } from "../lib/icons";
 import { useNavigation } from "../lib/navigation";
 import { TaskDialog, TaskRow } from "../lib/tasks";
 import {
+  briefMoney,
   Card,
   ErrorNote,
-  Loading,
-  REFUSED,
-  SectionHeading,
-  briefMoney,
   formatMoney,
+  Loading,
   monthLabel,
   muted,
+  REFUSED,
+  SectionHeading,
 } from "../lib/ui";
 
 /**
  * The CRM's own front page.
  *
  * Four panels, in the order somebody needs them on a Tuesday morning: what is
- * due, what is about to land, who is live, what happened lately. The reference's
- * dashboard is the model — short, and every row a link to the record it is
- * about rather than a number to admire.
+ * due, what is about to land, who is live, what happened lately. Kept short,
+ * with every row a link to the record it is about rather than a number to
+ * admire.
  *
  * Its "Welcome" stepper is deliberately not here. A panel explaining the
  * product to somebody who already uses it is a panel they scroll past
@@ -93,9 +93,9 @@ function ago(value: string): string {
  * What is due, and the buttons that clear it.
  *
  * Its own component because the dialog needs somewhere to keep its open state,
- * and the dashboard is a plain render otherwise. The dialog is asked to offer
- * a contact: the reference asks who a task is about, and a dashboard has no
- * record to assume the answer from.
+ * and the dashboard is a plain render otherwise. The dialog is asked to offer a
+ * contact: a task has to say who it is about, and a dashboard has no record to
+ * assume the answer from.
  */
 function TasksPanel({ tasks }: { tasks: CrmDashboard["tasks"] }) {
   const [adding, setAdding] = useState(false);
@@ -254,10 +254,10 @@ export function CrmDashboard() {
                 </button>
               ) : null}
               {/*
-                The contact form, not a dialog — which is what the reference
-                does too, and for the same reason: a contact is pronouns, several
-                labelled emails and phones, a company, an owner and a background
-                note, and none of that belongs in a box somebody has to scroll.
+                The contact form, not a dialog, because a contact is pronouns,
+                several labelled emails and phones, a company, an owner and a
+                background note, and none of that belongs in a box somebody has
+                to scroll.
               */}
               {/*
                 "New contact", because that is what the control this hands

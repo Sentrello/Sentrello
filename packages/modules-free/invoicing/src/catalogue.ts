@@ -6,7 +6,6 @@ import {
 import { and, asc, db, eq, schema, sql } from "@sentrello/db";
 import { baseCurrency } from "@sentrello/db/currency";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asIdOrNothing,
@@ -15,6 +14,7 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText, checkedText, notText } from "@sentrello/db/text-columns";
 import type { ModuleContext } from "@sentrello/module-sdk";
@@ -592,19 +592,18 @@ export function registerCatalogue(ctx: ModuleContext) {
         patch.sku = asText(body.sku, "sku").trim() || null;
       }
       if (body.unitPriceCents !== undefined) {
-        if (
-          !Number.isInteger(body.unitPriceCents) ||
-          (body.unitPriceCents as number) < 0
-        ) {
+        // Whole cents a column can keep, or a 400 naming the field.
+        const unitPriceCents = asStoredCents(
+          body.unitPriceCents,
+          "unitPriceCents",
+        );
+        if (unitPriceCents < 0) {
           return c.json(
             { error: "unitPriceCents must be a whole number of cents" },
             400,
           );
         }
-        patch.unitPriceCents = fits(
-          body.unitPriceCents as number,
-          "unitPriceCents",
-        );
+        patch.unitPriceCents = unitPriceCents;
       }
       const unit = asTextOrNothing(body.unit, "unit")?.trim();
       if (unit) patch.unit = unit;
@@ -899,7 +898,7 @@ export function registerBillingRules(ctx: ModuleContext) {
         .values({
           organizationId: orgId,
           name,
-          daysOffset: body.daysOffset as number,
+          daysOffset: asWholeNumber(body.daysOffset, "daysOffset"),
           subject,
           body: text,
           active: asFlag(body.active, "active", false),

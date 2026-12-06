@@ -1,7 +1,7 @@
 import { type DbTx, db, schema } from "@sentrello/db";
 import {
-  RequestFieldError,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import type { ModuleWidget, RegisteredWidget } from "@sentrello/module-sdk";
 import { allSummaries, allWidgets, scopedId } from "@sentrello/module-sdk";

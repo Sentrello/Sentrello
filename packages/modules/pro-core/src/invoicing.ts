@@ -4,11 +4,11 @@ import {
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
-import { type DbTx, and, db, eq, isNull, schema } from "@sentrello/db";
+import { and, type DbTx, db, eq, isNull, schema } from "@sentrello/db";
 import { baseUrl, configuredBaseUrl } from "@sentrello/db/base-url";
 import {
-  RATE_SCALE,
   clearedInBase,
+  RATE_SCALE,
   rateOn,
   toBaseCents,
 } from "@sentrello/db/currency";
@@ -30,10 +30,10 @@ import { callerKey, rateLimit } from "@sentrello/module-sdk";
 import { stripeKeysFor } from "./keys";
 import { createCheckoutSession } from "./payments";
 import {
-  type InvoicePayment,
-  type InvoiceRefund,
   confirmRefund,
   confirmSessionPaid,
+  type InvoicePayment,
+  type InvoiceRefund,
   parseInvoicePayment,
   parseInvoiceRefund,
   sessionForIntent,
@@ -558,7 +558,7 @@ async function recordCardRefund(
   }
 
   // Already recorded: Stripe re-sends `charge.refunded` on every retry, and
-  // the reference is the refund's own id so a second, separate refund of the
+  // `reference` is the refund's own id, so a second, separate refund of the
   // same charge is a different row rather than a duplicate.
   const [seen] = await db
     .select({ id: schema.payments.id })
@@ -940,7 +940,7 @@ export function registerInvoicing(ctx: ModuleContext) {
      * the customer could rent. This route does more of it than any of them:
      * it reads an invoice, then reaches a payment provider.
      *
-     * Found in the 27 September parity re-walk. The window is shared with
+     * Found in a review on 27 September. The window is shared with
      * the portal page itself deliberately — somebody hammering the pay
      * button is hammering the same instance.
      */

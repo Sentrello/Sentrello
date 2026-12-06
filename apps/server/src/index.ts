@@ -8,6 +8,7 @@ import {
 } from "@sentrello/auth/hono";
 import { statement } from "@sentrello/auth/permissions";
 import { db, schema } from "@sentrello/db";
+import { unusableBaseUrl } from "@sentrello/db/base-url";
 import { instanceCredit } from "@sentrello/db/credit";
 import { PeriodClosedError } from "@sentrello/db/ledger";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
@@ -17,10 +18,10 @@ import {
   setModuleEnabled,
 } from "@sentrello/db/modules";
 import { and, eq, sql } from "@sentrello/db/orm";
-import { RequestFieldError, asFlag } from "@sentrello/db/request-values";
+import { asFlag, RequestFieldError } from "@sentrello/db/request-values";
 import { lastRetentionSweep } from "@sentrello/db/retention";
 import { NAV_TAX_REGIME, taxRegimesFor } from "@sentrello/db/tax-regimes";
-import { UnreadableDateError, knownTimezone } from "@sentrello/db/timezone";
+import { knownTimezone, UnreadableDateError } from "@sentrello/db/timezone";
 import { mailConfigured } from "@sentrello/email";
 import { startJobs, unusableJobs } from "@sentrello/jobs";
 import account from "@sentrello/module-account";
@@ -65,6 +66,12 @@ import { serveWeb } from "./static";
   // Empty is unset, so every reader's own fallback still applies.
   if (base) process.env.SENTRELLO_BASE_URL = base;
   else Reflect.deleteProperty(process.env, "SENTRELLO_BASE_URL");
+  // Refused here, by name, rather than as a 500 on every write a browser makes.
+  const problem = unusableBaseUrl();
+  if (problem) {
+    console.error(problem);
+    process.exit(1);
+  }
 }
 
 /**
@@ -89,9 +96,7 @@ if (import.meta.main) {
   const stop = async () => {
     if (stopping) return;
     stopping = true;
-    await queue
-      ?.stop({ graceful: true, timeout: 7000, wait: true })
-      .catch(() => {});
+    await queue?.stop({ graceful: true, timeout: 7000 }).catch(() => {});
     process.exit(0);
   };
   process.on("SIGTERM", stop);
@@ -333,6 +338,36 @@ app.use("*", async (c, next) => {
     // The modern spelling, for browsers that stopped reading the old one.
     set("content-security-policy", "frame-ancestors 'none'");
   }
+});
+
+/**
+ * A body that is JSON and not an object, refused once for every route.
+ *
+ * `const { field } = await c.req.json()` is how most routes read a body, and
+ * a literal `null` (or `5`, or `"text"`) parses cleanly and then cannot be
+ * destructured, so it answered 500 from every one of them. Read from a clone,
+ * so a webhook that checks a signature over the raw bytes still reads them;
+ * a body that does not parse is left to the route and the SyntaxError above.
+ *
+ * Not for `/api/auth/*`. That handler wraps the request in `new Request(raw,
+ * …)`, and under Bun 1.3.14 a request that has been cloned and is then wrapped
+ * that way never yields its body: sign-in hung until the browser gave up.
+ * Better Auth reads its own bodies. Known limit: another route that wraps
+ * `c.req.raw` the same way would hang too, and there is none today.
+ */
+app.use("/api/*", async (c, next) => {
+  const type = c.req.header("content-type") ?? "";
+  if (!type.toLowerCase().startsWith("application/json")) return next();
+  if (c.req.path.startsWith("/api/auth/")) return next();
+  const text = await c.req.raw.clone().text();
+  let body: unknown = {};
+  try {
+    if (text.trim() !== "") body = JSON.parse(text);
+  } catch {}
+  if (body === null || typeof body !== "object") {
+    return c.json({ error: "the request body has to be a JSON object" }, 400);
+  }
+  return next();
 });
 
 mountAuth(app);

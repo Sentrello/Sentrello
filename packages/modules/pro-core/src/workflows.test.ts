@@ -8,14 +8,14 @@ import { makeOrganization } from "@sentrello/db/testing";
 import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
 import proCore from "./index";
 import {
-  STALE_AFTER_MS,
   dispatch,
   resumeRun,
   runByHand,
+  STALE_AFTER_MS,
   sweepWorkflows,
 } from "./workflow-engine";
 import { definitions, runSteps, runs, versions } from "./workflow-schema";
-import { type StepResult, runStep } from "./workflow-steps";
+import { runStep, type StepResult } from "./workflow-steps";
 import type { RunContext } from "./workflow-template";
 
 /**
@@ -555,6 +555,20 @@ test("running it by hand on a record that is not ours finds nothing", async () =
     recordId: crypto.randomUUID(),
   });
   expect(res.status).toBe(404);
+});
+
+/** The entity comes from the request, and only the four it names are tables. */
+test("running it by hand on an entity every object inherits is refused", async () => {
+  const id = await live([
+    { name: "chase", kind: "create-task", settings: { title: "Never" } },
+  ]);
+  for (const entity of ["constructor", "__proto__", "toString"]) {
+    const res = await post(`/api/workflows/${id}/run`, {
+      entity,
+      recordId: crypto.randomUUID(),
+    });
+    expect(res.status).toBe(400);
+  }
 });
 
 /** An automation that is not turned on has nothing to run. */

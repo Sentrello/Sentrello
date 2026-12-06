@@ -20,10 +20,11 @@ import { type Availability, freeToSell, freeToSellFor } from "./inventory";
 
 /** Uncounted is unlimited, which is not the same as a count of zero. */
 const freeOrNull = (a: Availability) => (a.tracked ? a.available : null);
+
 import { canBuy, onPreorder } from "./preorder";
 import {
-  type OrderTotals,
   discountAmount,
+  type OrderTotals,
   orderTotals,
   ratesFor,
   taxOf,
@@ -48,8 +49,8 @@ import {
 } from "./schema-sales";
 import { settingsFor } from "./settings";
 import {
-  PlaceFieldError,
   normalisePlace,
+  PlaceFieldError,
   subdivisionCode,
 } from "./subdivisions";
 

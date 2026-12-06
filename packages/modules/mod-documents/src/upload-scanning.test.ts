@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { type Server, createServer } from "node:net";
+import { createServer, type Server } from "node:net";
 import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema } from "@sentrello/db";
@@ -9,8 +9,8 @@ import documentsModule from "./index";
 import {
   documentEvents,
   documentFolders,
-  documentUploadLinks,
   documents,
+  documentUploadLinks,
 } from "./schema";
 
 /**

@@ -12,6 +12,7 @@ import { asText } from "@sentrello/db/text-columns";
 import type { EmailMessage } from "@sentrello/email";
 import { emailAdapter, mailConfigured } from "@sentrello/email";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
+import { objectOrNothing } from "./helpers";
 import { fill, fillSubject } from "./render";
 import { newsletterSettings, subscribers, templates } from "./schema";
 import { settingsFor } from "./sending";
@@ -289,10 +290,7 @@ export function registerTransactional(ctx: ModuleContext) {
       template: asText(body.template, "template"),
       to: asText(body.to, "to"),
       name: asTextOrNothing(body.name, "name"),
-      data:
-        body.data && typeof body.data === "object"
-          ? (body.data as Record<string, unknown>)
-          : undefined,
+      data: objectOrNothing(body.data, "data"),
       from: asTextOrNothing(body.from, "from"),
     });
     if ("error" in result) {

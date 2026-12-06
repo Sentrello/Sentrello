@@ -712,6 +712,24 @@ test("a group's name sent as a list is refused, and the rest of the edit with it
   expect(row?.description).toBeNull();
 });
 
+test("roles that are not a list are refused, not saved as no roles", async () => {
+  const group = await makeGroup(`Kept ${suffix}`, ["accounting"]);
+  for (const roles of ["accounting", { accounting: true }, [["accounting"]]]) {
+    const res = await app.request(
+      `http://localhost/api/users/groups/${group}`,
+      { method: "PATCH", headers, body: JSON.stringify({ roles }) },
+    );
+    expect(res.status, JSON.stringify(roles)).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain("roles");
+  }
+  const listed = (
+    (await (
+      await app.request("http://localhost/api/users/groups", { headers })
+    ).json()) as { groups: { id: string; roles: string[] }[] }
+  ).groups.find((g) => g.id === group);
+  expect(listed?.roles).toEqual(["accounting"]);
+});
+
 /**
  * Two people ticking roles on one group.
  *

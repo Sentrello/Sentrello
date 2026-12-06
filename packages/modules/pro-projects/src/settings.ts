@@ -5,9 +5,10 @@ import {
 } from "@sentrello/auth/hono";
 import { and, db, desc, eq, sql } from "@sentrello/db";
 import {
-  RequestFieldError,
   asFlag,
+  asList,
   asWholeNumber,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
@@ -54,8 +55,7 @@ export async function calendarFor(orgId: string): Promise<Calendar> {
  * What an hour of somebody's time cost on a given day.
  *
  * The most recent rate that had already started by `on`. Dated because a rate
- * rise in April must not rewrite what March cost — the reference gets this
- * right and it is the one part of its cost model that is unarguable.
+ * rise in April must not rewrite what March cost.
  *
  * Falls back to the business default, which is the row with no user against it.
  */
@@ -82,14 +82,6 @@ export async function rateFor(
     costCents: rate?.costCents ?? 0,
     chargeCents: rate?.chargeCents ?? 0,
   };
-}
-
-/** A list from a request, or a refusal naming the field. */
-function listOf(value: unknown, field: string): unknown[] {
-  if (!Array.isArray(value)) {
-    throw new RequestFieldError(field, `${field} has to be a list`);
-  }
-  return value;
 }
 
 export function registerCalendarSettings(ctx: ModuleContext) {
@@ -122,7 +114,7 @@ export function registerCalendarSettings(ctx: ModuleContext) {
           ? DEFAULT_CALENDAR.weekdays
           : [
               ...new Set(
-                listOf(body.weekdays, "weekdays").map((d, i) => {
+                asList(body.weekdays, "weekdays").map((d, i) => {
                   const day = asWholeNumber(d, `weekdays[${i}]`);
                   if (day < 0 || day > 6) {
                     throw new RequestFieldError(
@@ -149,7 +141,7 @@ export function registerCalendarSettings(ctx: ModuleContext) {
 
       const holidays = [
         ...new Set(
-          listOf(body.holidays ?? [], "holidays").map((d, i) => {
+          asList(body.holidays ?? [], "holidays").map((d, i) => {
             const day = asDayOrNothing(d, `holidays[${i}]`);
             if (!day) {
               throw new RequestFieldError(

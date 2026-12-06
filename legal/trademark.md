@@ -11,11 +11,11 @@
 
 # Trademark & Copyright
 
-**Effective Date: October 1, 2026**
+**Effective Date: December 5, 2026**
 
 **Sentrello LLC** ("Sentrello", "we", "us") owns the Sentrello name and marks,
 and the copyright in this site, the documentation and the brand assets.
-Sentrello Core is published under the AGPLv3, and that license grants copyright
+Sentrello is published under the AGPLv3, and that license grants copyright
 permissions **in the source code it covers** — it grants no trademark rights
 whatsoever, and it does not cover the writing, the design or the pictures. This
 page is the permission, and the limit of it.
@@ -31,9 +31,7 @@ This page covers every trademark, service mark, trade name, logo, wordmark and
 distinctive brand asset of Sentrello LLC, registered or not, including:
 
 - **Sentrello**
-- **Sentrello Core**, **Sentrello Pro**
-- **Sentrello SEO Cloud**
-- **Sentrello Business Partner** and the partner mark
+- **Sentrello Core**
 - the Sentrello logo and wordmark, and any future logo or slogan
 
 ---
@@ -59,7 +57,7 @@ implementation", not "a Sentrello".
 
 ## 3. Forks and modified versions: rename them
 
-The AGPLv3 lets you fork Sentrello Core, modify it and redistribute it. The
+The AGPLv3 lets you fork Sentrello, modify it and redistribute it. The
 trademark does not travel with that permission.
 
 If you fork, modify or redistribute the `Sentrello/Sentrello` repository — or
@@ -90,8 +88,8 @@ Unless we have agreed it in writing, you may not:
 - **Publish a package, image or module named with "Sentrello"** to any registry:
   npm, Docker Hub, PyPI, GitHub Packages, a Linux distribution;
 - **Sell hosting, managed service, support or add-ons in a way that suggests we
-  authorized it** — including advertising as "official", "certified" or
-  "authorized" without being a partner at a tier that grants it;
+  authorized it**, including advertising as "official", "certified" or
+  "authorized";
 - **Use our logo in your own logo**, on merchandise, or altered in shape, color
   or proportion;
 - **Bid on our marks in paid search** in a way that presents your offering as
@@ -103,21 +101,18 @@ within two business days, and the answer is often yes.
 
 ---
 
-## 5. Partners
+## 5. The "Powered by Sentrello" line
 
-A firm with a current [Partner Agreement](partners.md) may use the
-**Sentrello Business Partner** mark for as long as the partnership is live,
-subject to three rules:
+Every Sentrello instance shows a "Powered by Sentrello" line on the pages your
+customers see. We ask you to leave it there. Sponsors of the project can ask
+us for a version without it.
 
-1. Use the mark we supply, unaltered, at the tier you currently hold.
-2. Keep your own name the most prominent thing on the page. You are an
-   independent business; "Sentrello Business Partner" describes a relationship,
-   not who you are.
-3. Stop using it when the partnership ends, including in print, on stationery
-   and in email signatures, within 30 days.
+The line names us, so it belongs only on Sentrello itself. A renamed fork
+should not carry it, for the reasons in section 3.
 
-You may say you implement, configure, support and train on Sentrello. You may not
-say you are Sentrello, that you are its author, or that you speak for it.
+Anybody may say they implement, configure, support or train on Sentrello. Nobody
+may say they are Sentrello, that they are its author, or that they speak for
+it.
 
 ---
 
@@ -125,13 +120,12 @@ say you are Sentrello, that you are its author, or that you speak for it.
 
 Two different things are easy to run together, so here they are apart.
 
-**The software** is licensed, not sold, and there are two licenses. Sentrello
-Core is AGPLv3 with a module linking exception — the terms are in the `LICENSE`
-file in the repository, and they govern. Sentrello Pro and the paid modules are
-licensed commercially, and the [Software License Agreement](sla.md) is the
-document that decides what you may do with them.
+**The software** is licensed, not sold, and there is one license. All of
+Sentrello is AGPLv3 with a module linking exception. The terms are in the
+`LICENSE` file in the repository, and they govern; [the license
+page](sla.md) describes them.
 
-**Everything else on this site** is ours and is not covered by either: the text
+**Everything else on this site** is ours and is not covered by it: the text
 of these pages, the copy, the page designs and layouts, the illustrations, the
 product screenshots, the logo and wordmark, the brand assets, the blog posts,
 and the documentation published at `docs.sentrello.com`. Copyright in all of it
@@ -140,8 +134,7 @@ belongs to Sentrello LLC unless a page says otherwise.
 **Contributions stay yours.** If you send a pull request to the public
 repository you keep the copyright in what you wrote. We ask for a Developer
 Certificate of Origin sign-off and we do not ask you to assign anything or sign
-a contributor license agreement. If we ever want your code inside a paid
-module, we will ask you on the pull request.
+a contributor license agreement.
 
 **Other people's names are theirs.** Product names used on this site to say
 what Sentrello takes the place of — on the home page, on the pricing estimator

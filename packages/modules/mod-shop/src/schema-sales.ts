@@ -123,10 +123,10 @@ export const shopDiscounts = shop.table(
 /**
  * A basket, on the server.
  *
- * The reference is right about this and it is worth saying why: the browser holds a
- * token and nothing else. Every price, every tax line and every total is
- * computed here from rows here. A cart that lives in the browser is a cart
- * where the total is a suggestion from a stranger.
+ * It is worth saying why: the browser holds a token and nothing else. Every
+ * price, every tax line and every total is computed here from rows here. A cart
+ * that lives in the browser is a cart where the total is a suggestion from a
+ * stranger.
  */
 export const shopCheckouts = shop.table(
   "checkouts",

@@ -18,6 +18,7 @@ import { join } from "node:path";
  * directory being renamed.
  */
 const MODULES = join(import.meta.dir, "..", "modules");
+const FREE = join(import.meta.dir, "..", "modules-free");
 
 function family(prefix: string): string[] {
   return readdirSync(MODULES, { withFileTypes: true })
@@ -31,3 +32,35 @@ export const MOD = family("mod-");
 
 /** Absolute paths of the `pro-*` packages. */
 export const PRO = family("pro-");
+
+/**
+ * Where `request-values-are-read` walks: the `pro-*` family, where it began,
+ * and each module brought under it since. It grows a few modules at a time,
+ * each with its findings fixed, until it is every module (#70).
+ */
+export const SWEPT = [
+  ...PRO,
+  ...[
+    "mod-docs",
+    "mod-documents",
+    "mod-links",
+    "mod-newsletter",
+    "mod-pos",
+    "mod-scheduling",
+    "mod-seo",
+    "mod-shop",
+    "mod-subscriptions",
+  ].map((name) => join(MODULES, name)),
+  ...[
+    "account",
+    "accounting",
+    "archive",
+    "crm",
+    "dashboard",
+    "invoicing",
+    "money",
+    "profile",
+    "settings",
+    "users",
+  ].map((name) => join(FREE, name)),
+];

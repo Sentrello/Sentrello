@@ -9,10 +9,10 @@ import { useEffect, useRef, useState } from "react";
 import { everyPage } from "./every-page";
 import { browserStore } from "./idb";
 import {
-  type LocalTicket,
   drain,
   enqueue,
   holdTicket,
+  type LocalTicket,
   letGo,
   mintNumber,
   pending,
@@ -512,6 +512,7 @@ function ReceiptPanel({
           {issue.data.qrSvg ? (
             <div
               className="mt-2 w-40"
+              role="img"
               aria-label="Scan for your receipt"
               // biome-ignore lint/security/noDangerouslySetInnerHtml: an SVG the server encoded from an address it minted
               dangerouslySetInnerHTML={{ __html: issue.data.qrSvg }}
@@ -1269,7 +1270,8 @@ function Pos() {
    *
    * Sent only when card money actually moved and somebody actually typed
    * something. A blank record against a cash sale would claim a card payment
-   * that did not happen, and the reference is what the whole table is keyed on.
+   * that did not happen, and the payment reference is what the whole table is
+   * keyed on.
    */
   /**
    * The attempt in flight on the reader, polled while it is waiting.
@@ -1906,7 +1908,10 @@ function Pos() {
     mutationFn: ({
       how,
       partId,
-    }: { how: "cash" | "card"; partId?: string }) => {
+    }: {
+      how: "cash" | "card";
+      partId?: string;
+    }) => {
       const key = partId ?? "whole";
       tenderOp.current[key] ??= crypto.randomUUID();
       return api<{
@@ -4491,7 +4496,10 @@ function Drawer() {
           <table className="mt-2 w-full text-sm">
             <tbody>
               {current.data.events.map((e, i) => (
-                <tr key={`${e.kind}-${i}`}>
+                <tr
+                  // biome-ignore lint/suspicious/noArrayIndexKey: drawer events have no id
+                  key={`${e.kind}-${i}`}
+                >
                   <td style={muted}>
                     {e.kind === "payout" ? "Paid out" : "Dropped to the safe"}
                   </td>

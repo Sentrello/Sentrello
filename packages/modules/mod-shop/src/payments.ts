@@ -1,10 +1,10 @@
 import {
-  type PaymentAccount,
   activePaymentAccount,
+  type PaymentAccount,
 } from "@sentrello/db/payments";
 import {
-  type PaymentProvider,
   fromDecimal,
+  type PaymentProvider,
   providerFromAccount,
   secrets,
 } from "@sentrello/module-sdk";
@@ -60,9 +60,10 @@ export async function activeAccount(
  * A refund announcement used to be believed: its amount moved money out of the
  * books and its reference chose the order. Both are the message's word. This
  * asks the processor, with the business's own key, about the payment *this
- * order* opened — the reference stored when the checkout was created, never
- * one taken from the event — so the figure is the processor's running total on
- * our payment and nothing else, in the currency that payment was taken in.
+ * order* opened — the payment reference stored when the checkout was created,
+ * never one taken from the event — so the figure is the processor's running
+ * total on our payment and nothing else, in the currency that payment was taken
+ * in.
  *
  * Null when the processor answers that it is not this order's payment. Throws
  * when it cannot be asked, so the platform answers 500 and the processor

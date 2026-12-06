@@ -1,4 +1,4 @@
-import MarkdownIt from "markdown-it";
+import MarkdownIt, { type MarkdownIt as MarkdownParser } from "markdown-it";
 import anchor from "markdown-it-anchor";
 import container from "markdown-it-container";
 import Prism from "prismjs";
@@ -15,9 +15,9 @@ import "prismjs/components/prism-diff";
 /**
  * Turning a page's markdown into the HTML a reader gets.
  *
- * The reference compiles each page as a program: markdown with JSX in it,
- * where any component in scope can be called and arbitrary expressions run at
- * build time. That is reasonable when the only people who can write a page are
+ * A page could be compiled as a program: markdown with JSX in it, where any
+ * component in scope can be called and arbitrary expressions run at build
+ * time. That is reasonable when the only people who can write a page are
  * the people who can already deploy the site. It is not reasonable here, where
  * a page is a row somebody edits from a screen, and the person with the
  * "docs.write" permission is a technical writer rather than someone we have
@@ -49,7 +49,7 @@ export interface Rendered {
   usesMermaid: boolean;
 }
 
-/** The admonition kinds the reference ships, and what each is called by default. */
+/** The admonition kinds docs folders already use, and the title each gets when the page gives none. */
 const ADMONITIONS: Record<string, string> = {
   note: "note",
   tip: "tip",
@@ -113,8 +113,9 @@ export function parseFenceInfo(info: string): {
 }
 
 /**
- * The comment markers the reference uses to highlight lines from inside the
- * code, so a snippet copied out of a working file keeps its highlighting.
+ * The comment markers that highlight lines from inside the code, already
+ * common in docs folders, so a snippet copied out of a working file keeps its
+ * highlighting.
  * They are removed from what the reader sees — leaving them in would put
  * `// highlight-next-line` into every copied snippet.
  */
@@ -145,7 +146,7 @@ export function applyHighlightComments(
   return { code: out.join("\n"), highlight };
 }
 
-function makeParser(): MarkdownIt {
+function makeParser(): MarkdownParser {
   const md = new MarkdownIt({
     // Off, deliberately. See the note at the top of this file.
     html: false,
@@ -184,7 +185,7 @@ function makeParser(): MarkdownIt {
     });
   }
 
-  // Tabs. The reference does these as two React components; a page here says
+  // Tabs. Elsewhere these are often components a page calls; a page here says
   //
   //   :::tabs
   //   ==option npm
@@ -341,7 +342,7 @@ export function trimSlashes(text: string): string {
   return cut.slice(start);
 }
 
-let parser: MarkdownIt | undefined;
+let parser: MarkdownParser | undefined;
 
 export function render(markdown: string, basePath = ""): Rendered {
   parser ??= makeParser();
@@ -362,8 +363,8 @@ export function render(markdown: string, basePath = ""): Rendered {
     const level = Number.parseInt(open.tag.slice(1), 10);
     const text = inline.content.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
     const base = slug(text);
-    // Two headings with the same words get distinct ids, the way the reference
-    // does it, so the second one is still linkable.
+    // Two headings with the same words get distinct ids, the second ending
+    // `-1`, so the second one is still linkable.
     const count = seen.get(base) ?? 0;
     seen.set(base, count + 1);
     toc.push({ id: count === 0 ? base : `${base}-${count}`, text, level });

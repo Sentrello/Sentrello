@@ -5,12 +5,12 @@ import {
   type Competitors,
   type Cost,
   type DomainOverview,
+  domainOf,
   type KeywordIdeas,
   type Locale,
+  micros,
   type SeoProvider,
   type Serp,
-  domainOf,
-  micros,
 } from "./provider";
 
 /**
@@ -529,9 +529,9 @@ export class DataForSeo implements SeoProvider {
           .join("\n");
 
         const citations = items.flatMap((item) =>
-          (((item.sections ?? []) as Record<string, unknown>[]) ?? []).flatMap(
+          ((item.sections ?? []) as Record<string, unknown>[]).flatMap(
             (section) =>
-              (((section.annotations ?? []) as Record<string, unknown>[]) ?? [])
+              ((section.annotations ?? []) as Record<string, unknown>[])
                 .map((annotation) => text(annotation.url))
                 .filter((url): url is string => Boolean(url)),
           ),

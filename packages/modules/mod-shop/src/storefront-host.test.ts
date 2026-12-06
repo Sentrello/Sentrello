@@ -13,8 +13,8 @@ import shopModule from "./index";
 import { returnAddress, storefrontPages } from "./orders-api";
 import {
   shopMedia,
-  shopOptionValues,
   shopOptions,
+  shopOptionValues,
   shopSettings,
 } from "./schema";
 import { shopDownloads, shopOrderLines, shopOrders } from "./schema-sales";

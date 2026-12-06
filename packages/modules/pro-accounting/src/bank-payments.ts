@@ -5,8 +5,8 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import {
-  type DbTx,
   and,
+  type DbTx,
   db,
   desc,
   eq,
@@ -16,7 +16,7 @@ import {
   schema,
   sql,
 } from "@sentrello/db";
-import { RATE_SCALE, baseCurrency, rateOn } from "@sentrello/db/currency";
+import { baseCurrency, RATE_SCALE, rateOn } from "@sentrello/db/currency";
 import {
   CORE_ACCOUNTS,
   ensureAccount,
@@ -1088,7 +1088,7 @@ async function postPayment(
 /**
  * The bill payment behind a bank payment, written once.
  *
- * The reference carries this payment's id — the same shape a reconciled
+ * Its `reference` carries this payment's id — the same shape a reconciled
  * statement line uses — so a retry, the sweep, or two of them at once find
  * the row that is already there instead of settling the bill twice.
  *

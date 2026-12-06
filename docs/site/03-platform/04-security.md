@@ -42,7 +42,8 @@ as it does today. There is nothing of ours for it to wait on.
   backup fails. Only `sentrello update --no-backup` skips it, and you have to
   type that.
 - Sign-up is closed by default. A fresh instance is claimed once, using a setup
-  token from the server's own `.env` file.
+  token from the server's own `.env` file. A server with no token refuses to be
+  claimed at all, unless it is a development copy on a `localhost` address.
 - Roles, two-factor authentication and a per-account device list limit what each
   login can do.
 
@@ -59,3 +60,5 @@ vulnerability report.
 Everything asserted on this page is implemented in code
 that is public under the AGPLv3, so each statement can be checked rather than
 taken on trust.
+The [assurance case](/platform/assurance-case) does that checking for you:
+the threat model, the trust boundaries, and the file behind each claim.

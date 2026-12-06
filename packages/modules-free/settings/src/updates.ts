@@ -200,6 +200,14 @@ export async function rollbackTarget(): Promise<string | null> {
     // command line — so a button offering this would always fail. The terminal
     // path handles it; the button says nothing rather than lying.
     if (!/^\d+(\.\d+)*$/.test(version)) return null;
+    // Not across a major release. 1.x on a 2.x database boots, but without
+    // the modules 2.0 made part of the product, so a button that "goes back"
+    // would quietly take a dozen of them away. A running version that isn't
+    // a number ("unknown", "latest") can't be compared, so nothing is offered.
+    const target = Number.parseInt(version, 10);
+    const running = Number.parseInt(currentVersion(), 10);
+    if (Number.isNaN(target) || Number.isNaN(running) || target < running)
+      return null;
     return version;
   } catch {
     return null;

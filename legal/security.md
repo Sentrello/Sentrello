@@ -11,6 +11,10 @@
   bare list markers behind, and dropped three sections — including the one
   exception to "nothing leaves your server", which is the section a prospect's
   lawyer reads first.
+
+  Converted again by hand on 5 December 2026, when Sentrello became free and
+  open source: the license check, SEO Cloud and the license server are gone,
+  and the sections describing them went with them.
 -->
 
 # Where the data goes, and where it doesn't
@@ -25,38 +29,23 @@ Never sent to Sentrello:
 
 - Customer records, invoices, ledger entries — everything anybody types into the instance
 - User logs and system content
-- Everything a free instance holds, which never has to phone home in the first place
+- Everything an instance holds. It never phones home, so there is nothing to send it with
 - What you send to services you connect yourself, such as your mail provider, card processor or bank feed, goes there from your server and never through us
 
-## SEO Cloud, if you choose it
+One request does leave on the instance's own account, and it does not come to
+us.
 
-The one exception, and it is stated here rather than footnoted:
+## Asking GitHub for the newest release
 
-- Only if SEO Cloud is chosen instead of a provider account of your own
-- What is sent is the domains and keywords being researched, under the license key
-- Every other module sends nothing to Sentrello
+The one outbound call:
 
-## What a paid instance sends
+- It asks GitHub whether a newer release exists, and nothing else
+- Only when somebody presses the button, never on a timer
+- It carries nothing about the instance: no id, no version, no key
 
-The hourly check:
-
-- A license key and instance id, nothing else
-- Runs once an hour, only on a paid instance
-- Opening the dashboard or the license screen also asks which version is newest, sending the license key and the processor type
-- A missing or expired result degrades that instance to Free rather than breaking it
-
-## License checks verify offline
-
-**Signed.** A license is an Ed25519-signed token, issued once when the
-subscription starts.
-
-**Verified offline.** Against a public key embedded in the repository, the
-instance verifies the signature itself. No internet is involved in that, and a
-verified license stays valid for 72 hours. So when sentrello.com goes down,
-instances carry on; they were never calling it in order to work.
-
-**Fails soft.** A missing or expired token degrades the instance to Free.
-Nothing locks. No data is held hostage.
+Anything else that leaves your server goes where you sent it: a mail provider,
+a card processor, a search-data account you connected yourself. None of it
+goes through us.
 
 ## How access to the instance is limited
 
@@ -89,37 +78,12 @@ those sessions.
 internet by design. So they enforce an origin allow-list, rate limiting and a
 honeypot.
 
-## Sentrello's own machines
+## Sentrello's own side
 
-Everything in this section is about sentrello.com and the license server — two
-hosts. The customer's instance is the sections above, and the two are not the
-same thing.
-
-**TLS 1.2+, certificates that renew themselves.** Sentrello's hosts accept TLS
-1.2 and 1.3 and nothing older; the operating system's crypto policy refuses the
-rest, which was confirmed by trying to negotiate them rather than by reading a
-config file and believing it. Certificates renew themselves, and the renewal
-has been proved end to end.
-
-**Control-plane backups, encrypted before they leave.** Sentrello holds one
-database, the license database. It is dumped nightly, encrypted with AES-256
-before it leaves the machine, and kept off-site for 30 days; a restore from the
-encrypted file has been rehearsed rather than assumed. A failed backup raises an
-alert. So does silence.
-
-**Passwords hashed with scrypt.** Passwords on Sentrello's own services are
-hashed with scrypt, by the auth library rather than by anything written here.
-The commonest way a small vendor leaks credentials is rolling its own.
-
-**Benchmarked against CIS Level 1.** Both servers are audited with OpenSCAP
-against the CIS Level 1 Server benchmark. Every finding is either fixed or
-declined in writing with the reason attached: IP forwarding stays on because
-Docker needs it; there is no GRUB password because it would block the recovery
-console. Hardened and scored are not the same thing.
-
-There is no uptime percentage on this page, because the monitoring behind one
-would be days old and the figure invented. The 72-hour offline license is the
-real answer to "what happens when your site goes down".
+Everything above describes the customer's server. Our own side is small now:
+sentrello.com is a website served by Cloudflare, and there is no license
+server, no account area and nothing an instance reports to. What we do keep,
+our email, quotes and invoices, is listed in the [privacy policy](privacy.md).
 
 ## The tools to meet the framework — never the badge
 

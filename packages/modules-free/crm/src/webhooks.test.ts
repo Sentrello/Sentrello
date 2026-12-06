@@ -8,7 +8,7 @@ import type { SentrelloEnv } from "@sentrello/module-sdk";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import crm from "./index";
-import { RETRY_MINUTES, deliverDue, fanOutDue } from "./webhooks";
+import { deliverDue, fanOutDue, RETRY_MINUTES } from "./webhooks";
 
 // Sealing the endpoint secret needs an instance key, which a bare test
 // process does not have.

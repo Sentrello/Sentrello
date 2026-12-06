@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Tabs, activeTab } from "./ui";
+import { activeTab, Tabs } from "./ui";
 
 /**
  * The rule a tab strip lives or dies by: what it shows when the id it was

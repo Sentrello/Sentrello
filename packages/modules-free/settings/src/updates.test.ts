@@ -117,6 +117,33 @@ test("rollback is offered only when the host recorded somewhere to go", async ()
   expect(await rollbackTarget()).toBe("0.2.0");
 });
 
+test("it never offers to go back across a major release", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "sentrello-updates-"));
+  process.env.SENTRELLO_DATA_DIR = dir;
+  process.env.SENTRELLO_VERSION = "2.0.0";
+
+  // What a 1.17 instance records when it updates to 2.0.0.
+  await writeFile(join(dir, "rollback-target"), "1.17.15\n");
+  expect(await rollbackTarget()).toBeNull();
+
+  await writeFile(join(dir, "rollback-target"), "2.0.1\n");
+  process.env.SENTRELLO_VERSION = "2.1.0";
+  expect(await rollbackTarget()).toBe("2.0.1");
+});
+
+test("it offers nothing when the running version isn't a number", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "sentrello-updates-"));
+  process.env.SENTRELLO_DATA_DIR = dir;
+  await writeFile(join(dir, "rollback-target"), "1.17.15\n");
+
+  // Unset reads as "unknown"; an instance whose lookup failed records "latest".
+  // Either way the major can't be compared, so a button could go back across it.
+  delete process.env.SENTRELLO_VERSION;
+  expect(await rollbackTarget()).toBeNull();
+  process.env.SENTRELLO_VERSION = "latest";
+  expect(await rollbackTarget()).toBeNull();
+});
+
 test("it never offers to go back to what is already running", async () => {
   const dir = await mkdtemp(join(tmpdir(), "sentrello-updates-"));
   process.env.SENTRELLO_DATA_DIR = dir;

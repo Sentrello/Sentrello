@@ -1,8 +1,8 @@
 import { memberMay } from "@sentrello/auth/api-keys";
 import {
-  type DbTx,
   and,
   asc,
+  type DbTx,
   db,
   desc,
   eq,
@@ -17,7 +17,7 @@ import { timezoneFor } from "@sentrello/db/timezone";
 import { emailAdapter, mailConfigured } from "@sentrello/email";
 import { escapeHtml } from "@sentrello/email/templates";
 import { TIMEOUT_MS } from "./workflow-http";
-import { type Schedule, isDue } from "./workflow-schedule";
+import { isDue, type Schedule } from "./workflow-schedule";
 import { definitions, runSteps, runs, versions } from "./workflow-schema";
 import { MAX_ITEMS, matchingRecords, runStep } from "./workflow-steps";
 import { type RunContext, withoutCredentials } from "./workflow-template";

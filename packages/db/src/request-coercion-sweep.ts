@@ -38,9 +38,9 @@
  * Query strings are left out on purpose: Hono hands them over as strings, so
  * none of the five shapes can be fooled by a list or an object there.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import ts from "typescript";
+import ts from "typescript-api";
 
 const SKIP = new Set(["node_modules", ".git", "dist", "drizzle", "build"]);
 

@@ -4,11 +4,6 @@
  * set is linked into the container. Re-exported so every existing importer is
  * unchanged and there is still one implementation.
  */
-export {
-  anchorFrom,
-  type Interval,
-  nextRun,
-} from "@sentrello/db/subscriptions";
 
 /*
  * Late has one definition, and it lives with the money: the badge a customer
@@ -17,3 +12,8 @@ export {
  * importer is unchanged and there is still one implementation.
  */
 export { isOverdue } from "@sentrello/db/money";
+export {
+  anchorFrom,
+  type Interval,
+  nextRun,
+} from "@sentrello/db/subscriptions";

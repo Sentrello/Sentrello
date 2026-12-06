@@ -20,31 +20,32 @@ import { baseUrl } from "@sentrello/db/base-url";
 import {
   asFlag,
   asIdOrNothing,
+  asList,
   asWholeNumber,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
+import { asText } from "@sentrello/db/text-columns";
+import { momentAt, timezoneFor } from "@sentrello/db/timezone";
 import {
   type ModuleContext,
+  originAllowed,
   type PaymentProvider,
   type RouteContext,
-  originAllowed,
 } from "@sentrello/module-sdk";
 import { checkoutByToken } from "./checkout";
 import { asTotal, withSeat } from "./helpers";
 import {
-  NOT_OURS,
-  type ShopPaymentEvent,
   applyPaymentEvent,
   applyPaymentEventSeated,
   closeCheckout,
   fulfil,
+  NOT_OURS,
   note,
   placeOrder,
   releaseStock,
+  type ShopPaymentEvent,
 } from "./orders";
 import { activeAccount, providerFrom, sessionForIntent } from "./payments";
-
-import { asText } from "@sentrello/db/text-columns";
-import { momentAt, timezoneFor } from "@sentrello/db/timezone";
 import { limited, openShop, publicShop } from "./public-shop";
 import {
   shopFulfillments,
@@ -391,7 +392,7 @@ export function registerOrdersApi(ctx: ModuleContext) {
       event = { ...event, heard: true } satisfies ShopPaymentEvent;
 
       /*
-       * Claimed only when the reference names an order of ours.
+       * Claimed only when the payment's reference names an order of ours.
        *
        * `payment_intent.succeeded` is what an invoice paid by card sends too,
        * so the event type cannot decide this. Answering true for everything
@@ -551,12 +552,10 @@ export function registerOrdersApi(ctx: ModuleContext) {
       // ignored rather than guessed at — a half-parsed range is a list that is
       // quietly wrong rather than plainly empty.
       const day = /^\d{4}-\d{2}-\d{2}$/;
-      const from = day.test(c.req.query("from") ?? "")
-        ? (c.req.query("from") as string)
-        : "";
-      const to = day.test(c.req.query("to") ?? "")
-        ? (c.req.query("to") as string)
-        : "";
+      const askedFrom = c.req.query("from") ?? "";
+      const askedTo = c.req.query("to") ?? "";
+      const from = day.test(askedFrom) ? askedFrom : "";
+      const to = day.test(askedTo) ? askedTo : "";
       const zone = from || to ? await timezoneFor(orgId) : null;
       const ordering = Object.hasOwn(sortFields, sortKey)
         ? sortFields[sortKey as keyof typeof sortFields]
@@ -711,15 +710,31 @@ export function registerOrdersApi(ctx: ModuleContext) {
         string,
         unknown
       >;
-      const named = Array.isArray(body.lines)
-        ? (body.lines as { lineId?: unknown; quantity?: unknown }[])
-            // Each read or refused by name: `Number([])` was a quantity of 0.
-            .map((l, i) => ({
-              lineId: asIdOrNothing(l?.lineId, `lines[${i}].lineId`) ?? "",
-              quantity: asWholeNumber(l?.quantity, `lines[${i}].quantity`, 0),
-            }))
-            .filter((l) => l.lineId)
-        : undefined;
+      // Absent is every line; anything else is a list of lines, each read or
+      // refused by name: `Number([])` was a quantity of 0, and a list that
+      // was not one was taken as "every line".
+      const named =
+        body.lines === undefined || body.lines === null
+          ? undefined
+          : asList(body.lines, "lines")
+              .map((raw, i) => {
+                if (typeof raw !== "object" || raw === null) {
+                  throw new RequestFieldError(
+                    `lines[${i}]`,
+                    `lines[${i}] has to be a line and a quantity`,
+                  );
+                }
+                const l = raw as { lineId?: unknown; quantity?: unknown };
+                return {
+                  lineId: asIdOrNothing(l.lineId, `lines[${i}].lineId`) ?? "",
+                  quantity: asWholeNumber(
+                    l.quantity,
+                    `lines[${i}].quantity`,
+                    0,
+                  ),
+                };
+              })
+              .filter((l) => l.lineId);
 
       const done = await fulfil(orgId, id, {
         lines: named,

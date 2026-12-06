@@ -5,7 +5,7 @@ import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { registerForTest } from "@sentrello/module-sdk";
 import links from "./index";
-import { events, clicks, link as linkTable } from "./schema";
+import { clicks, events, link as linkTable } from "./schema";
 
 /**
  * Which destination won, which is the only question a split test asks.
@@ -272,4 +272,13 @@ test("a report to a day includes that day's evening where the business is", asyn
       .where(eq(schema.organizations.id, orgId));
     await db.delete(clicks).where(eq(clicks.clickId, clickId));
   }
+});
+
+/** A name every object inherits is not a dimension, and is refused as one. */
+test("analytics refuses to group by a name it does not have", async () => {
+  const res = await app.request(
+    `http://localhost/api/links/analytics?groupBy=constructor&linkId=${linkId}`,
+    { headers },
+  );
+  expect(res.status).toBe(400);
 });

@@ -5,7 +5,7 @@ import { creditedAgainst } from "@sentrello/db/documents";
 import { invoiceStatus } from "@sentrello/db/money";
 import { ensurePortalToken, moneyLocale } from "@sentrello/db/portal";
 import { momentAt, partsIn, timezoneFor } from "@sentrello/db/timezone";
-import { chargeInvoice, optOutSet, optedOut } from "./autopay";
+import { chargeInvoice, optedOut, optOutSet } from "./autopay";
 import {
   finalNoticeEmail,
   paymentFailedEmail,
@@ -96,32 +96,41 @@ export function datesOn(at: Date, days: number, zone: string | null): Date {
   return momentAt({ ...p, day: p.day + days }, zone);
 }
 
-/** A schedule somebody typed, checked before it is believed. */
-export function validSchedule(
+/**
+ * A schedule somebody typed, read into numbers, or what is wrong with it.
+ * Returned rather than only judged, so what is stored is what was checked.
+ */
+export function readSchedule(
   startAfterDays: unknown,
   retryDays: unknown,
-): string | null {
+): { startAfterDays: number; retryDays: number[] } | string {
   if (
+    typeof startAfterDays !== "number" ||
     !Number.isInteger(startAfterDays) ||
-    (startAfterDays as number) < 0 ||
-    (startAfterDays as number) > 30
+    startAfterDays < 0 ||
+    startAfterDays > 30
   ) {
     return "the wait before dunning starts must be 0 to 30 days";
   }
+  const retries = "retries are 1 to 10 whole days, each between 1 and 90";
   if (
     !Array.isArray(retryDays) ||
     retryDays.length < 1 ||
-    retryDays.length > 10 ||
-    retryDays.some((d) => !Number.isInteger(d) || d < 1 || d > 90)
+    retryDays.length > 10
   ) {
-    return "retries are 1 to 10 whole days, each between 1 and 90";
+    return retries;
   }
-  for (let i = 1; i < retryDays.length; i += 1) {
-    if ((retryDays[i] as number) <= (retryDays[i - 1] as number)) {
+  const days: number[] = [];
+  for (const d of retryDays) {
+    if (typeof d !== "number" || !Number.isInteger(d) || d < 1 || d > 90) {
+      return retries;
+    }
+    if (days.length && d <= (days.at(-1) ?? 0)) {
       return "each retry must fall after the one before it";
     }
+    days.push(d);
   }
-  return null;
+  return { startAfterDays, retryDays: days };
 }
 
 /** This business's schedule, or the defaults when it never set one. */

@@ -11,65 +11,68 @@
 
 # Terms of Service
 
-**Effective Date: October 1, 2026**
+**Effective Date: December 5, 2026**
 
 These Terms of Service ("Terms") are an agreement between you and **Sentrello
 LLC**, a Colorado limited liability company ("Sentrello", "we", "us"). They
-govern `sentrello.com`, the account area, the license service, and your use of
-Sentrello Core, Sentrello Pro, modules and plugins (together, the "Software").
+cover your use of `sentrello.com` and of the concierge service, the work we do
+for you when you hire us (together, the "Services").
 
-Two documents sit beside these Terms and form part of the same agreement: the
-[Terms of Sale](sales-terms.md), which govern buying and renewing, and the
-[Software License Agreement](sla.md), which governs what you may do with
-the code. Where they conflict on a commercial question, the Terms of Sale win;
-on a licensing question, the Software License Agreement wins.
+They don't cover the software. Sentrello is free and open source, and what you
+may do with the code is decided by its license, the GNU AGPLv3, described on
+[the license page](sla.md). Nothing here adds a condition to that license
+or takes away a right it gives you.
+
+If you hire us, the [Terms of Sale](sales-terms.md) and your written quote
+form part of the same agreement. Where they conflict on a commercial question,
+the quote wins, then the Terms of Sale.
 
 ---
 
 ## 1. Accepting these Terms
 
-You accept these Terms by checking the box presented at checkout, by purchasing
-a subscription, or by using the Software. If you are accepting on behalf of a
-company, you confirm you are authorized to bind it, and "you" means that
-company.
+You accept these Terms by using `sentrello.com` or by accepting a concierge
+quote. If you accept on behalf of a company, you confirm you're authorized to
+bind it, and "you" means that company.
 
-If you do not accept them, do not buy a subscription and do not run the
-Software.
+If you don't accept them, don't use the Services.
 
 ---
 
-## 2. What we provide, and what we do not
+## 2. What we provide, and what we don't
 
-**We provide:** the Software as published; a license key and the service that
-verifies it; the published documentation; release artifacts at the versions we
-publish them; and email support at the level your subscription includes.
+**We provide:** the website, the published documentation, and the concierge
+work your quote describes.
 
-**We do not provide:** hosting, uptime, backups, monitoring, disaster recovery,
-security operations, data migration, or any form of service level commitment.
-Sentrello is self-hosted software. Nothing in these Terms is a promise that the
-Software will be available, because the server it runs on is not ours.
+**We don't provide:** hosting, uptime, monitoring, backups after the job is
+done, security operations or any service level commitment. Sentrello is
+self-hosted. When a concierge job ends, the instance is yours to run, on a
+server that isn't ours. Nothing in these Terms promises it'll be available.
 
-There is no Service Level Agreement and we make none. If you need one, you need
-a managed host, and we are not one.
+There is no Service Level Agreement, and we make none.
 
 ---
 
-## 3. Your account
+## 3. When we work on your server
 
-You are responsible for your account credentials and for everything done with
-them. Tell us at **support@sentrello.com** if you believe your account or your
-license key has been compromised, and we will retire the key and issue another.
+Concierge work usually means we need access to your server, your instance or
+your old systems. When you give it:
 
-One account may hold one license. A license key may be activated on **two
-installs at a time** — enough to build a new server while the old one is still
-running, not enough to run a second business on one subscription. Sharing or
-publishing a license key terminates it.
+- you confirm you're entitled to give it, and to let us handle the data we'll
+  see;
+- we use it only for the job in your quote, and we stop using it when the job
+  ends. Change the passwords we used, or remove our accounts, once we're done;
+- you keep a backup of anything we'll touch from before we start, kept off that
+  machine. We'll remind you. Keeping it is still yours to do.
+
+Personal data we see while doing the work is handled as [the privacy
+policy](privacy.md) describes for concierge work.
 
 ---
 
 ## 4. Your responsibilities, because the server is yours
 
-You are solely responsible for:
+You're solely responsible for:
 
 1. **Backups.** The product takes a nightly database dump and keeps fourteen,
    and the update command takes one before it touches anything. Keeping a copy
@@ -78,96 +81,79 @@ You are solely responsible for:
    access, TLS certificates, the reverse proxy, and who can reach the machine.
 3. **Availability.** Hardware, disk space, memory, power and network.
 4. **Your data.** What you put in, what you export, what you delete, and the
-   legal obligations that attach to it — including your own obligations as a
+   legal obligations that attach to it, including your own obligations as a
    data controller to the people whose records you hold.
 5. **Your integrations.** Any payment provider, mail server, tax service or
    other third party you connect to your instance, and the terms of those
    services.
 6. **Updating.** We publish releases; applying them is your decision and your
-   act. Running an old version is allowed and unsupported.
+   act.
 
 ---
 
 ## 5. Acceptable use
 
-You may not use the Software or our services to:
+You may not use the Services to:
 
 - break the law, or help somebody else break it;
-- send unsolicited bulk email, or use the Newsletter module in a way that
-  breaches CAN-SPAM, PECR, the GDPR or Canada's anti-spam law;
 - infringe anybody's intellectual property;
-- attack, overload or probe our license service or website, beyond good-faith
-  security research reported to security@sentrello.com;
-- resell, sublicense or host the Software for third parties, except under a
-  signed [Partner Agreement](partners.md);
-- remove, disable or work around license verification, or run paid features
-  without a subscription that covers them;
+- attack, overload or probe `sentrello.com`, beyond good-faith security
+  research reported to security@sentrello.com;
 - use the Sentrello name or marks outside [the trademark
-  guidelines](trademark.md).
+guidelines](trademark.md).
 
-We may suspend a license key that is being used this way. For anything short of
-abuse we will write to you first.
-
----
-
-## 6. The license service, and what happens when it cannot be reached
-
-A paid instance asks our license service for a fresh token once an hour. The
-token it already holds keeps working, so an instance with no internet, or one
-we have taken offline for maintenance, keeps running until the token expires.
-
-If a subscription lapses, a paid instance falls back to Sentrello Core. Paid
-features stop; **nothing is deleted**, and the data those features created stays
-in your database. Restoring the subscription restores the features.
-
-We aim to keep the license service available and we do not guarantee it. A
-failure of that service does not entitle you to a refund — see the Terms of
-Sale.
+We may refuse or stop concierge work for anybody who does. For anything short
+of abuse we'll write to you first.
 
 ---
 
-## 7. Support
+## 6. Help
 
-Email support at **support@sentrello.com**, in English, during United States
-business hours. We answer questions about the Software as published and about
-your license. We do not administer your server, write your configuration,
-migrate your data or debug code you have modified.
+The free kind lives in public. Questions go to
+[GitHub Discussions](https://github.com/Sentrello/Sentrello/discussions), bugs
+to [the issue tracker](https://github.com/Sentrello/Sentrello/issues). Nobody
+is paid to answer there, so an answer isn't guaranteed.
 
-Support is not a warranty, and an unanswered question is not a breach of these
+Concierge help is whatever your quote says it is. Outside a quote we don't
+administer your server, write your configuration, migrate your data or debug
+code you've changed.
+
+Help isn't a warranty, and an unanswered question isn't a breach of these
 Terms.
 
 ---
 
-## 8. Third-party services
+## 7. Third-party services
 
-The product can connect to payment providers, mail servers, search-data
+Sentrello can connect to payment providers, mail servers, search-data
 providers and tax services. Those are your relationships, on their terms, at
-their prices. We are not responsible for their acts, their outages, their fees
-or their handling of your data.
+their prices. We aren't responsible for their acts, their outages, their fees
+or how they handle your data, even when we connected them for you.
 
 ---
 
-## 9. Warranties: there are none
+## 8. Warranties: there are none
 
-THE SOFTWARE AND ALL SERVICES ARE PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT
-WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. WE SPECIFICALLY DISCLAIM THE IMPLIED
-WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, QUIET
-ENJOYMENT AND NON-INFRINGEMENT.
+THE SERVICES ARE PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, EXCEPT THAT CONCIERGE WORK WILL BE DONE AS YOUR QUOTE
+DESCRIBES. WE SPECIFICALLY DISCLAIM THE IMPLIED WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, QUIET ENJOYMENT AND NON-INFRINGEMENT.
 
-We do not warrant that the Software is free of defects, that it will meet your
-requirements, that it will operate without interruption, that its calculations
-suit your circumstances, or that it will make you compliant with any law or
-accounting standard. **Sentrello is not an accountant, a bookkeeper, a tax
-adviser or a lawyer, and the Software is not advice.** Figures it produces are
-yours to check before you rely on them, file them or act on them.
+The software has no warranty either, under sections 15 and 16 of the AGPLv3.
+We don't warrant that it's free of defects, that it'll meet your requirements,
+that it'll run without interruption, that its calculations suit your
+circumstances, or that it'll make you compliant with any law or accounting
+standard. **Sentrello is not an accountant, a bookkeeper, a tax adviser or a
+lawyer, and neither the software nor our help is advice.** Figures it produces
+are yours to check before you rely on them, file them or act on them.
 
-Some jurisdictions do not allow the exclusion of implied warranties. Where that
-is so, this section applies to the maximum extent permitted and the remaining
+Some jurisdictions don't allow the exclusion of implied warranties. Where
+that's so, this section applies as far as the law permits, and the remaining
 warranty is limited to the shortest period the law allows.
 
 ---
 
-## 10. Limitation of liability
+## 9. Limitation of liability
 
 This section is the deal. Read it.
 
@@ -192,63 +178,60 @@ CORRUPTED OR UNRECOVERABLE DATA**, however caused and on any theory of
 liability, whether or not we were advised such damages were possible.
 
 **(e) In particular, and without limiting the above**, we are not liable for:
-data loss on a server we do not control; a backup you did not keep; a backup
-that did not restore; downtime; a security incident on your infrastructure; a
+data loss on a server we don't control; a backup you didn't keep; a backup
+that didn't restore; downtime; a security incident on your infrastructure; a
 tax, VAT, GST or payroll figure you filed; an invoice a customer disputes; an
-email that was not delivered; a payment a provider declined or reversed; a
-migration that went wrong; or any consequence of your own modification of the
-Software.
+email that wasn't delivered; a payment a provider declined or reversed; a
+migration that went wrong; or any consequence of your own change to the
+software.
 
 **(f) You accept the operational risk.** You agree that you, and not Sentrello,
-bear the entire risk of operating the Software: its availability, the integrity
+bear the entire risk of operating the software: its availability, the integrity
 of your data, the accuracy of the figures you rely on, and your compliance with
-the laws that apply to your business. You agree that the price of the Software
-reflects this allocation of risk, and that we would not sell it on any other
+the laws that apply to your business. You agree that the price of our work
+reflects this allocation of risk, and that we wouldn't offer it on any other
 basis.
 
-**(g) The floor.** Nothing in these Terms excludes liability that cannot be
-excluded by law — including liability for death or personal injury caused by
+**(g) The floor.** Nothing in these Terms excludes liability that can't be
+excluded by law, including liability for death or personal injury caused by
 negligence, for fraud or fraudulent misrepresentation, or any liability that
 applicable consumer law makes non-excludable for the buyer in question.
 
 ---
 
-## 11. Indemnity
+## 10. Indemnity
 
 You will defend, indemnify and hold harmless Sentrello LLC and its owners,
 officers and contractors against any claim, demand, loss or expense (including
-reasonable legal fees) arising from: your use of the Software; your data; your
-modifications; your integrations; your use of the Newsletter module; your
-obligations to the people whose records you hold; or your breach of these Terms.
+reasonable legal fees) arising from: your use of the software; your data; your
+changes to the software; your integrations; your use of the Newsletter module;
+your obligations to the people whose records you hold; or your breach of these
+Terms.
 
 ---
 
-## 12. Suspension and termination
+## 11. Ending things
 
-You may stop using the Software at any time. Canceling a subscription is
+You can stop using the Services at any time. Stopping a concierge job is
 covered by the [Terms of Sale](sales-terms.md).
 
-We may suspend or terminate your license key, your account, or both, if you
-breach these Terms, if a payment is not made, or if a license key is shared or
-published. Where we can reasonably give notice first, we will.
+We may stop concierge work if you breach these Terms or don't pay. Where we can
+reasonably give notice first, we will.
 
-On termination: sections 9, 10, 11 and 14 survive, the Free tier of the Software
-remains yours under the AGPLv3, and paid features stop working at the end of the
-grace period described in the Terms of Sale.
+When things end, sections 8, 9, 10 and 13 survive, and the software stays
+yours under the AGPLv3, as it always was.
 
 ---
 
-## 13. Changes to these Terms
+## 12. Changes to these Terms
 
-We may change these Terms. The effective date at the top moves, and if the
-change materially affects you and you have an account, we will email you. For an
-existing subscription, a material change takes effect at your next renewal;
-continuing to use the Software after that renewal is acceptance. The previous
-version is available on request.
+We may change these Terms. The effective date at the top moves when we do. A
+change never affects a concierge job already agreed: that job runs on the terms
+you accepted it under. The previous version is available on request.
 
 ---
 
-## 14. Governing law, venue, and how disputes are handled
+## 13. Governing law, venue, and how disputes are handled
 
 These Terms are governed by the laws of the **State of Colorado**, United
 States, without regard to conflict-of-law rules. The United Nations Convention
@@ -259,23 +242,23 @@ in Colorado, and you consent to their jurisdiction. **Each party waives any
 right to a jury trial**, and neither party may bring a claim as a class action
 or in a representative capacity.
 
-If you are a consumer resident in the EU or UK, nothing here removes your right
+If you're a consumer resident in the EU or UK, nothing here removes your right
 to bring proceedings in your own courts, or the protection of the mandatory law
 of your country of residence.
 
 ---
 
-## 15. The rest
+## 14. The rest
 
-**Entire agreement.** These Terms, the Terms of Sale and the Software License
-Agreement are the whole agreement between us about the Software, and replace
-anything said before them.
+**Entire agreement.** These Terms, the Terms of Sale and any quote you accept
+are the whole agreement between us about the Services, and replace anything
+said before them.
 
-**Severability.** If a provision is unenforceable, it is limited or severed to
+**Severability.** If a provision is unenforceable, it's limited or severed to
 the minimum extent necessary and the rest stands.
 
-**No waiver.** A right we do not enforce immediately is not a right we have
-given up.
+**No waiver.** A right we don't enforce immediately isn't a right we've given
+up.
 
 **Assignment.** You may not assign these Terms without our written consent. We
 may assign them to a successor in the business.
@@ -283,7 +266,7 @@ may assign them to a successor in the business.
 **Force majeure.** Neither party is liable for a failure caused by something
 outside its reasonable control.
 
-**Notices.** To you, by email to your account address. To us, by email to
+**Notices.** To you, by email to the address you gave us. To us, by email to
 **support@sentrello.com**.
 
 **No agency.** Nothing here creates a partnership, agency, franchise or

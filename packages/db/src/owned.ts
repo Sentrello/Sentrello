@@ -1,4 +1,4 @@
-import { type SQL, getTableColumns } from "drizzle-orm";
+import { getTableColumns, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { type DbTx, db } from "./client";
 import { and, eq, inArray } from "./orm";

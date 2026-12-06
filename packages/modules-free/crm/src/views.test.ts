@@ -181,6 +181,17 @@ test("a view belongs to its person: a colleague's views are not listed", async (
   expect(views.some((v) => v.name === "Their worries")).toBe(false);
 });
 
+/** `resource` is a query string, and a plain object answers `constructor`. */
+test("a list name every object inherits is no list at all", async () => {
+  for (const resource of ["constructor", "__proto__", "toString"]) {
+    const listed = await app.request(
+      `http://localhost/api/views?resource=${resource}`,
+      { headers },
+    );
+    expect(listed.status).toBe(403);
+  }
+});
+
 test("updating a view replaces its state; deleting removes it", async () => {
   const listed = await app.request(
     "http://localhost/api/views?resource=contacts",

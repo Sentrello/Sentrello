@@ -8,15 +8,14 @@
  * signal, sometimes with scripts blocked.
  */
 
+import { type Credit, creditFooter } from "@sentrello/db/credit";
 import {
   CUSTOMER_THEME_CSS,
   type CustomerTheme,
   customerThemeSwitch,
+  HONEYPOT_FIELD,
   themeAttribute,
 } from "@sentrello/module-sdk";
-
-import { type Credit, creditFooter } from "@sentrello/db/credit";
-import { HONEYPOT_FIELD } from "@sentrello/module-sdk";
 
 const html = (s: string) =>
   s.replace(

@@ -11,7 +11,7 @@
 
 # Privacy Policy
 
-**Effective Date: October 1, 2026**
+**Effective Date: December 5, 2026**
 
 Sentrello LLC ("Sentrello", "we", "us") is the controller of the personal data
 described below. We are a limited liability company registered in Colorado,
@@ -29,125 +29,109 @@ Highlands Ranch, CO 80129
 United States
 ```
 
-This policy covers `sentrello.com`, the account area, the license server, and
-the email we send you. It applies to the personal data of the people who buy,
-evaluate and support Sentrello — not to the data inside your own instance.
+This policy covers `sentrello.com`, the concierge service, and the email we
+exchange with you. It applies to the personal data of the people who visit the
+site, write to us or hire us. It doesn't cover the data inside your own
+instance, except for the one case in section 4.
 
 ---
 
-## 1. The part most policies do not have to say
+## 1. The part most policies don't have to say
 
 Sentrello runs on infrastructure you control. Your contacts, invoices, payroll,
 documents, bookings and ledger are written to your database, on your server,
-and **none of it is transmitted to us**. We cannot read it, we do not hold a
-copy, and no support request gives us access to it.
+and **none of it is sent to us**. We can't read it, and we don't hold a copy.
 
-For the data inside your instance, **you are the controller and we are not a
-processor**. There is no data processing agreement to sign with us for it,
-because there is no processing by us to agree about. Where you connect your
-instance to a third party — a payment provider, a mail server, a search-data
-provider — that relationship is between you and them.
+An instance doesn't report to us at all. There is no license check, no usage
+report and no account to sign in to. The one request it makes on its own
+account is to GitHub, asking whether a newer release exists, and only when
+somebody presses the button. That request carries nothing about the instance.
 
-Two deliberate exceptions, both of which you switch on yourself:
+For the data inside your instance, **you are the controller**. Where you
+connect your instance to a third party, such as a payment provider, a mail
+server or a search-data provider, that relationship is between you and them.
 
-- **Sentrello SEO Cloud**, if you use it. Keyword and domain lookups you ask
-  for are sent to our service and on to our data provider. See section 4.
-- **Usage reporting**, if you opt in at install time. See section 2.D.
+The one exception is concierge work, if you hire us and let us in. Section 4
+covers it.
 
 ---
 
 ## 2. What we collect, and why
 
-### A. Your account and your purchase
+### A. When you write to us or hire us
 
-Collected when you buy a subscription or create an account on `sentrello.com`.
+Collected when you email us, ask about the concierge service, or hire us.
 
-| Data | Why | Lawful basis (EU/UK) |
-|---|---|---|
-| Name, email address | To create the account, send the license key, and reach you about it | Performance of a contract |
-| Billing address, country, tax identifiers | To charge the right tax and issue a compliant invoice | Legal obligation |
-| Payment card details | Taken and stored by Stripe. We receive the last four digits, the brand and the expiry, never the full number | Performance of a contract |
-| Subscription and invoice history | To run the subscription, and to keep our own books | Legal obligation |
-| Support correspondence | To answer you, and to find the same fault for the next person | Legitimate interests |
-| Your acceptance of these agreements: the date and time, the version of the documents shown to you, the address the request came from, and the browser string | To evidence that the Terms of Service, Terms of Sale and Software License Agreement were accepted, and which wording was accepted | Legal obligation, and our legitimate interest in being able to prove it |
+| Data                                                             | Why                                                           | Lawful basis (EU/UK)                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------- |
+| Name, email address, phone number if you give one, business name | To answer you and arrange the call                            | Steps taken at your request before a contract |
+| What you tell us about your business and the systems it runs on  | To work out what would help, and to write the quote           | Steps taken at your request before a contract |
+| Quotes, the work agreed, and our notes on it                     | To do the job and to show what was agreed                     | Performance of a contract                     |
+| Billing address, country, tax identifiers                        | To invoice you and charge the right tax                       | Legal obligation                              |
+| Invoices and payment records                                     | To keep our own books                                         | Legal obligation                              |
+| Correspondence                                                   | To answer you, and to find the same fault for the next person | Legitimate interests                          |
 
-### B. Visiting the website
+If you pay by card, the card is handled by our payment provider. We see the
+last four digits, the brand and the expiry, never the full number.
 
-Every request to `sentrello.com` is logged by our infrastructure with an IP
-address, a timestamp, the page requested and a user-agent string. That is how a
-web server works, and it is how we investigate abuse. They rotate on the host
-and age out; we keep no archive of them and we do not mine them.
+### B. If you bought from us before December 2026
 
-Analytics is separate and is not always on. See section 5.
+Sentrello used to be sold by subscription. If you bought one, we keep the
+invoices and payment records for as long as tax and accounting law requires,
+and nothing more. Those subscriptions have ended, and no instance checks a
+license with us any more.
 
-### C. Your instance checking its license
+### C. Visiting the website
 
-An instance running Pro or a paid module asks our license server for a fresh
-token **once an hour**. Each request carries:
+`sentrello.com` is served by Cloudflare. Each request is seen with an IP
+address, a timestamp, the page requested and a user-agent string. That's how a
+web server works, and it's how we look into abuse. We keep no archive of them
+and we don't mine them.
 
-- the license key,
-- the instance identifier generated at install.
-
-That is the whole request — two fields, and the build refuses to publish this
-page if the code ever sends a third. It carries no business data, no user names, no
-record counts and no file contents. We keep a record of the tokens issued —
-which license, which instance, which tier, when — for **90 days**, because
-"what does that instance think it has" is the first question of every license
-support conversation.
-
-A Free instance with no license key makes no license request at all.
-
-### D. Usage reporting, if you opt in
-
-The installer asks once, and the answer is **no** unless you change it.
-Switching it on sends us, once a day: the version you run, whether it is Free
-or Pro, which modules are installed, and how many people use it **as a band**
-("2–5", "6–10") rather than a number. Nothing else — no customer data, no
-names, nothing about what any of it contains. You can turn it off again in
-Settings at any time.
+Analytics is separate and isn't always on. See section 5.
 
 ---
 
 ## 3. Who processes what
 
-We use seven providers. Your own instance's data reaches none of them unless
-you connect them yourself.
+Your own instance's data reaches none of these unless you connect them
+yourself.
 
-| Provider | What it does for us | Where |
-|---|---|---|
-| DigitalOcean | Hosting for `sentrello.com`, the license server, and their backups | United States |
-| Stripe | Payments, subscriptions, invoices, tax calculation | United States, Ireland |
-| Resend | Transactional email — license keys, receipts, password resets | United States |
-| Cloudflare | DNS, proxy and edge protection for our domains | Global network |
-| Google | Analytics on `sentrello.com` only, with consent where consent is required | United States |
-| GitHub | Public source code, release artifacts, issue and pull-request discussion | United States |
-| DataForSEO | Search and domain data, for Sentrello SEO Cloud customers only | United States |
+| Provider   | What it does for us                                                         | Where                  |
+| ---------- | --------------------------------------------------------------------------- | ---------------------- |
+| Cloudflare | Hosting, DNS, proxy and edge protection for `sentrello.com`                 | Global network         |
+| Stripe     | Card payments for concierge invoices, and the records of past subscriptions | United States, Ireland |
+| Resend     | Email we send from our systems                                              | United States          |
+| Google     | Analytics on `sentrello.com` only, with consent where consent is required   | United States          |
+| GitHub     | Public source code, releases, issues, discussions and pull requests         | United States          |
 
-Six of those seven process on our instruction and nothing else, under terms
-that say so. GitHub is the exception, and the honest description of it is
-different: it is not working on our behalf at all. The code there is public,
-and somebody who opens an issue is GitHub's user before they are ours — GitHub
-decides what it keeps about that account, and we read only what they chose to
-post in the open. We list it because it is where the project lives, not because
-we handed it anything.
+All but GitHub process on our instruction and nothing else, under terms that
+say so. GitHub is different: it isn't working on our behalf at all. The code
+there is public, and somebody who opens an issue is GitHub's user before
+they're ours. GitHub decides what it keeps about that account, and we read only
+what was posted in the open. We list it because it's where the project lives,
+not because we handed it anything.
 
-We do not sell personal data, and we do not share it for cross-context
-behavioral advertising.
+We don't sell personal data, and we don't share it for cross-context behavioral
+advertising.
 
 ---
 
-## 4. Sentrello SEO Cloud
+## 4. Concierge work on your instance
 
-SEO Cloud is the one part of the product where a request leaves your instance
-carrying something you typed. When you ask for a keyword, a ranking or a domain
-overview, that query is sent to our service, which asks our data provider and
-returns the answer.
+If you hire us and give us access to your server, your instance or the systems
+you're moving away from, we'll see the data in them while we do the work. For
+that data you stay the controller, and we act as your processor:
 
-We keep a metered record of each lookup — which license, which operation, when,
-and what it cost — because that is how the allowance is counted and billed. The
-keyword itself is stored with that record so a repeat question can be answered
-from cache instead of being bought twice. No contact, customer or financial data
-from your instance is involved.
+- we use it only to do the work in your quote, on your instructions;
+- we don't copy it to our own systems unless the job needs it, and if it does,
+  we delete our copy when the job ends;
+- we don't share it with anybody;
+- the people doing the work are bound to keep it confidential.
+
+If the law that applies to you requires a written data processing agreement
+for this, we'll sign one with you before we start. Ask for it at
+**privacy@sentrello.com**.
 
 ---
 
@@ -156,51 +140,43 @@ from your instance is involved.
 `sentrello.com` sets no cookies of its own. It remembers four things in your
 browser's own storage, and none of them is sent to us or used for advertising:
 your choice of light or dark theme, your answer to the cookie banner, whether
-you have dismissed the founder-pricing notice, and whether you have already
-seen the animation on the home page. Signing in to your account opens a billing
-portal on a separate host, which sets its own session cookie there.
+you've closed the notice along the top of the page, and whether you've already
+seen the animation on the home page.
 
 Analytics is different. We load Google Analytics, to see which pages help
-somebody decide and which do not.
+somebody decide and which don't.
 
-- **If you are in the EU, the UK or California**, no analytics cookie is set and
-  no measurement is sent until you accept. Google's library loads either way, so
-  that your choice can be applied to it, and declining leaves it switched off. We
-  also honor your browser's Global Privacy Control signal on arrival, before
-  anything is measured.
-- **Everywhere else**, analytics starts once you do something on the page — a
-  scroll, a tap, a key — and you can decline it at any time from the banner.
-  Land, read nothing, leave, and we never loaded it.
+- **If you're in the EU, the UK or California**, no analytics cookie is set and
+  no measurement is sent until you accept. Google's library loads either way,
+  so that your choice can be applied to it, and declining leaves it switched
+  off. We also honor your browser's Global Privacy Control signal on arrival,
+  before anything is measured.
+- **Everywhere else**, analytics starts once you do something on the page, such
+  as a scroll, a tap or a key, and you can decline it at any time from the
+  banner. Land, read nothing, leave, and we never loaded it.
 
-We use two measurements, because they answer different questions. Google
-Analytics tells us which pages help somebody decide. Cloudflare, which serves
-this site, adds a small beacon of its own that tells us how quickly the page
-actually arrived and from roughly where, which an analytics tag cannot see:
-by the time it runs, the page is already there.
+Cloudflare, which serves the site, adds a small beacon of its own. It tells us
+how quickly the page arrived and from roughly where, which an analytics tag
+can't see: by the time it runs, the page is already there. It sets no cookie,
+identifies nobody, and isn't joined to anything else we hold. It's added at the
+network edge rather than by the site, so the consent banner doesn't switch it
+off; there's nothing in it to switch off.
 
-The Cloudflare one sets no cookie, identifies nobody, and is not joined to
-anything else we hold. It is added at the network edge rather than by the site,
-so the consent banner does not switch it off; there is nothing in it to switch
-off.
-
-Analytics runs on the public website only. It is not in the product, not on the
-staging site, and not on your instance.
+Analytics runs on the public website only. It isn't in the product, and it
+isn't on your instance.
 
 ---
 
 ## 6. How long we keep things
 
-| What | How long |
-|---|---|
-| Account and subscription records | While the account exists, and for as long after as tax and accounting law requires |
-| Invoices and payment records | Seven years, which covers the tax and accounting retention periods of the countries we sell in |
-| License token records | 90 days |
-| Payment webhook payloads | Emptied after 30 days; the record that it happened is kept for two years |
-| Web server logs | Rotated on the host as they age out; not archived |
-| Your acceptance of these agreements | Kept, and not swept. It is the only record that a bargain both sides are held to was struck, and it is one row |
-| Support correspondence | Two years from the last message |
-| Usage reports (if opted in) | One current record per instance, overwritten each time it reports. No history is kept |
-| SEO Cloud lookup records, including the keyword | While the subscription is open, because the allowance is counted from them |
+| What                                                      | How long                                                                                            |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Enquiries that didn't become a job                        | Two years from the last message                                                                     |
+| Quotes, agreed work and notes on it                       | Seven years from the end of the job                                                                 |
+| Invoices and payment records, past subscriptions included | Seven years, which covers the tax and accounting retention periods of the countries we have sold in |
+| Correspondence                                            | Two years from the last message                                                                     |
+| Data from your instance that we copied for a job          | Deleted when the job ends                                                                           |
+| Web server logs                                           | Not archived                                                                                        |
 
 ---
 
@@ -208,26 +184,23 @@ staging site, and not on your instance.
 
 Wherever you live, you can ask us to show you what we hold about you, correct
 it, delete it, or send it to you in a portable file. Write to
-**privacy@sentrello.com** and we will answer within 30 days — or within the
-period the law where you live allows, if that is longer. The GDPR and CCPA
-pages below give the exact clocks.
+**privacy@sentrello.com** and we'll answer within 30 days, or within the
+period the law where you live allows, if that's longer. The GDPR and CCPA pages
+give the exact clocks.
 
-If you are in the EU or UK, [the GDPR page](gdpr.md) sets out your rights
-and our lawful bases in full. If you are in California, [the CCPA
+If you're in the EU or UK, [the GDPR page](gdpr.md) sets out your rights
+and our lawful bases in full. If you're in California, [the CCPA
 page](ccpa.md) does the same for yours.
 
-Three limits worth stating plainly. We cannot delete an invoice we are required
-to keep for tax. We keep the record that you accepted these agreements, because
-it is the evidence that they were accepted and destroying it would leave neither
-side able to prove what was agreed. And we cannot delete data inside your own
-instance — that one is in your hands, and the product has a Privacy screen
-built for it.
+Two limits worth stating plainly. We can't delete an invoice we're required to
+keep for tax. And we can't delete data inside your own instance: that one is in
+your hands, and the product has a Privacy screen built for it.
 
 ---
 
 ## 8. Children
 
-Sentrello is sold to businesses. We do not knowingly collect personal data from
+Our services are for businesses. We don't knowingly collect personal data from
 anybody under 16. If you believe we have, write to privacy@sentrello.com and we
 will delete it.
 
@@ -235,21 +208,16 @@ will delete it.
 
 ## 9. Security
 
-The account area and the license server run on hardened, patched Linux hosts
-behind Cloudflare. Credentials are hashed, integration secrets are encrypted at
-rest, and the license signing key sits in a root-owned file mounted read-only
-into the one service that signs with it — it has to be reachable, because every
-instance in the world asks for a token every hour. Its only backup copy is
-encrypted and kept offline. [The security page](security.md)
-describes how, in more detail than a policy should.
-
-No system is perfect. If you find something, **security@sentrello.com** — and
-please give us a chance to fix it before you publish.
+[The security page](security.md) describes how the product protects your
+instance. Our own side is small: a website, our email, and the records in
+section 2. If you find a problem in any of it, write to
+**security@sentrello.com**, and please give us a chance to fix it before you
+publish.
 
 ---
 
 ## 10. Changes
 
-When this policy changes materially we will change the effective date at the
-top and, for anyone with an account, say so by email. The previous version is
-available on request.
+When this policy changes materially we'll change the effective date at the top,
+and if we're working with you at the time, we'll tell you by email. The
+previous version is available on request.

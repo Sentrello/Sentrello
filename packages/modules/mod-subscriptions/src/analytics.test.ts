@@ -7,8 +7,8 @@ import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import { registerForTest } from "@sentrello/module-sdk";
 import {
   type Cohort,
-  type MonthFigures,
   cohortTable,
+  type MonthFigures,
   monthlyFigures,
 } from "./analytics";
 import subscriptions from "./index";

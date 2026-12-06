@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { may } from "./api";
 import { Avatar } from "./avatar";
-import { ErrorNote, REFUSED, muted } from "./ui";
+import { ErrorNote, muted, REFUSED } from "./ui";
 
 /**
  * Putting a picture on a record, and taking it off again.
@@ -60,7 +60,8 @@ export function ImageUpload({
         const detail = (await res.json().catch(() => ({}))) as {
           error?: string;
         };
-        throw new Error(detail.error ?? "that picture could not be used");
+        const said = detail.error ?? "That picture could not be used.";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
       return res.json();
     },
@@ -87,7 +88,8 @@ export function ImageUpload({
         const detail = (await res.json().catch(() => ({}))) as {
           error?: string;
         };
-        throw new Error(detail.error ?? "that picture could not be removed");
+        const said = detail.error ?? "That picture could not be removed.";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
     },
     onSuccess: () => {

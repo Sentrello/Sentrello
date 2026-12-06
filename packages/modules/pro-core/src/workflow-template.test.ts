@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type RunContext, fill, fillAll } from "./workflow-template";
+import { fill, fillAll, type RunContext } from "./workflow-template";
 
 /**
  * Putting the record into what an automation writes, and nothing more.

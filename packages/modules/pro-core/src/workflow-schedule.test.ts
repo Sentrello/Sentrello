@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type Schedule, isDue, lastDue } from "./workflow-schedule";
+import { isDue, lastDue, type Schedule } from "./workflow-schedule";
 
 /**
  * Automations that run because it is Monday.

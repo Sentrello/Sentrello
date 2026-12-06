@@ -40,8 +40,8 @@ export const projects = pgSchema("projects");
 /**
  * A piece of work being done for somebody, with a start, an end and money.
  *
- * Narrower than the reference, where a project is a container for anything —
- * a department, a product line, a permanent team. Narrow buys the connections:
+ * Narrower than tools where a project is a container for anything — a
+ * department, a product line, a permanent team. Narrow buys the connections:
  * because a project is a job for a customer, it can carry the customer, and
  * because it has money attached it can carry the accounting class that answers
  * whether it made any.
@@ -129,9 +129,9 @@ export const project = projects.table(
  * that has never met it. A builder's board reads Quoted, Booked, On site,
  * Snagging, Done.
  *
- * What is *not* here is the reference's transition matrix — which role may
- * move which type from which status to which other. That is a real tool at two
- * hundred people and an empty configuration screen at nine.
+ * What is *not* here is a transition matrix — which role may move which type
+ * from which status to which other. That is a real tool at two hundred people
+ * and an empty configuration screen at nine.
  */
 export const taskStatus = projects.table(
   "task_statuses",
@@ -158,11 +158,11 @@ export const taskStatus = projects.table(
 /**
  * One item of work.
  *
- * The reference calls this a work package and means it to cover a task, a
- * feature, a risk, a bug and a change request. Ours is called a task because
- * that is the word the target market uses, and carries a `type` for the two
- * distinctions that survive at this size: a milestone is a date with no
- * duration, a phase is a container for other tasks.
+ * Bigger project tools use one kind of item for a task, a feature, a risk, a
+ * bug and a change request. Ours is called a task because that is the word the
+ * target market uses, and carries a `type` for the two distinctions that
+ * survive at this size: a milestone is a date with no duration, a phase is a
+ * container for other tasks.
  */
 export const task = projects.table(
   "tasks",
@@ -205,8 +205,8 @@ export const task = projects.table(
      * Whether the dates are somebody's decision or derived.
      *
      * `manual` by default and for anything with neither a predecessor nor a
-     * child — the same rule as the reference, and for the same reason: a task
-     * with nothing to derive from can only have the dates it was given.
+     * child, because a task with nothing to derive from can only have the dates
+     * it was given.
      */
     scheduling: text("scheduling").notNull().default("manual"),
 
@@ -238,10 +238,10 @@ export const task = projects.table(
 /**
  * How two tasks are connected.
  *
- * Four kinds, of the reference's seven. `precedes` is the only one that moves
- * a date; `blocks` is the only other one that stops anything happening. The
- * three that were dropped — duplicates, includes, requires — were link types
- * nobody in the target market could tell apart from "relates".
+ * Four kinds, where tools often offer seven. `precedes` is the only one that
+ * moves a date; `blocks` is the only other one that stops anything happening.
+ * The three that were dropped — duplicates, includes, requires — were link
+ * types nobody in the target market could tell apart from "relates".
  */
 export const taskRelation = projects.table(
   "task_relations",
@@ -278,10 +278,10 @@ export const taskRelation = projects.table(
 /**
  * An hour somebody worked, against a task.
  *
- * The reference has no concept of a billable hour, because it is not sitting
- * next to an invoice run. Ours is, so this table is the join between work and
- * money — and `invoiceLineId` is the guard that stops the same hour being
- * charged twice, which is the mistake a customer would mind most.
+ * A standalone project tool has no concept of a billable hour, because it is
+ * not sitting next to an invoice run. This module is, so this table is the join
+ * between work and money — and `invoiceLineId` is the guard that stops the same
+ * hour being charged twice, which is the mistake a customer would mind most.
  */
 export const timeEntry = projects.table(
   "time_entries",
@@ -351,10 +351,9 @@ export const timeEntry = projects.table(
 /**
  * What an hour of somebody's time costs, from a date.
  *
- * Dated because a rate change is not retrospective. The reference does the
- * same thing for the same reason, and it is the one piece of its cost model
- * that is unarguably right: last year's hours cost last year's rate, or the
- * books are wrong about a year nobody can go back and fix.
+ * Dated because a rate change is not retrospective. That part is unarguable:
+ * last year's hours cost last year's rate, or the books are wrong about a year
+ * nobody can go back and fix.
  */
 export const hourlyRate = projects.table(
   "hourly_rates",
@@ -381,8 +380,8 @@ export const hourlyRate = projects.table(
 /**
  * Something bought for a job that is not somebody's time.
  *
- * Skip hire, a scaffold, counsel's fee. The reference calls these cost types
- * with units and a rate per unit; the shape is right and is kept.
+ * Skip hire, a scaffold, counsel's fee. These are cost types with units and a
+ * rate per unit.
  */
 export const costType = projects.table(
   "cost_types",
@@ -456,9 +455,9 @@ export const costEntry = projects.table(
  * What the job was supposed to cost.
  *
  * Planned labour and planned materials, against which the two entry tables
- * above are the actuals. The reference splits these into separate rows per
- * person and per cost type; ours keeps that in `budgetLine` and holds the
- * totals here so the common question — "are we over?" — is one read.
+ * above are the actuals. Separate rows per person and per cost type live in
+ * `budgetLine`, and the totals are held here so the common question — "are we
+ * over?" — is one read.
  */
 export const budget = projects.table(
   "budgets",
@@ -577,9 +576,9 @@ export const taskActivity = projects.table(
 /**
  * A saved way of looking at the work.
  *
- * The reference calls these queries and boards and keeps them apart. They are
- * the same thing stored twice — a filter, a grouping and a shape — so here they
- * are one table with a `display`.
+ * Queries and boards are often kept apart. They are the same thing stored twice
+ * — a filter, a grouping and a shape — so here they are one table with a
+ * `display`.
  */
 export const savedView = projects.table(
   "saved_views",
@@ -596,10 +595,9 @@ export const savedView = projects.table(
     /**
      * What the columns are, on a board.
      *
-     * status | assignee | milestone | subproject | parent | manual — the
-     * reference's board types, as a field rather than six kinds of object.
-     * `manual` is its basic board: lists somebody named, moving a card between
-     * them changing nothing.
+     * status | assignee | milestone | subproject | parent | manual — six kinds
+     * of board, as a field rather than six kinds of object. `manual` is lists
+     * somebody named, moving a card between them changing nothing.
      */
     groupBy: text("group_by"),
     filters: jsonb("filters").$type<Record<string, unknown>>(),
@@ -616,8 +614,7 @@ export const savedView = projects.table(
  *
  * Only for `groupBy: "manual"`. Every other board derives its columns from a
  * field the task already has, which is what makes dropping a card mean
- * something — the reference's distinction between a basic board and an action
- * board, kept.
+ * something.
  */
 export const boardColumn = projects.table(
   "board_columns",

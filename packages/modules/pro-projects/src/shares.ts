@@ -7,9 +7,9 @@ import {
 import { and, db, eq, isNull, schema, sql } from "@sentrello/db";
 import { type Credit, creditFooter, creditFor } from "@sentrello/db/credit";
 import { baseCurrency } from "@sentrello/db/currency";
-import { moneyLocale } from "@sentrello/db/portal";
-import { accountUrlFor } from "@sentrello/db/portal";
+import { accountUrlFor, moneyLocale } from "@sentrello/db/portal";
 import { asFlag } from "@sentrello/db/request-values";
+import type { ModuleContext, Next, RouteContext } from "@sentrello/module-sdk";
 import {
   CUSTOMER_THEME_CSS,
   type CustomerTheme,
@@ -20,7 +20,6 @@ import {
   rateLimit,
   themeAttribute,
 } from "@sentrello/module-sdk";
-import type { ModuleContext, Next, RouteContext } from "@sentrello/module-sdk";
 import { type JobMoney, jobMoney } from "./money";
 import { ownedProject } from "./projects";
 import { project, projectShare, task, taskStatus } from "./schema";
@@ -28,12 +27,12 @@ import { project, projectShare, task, taskStatus } from "./schema";
 /**
  * "Where are we?" answered without creating anybody an account.
  *
- * The most common question a job attracts, and the reference's answer is to
- * invite the customer into the workspace as a user. A joiner's customer will
- * not make a login to look at a plan any more than they will to look at a
- * bill, so this is the same shape as the invoice page: the token in the link
- * is the whole credential, the page is server-rendered, and it survives a
- * phone on a bad signal.
+ * The most common question a job attracts, and the usual answer is to invite
+ * the customer into the workspace as a user. A joiner's customer will not make
+ * a login to look at a plan any more than they will to look at a bill, so this
+ * is the same shape as the invoice page: the token in the link is the whole
+ * credential, the page is server-rendered, and it survives a phone on a bad
+ * signal.
  */
 export function registerShares(ctx: ModuleContext) {
   ctx.app.get(

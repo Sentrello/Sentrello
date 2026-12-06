@@ -10,7 +10,7 @@
  * 2024 before them). Connecticut and New York are conjunctive: both the
  * dollar figure *and* the transaction count must be met.
  *
- * This file is the reference table and nothing else — no logic, so updating
+ * This file is the lookup table and nothing else — no logic, so updating
  * a figure when a legislature moves is editing one entry here and shipping a
  * release. Figures checked 15 September 2026 against the Streamlined Sales
  * Tax state guide and the published state charts the scope note names; the

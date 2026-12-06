@@ -3,18 +3,18 @@ import { api, may } from "../lib/api";
 import { PairedBars, type PairedPoint } from "../lib/charts";
 import { useNavigation } from "../lib/navigation";
 import {
+  briefMoney,
   Card,
   ErrorNote,
-  Loading,
-  SectionHeading,
-  StatFigure,
-  Warning,
-  briefMoney,
   formatCount,
   formatDate,
   formatMoney,
+  Loading,
   monthLabel,
   muted,
+  SectionHeading,
+  StatFigure,
+  Warning,
 } from "../lib/ui";
 
 /**
@@ -281,7 +281,7 @@ export function InvoicingDashboard() {
                   </button>
                   <span className="truncate">{invoice.contactName ?? "—"}</span>
                   <span style={{ color: "var(--text-danger)" }}>
-                    {invoice.daysLate} days
+                    {invoice.daysLate} day{invoice.daysLate === 1 ? "" : "s"}
                   </span>
                   <span className="ml-auto money">
                     {formatMoney(invoice.totalCents)}

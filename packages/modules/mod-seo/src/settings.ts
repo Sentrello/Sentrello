@@ -4,7 +4,11 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { and, at, db, desc, eq, gte, sql } from "@sentrello/db";
-import { asFlag, asWholeNumber } from "@sentrello/db/request-values";
+import {
+  asFlag,
+  asIdOrNothing,
+  asWholeNumber,
+} from "@sentrello/db/request-values";
 import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import { dayAfter, demandDay } from "@sentrello/db/timezone";
@@ -327,6 +331,9 @@ export function registerSettings(ctx: ModuleContext) {
       const from = c.req.query("from");
       const to = c.req.query("to");
       const operation = (c.req.query("operation") ?? "").trim();
+      // An id or nothing. `?projectId=x` reached Postgres as a uuid, and its
+      // refusal came back a 404, as though the list itself were missing.
+      const projectId = asIdOrNothing(c.req.query("projectId"), "projectId");
       const perPage = Math.min(
         200,
         Math.max(1, Number.parseInt(c.req.query("perPage") ?? "50", 10) || 50),
@@ -344,9 +351,7 @@ export function registerSettings(ctx: ModuleContext) {
         // The whole of the day named, not midnight at its start.
         ...(to ? [sql`${usage.at} < ${at(dayAfter(to))}`] : []),
         ...(operation ? [eq(usage.operation, operation)] : []),
-        ...(c.req.query("projectId")
-          ? [eq(usage.projectId, c.req.query("projectId") as string)]
-          : []),
+        ...(projectId ? [eq(usage.projectId, projectId)] : []),
       );
 
       const [rows, [counted]] = await Promise.all([

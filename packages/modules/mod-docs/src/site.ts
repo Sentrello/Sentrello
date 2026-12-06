@@ -8,20 +8,20 @@ import {
   docVersions,
 } from "./schema";
 import {
-  type CategoryRow,
-  type PageRow,
   breadcrumbs,
   buildSidebar,
+  type CategoryRow,
   flatten,
   neighbours,
+  type PageRow,
 } from "./sidebar";
 import {
-  url,
+  escapeHtml,
   type FooterColumn,
   type NavItem,
-  type SiteChrome,
-  escapeHtml,
   page,
+  type SiteChrome,
+  url,
 } from "./theme";
 
 /**

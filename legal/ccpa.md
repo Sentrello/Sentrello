@@ -11,11 +11,11 @@
 
 # CCPA
 
-**Effective Date: October 1, 2026**
+**Effective Date: December 5, 2026**
 
 Read [the privacy policy](privacy.md) first. This page adds what the
 California Consumer Privacy Act, as amended by the CPRA, asks a business to
-state specifically. It applies to California residents, and the word "personal
+state specifically. It applies to California residents, and "personal
 information" is used with its CCPA meaning.
 
 **Business:** Sentrello LLC, Colorado, United States.
@@ -23,54 +23,58 @@ information" is used with its CCPA meaning.
 
 ---
 
-## 1. We do not sell or share your personal information
+## 1. We don't sell or share your personal information
 
-We do not sell personal information, and we do not share it for
-cross-context behavioral advertising. We have not done either in the preceding
-twelve months, and we have no plans to. There is no "Do Not Sell or Share My
-Personal Information" toggle here because there is nothing to switch off.
+We don't sell personal information, and we don't share it for cross-context
+behavioral advertising. We haven't done either in the preceding twelve months,
+and we have no plans to. There's no "Do Not Sell or Share My Personal
+Information" toggle here because there's nothing to switch off.
 
-We also do not use or disclose sensitive personal information for any purpose
-other than the ones the CCPA permits without a right to limit — and, as far as
-we can tell, we do not collect any.
+We also don't use or disclose sensitive personal information for any purpose
+other than the ones the CCPA permits without a right to limit, and as far as we
+can tell, we don't collect any.
 
 ---
 
 ## 2. Categories we collect, and what we do with them
 
-| CCPA category | What, specifically | Where it comes from | Why | Who we disclose it to |
-|---|---|---|---|---|
-| Identifiers | Name, email address, IP address, license key, instance identifier | You, and your instance | Run the account, verify the license, answer support | DigitalOcean, Stripe, Resend, Cloudflare |
-| Commercial information | Subscriptions bought, invoices, payment history | You, and Stripe | Take payment, keep tax records | Stripe |
-| Internet activity | Pages viewed on sentrello.com, referrer, user agent | Your browser, with consent for analytics | Understand which pages help | Google (analytics only, with consent) |
-| Geolocation (coarse) | Country or region inferred from IP | Cloudflare | Tax calculation, and deciding whether to ask for analytics consent | Cloudflare, Stripe |
-| Professional information | Company name, role if you tell us | You | Support and account management | — |
+| CCPA category            | What, specifically                                                 | Where it comes from                      | Why                                                             | Who we disclose it to                 |
+| ------------------------ | ------------------------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------------- | ------------------------------------- |
+| Identifiers              | Name, email address, phone number, IP address                      | You, and your browser                    | Answer you, arrange and do concierge work, keep the site secure | Cloudflare, Resend                    |
+| Commercial information   | Quotes, work agreed, invoices, payment history, past subscriptions | You, and our payment provider            | Do the work, take payment, keep tax records                     | Stripe                                |
+| Internet activity        | Pages viewed on sentrello.com, referrer, user agent                | Your browser, with consent for analytics | Understand which pages help                                     | Google (analytics only, with consent) |
+| Geolocation (coarse)     | Country or region inferred from IP                                 | Cloudflare                               | Deciding whether to ask for analytics consent                   | Cloudflare                            |
+| Professional information | Company name, your role, how the business runs, if you tell us     | You                                      | Answer you and write a quote                                    | —                                     |
 
-We do not collect: biometric information, precise geolocation, government
+We don't collect biometric information, precise geolocation, government
 identifiers, health information, race or ethnicity, religious belief, union
 membership, sexual orientation, or the contents of your mail, email or text
-messages.
+messages, on our own account.
 
-**Sources** are you, your browser, your instance's license check, and our
-payment processor. **Purposes** are the ones listed in the table, and nothing
-else.
+**Sources** are you, your browser and our payment provider. **Purposes** are
+the ones listed in the table, and nothing else.
 
 ---
 
-## 3. What is not here, and why that is the point
+## 3. What isn't here, and why that's the point
 
-The business records inside your Sentrello instance — your customers, their
-addresses, what they bought, what they owe — are **not** collected by us, not
-disclosed by us, and not retained by us. They are on your server. Under the
-CCPA, that data makes **you** the business and us neither a service provider nor
-a third party in respect of it, because we do not receive it.
+The business records inside your Sentrello instance, meaning your customers,
+their addresses, what they bought and what they owe, are **not** collected by
+us, not disclosed by us and not retained by us. They're on your server, and the
+instance doesn't report to us. Under the CCPA, that data makes **you** the
+business.
 
-If you are a California business using Sentrello to hold your own customers'
-information, your obligations to those people are yours. The product is built to
-help you meet them: one subject access answer gathered across the modules that
-register personal data, erasure across the same set with a written record of what
-was kept and why, and an opt-out recorded against the contact with the date it
-was received and carried into every export.
+There's one exception. If you hire us for concierge work and give us access, we
+handle the data we see as your service provider: only for that job, on your
+instructions, and never sold or shared. [The privacy policy](privacy.md)
+sets out the rest.
+
+If you're a California business using Sentrello to hold your own customers'
+information, your obligations to those people are yours. The product is built
+to help you meet them: one subject access answer gathered across the modules
+that register personal data, erasure across the same set with a written record
+of what was kept and why, and an opt-out recorded against the contact with the
+date it was received and carried into every export.
 
 ---
 
@@ -78,30 +82,30 @@ was received and carried into every export.
 
 As a California resident you may:
 
-- **Know** what personal information we have collected about you, the categories
+- **Know** what personal information we've collected about you, the categories
   of sources, the purposes, and the categories of recipients;
 - **Access** a copy of it, in a portable form;
 - **Correct** inaccurate personal information;
 - **Delete** it, subject to the exceptions the statute allows;
-- **Opt out** of sale or sharing — not applicable, since we do neither;
-- **Limit** the use of sensitive personal information — not applicable, since we
+- **Opt out** of sale or sharing. Not applicable, since we do neither;
+- **Limit** the use of sensitive personal information. Not applicable, since we
   collect none;
-- **Not be discriminated against** for exercising any of these rights. We will
-  not change your price, your support or your product because you asked.
+- **Not be discriminated against** for exercising any of these rights. We won't
+  change your price or our work because you asked.
 
 **How:** email **privacy@sentrello.com**. We confirm receipt within 10 business
-days and answer within **45 days**, extending once by a further 45 days if it is
+days and answer within **45 days**, extending once by a further 45 days if it's
 genuinely complicated, and telling you if we do.
 
-**Verification:** we will match your email address to your account. If you have
-no account with us and we hold nothing under your email address, we will tell
-you that rather than ask for identity documents we have no business holding.
+**Verification:** we'll match your request to the email address we've been
+corresponding with. If we hold nothing under your email address, we'll tell you
+that rather than ask for identity documents we have no business holding.
 
-**An authorized agent** may act for you with written permission, and we will ask
+**An authorized agent** may act for you with written permission, and we'll ask
 you to confirm it directly.
 
-The exception worth naming: we cannot delete an invoice that tax law requires us
-to keep, and we will say so rather than quietly ignoring the request.
+The exception worth naming: we can't delete an invoice that tax law requires us
+to keep, and we'll say so rather than quietly ignoring the request.
 
 ---
 
@@ -127,5 +131,5 @@ California visitors before any analytics cookie is set, and it links here.
 If you live in Colorado, Connecticut, Virginia, Utah, Texas, Oregon, Montana or
 another state with a comprehensive privacy law, you have broadly the rights in
 section 4, and we handle your request the same way. Write to the same address.
-We do not sell personal information in any state, and we run no targeted
+We don't sell personal information in any state, and we run no targeted
 advertising anywhere.

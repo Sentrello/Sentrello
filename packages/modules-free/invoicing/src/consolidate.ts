@@ -10,7 +10,7 @@ import { invoiceDefaultsFor } from "@sentrello/db/documents";
 import { ownedContact } from "@sentrello/db/ledger";
 import { MoneyError } from "@sentrello/db/money";
 import { nextDocumentNumber } from "@sentrello/db/numbering";
-import { asTextOrNothing } from "@sentrello/db/request-values";
+import { asList, asTextOrNothing } from "@sentrello/db/request-values";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import {
@@ -25,10 +25,9 @@ import {
  * Several drafts for one customer, sent as one invoice.
  *
  * A business that raises a draft per job at the end of each visit has five
- * drafts for the same customer by Friday, and one of two bad options: send
- * five invoices, or retype the lot into a sixth. The reference product merges
- * them, and it is the right shape — the work was billed correctly, it is only
- * the envelope that should be one.
+ * drafts for the same customer by Friday, and one of two bad options: send five
+ * invoices, or retype the lot into a sixth. Merging them is the right shape —
+ * the work was billed correctly, it is only the envelope that should be one.
  *
  * The constraints are the whole feature, because each of them is a way to
  * produce a document that cannot be reconciled:
@@ -62,11 +61,12 @@ export function registerConsolidate(ctx: ModuleContext) {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as ConsolidateBody;
 
-      const ids = Array.isArray(body.invoiceIds)
-        ? (body.invoiceIds as unknown[]).filter(
-            (id): id is string => typeof id === "string" && id.length > 0,
-          )
-        : [];
+      const ids =
+        body.invoiceIds === undefined || body.invoiceIds === null
+          ? []
+          : asList(body.invoiceIds, "invoiceIds").filter(
+              (id): id is string => typeof id === "string" && id.length > 0,
+            );
       if (ids.length < 2) {
         return c.json({ error: "pick at least two drafts to merge" }, 400);
       }

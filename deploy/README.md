@@ -4,20 +4,21 @@ Everything that puts Sentrello on a server lives here: the installer, the
 `sentrello` command it leaves behind, the agent that lets you update from
 Settings, and the image they all run.
 
-| File | What it is |
-|---|---|
-| `install.sh` | The installer. Attached to every release. |
-| `sentrello` | The management command: status, update, rollback, backup, restore, logs. |
-| `update-agent.sh` | Runs `sentrello update` on the host when you press Update in Settings. |
-| `Dockerfile` | The image, `ghcr.io/sentrello/core`. Every module is in it. |
-| `docker-entrypoint.sh` | Links the platform's packages into any module you add to `bundles/`. |
-| `build-image.sh` | Builds that image, for one machine or for both architectures. |
-| `*.test.sh` | Tests for the three scripts. They fake the container engine and the network. |
+| File                   | What it is                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `install.sh`           | The installer. Attached to every release.                                    |
+| `sentrello`            | The management command: status, update, rollback, backup, restore, logs.     |
+| `update-agent.sh`      | Runs `sentrello update` on the host when you press Update in Settings.       |
+| `Dockerfile`           | The image, `ghcr.io/sentrello/core`. Every module is in it.                  |
+| `docker-entrypoint.sh` | Links the platform's packages into any module you add to `bundles/`.         |
+| `build-image.sh`       | Builds that image, for one machine or for both architectures.                |
+| `*.test.sh`            | Tests for the three scripts. They fake the container engine and the network. |
 
 ## Installing
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+V=2.0.0-rc.6
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 
 You'll be asked for a domain and an administrator email. That's all it needs.
@@ -34,7 +35,8 @@ Cloud-init, Ansible, a CI job. The prompts read from `/dev/tty` so that
 answers up front:
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh \
+V=2.0.0-rc.6
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh \
   | SENTRELLO_UNATTENDED=1 \
     SENTRELLO_DOMAIN=books.example.com \
     SENTRELLO_ADMIN_EMAIL=you@example.com \

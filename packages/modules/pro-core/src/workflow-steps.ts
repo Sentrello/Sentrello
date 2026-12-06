@@ -12,12 +12,12 @@ import { moneyLocale } from "@sentrello/module-sdk/money-locale";
 import { callOut } from "./workflow-http";
 import { daysLater } from "./workflow-schedule";
 import {
-  type RunContext,
   fillAll,
+  type RunContext,
   withoutCredentials,
 } from "./workflow-template";
-import { holds } from "./workflow-triggers";
 import type { Condition } from "./workflow-triggers";
+import { holds } from "./workflow-triggers";
 
 /**
  * The things an automation can actually do.
@@ -26,8 +26,8 @@ import type { Condition } from "./workflow-triggers";
  * A step that half-worked is worse than one that stopped: the business believes
  * the automation ran, and the run log is the only place that disagrees.
  *
- * **What is deliberately not here.** No step that runs code. The reference has
- * one, sandboxed, and inside somebody's self-hosted instance that is a security
+ * **What is deliberately not here.** No step that runs code. Other automation
+ * tools have one, sandboxed, and inside somebody's self-hosted instance that is a security
  * surface bought for a CRM feature. Calling out over HTTP covers the real need —
  * tell your own thing — without putting a language in a text box.
  */
@@ -97,7 +97,7 @@ const ENTITIES: Record<string, typeof schema.contacts | typeof schema.deals> = {
 };
 
 export function entityTable(name: string) {
-  return ENTITIES[name] ?? null;
+  return (Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : undefined) ?? null;
 }
 
 /**

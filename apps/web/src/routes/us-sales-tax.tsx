@@ -4,12 +4,16 @@ import { api } from "../lib/api";
 import { RecordPicker } from "../lib/record-picker";
 import {
   Button,
+  businessToday,
   Card,
   ConfirmButton,
   ErrorNote,
   Field,
+  formatDate,
+  formatMoney,
   Input,
   Loading,
+  muted,
   Page,
   Row,
   SectionHeading,
@@ -18,10 +22,6 @@ import {
   Toolbar,
   Warning,
   Writable,
-  businessToday,
-  formatDate,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 
 /**
@@ -289,17 +289,18 @@ function FilingCard() {
       */}
       {report.data && report.data.unbandedCents !== 0 ? (
         <Warning>
-          <p>
+          {/* Spans, not paragraphs: Warning is itself a <p>. */}
+          <span className="block">
             <strong>{formatMoney(report.data.unbandedCents, "USD")}</strong> of
             sales tax was collected in this period against no state. It is not
             in any figure above.
-          </p>
-          <p className="mt-2">
+          </span>
+          <span className="mt-2 block">
             It is usually a shop or till sale taken before shop sales named
             their state, or a sale outside the United States whose tax could not
             be named. Work out which state it belongs to and add it by hand
             before you file.
-          </p>
+          </span>
         </Warning>
       ) : null}
     </Card>

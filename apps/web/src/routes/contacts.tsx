@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { announce } from "../lib/announce";
-import { type Contact, type Tag, api } from "../lib/api";
+import { api, type Contact, type Tag } from "../lib/api";
 import { useSession } from "../lib/auth";
 import { Avatar } from "../lib/avatar";
 import {
   type CrmSettings,
-  StatusDot,
   managerName,
+  StatusDot,
   useCrmManagers,
   useCrmSettings,
 } from "../lib/crm-settings";
@@ -18,9 +18,9 @@ import {
   FilterGroup,
   FilterPanel,
   FilterToggle,
+  listQueryString,
   Pagination,
   SortMenu,
-  listQueryString,
   useLastSeenRanges,
   useListQuery,
   useListState,
@@ -28,21 +28,21 @@ import {
 import { useNavigation } from "../lib/navigation";
 import {
   GroupMenu,
+  groupedSections,
   type ListGroup,
   SavedViews,
-  groupedSections,
 } from "../lib/saved-views";
 import {
   Button,
+  daysFromToday,
   Empty,
   ErrorNote,
   Loading,
+  muted,
   Page,
   PageActions,
   Select,
   Toolbar,
-  daysFromToday,
-  muted,
   textOn,
 } from "../lib/ui";
 import { ContactForm } from "./contact-form";
@@ -52,17 +52,16 @@ import { ContactsImport } from "./contacts-import";
 /**
  * Everybody the business deals with.
  *
- * Laid out the way the reference lays it out, because that layout is right: a
- * rail of filters on the left that narrows without leaving the screen, and a
- * table on the right that says who somebody is at a glance. The filters run
- * on the server — a business with two thousand contacts cannot filter a list
- * the browser has not finished downloading.
+ * The layout: a rail of filters on the left that narrows without leaving the
+ * screen, and a table on the right that says who somebody is at a glance. The
+ * filters run on the server — a business with two thousand contacts cannot
+ * filter a list the browser has not finished downloading.
  */
 export function Contacts() {
   const qc = useQueryClient();
   const { open, takeIntent } = useNavigation();
   // Opened with the form already up when somebody hit "+" on the CRM
-  // dashboard, which is where the reference sends that button too.
+  // dashboard.
   const [adding, setAdding] = useState(() => takeIntent() === "new");
   const [importing, setImporting] = useState(false);
 
@@ -70,8 +69,7 @@ export function Contacts() {
    * Which rows are ticked, for the actions that work on several at once.
    *
    * Tagging forty contacts one at a time is the job a CRM is supposed to
-   * remove, so the reference puts tag, export and delete behind a selection and this
-   * does the same.
+   * remove, so tag, export and delete sit behind a selection.
    */
   const [selected, setSelected] = useState<string[]>([]);
   const toggleSelected = (id: string, on: boolean) =>
@@ -368,7 +366,7 @@ export function Contacts() {
               {/*
                 A list of rows, not a table of columns.
               
-                The reference lays a contact out as one line — who they are, then what
+                A contact is laid out as one line — who they are, then what
                 little there is worth knowing at a glance — rather than as six
                 columns of which four are usually "—". A table of email, phone,
                 company and status spends most of its width on dashes; this
@@ -550,9 +548,9 @@ export function sinceLabel(value: string | null): string {
 /**
  * What you can do to several contacts at once.
  *
- * Tag, export and delete, which is the reference's set. Deleting is behind a second
- * click because it is the only one of the three that cannot be undone, and a
- * selection of forty is exactly when a misclick is expensive.
+ * Tag, export and delete. Deleting is behind a second click because it is the
+ * only one of the three that cannot be undone, and a selection of forty is
+ * exactly when a misclick is expensive.
  */
 function BulkActions({
   selected,
@@ -582,9 +580,11 @@ function BulkActions({
           });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${count} tagged, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${count} tagged, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
       return count;
@@ -614,7 +614,11 @@ function BulkActions({
           // A customer with invoices cannot be deleted, and the server says
           // so per contact. Carrying on and reporting at the end beats
           // stopping halfway through a selection of forty.
-          refused.push((err as Error).message);
+          refused.push(
+            (err as { serverMessage?: string }).serverMessage ??
+              // Not `message`: on a bare 500 that is the request's log line.
+              "One could not be deleted.",
+          );
         }
       }
       /*
@@ -634,9 +638,10 @@ function BulkActions({
           refused.length > 1
             ? ` ${refused.length - 1} more could not be deleted either.`
             : "";
-        throw new Error(
-          `${gone === 0 ? "Nothing was deleted." : `${gone} deleted.`} ${first}${also}`,
-        );
+        // On `serverMessage`, or ErrorNote draws "Something went wrong" and
+        // the count this sentence exists to give is never seen.
+        const said = `${gone === 0 ? "Nothing was deleted." : `${gone} deleted.`} ${first}${also}`;
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
       return gone;
     },

@@ -18,7 +18,7 @@ import {
   webhookDeliveries,
   webhooks,
 } from "./schema";
-import { RETRY_MINUTES, deliverDue, fanOut } from "./webhooks";
+import { deliverDue, fanOut, RETRY_MINUTES } from "./webhooks";
 
 /**
  * The promise a webhook makes, proven: it fires when the thing happened, it
@@ -38,7 +38,7 @@ let headers: Headers;
 const email = `webhooks-${suffix}@example.test`;
 
 /** A public address that needs no DNS, so nothing here touches the network. */
-const ENDPOINT = "https://203.0.113.9/hook";
+const ENDPOINT = "https://1.1.1.1/hook";
 
 let hookId: string;
 let hookSecret: string;
@@ -129,7 +129,10 @@ test("an address inside our own network is not on the internet", () => {
   ]) {
     expect(isPrivateAddress(address), address).toBe(true);
   }
-  for (const address of ["203.0.113.9", "8.8.8.8", "2001:db8::1"]) {
+  // 2001:db8::/32 is documentation-only and refused since 4 December 2026,
+  // so the public IPv6 example is a real resolver's address.
+  // 203.0.113.0/24 is documentation-only and refused since 5 December 2026.
+  for (const address of ["1.1.1.1", "8.8.8.8", "2001:4860:4860::8888"]) {
     expect(isPrivateAddress(address), address).toBe(false);
   }
 });
@@ -142,9 +145,9 @@ test("a name is judged by what it resolves to, not by how it is spelt", async ()
   const notAUrl = await mayCall("javascript:alert(1)");
   expect(notAUrl.ok).toBe(false);
 
-  const plain = await mayCall("http://203.0.113.9/hook");
+  const plain = await mayCall("http://1.1.1.1/hook");
   expect(plain.ok).toBe(false); // http needs saying so
-  const knowingly = await mayCall("http://203.0.113.9/hook", {
+  const knowingly = await mayCall("http://1.1.1.1/hook", {
     allowInsecure: true,
   });
   expect(knowingly.ok).toBe(true);
@@ -394,8 +397,8 @@ test("an endpoint's life is in the security ledger, its secret is not", async ()
     .where(eq(schema.securityEvents.organizationId, orgId));
   const created = events.find((e) => e.action === "links.webhook.created");
   const deleted = events.find((e) => e.action === "links.webhook.deleted");
-  expect((created?.detail as { url: string }).url).toBe(ENDPOINT);
-  expect((deleted?.detail as { url: string }).url).toBe(ENDPOINT);
+  expect((created?.detail as { url: string } | undefined)?.url).toBe(ENDPOINT);
+  expect((deleted?.detail as { url: string } | undefined)?.url).toBe(ENDPOINT);
   // Enough to investigate with, never enough to sign with.
   for (const event of events) {
     expect(JSON.stringify(event.detail)).not.toContain(hookSecret);

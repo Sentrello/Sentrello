@@ -5,11 +5,11 @@ import {
 } from "@sentrello/auth/hono";
 import { and, asc, db, eq, inArray, schema } from "@sentrello/db";
 import {
-  RequestFieldError,
   asChoice,
   asIdOrNothing,
   asTextOrNothing,
   asWholeNumberOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { schedules, serviceHosts, services } from "./schema";
@@ -17,8 +17,8 @@ import { schedules, serviceHosts, services } from "./schema";
 /**
  * Who takes the booking, when more than one person can.
  *
- * The reference's round-robin and collective events, and the difference between them
- * is the difference between a clinic and a meeting:
+ * Round-robin and collective events, and the difference between them is the
+ * difference between a clinic and a meeting:
  *
  *  - **Round robin**: the customer books a time and gets whoever is free. A
  *    slot is offered if *any* host can take it, and the one with the least on

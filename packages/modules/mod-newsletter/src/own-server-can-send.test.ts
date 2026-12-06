@@ -112,7 +112,7 @@ test("a server of the module's own is a way to send", async () => {
   await db.insert(smtpServers).values({
     organizationId: orgId,
     name: "Bulk",
-    host: "smtp.example.test",
+    host: "10.0.0.21",
     port: 587,
     username: "postmaster",
     password: "unsealed-in-a-test",
@@ -120,7 +120,7 @@ test("a server of the module's own is a way to send", async () => {
   });
 
   const bulk = await bulkMail(orgId, "hello@example.test");
-  expect(bulk?.server?.host).toBe("smtp.example.test");
+  expect(bulk?.server?.host).toBe("10.0.0.21");
 
   // And the door opens: a real list with a real person on it, and a campaign
   // that has something to say. Nothing is sent — `startCampaign` writes the

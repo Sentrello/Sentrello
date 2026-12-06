@@ -1,6 +1,6 @@
 import {
-  type DbTx,
   and,
+  type DbTx,
   db,
   desc,
   eq,
@@ -15,8 +15,8 @@ import { contactHasEmail } from "@sentrello/db/crm";
 import { postingsInBase, rateOn } from "@sentrello/db/currency";
 import {
   CORE_ACCOUNTS,
-  type LedgerTx,
   ensureAccount,
+  type LedgerTx,
   moneyAccount,
   postJournalEntry,
 } from "@sentrello/db/ledger";
@@ -37,6 +37,7 @@ import {
   orderDespatchedEmail,
   orderPaidEmail,
 } from "@sentrello/email/templates";
+import type { PaymentEvent, PaymentProvider } from "@sentrello/module-sdk";
 import { returnStock, takeStock } from "./catalogue";
 import {
   type Checkout,
@@ -49,8 +50,6 @@ import type { Executor } from "./executor";
 import { withSeat } from "./helpers";
 import { shipAllocated } from "./inventory";
 import { activeAccount, providerFrom, refundedByProcessor } from "./payments";
-
-import type { PaymentEvent, PaymentProvider } from "@sentrello/module-sdk";
 import { shopVariants } from "./schema";
 import {
   shopAppliedPaymentEvents,
@@ -1411,9 +1410,9 @@ async function applyLockedPaymentEvent(
          * **On a full refund only**, and that is a limit rather than an
          * oversight. A refund of part of an order is an *amount*, and an amount
          * cannot say which units came back — restocking a share of a line would
-         * be inventing a fact about goods nobody looked at. Line-level refunds are
-         * where that question gets answered, and the reference answers it the same
-         * way: it keeps the quantity deducted per line so a return can decide.
+         * be inventing a fact about goods nobody looked at. Line-level refunds
+         * are where that question gets answered: the quantity deducted per line
+         * is kept so a return can decide.
          */
         await releaseStock(found, tx);
       }

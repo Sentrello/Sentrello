@@ -7,6 +7,7 @@
   <a href="https://github.com/Sentrello/Sentrello/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Sentrello/Sentrello/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/Sentrello/Sentrello/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/Sentrello/Sentrello/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/Sentrello/Sentrello"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/Sentrello/Sentrello/badge"></a>
+  <a href="https://www.bestpractices.dev/projects/17498"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/17498/badge"></a>
   <a href="https://bun.sh"><img alt="Bun 1.3.14" src="https://img.shields.io/badge/bun-1.3.14-000000"></a>
   <a href="https://www.postgresql.org/"><img alt="PostgreSQL 17" src="https://img.shields.io/badge/postgres-17-336791"></a>
   <a href="https://www.typescriptlang.org/"><img alt="TypeScript strict" src="https://img.shields.io/badge/typescript-strict-3178c6"></a>
@@ -19,7 +20,7 @@
 </p>
 <div id="user-content-toc">
 <ul align="center" style="list-style: none;">
-  
+
 # **Run your whole business on software you actually own.**
 
 </ul>
@@ -41,7 +42,8 @@
 On any Linux server with Docker or Podman:
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+V=2.0.0-rc.6
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 
 **Podman needs a compose provider** — `dnf install podman-compose`, `apt
@@ -121,6 +123,7 @@ automated run against a live server. Nothing is a mock-up.
 settings, screen by screen.
 
 ---
+
 ## What's in it
 
 **The platform** is what every instance runs: the dashboard, CRM with custom
@@ -137,6 +140,7 @@ Every one of those is computed from the ledger.
 **[What each part does →](https://docs.sentrello.com/docs/core)**
 
 ---
+
 ## The optional modules
 
 Each is a whole application, not a feature, and each is built so another
@@ -145,20 +149,20 @@ booking becomes an invoice. They're all in this repository and in every
 install. An administrator turns one on from **Settings → Modules**, and puts
 it away the same way.
 
-| Module | What it is | Status |
-|---|---|---|
-| **[Booking](https://docs.sentrello.com/docs/modules/booking)** | Diary, availability, who takes which appointment, and a page customers book themselves on | Included |
-| **[Shop](https://docs.sentrello.com/docs/modules/shop)** | Products, stock by location, storefront, checkout and payments | Included |
-| **[Subscriptions](https://docs.sentrello.com/docs/modules/subscriptions)** | Plans, subscribers, trials, pauses, and a customer who can change or cancel their own | Included |
-| **[Projects](https://docs.sentrello.com/docs/modules/projects)** | Projects, tasks, boards, milestones, and the hours that become invoice lines | Included |
-| **[Links](https://docs.sentrello.com/docs/modules/links)** | Short links on your own domain, and the click → signup → sale chain | Included |
-| **[Newsletter](https://docs.sentrello.com/docs/modules/newsletter)** | Lists, segments, templates, campaigns and delivery | Included |
-| **[Documentation](https://docs.sentrello.com/docs/modules/docs)** | Publishes your own documentation site | Included |
-| **[Storage](https://docs.sentrello.com/docs/modules/storage)** | Folders, versions, sharing and retention, with warnings before a certificate lapses | Included |
-| **[SEO](https://docs.sentrello.com/docs/modules/seo)** | Keyword research, rank tracking, audits, backlinks, competitors. See below | Included |
-| **[POS](https://docs.sentrello.com/docs/modules/pos)** | Ring up a sale in person, take the money, and the books are written without anybody typing it again | Included, needs Shop |
-| **HR** | Records for the people who work for you, and the time off they take | Being built |
-| **Helpdesk** | Customer questions arriving as tickets in a queue, rather than into one person's inbox | Being built |
+| Module                                                                     | What it is                                                                                          | Status               |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------- |
+| **[Booking](https://docs.sentrello.com/docs/modules/booking)**             | Diary, availability, who takes which appointment, and a page customers book themselves on           | Included             |
+| **[Shop](https://docs.sentrello.com/docs/modules/shop)**                   | Products, stock by location, storefront, checkout and payments                                      | Included             |
+| **[Subscriptions](https://docs.sentrello.com/docs/modules/subscriptions)** | Plans, subscribers, trials, pauses, and a customer who can change or cancel their own               | Included             |
+| **[Projects](https://docs.sentrello.com/docs/modules/projects)**           | Projects, tasks, boards, milestones, and the hours that become invoice lines                        | Included             |
+| **[Links](https://docs.sentrello.com/docs/modules/links)**                 | Short links on your own domain, and the click → signup → sale chain                                 | Included             |
+| **[Newsletter](https://docs.sentrello.com/docs/modules/newsletter)**       | Lists, segments, templates, campaigns and delivery                                                  | Included             |
+| **[Documentation](https://docs.sentrello.com/docs/modules/docs)**          | Publishes your own documentation site                                                               | Included             |
+| **[Storage](https://docs.sentrello.com/docs/modules/storage)**             | Folders, versions, sharing and retention, with warnings before a certificate lapses                 | Included             |
+| **[SEO](https://docs.sentrello.com/docs/modules/seo)**                     | Keyword research, rank tracking, audits, backlinks, competitors. See below                          | Included             |
+| **[POS](https://docs.sentrello.com/docs/modules/pos)**                     | Ring up a sale in person, take the money, and the books are written without anybody typing it again | Included, needs Shop |
+| **HR**                                                                     | Records for the people who work for you, and the time off they take                                 | Being built          |
+| **Helpdesk**                                                               | Customer questions arriving as tickets in a queue, rather than into one person's inbox              | Being built          |
 
 **The POS is the youngest of them.** It has the cash controls a till needs
 (void, refund, comp, discount, a blind drawer count, a receipt and the closure
@@ -204,7 +208,12 @@ export default defineModule({
   id: "crm",
   register(ctx) {
     ctx.registerNav({ id: "crm", label: "CRM", group: "Sales", order: 10 });
-    ctx.app.get("/api/contacts", requireSession(), requirePermission({ crm: ["read"] }), handler);
+    ctx.app.get(
+      "/api/contacts",
+      requireSession(),
+      requirePermission({ crm: ["read"] }),
+      handler,
+    );
   },
 });
 ```
@@ -215,15 +224,15 @@ starts nothing whose requirement is missing. Permissions are checked on every
 route, on the server. A screen hiding a button is a convenience; the route
 decides.
 
-| Layer | Choice |
-|---|---|
-| Runtime | Bun 1.3.14, TypeScript strict |
-| API | Hono |
-| Database | PostgreSQL 17 with Drizzle ORM |
-| Auth | Better Auth — email/password, optional Google, org-scoped roles |
-| Jobs | pg-boss, inside Postgres (no Redis) |
-| Front end | React, Vite, TanStack Query, Tailwind |
-| Deploy | Docker Compose, multi-arch |
+| Layer     | Choice                                                          |
+| --------- | --------------------------------------------------------------- |
+| Runtime   | Bun 1.3.14, TypeScript strict                                   |
+| API       | Hono                                                            |
+| Database  | PostgreSQL 17 with Drizzle ORM                                  |
+| Auth      | Better Auth — email/password, optional Google, org-scoped roles |
+| Jobs      | pg-boss, inside Postgres (no Redis)                             |
+| Front end | React, Vite, TanStack Query, Tailwind                           |
+| Deploy    | Docker Compose, multi-arch                                      |
 
 Two rules the codebase does not bend on: **money is integer cents**, never
 floating point, with tax rates in integer millionths (Quebec's 9.975% QST is

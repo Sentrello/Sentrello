@@ -36,3 +36,5 @@ it.
 | [The API](/platform/api) | The stack, how routes are guarded, and where the reference stands |
 | [Security](/platform/security) | Where data lives, what an instance sends, and to whom |
 | [Compliance](/platform/compliance) | What self-hosting puts in your hands, framework by framework |
+| [Architecture](/platform/architecture) | What a request passes through, and which layers can say no |
+| [Assurance case](/platform/assurance-case) | Why the security requirements hold: threats, trust boundaries, and the code behind each claim |

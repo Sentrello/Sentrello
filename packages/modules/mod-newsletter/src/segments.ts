@@ -18,16 +18,15 @@ import {
 /**
  * Segments: "who, among the people who can be written to".
  *
- * The reference's segmentation is an arbitrary SQL expression typed into a
- * screen and run by the database. We refused to build that — it is an
- * injection surface, it exposes the schema, and the person who owns a mailing
- * list does not write SQL — and this is the honest replacement. A segment is
- * a structured rule tree over the fields the module already stores: the
- * subscriber's email, their name, and their `attribs`. The tree is validated
- * against a closed set of fields and operators, and compiled here into a
- * parameterised query. Nothing anybody types is ever part of the SQL text:
- * attribute keys and values travel as bind parameters, operators come from a
- * dictionary this file owns.
+ * Some tools segment with an arbitrary SQL expression typed into a screen and
+ * run by the database. We refused to build that — it is an injection surface,
+ * it exposes the schema, and the person who owns a mailing list does not write
+ * SQL — and this is the honest replacement. A segment is a structured rule tree
+ * over the fields the module already stores: the subscriber's email, their
+ * name, and their `attribs`. The tree is validated against a closed set of
+ * fields and operators, and compiled here into a parameterised query. Nothing
+ * anybody types is ever part of the SQL text: attribute keys and values travel
+ * as bind parameters, operators come from a dictionary this file owns.
  *
  * And a segment only ever narrows. The consent conditions — enabled, not
  * unsubscribed, confirmed where the list demands it — are applied by
@@ -53,7 +52,13 @@ type Condition = ReturnType<typeof sql>;
 
 /** Operators that compare text, valid on every field. */
 const STRING_OPS = new Set(["is", "is_not", "contains", "starts_with"]);
-/** Operators that compare numbers — attribute fields only. */
+/**
+ * Operators that compare numbers — attribute fields only.
+ *
+ * Asked with `Object.hasOwn`, never `in`: `in` also finds what every object
+ * inherits, so an operator called "constructor" passed the validator and
+ * reached the query as a function, and the preview answered with a 500.
+ */
 const NUMBER_OPS: Record<string, string> = {
   gt: ">",
   gte: ">=",
@@ -80,6 +85,14 @@ const isGroup = (node: SegmentRule | SegmentGroup): node is SegmentGroup =>
  * be plain: fields are known, operators fit their field, values are present
  * where the operator needs one and numeric where it compares numbers.
  */
+/**
+ * A segment somebody sent, as the group it was checked to be, or why it is
+ * not one. The routes store and count what this returns, never the raw body.
+ */
+export function readSegment(node: unknown): SegmentGroup | string {
+  return invalidSegment(node) ?? (node as SegmentGroup);
+}
+
 export function invalidSegment(
   node: unknown,
   depth = 0,
@@ -109,7 +122,7 @@ export function invalidSegment(
     const { field, op, value } = rule;
     if (typeof field !== "string") return "a rule names a field";
     const attribKey = field.startsWith("attribs.") ? field.slice(8) : null;
-    if (!attribKey && !(field in COLUMNS)) {
+    if (!attribKey && !Object.hasOwn(COLUMNS, field)) {
       return `"${field}" is not a field a segment can use`;
     }
     if (
@@ -120,7 +133,7 @@ export function invalidSegment(
     }
 
     if (typeof op !== "string") return "a rule names how to compare";
-    const numeric = op in NUMBER_OPS;
+    const numeric = Object.hasOwn(NUMBER_OPS, op);
     const presence = PRESENCE_OPS.has(op);
     if (!numeric && !presence && !STRING_OPS.has(op)) {
       return `"${op}" is not a comparison a segment can make`;
@@ -169,7 +182,7 @@ function ruleCondition(rule: SegmentRule): Condition {
   if (op === "missing" && attribKey !== null) {
     return sql`not (${subscribers.attribs} ? ${attribKey})`;
   }
-  if (op in NUMBER_OPS && attribKey !== null) {
+  if (Object.hasOwn(NUMBER_OPS, op) && attribKey !== null) {
     const text = attribText(attribKey);
     // Text first: an attribute holding "tall" must not blow up a cast, it
     // must simply not be a number that compares.
@@ -381,8 +394,10 @@ export function registerSegments(ctx: ModuleContext) {
         definition?: unknown;
         listIds?: unknown;
       };
-      const why = invalidSegment(body.definition);
-      if (why) return c.json({ error: why }, 400);
+      const definition = readSegment(body.definition);
+      if (typeof definition === "string") {
+        return c.json({ error: definition }, 400);
+      }
 
       const asked = Array.isArray(body.listIds)
         ? body.listIds.filter((id) => typeof id === "string" && UUID.test(id))
@@ -401,7 +416,7 @@ export function registerSegments(ctx: ModuleContext) {
       const people = await audienceIds(
         orgId,
         chosen,
-        segmentCondition(body.definition as SegmentGroup),
+        segmentCondition(definition),
       );
       return c.json({ total: people.length });
     },
@@ -419,8 +434,10 @@ export function registerSegments(ctx: ModuleContext) {
       };
       const name = asText(body.name, "name").trim();
       if (!name) return c.json({ error: "a segment needs a name" }, 400);
-      const why = invalidSegment(body.definition);
-      if (why) return c.json({ error: why }, 400);
+      const definition = readSegment(body.definition);
+      if (typeof definition === "string") {
+        return c.json({ error: definition }, 400);
+      }
 
       try {
         const [made] = await db
@@ -428,7 +445,8 @@ export function registerSegments(ctx: ModuleContext) {
           .values({
             organizationId: orgId,
             name,
-            definition: body.definition as Record<string, unknown>,
+            // Spread: the column is typed as any object, which an interface is not.
+            definition: { ...definition },
           })
           .returning();
         return c.json({ segment: made }, 201);
@@ -458,9 +476,11 @@ export function registerSegments(ctx: ModuleContext) {
         patch.name = name;
       }
       if (body.definition !== undefined) {
-        const why = invalidSegment(body.definition);
-        if (why) return c.json({ error: why }, 400);
-        patch.definition = body.definition;
+        const definition = readSegment(body.definition);
+        if (typeof definition === "string") {
+          return c.json({ error: definition }, 400);
+        }
+        patch.definition = definition;
       }
 
       try {

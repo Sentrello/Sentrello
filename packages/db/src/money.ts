@@ -338,8 +338,8 @@ export function invoiceState(
  *
  * Skonto: an invoice offers a percentage or a fixed sum off if it is settled
  * within so many days of being issued. Widespread in Germany and Austria,
- * ordinary enough elsewhere, and the reference product supports it — a
- * business that offers 2% for 10 days and cannot say so on the invoice is
+ * ordinary enough elsewhere, and invoicing tools are expected to support it —
+ * a business that offers 2% for 10 days and cannot say so on the invoice is
  * doing the arithmetic in an email instead.
  *
  * Worked out here rather than in the route because three places need the same
@@ -424,10 +424,9 @@ export function earlyPaymentTerms(
  * there is a discount on it — because a discount changes the taxable amount,
  * and the tax has to be worked out after it rather than before.
  *
- * The order is the one every tax authority expects and the reference gets
- * right: net line totals, then the discount, then tax on what is left. Taxing
- * first and discounting after overstates the tax, which is money the business
- * pays and cannot get back.
+ * The order is the one every tax authority expects: net line totals, then the
+ * discount, then tax on what is left. Taxing first and discounting after
+ * overstates the tax, which is money the business pays and cannot get back.
  */
 
 /**

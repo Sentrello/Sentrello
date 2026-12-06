@@ -18,7 +18,7 @@
  *
  *   bun run scripts/sbom.ts > sbom.cdx.json
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -162,7 +162,7 @@ const components = fromLockfile()
       : a.name.localeCompare(b.name),
   )
   .map((c) => {
-    const purl = `pkg:npm/${c.name.replace("@", "%40")}@${c.version}`;
+    const purl = `pkg:npm/${c.name.replaceAll("@", "%40")}@${c.version}`;
     const hash = c.integrity;
     return {
       type: "library",

@@ -11,7 +11,7 @@ import {
   DUNNING_DEFAULTS,
   dunningSettingsFor,
   manualAttempt,
-  validSchedule,
+  readSchedule,
 } from "./dunning";
 import { asTotal } from "./helpers";
 import { dunningCycles, dunningSettings } from "./schema";
@@ -195,14 +195,12 @@ export function registerDunning(ctx: ModuleContext) {
         startAfterDays?: unknown;
         retryDays?: unknown;
       };
-      const complaint = validSchedule(body.startAfterDays, body.retryDays);
-      if (complaint) return c.json({ error: complaint }, 400);
+      const schedule = readSchedule(body.startAfterDays, body.retryDays);
+      if (typeof schedule === "string") {
+        return c.json({ error: schedule }, 400);
+      }
 
-      const values = {
-        organizationId: orgId,
-        startAfterDays: body.startAfterDays as number,
-        retryDays: body.retryDays as number[],
-      };
+      const values = { organizationId: orgId, ...schedule };
       const [row] = await db
         .insert(dunningSettings)
         .values(values)

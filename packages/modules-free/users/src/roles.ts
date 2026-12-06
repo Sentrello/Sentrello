@@ -10,10 +10,10 @@ import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 /**
  * What somebody may do, and where it comes from.
  *
- * Learned from the reference, which separates three things this platform used to
- * run together: a **role** is a named set of permissions; a **group** is a set
- * of people; and what a person actually holds is their own role plus the roles
- * of every group they are in.
+ * Three things this platform used to run together are kept apart here: a
+ * **role** is a named set of permissions; a **group** is a set of people; and
+ * what a person actually holds is their own role plus the roles of every group
+ * they are in.
  *
  * That last part is computed, never typed. `member.role` is comma separated,
  * which Better Auth splits and allows a permission if any of the roles grants

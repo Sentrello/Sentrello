@@ -43,7 +43,7 @@ test("long text is trimmed and lists are counted rather than copied", () => {
     description: "x".repeat(500),
     lines: [1, 2, 3],
   });
-  expect((out?.description as string).length).toBe(201);
+  expect(out?.description).toHaveLength(201);
   expect(out?.lines).toBe("3 items");
 });
 

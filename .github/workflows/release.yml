@@ -39,6 +39,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Asked before anything is built or tagged: the draft step at the end
+      # needs these notes, and by then the tag is pushed and can't be taken
+      # back. Missing them once cost 2.0.0-rc.3 its release.
+      - name: Check the release notes are written
+        run: |
+          notes="docs/releases/v$VERSION.md"
+          [ -s "$notes" ] || { echo "write $notes and merge it to main before releasing" >&2; exit 1; }
       - name: Check the tag is free
         run: |
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
@@ -73,6 +80,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      # Every timestamp in the image is the commit's, so the same commit
+      # builds the same bytes and anybody can rebuild a release to check it.
+      # reproducible-image.yml proves that on every change to the build.
+      - name: Date the build from the commit
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       # Built and pushed before the tag, so a build that fails burns no
       # version: tags are protected and never deleted.
       - id: build
@@ -81,12 +93,46 @@ jobs:
           context: .
           file: deploy/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: true
+          # rewrite-timestamp clamps the files' own times to SOURCE_DATE_EPOCH;
+          # without it only the image's metadata is dated from the commit.
+          outputs: type=image,push=true,rewrite-timestamp=true
           tags: |
             ${{ env.IMAGE }}:${{ inputs.version }}
           provenance: false
           build-args: |
             SENTRELLO_VERSION=${{ inputs.version }}
+      # The check a rebuilder makes, made here first: the amd64 image built
+      # on its own, the way the documented rebuild does it, has to be the
+      # amd64 image just pushed. Uses the build cache, so it proves the
+      # single- and multi-platform exports agree, not that a cold build does;
+      # reproducible-image.yml covers that.
+      - name: Check a rebuild gets the published digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          docker buildx build --platform linux/amd64 --file deploy/Dockerfile \
+            --build-arg "SENTRELLO_VERSION=$VERSION" \
+            --provenance=false --sbom=false \
+            --output "type=oci,dest=$RUNNER_TEMP/rebuild.tar,rewrite-timestamp=true" \
+            --metadata-file "$RUNNER_TEMP/rebuild.json" .
+          rebuilt="$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/rebuild.json")"
+          # Three tries, ten seconds apart: a registry that hasn't caught up
+          # with the push is not a reason to fail a good release.
+          published=""
+          for try in 1 2 3; do
+            raw="$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST")" && {
+              published="$(jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest' <<<"$raw")"
+              break
+            }
+            [ "$try" = 3 ] || sleep 10
+          done
+          echo "rebuilt:   $rebuilt"
+          echo "published: $published"
+          [ "$rebuilt" = "$published" ] || {
+            echo "::error::a rebuild of this commit does not match the image just pushed"
+            exit 1
+          }
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.6
@@ -106,8 +152,16 @@ jobs:
         run: |
           mkdir dist-release
           cp deploy/install.sh deploy/sentrello deploy/update-agent.sh dist-release/
+          # The installer from this release installs this release, rather
+          # than asking for GitHub's "latest", which a candidate never is.
+          # Stamped before the checksums, so the list covers the stamped copy.
+          sed -i "s/^RELEASE_VERSION=\"\"\$/RELEASE_VERSION=\"$VERSION\"/" dist-release/install.sh
+          [ "$(grep -c "^RELEASE_VERSION=\"$VERSION\"\$" dist-release/install.sh)" = 1 ] \
+            || { echo "could not stamp $VERSION into install.sh" >&2; exit 1; }
           syft "$IMAGE@$DIGEST" -o spdx-json="dist-release/sentrello_${VERSION}.sbom.spdx.json"
-          (cd dist-release && sha256sum install.sh sentrello update-agent.sh "sentrello_${VERSION}.sbom.spdx.json" > checksums.txt)
+          # The first line names the release, inside what is signed, so an
+          # older release's list can't be passed off as this one's.
+          (cd dist-release && { echo "# sentrello $VERSION"; sha256sum install.sh sentrello update-agent.sh "sentrello_${VERSION}.sbom.spdx.json"; } > checksums.txt)
           cosign sign-blob --yes --bundle dist-release/checksums.txt.sigstore.json dist-release/checksums.txt
       - id: provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

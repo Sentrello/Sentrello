@@ -11,9 +11,16 @@ import { Warning } from "../lib/ui";
 export function Setup({
   onDone,
   tokenRequired,
+  tokenMissing = false,
 }: {
   onDone: () => void;
   tokenRequired: boolean;
+  /**
+   * The server has no setup token and is not somebody's own machine, so it
+   * refuses every claim. Said before the form is filled in rather than after,
+   * since nothing typed here can fix it.
+   */
+  tokenMissing?: boolean;
 }) {
   const [name, setName] = useState("");
   const [organizationName, setOrganizationName] = useState("");
@@ -292,11 +299,19 @@ export function Setup({
           />
         ) : null}
 
+        {tokenMissing ? (
+          <Warning>
+            This server has no setup token, so it cannot be claimed yet. Set
+            SENTRELLO_SETUP_TOKEN in its environment to a long random value,
+            restart it, and enter that value here.
+          </Warning>
+        ) : null}
+
         {error ? <Warning>{error}</Warning> : null}
 
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || tokenMissing}
           className="w-full rounded px-3 py-2 text-sm font-medium"
           style={{
             background: "var(--brand-on-white-text)",

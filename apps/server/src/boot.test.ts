@@ -5,8 +5,6 @@ import { db, schema } from "@sentrello/db";
 import { isEnabled } from "@sentrello/db/modules";
 import { eq, like, sql } from "@sentrello/db/orm";
 import {
-  type SentrelloEnv,
-  type SentrelloModule,
   addCrawlable,
   addPersonalData,
   addSearchProvider,
@@ -17,6 +15,8 @@ import {
   defineModule,
   personalDataSources,
   registerForTest,
+  type SentrelloEnv,
+  type SentrelloModule,
   searchProviders,
 } from "@sentrello/module-sdk";
 import { Hono } from "hono";
@@ -267,8 +267,8 @@ test("a module's job reaches the host with its handler intact", async () => {
 
   // namespaced, so two modules asking for "reminders" cannot collide
   expect(jobs.map((j) => j.name)).toEqual([
-    "scheduling:reminders",
-    "documents:reminders",
+    "scheduling.reminders",
+    "documents.reminders",
   ]);
   expect(jobs[0]?.cron).toBe("*/15 * * * *");
 
@@ -919,6 +919,112 @@ test("an address with a bad escape is a 404, not a 500", async () => {
       expect(await res.json()).toEqual({ error: "not found" });
     }
   } finally {
+    await cleanUp();
+  }
+});
+
+/**
+ * A body that is JSON and not an object is the caller's mistake.
+ *
+ * `null` parses, and then `const { x } = null` throws, so every route that
+ * read its body that way answered 500 to it. Refused once, for all of them,
+ * before any route runs; a webhook still reads its raw bytes afterwards.
+ */
+test("a body of null, a number or text is a 400, not a 500", async () => {
+  const server = (await import("./index")).default;
+  const { headers, cleanUp } = await signedIn();
+  try {
+    headers.set("content-type", "application/json");
+    headers.set("origin", process.env.SENTRELLO_BASE_URL ?? "http://localhost");
+    for (const body of ["null", "5", '"text"']) {
+      const res = await server.fetch(
+        new Request("http://localhost/api/contacts", {
+          method: "POST",
+          headers,
+          body,
+        }),
+      );
+      expect(res.status, body).toBe(400);
+      expect(await res.json()).toEqual({
+        error: "the request body has to be a JSON object",
+      });
+    }
+  } finally {
+    await cleanUp();
+  }
+});
+
+/*
+ * And sign-in still reads its own body. Behind a real socket a request body is
+ * a stream, and a cloned one wrapped in `new Request(raw, …)` never yields it,
+ * which is how the check above first hung every sign-in. `server.fetch` with a
+ * string body does not show it, so this one goes through a listening server.
+ */
+test("sign-in still reads its body after the body check", async () => {
+  const server = (await import("./index")).default;
+  const listening = Bun.serve({
+    port: 0,
+    fetch: (req, bun) => server.fetch(req, bun),
+  });
+  try {
+    const res = await fetch(
+      `http://localhost:${listening.port}/api/auth/sign-in/email`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: process.env.SENTRELLO_BASE_URL ?? "http://localhost",
+        },
+        body: JSON.stringify({
+          email: "nobody@example.test",
+          password: "not-the-password",
+        }),
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    expect(res.status).toBe(401);
+  } finally {
+    listening.stop(true);
+  }
+});
+
+/*
+ * And so does an ordinary route. If the hang above came from the clone itself
+ * rather than from the sign-in handler re-wrapping the request, every JSON
+ * write would hang behind a real socket, and only sign-in is exempt.
+ */
+test("a signed-in JSON write through a listening server is read, not hung", async () => {
+  const server = (await import("./index")).default;
+  const { headers, cleanUp } = await signedIn();
+  const listening = Bun.serve({
+    port: 0,
+    fetch: (req, bun) => server.fetch(req, bun),
+  });
+  try {
+    headers.set("content-type", "application/json");
+    headers.set("origin", process.env.SENTRELLO_BASE_URL ?? "http://localhost");
+    const ok = await fetch(`http://localhost:${listening.port}/api/contacts`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        name: "Through a socket",
+        email: "socket@example.test",
+      }),
+      signal: AbortSignal.timeout(4000),
+    });
+    expect(ok.status).toBe(201);
+    const refused = await fetch(
+      `http://localhost:${listening.port}/api/contacts`,
+      {
+        method: "POST",
+        headers,
+        body: "null",
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    expect(refused.status).toBe(400);
+  } finally {
+    listening.stop(true);
     await cleanUp();
   }
 });

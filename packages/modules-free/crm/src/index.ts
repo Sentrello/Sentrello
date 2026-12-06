@@ -15,30 +15,34 @@ import {
 } from "@sentrello/db/crm";
 import { dayIn } from "@sentrello/db/day";
 import {
-  type ListSpec,
-  UNPAGED_MAX,
   allConditions,
   capUnpaged,
   closestFirst,
   countExpression,
   inChunks,
+  type ListSpec,
   listParams,
   orderByWith,
   pageWindow,
   searchCondition,
+  UNPAGED_MAX,
 } from "@sentrello/db/list-query";
 import { organizationMember } from "@sentrello/db/membership";
 import { sumCents } from "@sentrello/db/money";
 import { CREDENTIAL_FIELDS, withoutCredentials } from "@sentrello/db/portal";
 import { recordChanged } from "@sentrello/db/record-events";
 import {
-  RequestFieldError,
   asNumberOrNothing,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText, checkedText, notText } from "@sentrello/db/text-columns";
-import { timezoneFor } from "@sentrello/db/timezone";
-import { dateFrom, dayFrom, demandDate } from "@sentrello/db/timezone";
+import {
+  dateFrom,
+  dayFrom,
+  demandDate,
+  timezoneFor,
+} from "@sentrello/db/timezone";
 import type {
   ModuleContext,
   ReleasedLinks,
@@ -54,6 +58,7 @@ import {
   toCsv,
   withComputedColumns,
 } from "@sentrello/module-sdk";
+import type { AnyColumn, SQL } from "drizzle-orm";
 import {
   and,
   asc,
@@ -70,10 +75,9 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { AnyColumn, SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { registerAttachments, removeNoteFiles } from "./attachments";
-import { type TrailRemoved, removeCrmTrail } from "./cascade";
+import { removeCrmTrail, type TrailRemoved } from "./cascade";
 import { blockingLinks, releaseLinks, restoreLinks } from "./contact-links";
 import { registerCrmDashboard } from "./dashboard";
 import { CRM_ENTITY, type CrmResource } from "./entities";
@@ -1315,11 +1319,15 @@ async function checkLinkedRecords(
     // A note names the record it hangs from with a free pair of fields, and
     // an unverified pair is a note attached to another organisation's record
     // — which its detail screen would then show to strangers.
-    const table = {
+    const tables = {
       contact: schema.contacts,
       company: schema.companies,
       deal: schema.deals,
-    }[String(value.entityType)];
+    };
+    const type = String(value.entityType);
+    const table = Object.hasOwn(tables, type)
+      ? tables[type as keyof typeof tables]
+      : undefined;
     if (!table) {
       return {
         error: "a note attaches to a contact, company or deal",
@@ -1543,8 +1551,8 @@ const tables = {
     },
     /**
      * What the list row needs beyond the contact's own columns: its tags, and
-     * how much is outstanding on it. The reference shows both on every row, and both
-     * are the reason somebody picks one contact out of a page of them.
+     * how much is outstanding on it. Both show on every row, because both are
+     * the reason somebody picks one contact out of a page of them.
      */
     async enrich(rows: Record<string, unknown>[], orgId: string) {
       const ids = rows.map((row) => String(row.id));
@@ -3466,7 +3474,7 @@ export default defineModule({
       icon: "building",
       requires: { crm: ["read"] },
     });
-    // The pipeline. Named Deals as the reference has it.
+    // The pipeline. Named Deals, the word most CRMs use.
     ctx.registerNav({
       id: "deals",
       label: "Deals",

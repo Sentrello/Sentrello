@@ -1,4 +1,3 @@
-import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import {
   activeOrganizationId,
@@ -13,11 +12,15 @@ import {
   refuseUnwritable,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
-import { isPrivateAddress } from "@sentrello/module-sdk";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { type Queued, enqueue, newPollToken } from "./cloudprnt";
+import {
+  isOffLimits,
+  isPrivateAddress,
+  resolveAll,
+} from "@sentrello/module-sdk";
+import { enqueue, newPollToken, type Queued } from "./cloudprnt";
 import { escpos } from "./escpos";
-import { type Printer, printJobs, printers, terminals } from "./schema";
+import { type Printer, printers, printJobs, terminals } from "./schema";
 
 /**
  * Getting bytes to a printer, and deciding which printer.
@@ -38,7 +41,9 @@ import { type Printer, printJobs, printers, terminals } from "./schema";
  * machine. Never link-local, which is where a cloud host hands out
  * credentials to whatever asks. Never a public address. Judged on what the
  * name resolves to, not on how it is written, and judged again on every send
- * rather than once when it was typed.
+ * rather than once when it was typed. Every address it resolves to is judged,
+ * not the first: a name with a private record and a public one is refused,
+ * because which of them the socket connects to is not ours to choose.
  */
 
 /** 2.5 seconds, because a printer either answers at once or is not there. */
@@ -47,45 +52,49 @@ const DEADLINE_MS = 2_500;
 export interface Sent {
   ok: true;
 }
+export interface Dialable {
+  ok: true;
+  /** The address that was judged, which is the one to connect to. */
+  address: string;
+}
 export interface NotSent {
   ok: false;
   why: string;
 }
 
 /** Whether this server may open a socket to that host, and why not when not. */
-export async function mayPrintTo(host: string): Promise<Sent | NotSent> {
+export async function mayPrintTo(
+  host: string,
+  opts: {
+    /** Every address a name resolves to; a test's stand-in for DNS. */
+    resolve?: (host: string) => Promise<string[]>;
+  } = {},
+): Promise<Dialable | NotSent> {
   const bare = host.trim().replace(/^\[|\]$/g, "");
   if (!bare) return { ok: false, why: "that printer has no address" };
 
-  const address = isIP(bare) ? bare : await resolveOrNothing(bare);
-  if (!address) {
+  const addresses = isIP(bare)
+    ? [bare]
+    : await (opts.resolve ?? resolveAll)(bare).catch(() => []);
+  if (addresses.length === 0) {
     return { ok: false, why: `nothing on this network answers to ${bare}` };
   }
-  if (address === "0.0.0.0" || address === "::") {
-    return { ok: false, why: "that is not an address anything can be sent to" };
+  for (const address of addresses) {
+    const why = refusal(address);
+    if (why) return { ok: false, why };
   }
-  if (/^169\.254\./.test(address) || address.toLowerCase().startsWith("fe80")) {
-    return {
-      ok: false,
-      why: "that address belongs to the host this server runs on, not to a printer",
-    };
-  }
-  if (!isPrivateAddress(address)) {
-    return {
-      ok: false,
-      why: "a printer has to be on this network — that address is out on the internet",
-    };
-  }
-  return { ok: true };
+  return { ok: true, address: addresses[0] as string };
 }
 
-async function resolveOrNothing(host: string): Promise<string | null> {
-  try {
-    const { address } = await lookup(host);
-    return address;
-  } catch {
-    return null;
+/** Why a printer may not be at this one address, or nothing when it may. */
+function refusal(address: string): string | null {
+  if (isOffLimits(address)) {
+    return "that address belongs to the host this server runs on, or to nothing, not to a printer";
   }
+  if (!isPrivateAddress(address)) {
+    return "a printer has to be on this network — that address is out on the internet";
+  }
+  return null;
 }
 
 /**
@@ -116,7 +125,8 @@ export async function sendTo(
     return allowed;
   }
 
-  const result = await write(printer.host, printer.port, bytes);
+  // The judged address, not the name: a second lookup could answer otherwise.
+  const result = await write(allowed.address, printer.port, bytes);
   await remember(printer.id, result.ok ? null : result.why);
   return result;
 }

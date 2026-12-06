@@ -11,8 +11,8 @@ import {
   documentEvents,
   documentFolders,
   documentShares,
-  documentUploadLinks,
   documents,
+  documentUploadLinks,
 } from "./schema";
 
 /**

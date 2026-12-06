@@ -73,7 +73,7 @@ beforeAll(async () => {
     .insert(webhooks)
     .values({
       organizationId: orgId,
-      url: "https://203.0.113.9/hook",
+      url: "https://1.1.1.1/hook",
       secret: secrets.seal("srws_test"),
       events: ["click"],
     })
@@ -186,4 +186,14 @@ test("a link refuses an object or a list where text belongs", async () => {
       400,
     ]);
   }
+});
+
+/**
+ * An id or a refusal. The events list put `?linkId` straight into a filter on
+ * a uuid column, so a mistyped id was Postgres's error to report.
+ */
+test("the events list refuses a link id that is not an id", async () => {
+  expect((await req("/api/links/events?linkId=spring")).status).toBe(400);
+  const res = await req(`/api/links/events?linkId=${crypto.randomUUID()}`);
+  expect(res.status).toBe(200);
 });

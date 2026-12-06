@@ -30,8 +30,7 @@ export function registerDocumentsOnboarding(ctx: ModuleContext): void {
        *
        * It describes TODAY, not a principle. The design note used to say
        * folder permissions would never be built; that was reversed on
-       * 2026-09-30 under the parity rule — see `Modules/docs/documents-module.md`.
-       * The objection it rested on was sound and survives: identity belongs
+       * 2026-09-30, for the reason below. The objection it rested on was sound and survives: identity belongs
        * to the Users module and this module will never keep accounts, groups
        * or roles of its own. But an access list is not an identity system, so
        * record-level sharing is being built once in the SDK, keyed on

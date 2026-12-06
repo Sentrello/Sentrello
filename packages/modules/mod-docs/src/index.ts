@@ -12,13 +12,13 @@ import {
 import { and, asc, db, desc, eq, ilike, or, sql } from "@sentrello/db";
 import { asFlag, asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
+import type { Next, RouteContext } from "@sentrello/module-sdk";
 import {
   callerKey,
   defineModule,
   rateLimit,
   requestOrigin,
 } from "@sentrello/module-sdk";
-import type { Next, RouteContext } from "@sentrello/module-sdk";
 import { GitHubError, normaliseRepository, testConnection } from "./github";
 import { ensureSite, registerManagement } from "./manage";
 import { registerDocsOnboarding } from "./onboarding";
@@ -33,11 +33,11 @@ import {
 } from "./schema";
 import { buildSidebar, flatten } from "./sidebar";
 import {
-  type SiteRow,
   chromeOf,
   contentsOf,
   renderPage,
   resolve,
+  type SiteRow,
   search,
   siteFor,
   someSiteHasMoved,
@@ -49,14 +49,14 @@ import {
   syncDueSites,
   syncFromRepository,
 } from "./sync";
-import { url, escapeHtml, page } from "./theme";
+import { escapeHtml, page, url } from "./theme";
 
 /**
  * Documentation, published.
  *
- * The reference is a static site generator: markdown files in a repository,
- * compiled by a build step, deployed as HTML. That is an excellent product for
- * people who have a repository and a deploy. It is the wrong shape here, where
+ * A static site generator, with markdown files in a repository compiled by a
+ * build step and deployed as HTML, suits people who have a repository and a
+ * deploy. It is the wrong shape here, where
  * the business that wants to publish a page is the business that runs this,
  * and the person writing it has a login rather than a checkout.
  *

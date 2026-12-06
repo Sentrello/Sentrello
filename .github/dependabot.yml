@@ -20,5 +20,21 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Its own pull request, every time: 1.7 needed a data migration and SSO
+      # changes, which held up thirteen routine updates in the same group (#12).
+      better-auth:
+        patterns: ["better-auth", "@better-auth/*"]
       minor-and-patch:
         update-types: [minor, patch]
+        # Order doesn't decide it: Dependabot ranks this group as more specific
+        # than a wildcard pattern and kept better-auth in it (#53). Excluding it
+        # here leaves the better-auth group as the only one that matches.
+        exclude-patterns: ["better-auth", "@better-auth/*"]
+
+  # The base image in deploy/Dockerfile, pinned by digest. The tag is our
+  # weekly mirror of oven/bun on ghcr.io, which is public, so no credentials
+  # are needed to read it; when the mirror moves, this proposes the digest.
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule:
+      interval: weekly

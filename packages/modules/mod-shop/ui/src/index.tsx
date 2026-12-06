@@ -52,6 +52,7 @@ const {
   ColumnsMenu,
   useArrivingFilters,
 } = listUi;
+
 import { RegionField } from "./region-field";
 
 /**
@@ -134,7 +135,7 @@ interface PaymentAccount {
 }
 
 /**
- * The catalogue, in the shape the reference puts it in.
+ * The catalogue, in the shape shop admins expect.
  *
  * A toolbar that searches and filters, a picture on every row, tick boxes and
  * one bar of actions for whatever is ticked. It was a table with two buttons
@@ -211,9 +212,11 @@ function Products() {
           });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} changed, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${ids.length} changed, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -228,9 +231,11 @@ function Products() {
           await api(`/api/shop/products/${id}`, { method: "DELETE" });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} deleted, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${ids.length} deleted, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -638,7 +643,7 @@ function NewProduct({ onDone }: { onDone: () => void }) {
 }
 
 /**
- * Orders, with the tabs the reference puts across the top.
+ * Orders, with tabs across the top.
  *
  * The two questions a shop asks are "what have I not sent yet" and "where is
  * the order this person is ringing about", and neither had an answer: the list

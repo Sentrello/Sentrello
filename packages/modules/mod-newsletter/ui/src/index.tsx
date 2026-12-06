@@ -39,11 +39,10 @@ const { useListState, Pagination, SortMenu, useColumns, ColumnsMenu } = listUi;
 /**
  * Newsletter, from the business's side.
  *
- * Five screens, which is what the reference has and it is right about them: a
- * dashboard, campaigns, lists, subscribers and templates are five different
- * jobs. Putting a campaign editor and a list of forty thousand addresses
- * behind the same door is how a screen becomes unusable at the size a
- * newsletter actually reaches.
+ * Five screens, because a dashboard, campaigns, lists, subscribers and
+ * templates are five different jobs. Putting a campaign editor and a list of
+ * forty thousand addresses behind the same door is how a screen becomes
+ * unusable at the size a newsletter actually reaches.
  */
 
 interface List {
@@ -342,10 +341,10 @@ function Dashboard() {
 /**
  * The lists, and everything a business asks about one.
  *
- * The reference's shape, because it is the right one: how many people this
- * would reach, split by whether they confirmed, and the two facts that decide
- * whether it can be put on a website — public or private, single or double
- * opt-in. Archived lists are out of the way rather than deleted.
+ * The shape: how many people this would reach, split by whether they confirmed,
+ * and the two facts that decide whether it can be put on a website — public or
+ * private, single or double opt-in. Archived lists are out of the way rather
+ * than deleted.
  */
 function Lists() {
   const qc = useQueryClient();
@@ -612,11 +611,10 @@ function Lists() {
 /**
  * Making a list, or changing one.
  *
- * Every field carries the line of explanation the reference puts under it.
- * "Public" and "double opt-in" are decisions with consequences a business
- * cannot see from the words alone — one puts the list's name on the open
- * internet, the other stops campaigns reaching anybody who has not clicked a
- * link in an email.
+ * Every field carries a line of explanation under it. "Public" and "double
+ * opt-in" are decisions with consequences a business cannot see from the words
+ * alone — one puts the list's name on the open internet, the other stops
+ * campaigns reaching anybody who has not clicked a link in an email.
  */
 function ListForm({ list, onDone }: { list?: List; onDone: () => void }) {
   const [name, setName] = useState(list?.name ?? "");
@@ -1191,13 +1189,7 @@ function Subscribers() {
  * sent as the same text the box holds, so there is one import route, one set
  * of rules, and nothing new on the server to get wrong.
  */
-function ImportPanel({
-  lists,
-  onDone,
-}: {
-  lists: List[];
-  onDone: () => void;
-}) {
+function ImportPanel({ lists, onDone }: { lists: List[]; onDone: () => void }) {
   const qc = useQueryClient();
   const [csv, setCsv] = useState("");
   const [chosenFile, setChosenFile] = useState<string | null>(null);
@@ -1645,12 +1637,12 @@ function SubscriberForm({
 /**
  * The segment builder: "who, among the people who can be written to".
  *
- * The reference offers a SQL box here. Ours is a rule tree over the fields
- * the module actually stores — the server validates it against a closed set
- * of fields and operators and compiles it itself, so nothing typed on this
- * screen is ever part of a query. The fields on offer come from the
- * subscribers' own `attribs`, so the person building a segment picks from
- * what their data really holds rather than remembering what they imported.
+ * Some tools offer a SQL box here. Ours is a rule tree over the fields the
+ * module actually stores — the server validates it against a closed set of
+ * fields and operators and compiles it itself, so nothing typed on this screen
+ * is ever part of a query. The fields on offer come from the subscribers' own
+ * `attribs`, so the person building a segment picks from what their data really
+ * holds rather than remembering what they imported.
  */
 interface SegmentRule {
   field: string;
@@ -2308,7 +2300,7 @@ function Campaigns() {
             : "A campaign is one letter to one or more lists. Nothing goes out until you send it."}
         </Empty>
       ) : (
-        // The reference's column order, and it is the right one: status
+        // The column order puts status
         // first, because "what is this campaign doing" is the question the
         // screen is opened to answer. Name, who it goes to, when things
         // happened, and what came of it.
@@ -2409,10 +2401,10 @@ function Campaigns() {
                     eight controls called "Cancel" and eight called "Delete",
                     and the one thing a reader needs is which campaign.
 
-                    The reference's row actions, and the reason they belong on
-                    the row: starting, stopping and checking a campaign are the
-                    things somebody does from the overview, and putting them
-                    behind the editor meant opening a record to press one button.
+                    Row actions, and the reason they belong on the row:
+                    starting, stopping and checking a campaign are the things
+                    somebody does from the overview, and putting them behind the
+                    editor meant opening a record to press one button.
                   */}
                     <span className="flex flex-wrap justify-end gap-(--gap-toolbar) text-sm">
                       {campaign.status === "draft" ||
@@ -3848,7 +3840,7 @@ function TemplateEditor({
 // --- settings ----------------------------------------------------------------
 
 /**
- * Every setting this module owns, grouped the way the reference groups them.
+ * Every setting this module owns, grouped by job.
  *
  * Tabs rather than one long scroll, because these are five unrelated jobs: who
  * mail comes from, how hard it sends, what is recorded about people, what to

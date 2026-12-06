@@ -12,7 +12,7 @@ import { cardsOnFile } from "./schema";
  * any module here holds.
  *
  * A card on file. Not the number — that is vaulted at the processor and never
- * touches this database — but the reference that can charge it, the brand, the
+ * touches this database — but the processor's id that can charge it, the brand, the
  * last four digits, the expiry, and a timestamp saying when that person agreed
  * to it. Read together, that is "this named person authorised us to take money
  * from this card, and here is the handle that does it".

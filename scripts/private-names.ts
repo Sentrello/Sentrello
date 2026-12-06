@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -125,10 +125,11 @@ const SKIP = new Set(["node_modules", "dist", ".git", "build", "coverage"]);
 export function namesInFiles(root: string): string[] {
   const found: string[] = [];
   const walk = (dir: string) => {
-    for (const entry of readdirSync(dir)) {
+    for (const dirent of readdirSync(dir, { withFileTypes: true })) {
+      const entry = dirent.name;
       if (SKIP.has(entry)) continue;
       const path = join(dir, entry);
-      if (statSync(path).isDirectory()) {
+      if (dirent.isDirectory()) {
         walk(path);
         continue;
       }

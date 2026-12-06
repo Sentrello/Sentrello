@@ -5,9 +5,9 @@ import { api, may } from "../lib/api";
 import { Icon } from "../lib/icons";
 import {
   ColumnsMenu,
+  listQueryString,
   Pagination,
   SortMenu,
-  listQueryString,
   useArrivingFilters,
   useColumns,
   useListState,
@@ -20,9 +20,13 @@ import {
   Card,
   Empty,
   ErrorNote,
+  formatCount,
+  formatDate,
+  formatMoney,
   Input,
   Loading,
   MenuItem,
+  muted,
   Page,
   PageActions,
   REFUSED,
@@ -32,10 +36,6 @@ import {
   Table,
   Tabs,
   Toolbar,
-  formatCount,
-  formatDate,
-  formatMoney,
-  muted,
   textOn,
 } from "../lib/ui";
 import { InvoiceForm } from "./invoice-form";
@@ -43,11 +43,11 @@ import { InvoiceForm } from "./invoice-form";
 /**
  * Everything the business has billed, organised by what still needs doing.
  *
- * Rebuilt from the reference, whose one big idea about this screen is right: it is
- * organised by **status** before anything else. Nobody opens an invoice list
- * asking "show me all of them" — they open it asking what is unpaid, what is
- * late, or what is still a draft. So the tabs are the primary control and the
- * search is secondary, rather than the other way round.
+ * The one big idea about this screen: it is organised by **status** before
+ * anything else. Nobody opens an invoice list asking "show me all of them" —
+ * they open it asking what is unpaid, what is late, or what is still a draft.
+ * So the tabs are the primary control and the search is secondary, rather than
+ * the other way round.
  *
  * The counts on the tabs come from the server, because "eleven unpaid, three
  * overdue" is the state of the business and should not take eight clicks to
@@ -288,9 +288,11 @@ export function Invoices() {
           await api(`/api/invoices/${id}`, { method: "DELETE" });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${picked.length} deleted, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${picked.length} deleted, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
       return done;

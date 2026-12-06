@@ -10,10 +10,10 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import {
-  type DbTx,
   and,
   asc,
   at,
+  type DbTx,
   db,
   desc,
   eq,
@@ -35,18 +35,19 @@ import { dayIn } from "@sentrello/db/day";
 import { raiseInvoice, voidInvoice } from "@sentrello/db/documents";
 import { PeriodClosedError } from "@sentrello/db/ledger";
 import { putAway } from "@sentrello/db/modules";
-import { MoneyError, bpToPpm } from "@sentrello/db/money";
+import { bpToPpm, MoneyError } from "@sentrello/db/money";
 import { ownedIdOrNothing } from "@sentrello/db/owned";
 import { moneyLocale } from "@sentrello/db/portal";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asIdOrNothing,
+  asList,
   asStoredCents,
   asTextOrNothing,
   asWholeNumber,
   asWholeNumberOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import {
@@ -58,23 +59,23 @@ import {
   whenInWords,
 } from "@sentrello/db/timezone";
 import { emailAdapter, mailConfigured } from "@sentrello/email";
+import type {
+  CustomerTheme,
+  RouteContext,
+  SummaryFigure,
+} from "@sentrello/module-sdk";
 import {
-  HONEYPOT_FIELD,
   calendarDay,
   callerKey,
   corsHeaders,
   customerThemeFor,
   defineModule,
+  HONEYPOT_FIELD,
   looksAutomated,
   originAllowed,
   publicBodyLimit,
   rateLimit,
   scoreFor,
-} from "@sentrello/module-sdk";
-import type {
-  CustomerTheme,
-  RouteContext,
-  SummaryFigure,
 } from "@sentrello/module-sdk";
 import {
   accountUrlFor,
@@ -130,7 +131,7 @@ import {
   questionsFor,
   registerQuestions,
 } from "./questions";
-import { INTERVALS, allowedCount, isInterval, occurrences } from "./recurring";
+import { allowedCount, INTERVALS, isInterval, occurrences } from "./recurring";
 import { registerSchedules } from "./schedules";
 import {
   bookingQuestions,
@@ -455,9 +456,9 @@ export default defineModule({
      *
      * They were four tabs, which meant the module had nothing to put in the
      * sidebar's second level and its screens were reachable only by knowing
-     * they were there. The reference has them as separate pages for the same
-     * reason: a business looking for its availability is looking for a place,
-     * not a tab on a screen about something else.
+     * they were there. They are separate pages for that reason: a business
+     * looking for its availability is looking for a place, not a tab on a
+     * screen about something else.
      */
     for (const page of [
       { id: "booking-diary", label: "Bookings", icon: "calendar" },
@@ -654,14 +655,60 @@ export default defineModule({
           }
         }
 
+        /*
+         * Lists of text, or a refusal. Stored as whatever arrived, a string
+         * was walked a letter at a time into the embed page's frame-ancestors
+         * header (`https://e http://e …`), and a number made the booking page
+         * answer 500. Absent or null keeps what is set, as before.
+         */
+        const lists = {
+          allowedOrigins:
+            body.allowedOrigins === undefined || body.allowedOrigins === null
+              ? current.allowedOrigins
+              : asList(body.allowedOrigins, "allowedOrigins").map((raw, i) => {
+                  const field = `allowedOrigins[${i}]`;
+                  const origin = asText(raw, field).trim();
+                  // Each one goes into a header as one source: a space, `;`,
+                  // `,` or quote would start another, or another directive.
+                  // An empty one is no address at all; the screen never sends one.
+                  if (!origin || /[\s;,'"]/.test(origin)) {
+                    throw new RequestFieldError(
+                      field,
+                      `${field} has to be one address, such as example.com or https://example.com`,
+                    );
+                  }
+                  return origin;
+                }),
+          serviceAreaCodes:
+            body.serviceAreaCodes === undefined ||
+            body.serviceAreaCodes === null
+              ? current.serviceAreaCodes
+              : asList(body.serviceAreaCodes, "serviceAreaCodes").map(
+                  (raw, i) => {
+                    const field = `serviceAreaCodes[${i}]`;
+                    const code = asText(raw, field).trim();
+                    // An empty code is ignored wherever the area is read, so
+                    // storing one keeps something that means nothing. The
+                    // screen drops blanks before it sends.
+                    if (!code) {
+                      throw new RequestFieldError(
+                        field,
+                        `${field} has to be a postcode or the start of one`,
+                      );
+                    }
+                    return code;
+                  },
+                ),
+        };
+
         const [updated] = await db
           .update(schedulingSettings)
           .set({
             timeZone: zone ?? current.timeZone,
             leadTimeMinutes: counts.leadTimeMinutes ?? current.leadTimeMinutes,
             horizonDays: counts.horizonDays ?? current.horizonDays,
-            allowedOrigins: body.allowedOrigins ?? current.allowedOrigins,
-            serviceAreaCodes: body.serviceAreaCodes ?? current.serviceAreaCodes,
+            allowedOrigins: lists.allowedOrigins,
+            serviceAreaCodes: lists.serviceAreaCodes,
             // Null clears it as the emptied box does; it used to be read as
             // "keep", so a caller clearing the address was told it had.
             notifyEmail:
@@ -687,10 +734,16 @@ export default defineModule({
       requirePermission({ scheduling: ["update"] }),
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
-        const { hours } = await c.req.json().catch(() => ({}));
-        if (!Array.isArray(hours)) {
-          return c.json({ error: "hours must be an array" }, 400);
-        }
+        const { hours: sent } = await c.req.json().catch(() => ({}));
+        const hours = asList(sent, "hours").map((h, i) => {
+          if (h === null || typeof h !== "object" || Array.isArray(h)) {
+            throw new RequestFieldError(
+              `hours[${i}]`,
+              `hours[${i}] has to be one day's opening, with weekday, opensAt and closesAt`,
+            );
+          }
+          return h as { weekday: number; opensAt: string; closesAt: string };
+        });
 
         for (const h of hours) {
           if (!Number.isInteger(h.weekday) || h.weekday < 0 || h.weekday > 6) {
@@ -714,14 +767,12 @@ export default defineModule({
           .where(eq(businessHours.organizationId, orgId));
         if (hours.length > 0) {
           await db.insert(businessHours).values(
-            hours.map(
-              (h: { weekday: number; opensAt: string; closesAt: string }) => ({
-                organizationId: orgId,
-                weekday: h.weekday,
-                opensAt: h.opensAt,
-                closesAt: h.closesAt,
-              }),
-            ),
+            hours.map((h) => ({
+              organizationId: orgId,
+              weekday: h.weekday,
+              opensAt: h.opensAt,
+              closesAt: h.closesAt,
+            })),
           );
         }
         return c.json({ hours });
@@ -1463,12 +1514,15 @@ export default defineModule({
           seriesId: kept,
           source: kept,
         });
-        if (body.status && !STATUSES.includes(body.status)) {
-          return c.json(
-            { error: `status must be one of ${STATUSES.join("|")}` },
-            400,
-          );
-        }
+        // Read once, as one of the statuses or nothing: truthiness let
+        // `false` or `0` count as "not given", and a list was refused only
+        // because it happened not to be in the list of statuses.
+        const status =
+          body.status === undefined ||
+          body.status === null ||
+          body.status === ""
+            ? undefined
+            : asChoice(body.status, "status", STATUSES);
 
         const [was] = await db
           .select()
@@ -1523,18 +1577,18 @@ export default defineModule({
           const [row] = await conn
             .update(bookings)
             .set({
-              ...(body.status ? { status: body.status } : {}),
-              ...(body.status === "cancelled"
-                ? { cancelledAt: new Date() }
-                : {}),
+              ...(status ? { status } : {}),
+              ...(status === "cancelled" ? { cancelledAt: new Date() } : {}),
               ...(assignTo !== undefined ? { staffUserId: assignTo } : {}),
-              ...(body.notes !== undefined ? { notes: body.notes } : {}),
+              ...(body.notes !== undefined
+                ? { notes: asTextOrNothing(body.notes, "notes") }
+                : {}),
             })
             .where(
               and(
                 eq(bookings.id, c.req.param("id")),
                 eq(bookings.organizationId, orgId),
-                ...(body.status ? [eq(bookings.status, was.status)] : []),
+                ...(status ? [eq(bookings.status, was.status)] : []),
               ),
             )
             .returning();
@@ -1558,8 +1612,8 @@ export default defineModule({
          * applies, so a booking restored inside it is refused like a new one.
          */
         const takesTheHourBack =
-          body.status !== undefined &&
-          (OCCUPIES_THE_DIARY as readonly string[]).includes(body.status) &&
+          status !== undefined &&
+          (OCCUPIES_THE_DIARY as readonly string[]).includes(status) &&
           !(OCCUPIES_THE_DIARY as readonly string[]).includes(was.status) &&
           was.startsAt.getTime() > Date.now();
         let booking: typeof bookings.$inferSelect | undefined;
@@ -1630,13 +1684,13 @@ export default defineModule({
             { from: was.staffUserId ?? null, to: assignTo },
           );
         }
-        if (body.status && body.status !== was.status) {
+        if (status && status !== was.status) {
           await record(
             orgId,
             booking.id,
             "status",
             c.get("session").user.email ?? "staff",
-            { from: was.status, to: body.status },
+            { from: was.status, to: status },
           );
         }
 
@@ -1650,7 +1704,7 @@ export default defineModule({
          * for work nobody had agreed to, and the customer had been emailed a
          * confirmation that was not true.
          */
-        if (body.status && body.status !== was.status) {
+        if (status && status !== was.status) {
           const [service] = await db
             .select()
             .from(services)
@@ -1658,7 +1712,7 @@ export default defineModule({
             .limit(1);
           const settings = await settingsFor(orgId);
 
-          if (body.status === "confirmed") {
+          if (status === "confirmed") {
             /*
              * The bill belongs to the yes, not to the asking.
              *
@@ -1688,7 +1742,7 @@ export default defineModule({
             });
           }
 
-          if (body.status === "cancelled") {
+          if (status === "cancelled") {
             await releaseBill(orgId, booking);
             await announceChange({
               orgId: orgId,
@@ -1814,9 +1868,8 @@ export default defineModule({
         const today = new Intl.DateTimeFormat("en-CA", {
           timeZone: settings.timeZone,
         }).format(new Date());
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(c.req.query("date") ?? "")
-          ? (c.req.query("date") as string)
-          : today;
+        const asked = c.req.query("date") ?? "";
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today;
 
         const trace: AvailabilityTrace = {
           timeZone: settings.timeZone,
@@ -3151,9 +3204,8 @@ export default defineModule({
       const today = new Intl.DateTimeFormat("en-CA", {
         timeZone: settings.timeZone,
       }).format(new Date());
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(c.req.query("date") ?? "")
-        ? (c.req.query("date") as string)
-        : today;
+      const asked = c.req.query("date") ?? "";
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today;
 
       /**
        * The times as well as the service.
@@ -5476,6 +5528,6 @@ function isTime(value: unknown): boolean {
   return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
-export { HONEYPOT_FIELD };
 export * from "./schema";
 export * from "./slots";
+export { HONEYPOT_FIELD };

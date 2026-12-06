@@ -14,8 +14,8 @@ import {
   schema,
 } from "@sentrello/db";
 import {
-  RATE_SCALE,
   baseCurrency,
+  RATE_SCALE,
   rateOn,
   toBaseCents,
 } from "@sentrello/db/currency";
@@ -27,8 +27,8 @@ import { dayFrom, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { refuseUnwritable } from "./helpers";
 import { nextInvoiceFor, tonightsRun } from "./next-invoice";
-import { planFor, rateFor } from "./proration";
 import type { AppliedChange, ProrationQuote } from "./proration";
+import { planFor, rateFor } from "./proration";
 import {
   autopayOptOuts,
   cardsOnFile,
@@ -36,7 +36,7 @@ import {
   subscriptionDiscounts,
 } from "./schema";
 import { pausingAllowed } from "./settings";
-import { changeTerms, changesTerms, quoteTerms } from "./terms";
+import { changesTerms, changeTerms, quoteTerms } from "./terms";
 
 /**
  * Selling the same thing every month, and looking after the people who buy it.
@@ -58,6 +58,7 @@ import {
   asFlag,
   asIdOrNothing,
   asStoredCents,
+  asTextOrNothing,
   asWholeNumber,
   fits,
 } from "@sentrello/db/request-values";
@@ -71,6 +72,7 @@ const asChoiceOrNothing = <T extends string>(
   value === undefined || value === null || value === ""
     ? null
     : asChoice(value, field, choices);
+
 import { ownedIdOrNothing } from "@sentrello/db/owned";
 /*
  * The rules live in `@sentrello/db/subscriptions` rather than here, because
@@ -79,27 +81,27 @@ import { ownedIdOrNothing } from "@sentrello/db/owned";
  * cancellation means must not depend on which of the three did it.
  */
 import {
+  anchorFrom,
   BILLING_INTERVALS,
   type BillingInterval,
-  type Interval,
-  SUBSCRIPTION_STATUSES,
-  type SubscriptionStatus,
-  anchorFrom,
   cancellation,
   firstRun,
+  type Interval,
   isBillingInterval,
   nextRun,
+  SUBSCRIPTION_STATUSES,
+  type SubscriptionStatus,
 } from "@sentrello/db/subscriptions";
 import { asText } from "@sentrello/db/text-columns";
 
 export {
   BILLING_INTERVALS,
   type BillingInterval,
+  cancellation,
+  firstRun,
   isBillingInterval,
   SUBSCRIPTION_STATUSES,
   type SubscriptionStatus,
-  firstRun,
-  cancellation,
 };
 
 /**
@@ -268,7 +270,7 @@ export function registerSubscriptions(ctx: ModuleContext) {
         .values({
           organizationId: orgId,
           name,
-          description: (body.description as string) ?? null,
+          description: asTextOrNothing(body.description, "description"),
           unitPriceCents: unitPriceCents as number,
           unit: "subscription",
           kind: "service",
@@ -710,7 +712,7 @@ export function registerSubscriptions(ctx: ModuleContext) {
           organizationId: orgId,
           kind: "subscription",
           contactId,
-          name: (body.name as string) ?? plan?.name ?? null,
+          name: asTextOrNothing(body.name, "name") ?? plan?.name ?? null,
           planItemId,
           quantity,
           unitPriceCents,
@@ -730,7 +732,7 @@ export function registerSubscriptions(ctx: ModuleContext) {
           startedAt: startsOn,
           trialEndsAt,
           autoSend: asFlag(body.autoSend, "autoSend", false),
-          externalRef: (body.externalRef as string) ?? null,
+          externalRef: asTextOrNothing(body.externalRef, "externalRef"),
         })
         .returning();
 
@@ -992,7 +994,8 @@ export function registerSubscriptions(ctx: ModuleContext) {
       if (body.autoSend !== undefined)
         patch.autoSend = asFlag(body.autoSend, "autoSend");
       if (body.externalRef !== undefined) {
-        patch.externalRef = body.externalRef || null;
+        patch.externalRef =
+          asTextOrNothing(body.externalRef, "externalRef") || null;
       }
 
       /**

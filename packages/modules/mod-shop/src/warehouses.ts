@@ -16,7 +16,12 @@ import {
   or,
   sql,
 } from "@sentrello/db";
-import { asFlag, asTextOrNothing, fits } from "@sentrello/db/request-values";
+import {
+  asFlag,
+  asTextOrNothing,
+  asWholeNumber,
+  fits,
+} from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { dayAfter, demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
@@ -382,13 +387,14 @@ export function registerWarehouses(ctx: ModuleContext) {
 
       const variantId = asText(body.variantId, "variantId");
       if (!UUID.test(variantId)) return c.json({ error: "no such thing" }, 400);
-      if (!Number.isInteger(body.quantity)) {
-        return c.json({ error: "a count is a whole number" }, 400);
-      }
-      if ((body.quantity as number) < 0) {
+      // A whole count a column can keep, or a 400 naming the field.
+      const quantity = fits(
+        asWholeNumber(body.quantity, "quantity"),
+        "quantity",
+      );
+      if (quantity < 0) {
         return c.json({ error: "a count cannot be negative" }, 400);
       }
-      fits(body.quantity as number, "quantity");
 
       const [mine] = await db
         .select({ id: shopVariants.id })
@@ -456,7 +462,7 @@ export function registerWarehouses(ctx: ModuleContext) {
         orgId,
         variantId,
         warehouseId: id,
-        quantity: body.quantity as number,
+        quantity,
         reason: asTextOrNothing(body.reason, "reason") ?? "correction",
         note: asTextOrNothing(body.note, "note")?.slice(0, 200),
       });

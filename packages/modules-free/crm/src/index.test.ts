@@ -8,9 +8,9 @@ import { db, inArray, schema } from "@sentrello/db";
 import { UNPAGED_MAX } from "@sentrello/db/list-query";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import {
-  type SentrelloEnv,
   attachmentFile,
   deletionsCanBeRestored,
+  type SentrelloEnv,
 } from "@sentrello/module-sdk";
 import { and, eq, like, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -2668,6 +2668,22 @@ test("a record can never link to another organization's records", async () => {
  * another organisation's contact, and that contact's detail screen would then
  * show it to strangers.
  */
+/** The kind is the caller's text, and a plain object answers `constructor`. */
+test("a note cannot attach to a kind every object inherits", async () => {
+  for (const entityType of ["constructor", "__proto__", "toString"]) {
+    const created = await app.request("http://localhost/api/notes", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        entityType,
+        entityId: crypto.randomUUID(),
+        text: "nowhere",
+      }),
+    });
+    expect(created.status).toBe(404);
+  }
+});
+
 test("a note cannot attach to another organization's record", async () => {
   const foreignOrg = await makeOrganization(`intruder-notes-${suffix}`);
   const [theirContact] = await db

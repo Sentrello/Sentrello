@@ -11,193 +11,125 @@
 
 # Terms of Sale
 
-**Effective Date: October 1, 2026**
+**Effective Date: December 5, 2026**
 
-These Terms of Sale govern every purchase from **Sentrello LLC** ("Sentrello",
-"we", "us"). They sit beside the [Terms of Service](service-terms.md) and
-the [Software License Agreement](sla.md), and you accept all three at
-checkout.
-
----
-
-## 1. What is free, and what is sold
-
-**Sentrello Core is free.** It is published under the AGPLv3, and you may run it
-on as many servers as you like, for as long as you like, without paying us
-anything or telling us you exist.
-
-**What is sold** is a subscription:
-
-| | Monthly | Annual |
-|---|---|---|
-| Sentrello Pro | $50 | $550 |
-| Every module, bundled | $100 | $1,100 |
-| A module | $15 – $35 | 11 × the monthly price |
-
-Every price is in United States dollars, per instance, and **not per user**.
-There is no user limit and no per-seat charge: put as many people on the
-instance as the business has. Modules and plugins require Pro; a plugin also
-requires the module it extends.
-
-Prices shown on `sentrello.com` at the moment you buy are the prices that apply.
+These Terms of Sale cover every purchase from **Sentrello LLC** ("Sentrello",
+"we", "us"). They sit beside the [Terms of Service](service-terms.md), and
+the two together are the agreement for any concierge work we do for you.
 
 ---
 
-## 2. Founder pricing
+## 1. What we sell, and what we don't
 
-Anybody who starts a subscription before **23:59 UTC on 31 December 2026** pays
-**40% less, for as long as that subscription stays active**. It is applied at
-checkout as a discount that does not expire, and it is not a trial rate.
+**The software isn't for sale.** Sentrello is free and open source under the
+[AGPLv3](sla.md). Nobody needs to buy anything from us to install it, run
+it or keep it.
 
-Two things to know. It rides the subscription, not the account: if you cancel
-and later start a new one, the new one is at the price list of that day. And it
-carries onto modules you add to that same subscription later.
+**What we sell is the concierge service.** That's us doing the work for you:
+planning the move, installing Sentrello, bringing your data across, training
+the people who'll use it, and writing a module you need that doesn't exist yet.
+Exactly what's in a given job is whatever your quote says.
+
+We sell it ourselves, directly. Nobody else sells it on our behalf.
+
+The first call is free. It commits you to nothing, and plenty of them end with
+nobody buying anything.
 
 ---
 
-## 3. Payment, tax and invoices
+## 2. Quotes
 
-Payments are taken by **Stripe**. We never see your full card number.
+After the call we send a written quote. It says what we'll do, what we won't,
+what it costs, how it's paid and roughly how long it takes.
 
-Tax is calculated by Stripe at checkout from the address and tax identifiers you
-give, and whatever is due is shown to you before you pay.
+A quote is valid for 30 days unless it names another date. Nothing is agreed
+until you accept it in writing, by email or by signing it. Once you do, the
+quote, these Terms of Sale and the Terms of Service are the whole agreement for
+that job.
+
+Want something the quote doesn't cover? Ask, and we'll quote the change before
+we do it. We won't add work, or cost, without your written yes.
+
+---
+
+## 3. Paying
+
+We invoice you as the quote says: up front, in stages, or on completion. Each
+invoice is due within 30 days unless the quote or the invoice says otherwise,
+and it says how to pay. If we take a card, the card is processed by a payment
+provider and we never see the full number.
+
+Prices are in United States dollars unless the quote names another currency.
+
+---
+
+## 4. Tax
 
 **Sentrello LLC is a United States company, registered for tax in the United
-States.** So what you are charged is US tax where US tax applies. We do not add
-Canadian GST or HST, UK VAT or EU VAT, because we are not registered to collect
-them — which means that if you are buying from outside the United States,
-accounting for whatever your own country charges on this purchase is yours to
-do. A business in the UK or the EU can give its VAT number at checkout and
-account for the purchase under the reverse charge; the field is on the payment
-page.
+States.** We charge US tax where it applies. We don't add Canadian GST or HST,
+UK VAT or EU VAT, because we aren't registered to collect them. If you're
+buying from outside the United States, accounting for whatever your own country
+charges on the purchase is yours to do; a business in the UK or the EU will
+usually do that under the reverse charge.
 
-Give an accurate address, and an accurate tax number where you have one. If you
-need something particular on the invoice in order to claim it back, write to
-support@sentrello.com before you buy and we will tell you whether we can put it
-there.
-
-Your invoices and receipts are in your billing portal, reached from the account
-area at any time.
+Need something particular on the invoice to claim it back, such as your tax
+number? Tell us before we invoice and we'll say whether we can put it there.
 
 ---
 
-## 4. Renewals
+## 5. Changing your mind, and refunds
 
-**Subscriptions renew automatically** — monthly on the same day each month, or
-annually on the same date each year — at the then-current price for your plan,
-less any founder discount you hold. We charge the payment method on file.
+You can stop a job at any time by telling us in writing. When you do:
 
-We will email you before an annual renewal. A monthly renewal is charged without
-a reminder, which is what "monthly" means.
+- you pay for the work we've done up to that day, at the rates in the quote;
+- anything you paid in advance for work we haven't started comes back to you;
+- what we've already set up on your server stays there, and it's yours.
 
-You can cancel at any time in the account area, and canceling stops the next
-renewal.
+Apart from that, fees for work we've done aren't refundable. We'll also refund
+a charge that was duplicated, and anything the law requires us to refund and
+doesn't let us contract out of.
 
----
-
-## 5. Canceling, and what happens to the software
-
-Cancel and you keep what you have paid for: **access runs to the end of the
-period already paid**, and there is no pro-rata refund of the unused part.
-
-Changing what you subscribe to mid-period is a different thing from cancelling,
-and it is prorated rather than refunded. Add a module and you are charged for
-the part of the period that remains; remove one and the unused part becomes a
-credit against your next invoice. Switching between monthly and annual billing
-is invoiced immediately for the difference, and the amount is shown to you
-before you confirm it.
-
-You can also **pause** instead of cancelling. The charges stop and the instance
-drops to Sentrello Core from the moment the pause takes effect — there is no
-grace window on a pause, because you asked for it. Nothing is deleted, and
-resuming brings the paid features back.
-
-After that, the instance falls back to Sentrello Core. Paid features stop being
-offered and **no data is deleted** — the records those features created stay in
-your database, on your server, and come back if you subscribe again.
-
-If a payment fails rather than being cancelled, you get **14 days** in which
-everything keeps working while the card is fixed. The product says so on every
-screen inside the app, with the date, to anybody whose role lets them fix it. After 14 days the instance falls back to Core in the same
-way.
+If you think something we did isn't what the quote described, tell us within
+30 days of our finishing it. We'll look, and where we fell short of the quote
+we'll put it right.
 
 ---
 
-## 6. Refunds
+## 6. Late payment
 
-**All fees are non-refundable.** This is not the conventional software refund
-policy and it is deliberate.
-
-There is no refund for:
-
-- changing your mind, at any point, including the first day;
-- a module or plugin bought by mistake, or bought and not set up;
-- unused time on a subscription you cancel;
-- an instance you never installed, or installed and did not like;
-- downtime, on your server or on our license service;
-- a fault in the Software, a bug, a missing feature, or a feature that works
-  differently from the way you expected;
-- the Software not suiting your business, your accountant, your jurisdiction or
-  your hardware.
-
-**We will refund two things:** a charge that was duplicated, which we can see in
-Stripe as plainly as you can; and anything applicable law requires us to refund
-and does not let us contract out of.
-
-Why it is written this way: the Software runs on your infrastructure, we cannot
-take it back, and Sentrello Core is free — so you can run the product, read
-every line of the paid tier's documentation, and see the whole of what you are
-buying before you pay for any of it. If you are unsure, install Core first.
-
-Before you buy, you can: read [every module's
-features](https://sentrello.com/modules/), read [the published documentation](https://docs.sentrello.com),
-and run the Free tier for as long as you like.
+If an invoice is more than 30 days overdue we may pause the work until it's
+paid, after telling you. We won't touch your instance or your data because of
+an unpaid invoice. They're yours either way.
 
 ---
 
-## 7. Changes to prices
+## 7. Chargebacks
 
-We may change the price list. A change never affects a period you have already
-paid for, and for an existing subscription it takes effect at the renewal after
-we tell you — at least 30 days' notice by email for an annual subscription, and
-at least one billing period for a monthly one. If you do not want the new price,
-cancel before that renewal.
-
-A founder discount survives a price change.
+Talk to us first, at **support@sentrello.com**. Most disputes are a duplicate
+charge or a card somebody else in the business used, and both are fixed in
+minutes. If you raise a chargeback without contacting us and it's decided in
+our favor, the payment provider's fees for it are added to what you owe.
 
 ---
 
-## 8. Chargebacks
-
-Talk to us first — **support@sentrello.com** — because most disputes are a
-duplicate charge or a card somebody else in the business used, and both are
-fixed in minutes.
-
-A chargeback raised without contacting us may lead us to suspend the license key while it is
-being investigated, and the fees charged by the payment provider are added to
-what is owed if the dispute is decided in our favor.
-
----
-
-## 9. Partners and resellers
-
-Buying on behalf of a client, or reselling, needs a [Partner
-Agreement](partners.md). Without one, a subscription is for the business
-that bought it, on the instance it was bought for.
-
----
-
-## 10. The commercial floor
+## 8. Liability
 
 Our total liability in connection with any purchase is limited exactly as set
-out in section 10 of the [Terms of Service](service-terms.md): zero, then a
-fees-paid cap if that is unenforceable, then $100. Nothing in these Terms of
-Sale creates a warranty, a service level, or a remedy beyond that.
+out in section 9 of the [Terms of Service](service-terms.md). Nothing in
+these Terms of Sale creates a warranty, a service level or a remedy beyond the
+ones they and the quote state.
 
 ---
 
-## 11. Governing law
+## 9. Changes to these terms
 
-Colorado, United States, and the courts there — as set out in section 14 of the
+We may change these Terms of Sale. A change never affects a quote you've
+already accepted: that job runs on the terms you accepted it under.
+
+---
+
+## 10. Governing law
+
+Colorado, United States, and the courts there, as set out in section 13 of the
 [Terms of Service](service-terms.md), which applies to these Terms of Sale
 in full.

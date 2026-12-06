@@ -7,9 +7,9 @@ import {
 import { and, db, eq, gte, inArray, lte, schema, sql } from "@sentrello/db";
 import { lineTotals, sumCents } from "@sentrello/db/money";
 import {
-  RequestFieldError,
   asFlag,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { demandDay } from "@sentrello/db/timezone";
@@ -26,10 +26,10 @@ import { namesFor } from "./views";
 /**
  * Hours worked, and what becomes of them.
  *
- * The reference tracks time so a report can be run. Ours tracks it so an
- * invoice can be raised, which is why every entry carries a charge as well as
- * a cost, and why `invoiceLineId` is the most important column in the table:
- * it is the only thing standing between a business and charging the same hour
+ * Many tools track time so a report can be run. This one tracks it so an
+ * invoice can be raised, which is why every entry carries a charge as well as a
+ * cost, and why `invoiceLineId` is the most important column in the table: it
+ * is the only thing standing between a business and charging the same hour
  * twice.
  */
 /**
@@ -557,14 +557,14 @@ export function registerTime(ctx: ModuleContext) {
   /**
    * Turning a job's billable hours into an invoice.
    *
-   * The parity table has promised since the module was written that "hours
-   * become invoice lines without being retyped", and the invoicing module's own
-   * comment lists "the project and deal modules" among the callers that send it
-   * lines. Neither was true. Nothing anywhere called
-   * `POST /api/projects/time/invoiced`, so the Ready-to-invoice panel listed
-   * hours it could never clear, and the reachability sweep passed it because a
-   * line in the allow-list said "the module that raises the invoice" — a
-   * plausible story about a module that did not do it.
+   * It was promised from the start that "hours become invoice lines without
+   * being retyped", and the invoicing module's own comment lists "the project
+   * and deal modules" among the callers that send it lines. Neither was true.
+   * Nothing anywhere called `POST /api/projects/time/invoiced`, so the
+   * Ready-to-invoice panel listed hours it could never clear, and the
+   * reachability sweep passed it because a line in the allow-list said "the
+   * module that raises the invoice" — a plausible story about a module that did
+   * not do it.
    *
    * This is the connection the platform is sold on, so it is worth saying how
    * it works. Invoicing is a different module and owns invoices; this raises

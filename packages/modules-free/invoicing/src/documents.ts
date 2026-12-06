@@ -1,29 +1,31 @@
 import { and, db, eq, schema } from "@sentrello/db";
 import {
+  bpToPpm,
   type Discount,
   type DocumentLine,
-  MoneyError,
-  bpToPpm,
   documentTotals,
   lineAmountCents,
+  MoneyError,
 } from "@sentrello/db/money";
 import { ownedIds } from "@sentrello/db/owned";
 import {
   asChoice,
   asIdOrNothing,
+  asList,
   asTextOrNothing,
   asWholeNumberOrNothing,
   fits,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 
 /**
  * Writing an invoice or a quote, and the tax breakdown that goes with it.
  *
- * One path for both, because they are the same document at different moments:
- * a quote is what is being asked for, an invoice is what is owed, and the
- * arithmetic that decides either is identical. The reference keeps two nearly
- * identical services and they have already drifted — its quote totals do not
- * carry the banded tax its invoices do.
+ * One path for both, because they are the same document at different moments: a
+ * quote is what is being asked for, an invoice is what is owed, and the
+ * arithmetic that decides either is identical. Two nearly identical services
+ * drift apart — quote totals that stop carrying the banded tax invoices do is
+ * how it shows.
  *
  * Everything here runs inside the caller's transaction. A document whose lines
  * were written but whose tax bands were not is a document that will report one
@@ -97,6 +99,24 @@ export interface PreparedDocument {
   taxCents: number;
   totalCents: number;
   bands: ReturnType<typeof documentTotals>["bands"];
+}
+
+/**
+ * A document's lines as a request sends them: a list of objects, or a 400
+ * naming the entry. Each line's own fields are read where they are priced.
+ * A `null` among them reached `line.taxDefinitionIds` and was a 500, and a
+ * `lines` that was not a list was taken as "leave the lines as they are".
+ */
+export function readLines(value: unknown): IncomingLine[] {
+  return asList(value, "lines").map((line, i) => {
+    if (typeof line !== "object" || line === null || Array.isArray(line)) {
+      throw new RequestFieldError(
+        `lines[${i}]`,
+        `lines[${i}] has to be a line, an object of its fields`,
+      );
+    }
+    return line as IncomingLine;
+  });
 }
 
 /**
@@ -550,8 +570,6 @@ export function shareToken(): string {
  * job may not import a module. Re-exported so every reader keeps one import
  * and one definition.
  */
-export { creditedAgainst } from "@sentrello/db/documents";
-
 /**
  * Whether this business quotes gross.
  *
@@ -567,4 +585,4 @@ export { creditedAgainst } from "@sentrello/db/documents";
  * second copy of this query is the shape that eventually answers differently
  * from the first.
  */
-export { quotesGross } from "@sentrello/db/documents";
+export { creditedAgainst, quotesGross } from "@sentrello/db/documents";

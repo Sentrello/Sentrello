@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Contact, type LabelledValue, api } from "../lib/api";
+import { api, type Contact, type LabelledValue } from "../lib/api";
 import {
   type CrmSettings,
   PersonSelect,
@@ -11,16 +11,16 @@ import { Icon } from "../lib/icons";
 import { RecordPicker } from "../lib/record-picker";
 import {
   Button,
+  border,
   Card,
   ErrorNote,
   Field,
   Input,
+  muted,
   Page,
   Select,
   Textarea,
   Toolbar,
-  border,
-  muted,
 } from "../lib/ui";
 import { useUnsaved } from "../lib/unsaved";
 
@@ -34,9 +34,9 @@ import { useUnsaved } from "../lib/unsaved";
  * entering somebody with a work and a personal address had to save, reopen
  * and edit.
  *
- * Laid out in the four groups the reference uses — identity, position, the ways
- * to reach them, and everything that is not a field — because that order is
- * the order somebody reads a business card in.
+ * Laid out in four groups — identity, position, the ways to reach them, and
+ * everything that is not a field — because that order is the order somebody
+ * reads a business card in.
  */
 
 const CONTACT_LABELS = ["Work", "Home", "Other"];

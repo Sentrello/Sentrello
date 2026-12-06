@@ -4,16 +4,16 @@ import { api } from "../../lib/api";
 import { roleApi } from "../../lib/auth";
 import { useNavigation, useRecordTitle } from "../../lib/navigation";
 import {
+  activeTab,
   Button,
   Card,
   Empty,
   ErrorNote,
   Loading,
+  muted,
   Page,
   SectionHeading,
   Tabs,
-  activeTab,
-  muted,
 } from "../../lib/ui";
 import { tabFromSearch } from "./person";
 import { Matrix, policyLabel } from "./policy-ui";
@@ -132,7 +132,10 @@ function Permissions({
         roleName: role,
         data: { permission: value },
       });
-      if (res.error) throw new Error(res.error.message ?? "Could not save");
+      if (res.error) {
+        const said = res.error.message ?? "Could not save";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["users-policies"] });

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import * as uiDrift from "./ui-drift";
 import {
   findDroppedNotice,
   findFillAsText,
@@ -9,7 +10,6 @@ import {
   findUnpagedList,
   findUnthemedElevation,
 } from "./ui-drift";
-import * as uiDrift from "./ui-drift";
 
 /**
  * What a screen must not build for itself once a primitive exists for it.

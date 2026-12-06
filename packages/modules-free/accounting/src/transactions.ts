@@ -18,8 +18,8 @@ import {
 import { baseCurrency } from "@sentrello/db/currency";
 import { dayIn } from "@sentrello/db/day";
 import {
-  CORE_ACCOUNTS,
   accountingValues,
+  CORE_ACCOUNTS,
   ensureAccount,
   postJournalEntry,
   reverseJournalEntries,
@@ -27,11 +27,11 @@ import {
 } from "@sentrello/db/ledger";
 import { sumCents } from "@sentrello/db/money";
 import {
-  MOST_A_COLUMN_HOLDS,
-  RequestFieldError,
   asIdOrNothing,
   asTextOrNothing,
   fits,
+  MOST_A_COLUMN_HOLDS,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { dayFrom, demandDate, timezoneFor } from "@sentrello/db/timezone";
@@ -325,9 +325,12 @@ export async function createTransaction(
       amountCents: amountCents as number,
       currency,
       occurredAt,
-      reference: (body.reference as string) ?? null,
-      method: (body.method as string) ?? null,
-      description: ((body.description ?? body.vendor) as string) ?? null,
+      reference: asTextOrNothing(body.reference, "reference"),
+      method: asTextOrNothing(body.method, "method"),
+      description:
+        body.description !== undefined && body.description !== null
+          ? asTextOrNothing(body.description, "description")
+          : asTextOrNothing(body.vendor, "vendor"),
       // Not the body's: a receipt is attached by uploading it, and a key
       // typed in here named any stored file, another business's included.
       // Only against fields this business defined; anything else is dropped
@@ -380,9 +383,9 @@ export function registerTransactions(ctx: ModuleContext) {
       const from = fromParam ? demandDate(fromParam) : undefined;
       const to = toParam ? demandDate(toParam) : undefined;
 
-      // By what it says on the line: "Screwfix", "diesel", the reference off a
-      // statement. Searching in the browser means fetching a year of entries
-      // to look through them.
+      // By what it says on the line: "Screwfix", "diesel", a reference number
+      // off a statement. Searching in the browser means fetching a year of
+      // entries to look through them.
       const q = (c.req.query("q") ?? "").trim();
 
       const where = and(
@@ -674,13 +677,19 @@ export function registerTransactions(ctx: ModuleContext) {
             occurredAt,
             ...(contactId !== undefined ? { contactId } : {}),
             ...(body.reference !== undefined
-              ? { reference: body.reference || null }
+              ? {
+                  reference:
+                    asTextOrNothing(body.reference, "reference") || null,
+                }
               : {}),
             ...(body.method !== undefined
-              ? { method: body.method || null }
+              ? { method: asTextOrNothing(body.method, "method") || null }
               : {}),
             ...(body.description !== undefined
-              ? { description: body.description || null }
+              ? {
+                  description:
+                    asTextOrNothing(body.description, "description") || null,
+                }
               : {}),
           })
           .where(

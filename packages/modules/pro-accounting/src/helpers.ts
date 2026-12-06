@@ -2,8 +2,8 @@ import { and, db, eq, inArray, schema } from "@sentrello/db";
 import { dayIn, dayOf } from "@sentrello/db/day";
 import { RequestFieldError } from "@sentrello/db/request-values";
 import {
-  type Interval,
   anchorFrom,
+  type Interval,
   nextRun,
 } from "@sentrello/db/subscriptions";
 import { dayFrom, timezoneFor } from "@sentrello/db/timezone";

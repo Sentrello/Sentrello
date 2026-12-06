@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "./api";
 import { Icon } from "./icons";
 import type { ColumnState, ListState } from "./list-ui";
-import { Button, ConfirmButton, ErrorNote, Input, Select, muted } from "./ui";
+import { Button, ConfirmButton, ErrorNote, Input, muted, Select } from "./ui";
 
 /**
  * The list's state, named and kept.

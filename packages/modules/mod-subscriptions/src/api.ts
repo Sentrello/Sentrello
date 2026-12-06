@@ -1,12 +1,12 @@
 import type { schema } from "@sentrello/db";
 import { pausingAllowed } from "./settings";
 import {
+  changeTerms,
+  quoteTerms,
   type TermsBody,
   type TermsChanged,
   type TermsQuote,
   type TermsRefusal,
-  changeTerms,
-  quoteTerms,
 } from "./terms";
 
 /**

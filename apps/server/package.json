@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "bun run --hot src/index.ts",
+    "dev": "NODE_ENV=development bun run --hot src/index.ts",
     "start": "bun run src/index.ts"
   },
   "dependencies": {
@@ -34,7 +34,7 @@
     "@sentrello/pro-accounting": "*",
     "@sentrello/pro-core": "*",
     "@sentrello/pro-projects": "*",
-    "hono": "^4.13.5"
+    "hono": "^4.13.23"
   },
   "license": "AGPL-3.0-or-later"
 }

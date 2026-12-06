@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "./api";
-import { Warning, border, formatCount, muted } from "./ui";
+import { border, formatCount, muted, Warning } from "./ui";
 
 /**
  * Choosing one record out of however many a business has.

@@ -12,13 +12,13 @@ import {
 } from "@sentrello/db/orm";
 
 /**
- * Newsletter — rebuilt from the reference into our stack.
+ * Newsletter — rebuilt into our stack.
  *
- * Reverse engineered, not ported. The reference is a whole application: it owns its
- * own users, its own SMTP configuration, its own settings screen and its own
- * public site. Almost none of that belongs in a module here, because the
- * platform already owns identity, email, settings and the public shell. What
- * is left — and it is the actual product — is lists, subscribers, campaigns,
+ * Reverse engineered, not ported. A standalone mailing-list application owns
+ * its own users, its own SMTP configuration, its own settings screen and its
+ * own public site. Almost none of that belongs in a module here, because the
+ * platform already owns identity, email, settings and the public shell. What is
+ * left — and it is the actual product — is lists, subscribers, campaigns,
  * templates, and the counting of what happened to each message.
  *
  * Its own Postgres schema, the way the Shop has one. A module with thirty
@@ -155,9 +155,9 @@ export const subscribers = newsletter.table(
     /**
      * Anything else known about them, as a map.
      *
-     * The reference's `attribs`, and the reason its segmentation works: a
-     * business knows different things about different people, and a fixed set
-     * of columns can only hold what we thought of.
+     * `attribs` is the reason segmentation works: a business knows different
+     * things about different people, and a fixed set of columns can only hold
+     * what we thought of.
      */
     attribs: jsonb("attribs")
       .$type<Record<string, unknown>>()
@@ -222,12 +222,12 @@ export const subscriptions = newsletter.table(
 /**
  * A saved answer to "who, among the people who can be written to".
  *
- * The reference's segmentation is an arbitrary SQL expression typed into a
- * screen and run by the database, and we refused to build that: it is an
- * injection surface, it exposes the schema, and the person who owns a mailing
- * list does not write SQL. This is the honest replacement — a structured
- * definition over the subscriber's own fields and `attribs`, compiled to a
- * parameterised query by `segments.ts`, never by the person typing.
+ * Segmentation as an arbitrary SQL expression, typed into a screen and run by
+ * the database, is what we refused to build: it is an injection surface, it
+ * exposes the schema, and the person who owns a mailing list does not write
+ * SQL. This is the honest replacement — a structured definition over the
+ * subscriber's own fields and `attribs`, compiled to a parameterised query by
+ * `segments.ts`, never by the person typing.
  *
  * A segment only ever narrows. Consent — confirmed on a double opt-in list,
  * not unsubscribed, not blocklisted — is applied outside and after it, so no
@@ -260,11 +260,10 @@ export const segments = newsletter.table(
 /**
  * The wrapper a campaign is sent inside.
  *
- * The reference stores a template and executes it. We store fields and a body,
- * and substitute a fixed, named set of placeholders — see `render.ts`. A
- * template language on a settings screen is a program somebody can write into
- * the mail this business sends, and the reference's own documentation warns
- * about exactly that.
+ * We do not store a template and execute it. We store fields and a body, and
+ * substitute a fixed, named set of placeholders — see `render.ts`. A template
+ * language on a settings screen is a program somebody can write into the mail
+ * this business sends.
  */
 export const templates = newsletter.table(
   "templates",
@@ -562,9 +561,9 @@ export const newsletterSettings = newsletter.table("settings", {
   /**
    * Whether a read or a click is tied to the person who made it.
    *
-   * Off means the counts are kept and the identity is not. The reference calls
-   * this anonymous tracking and it is the setting that lets a business measure
-   * a campaign without keeping a record of who opened what.
+   * Off means the counts are kept and the identity is not. This is often called
+   * anonymous tracking, and it is the setting that lets a business measure a
+   * campaign without keeping a record of who opened what.
    *
    * **This defaulted to `true`, and that was the wrong side of the line.** A
    * new instance recorded which named subscriber opened which campaign from
@@ -593,11 +592,11 @@ export const newsletterSettings = newsletter.table("settings", {
   /**
    * What to do about mail that comes back, per kind.
    *
-   * One rule for all three was wrong and the reference is right to split them.
-   * A soft bounce is a full mailbox and deserves patience; a hard bounce is an
-   * address that does not exist and there is nothing to wait for; a complaint
-   * is somebody pressing "this is spam", which is a legal signal in every
-   * market this sells into and should be acted on the first time.
+   * One rule for all three was wrong, so they are split. A soft bounce is a
+   * full mailbox and deserves patience; a hard bounce is an address that does
+   * not exist and there is nothing to wait for; a complaint is somebody
+   * pressing "this is spam", which is a legal signal in every market this sells
+   * into and should be acted on the first time.
    *
    * Actions: none | unsubscribe | blocklist | delete.
    */

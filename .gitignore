@@ -47,6 +47,9 @@ packages/modules/*/ui/index.css
 dist-ui-types/
 .test-files/
 
+# What `bun run coverage` writes. A report, not source.
+/coverage/
+
 # Bundles built by scripts/build-bundles.sh. The artefact, not the source.
 out/
 

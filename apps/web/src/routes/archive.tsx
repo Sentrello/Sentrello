@@ -8,8 +8,10 @@ import {
   Empty,
   ErrorNote,
   Field,
+  formatDate,
   Input,
   Loading,
+  muted,
   Page,
   Row,
   SectionHeading,
@@ -17,8 +19,6 @@ import {
   StatusBadge,
   Table,
   Toolbar,
-  formatDate,
-  muted,
 } from "../lib/ui";
 
 /**
@@ -375,7 +375,10 @@ function Restore() {
   const send = useMutation({
     mutationFn: async (mode: "inspect" | "restore") => {
       const chosen = file.current?.files?.[0];
-      if (!chosen) throw new Error("choose an archive file first");
+      if (!chosen) {
+        const said = "Choose an archive file first.";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
       const form = new FormData();
       form.set("file", chosen);
       form.set("mode", mode);
@@ -397,8 +400,10 @@ function Restore() {
         summariesRemoved?: number;
         mine?: boolean;
       };
-      if (!res.ok)
-        throw new Error(body.error ?? "that archive could not be read");
+      if (!res.ok) {
+        const said = body.error ?? "That archive could not be read.";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
       return body;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["archive"] }),

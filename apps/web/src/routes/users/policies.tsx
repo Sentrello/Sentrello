@@ -8,9 +8,9 @@ import {
   ErrorNote,
   Field,
   Input,
+  muted,
   Page,
   SectionHeading,
-  muted,
 } from "../../lib/ui";
 import { Matrix, Policies as PolicyTable, policyLabel } from "./policy-ui";
 
@@ -47,7 +47,10 @@ export function Policies() {
   const create = useMutation({
     mutationFn: async () => {
       const res = await roleApi.createRole({ role: name.trim(), permission });
-      if (res.error) throw new Error(res.error.message ?? "Could not create");
+      if (res.error) {
+        const said = res.error.message ?? "Could not create";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
     },
     onSuccess: () => {
       reset();
@@ -58,7 +61,10 @@ export function Policies() {
   const remove = useMutation({
     mutationFn: async (roleName: string) => {
       const res = await roleApi.deleteRole({ roleName });
-      if (res.error) throw new Error(res.error.message ?? "Could not delete");
+      if (res.error) {
+        const said = res.error.message ?? "Could not delete";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["users-policies"] }),
   });

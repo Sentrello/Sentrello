@@ -1,7 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { DEFAULT_BASE_URL, baseUrl, configuredBaseUrl } from "./base-url";
+import {
+  baseUrl,
+  configuredBaseUrl,
+  DEFAULT_BASE_URL,
+  unusableBaseUrl,
+} from "./base-url";
 
 /**
  * Every absolute link names the configured address, never the request's.
@@ -32,6 +37,18 @@ test("unset or empty is null to a job and the sign-in default to a screen", () =
   }
 });
 
+test("an address without a scheme is refused, naming the variable", () => {
+  for (const value of ["example.com", "localhost:3000", "ftp://example.com"]) {
+    const problem = unusableBaseUrl(value);
+    expect(problem).toContain("SENTRELLO_BASE_URL");
+    expect(problem).toContain(value);
+    expect(problem).toContain("https://example.com");
+  }
+  for (const value of [null, "https://books.example", "http://10.0.0.5:3000"]) {
+    expect(unusableBaseUrl(value)).toBeNull();
+  }
+});
+
 /*
  * And nothing goes round it. A reader of the variable outside the helper is a
  * place that can pick its own fallback, and the fallback twelve of them
@@ -56,7 +73,8 @@ test("no source reads the base address, or builds one from the request, except t
   ]) {
     for (const file of new Bun.Glob(pattern).scanSync({ cwd: root })) {
       const path = relative(root, join(root, file));
-      if (/\.test\.tsx?$/.test(path) || ALLOWED.has(path)) continue;
+      // `.alone.ts` is a test too, kept out of the glob only to run by itself.
+      if (/\.(test|alone)\.tsx?$/.test(path) || ALLOWED.has(path)) continue;
       const text = readFileSync(join(root, file), "utf8");
       if (
         text.includes("process.env.SENTRELLO_BASE_URL") ||

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { COMPANY_SIZES, type Company, api } from "../lib/api";
+import { api, COMPANY_SIZES, type Company } from "../lib/api";
 import { useSession } from "../lib/auth";
 import { Avatar } from "../lib/avatar";
 import {
@@ -18,18 +18,18 @@ import {
   FilterGroup,
   FilterPanel,
   FilterToggle,
+  listQueryString,
   Pagination,
   SortMenu,
-  listQueryString,
   useListQuery,
   useListState,
 } from "../lib/list-ui";
 import { RelatedLink, useNavigation, useRecordTitle } from "../lib/navigation";
 import {
   GroupMenu,
+  groupedSections,
   type ListGroup,
   SavedViews,
-  groupedSections,
 } from "../lib/saved-views";
 import { type Task, TaskList } from "../lib/tasks";
 import {
@@ -38,16 +38,16 @@ import {
   Empty,
   ErrorNote,
   Field,
+  formatMoney,
   Input,
   Loading,
+  muted,
   Page,
   PageActions,
   Row,
   SectionHeading,
   Table,
   Toolbar,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 import { CompanyForm } from "./company-form";
 import { HistoryPanel, Notes } from "./contact-detail";
@@ -71,10 +71,10 @@ interface Related {
 /**
  * The companies the business sells to, as cards.
  *
- * The reference shows a grid rather than a table, and it is right to: what somebody
- * wants from this screen is "who are we working with", answered by a logo, a
- * sector, the faces of the people there and how many deals are open. A table
- * of the same information is five columns of text nobody reads.
+ * A grid rather than a table, because what somebody wants from this screen is
+ * "who are we working with", answered by a logo, a sector, the faces of the
+ * people there and how many deals are open. A table of the same information is
+ * five columns of text nobody reads.
  */
 export function Companies() {
   const qc = useQueryClient();

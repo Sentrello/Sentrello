@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { ApiError, COMPANY_SIZES, type Company, api } from "../lib/api";
+import { ApiError, api, COMPANY_SIZES, type Company } from "../lib/api";
 import { postcodeLabel, regionLabel } from "../lib/country-data";
 import {
   type CrmSettings,
@@ -9,21 +9,21 @@ import {
 } from "../lib/crm-settings";
 import { CustomFields } from "../lib/custom-fields";
 import { Icon } from "../lib/icons";
-import { CountrySelect } from "../lib/ui";
 import {
   Button,
+  border,
   Card,
   ConfirmButton,
+  CountrySelect,
   ErrorNote,
   Field,
   Input,
   MenuItem,
+  muted,
   Page,
   Select,
   Textarea,
   Toolbar,
-  border,
-  muted,
 } from "../lib/ui";
 import { useUnsaved } from "../lib/unsaved";
 
@@ -32,8 +32,8 @@ import { useUnsaved } from "../lib/unsaved";
  *
  * Creating one used to ask for a name and a sector, which meant a company was
  * always half-entered and had to be opened and corrected straight afterwards.
- * The groups here are the reference's — who they are, what they do, where they are,
- * and background — because a company record is read in that order.
+ * Grouped as who they are, what they do, where they are, and background,
+ * because a company record is read in that order.
  */
 
 /** Links to anywhere else this company exists. */

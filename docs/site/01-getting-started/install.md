@@ -15,6 +15,11 @@ installs it.
 - A Linux server with **2GB of memory** and 20GB of disk. A small cloud
   instance carries a twenty-person business without complaining.
 - **Docker** or **Podman**. Either works; the installer detects which you have.
+  Docker needs its compose plugin too, and the distribution's `docker.io`
+  doesn't include it. On Ubuntu, `sudo apt install -y docker.io docker-compose-v2`.
+  On Debian 13, `sudo apt install -y docker.io docker-compose`. Debian 12 only
+  packages the old Compose v1, so there, install Docker from Docker's own
+  repository, which includes `docker-compose-plugin`.
 - A **domain name** pointing at the server, if you want it reachable from
   outside your network.
 
@@ -23,20 +28,78 @@ If both are installed, Docker is used by default. To choose Podman instead, set
 `SENTRELLO_ENGINE=podman` before running the installer.
 :::
 
+### Podman on Rocky Linux, AlmaLinux or RHEL
+
+Podman needs `podman-compose` beside it, and on these systems that comes from
+EPEL rather than the base repositories. Turn EPEL on, then install both:
+
+```bash title="on your server"
+sudo dnf install -y epel-release && sudo dnf install -y podman podman-compose
+```
+
+On RHEL itself `epel-release` isn't in the default repositories; enable EPEL
+the way [its documentation](https://docs.fedoraproject.org/en-US/epel/) says.
+
+Podman has no daemon to start containers when the machine boots, so the
+installer turns on `podman-restart.service`, which does. Without it Sentrello
+would sit stopped after every reboot.
+
+Run the installer as root and Podman runs rootful. Run it as an ordinary user
+and it runs rootless, under that user. The installer maps your user into the
+container and turns on lingering (`loginctl enable-linger`), so the instance
+keeps running after you log out and starts again at boot. It asks for `sudo`
+only for what your account can't do itself.
+
 ## Install it
 
 ```bash title="on your server"
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+V=2.0.0-rc.6
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
+
+Every release carries its own `install.sh`, and that copy installs the
+release it came from, so the version in the address is the one you get. 2.0
+is in release candidates for now, and GitHub's "latest" link skips those,
+which is why the command names one.
+
+Before it pulls or writes anything, the installer checks that the version is
+a published release, the same way `sentrello update` does. If it isn't, or
+GitHub can't be reached to ask, it stops and tells you which.
 
 The installer asks two things: the domain this instance will answer on, and an
 administrator email address. Then it does the rest by itself. Images come
 down, the database is sized for the machine it is on, migrations run, and the
 whole thing starts.
 
+### Answering ahead of time
+
+Set any of these in front of `bash` and the installer takes it instead of
+asking. That's how you install from cloud-init or a script, with nobody there
+to answer:
+
+| Variable | What it sets | Left out |
+|---|---|---|
+| `SENTRELLO_VERSION` | The release to install, such as `2.0.0-rc.6` | The release the installer came from |
+| `SENTRELLO_DOMAIN` | The domain the instance answers on, such as `books.example.com`, without `https://` | Asked. With no terminal, the server's own hostname |
+| `SENTRELLO_ADMIN_EMAIL` | The administrator's email address | Asked. With no terminal, the install stops and names this variable |
+
+```bash title="with nobody at the keyboard"
+V=2.0.0-rc.6
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh \
+  | SENTRELLO_DOMAIN=books.example.com \
+    SENTRELLO_ADMIN_EMAIL=you@example.com bash
+```
+
 When it finishes it prints a **setup token**. You need that token once, on the
 first screen. It proves you are the person who installed this, which is what
 stops whoever finds the address before you from claiming the instance.
+
+Putting an instance together without the installer? Set
+`SENTRELLO_SETUP_TOKEN` in its environment to a long random value yourself.
+Without one, the first screen refuses to create the owner account and tells
+you which setting is missing. The only exception is a development copy, run with `bun run dev` or the test
+suite, whose `SENTRELLO_BASE_URL` is a `localhost` address. A server started
+any other way needs the token, even on `localhost`.
 
 ## Put TLS in front of it
 

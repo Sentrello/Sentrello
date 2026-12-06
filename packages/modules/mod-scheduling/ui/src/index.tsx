@@ -214,10 +214,9 @@ interface Settings {
 /**
  * The diary, in the four states a business actually asks about.
  *
- * The reference splits its bookings the same way, and the reason is that
- * "upcoming" and "needs confirming" are different jobs: one is what to prepare
- * for, the other is a queue of things waiting on somebody. One list sorted by
- * date answers neither without reading every row.
+ * Split that way because "upcoming" and "needs confirming" are different jobs:
+ * one is what to prepare for, the other is a queue of things waiting on
+ * somebody. One list sorted by date answers neither without reading every row.
  */
 const DIARY_TABS = [
   { id: "upcoming", label: "Upcoming" },
@@ -1643,7 +1642,7 @@ function Services() {
               </div>
               <div className="flex flex-wrap items-center gap-(--gap-toolbar) text-xs">
                 {/* On or off the public page, which is the switch a business
-                    reaches for most and the one the reference puts on the row. */}
+                    reaches for most, so it sits on the row. */}
                 <label className="flex items-center gap-(--gap-toolbar)">
                   <input
                     type="checkbox"

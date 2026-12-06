@@ -1,14 +1,17 @@
 # Running Sentrello yourself
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+V=2.0.0-rc.6
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 
 The installer asks two questions, the domain and an administrator email, then
 generates its own database password and signing secrets, starts PostgreSQL and
 the app, and runs the migrations. It prints a **setup token** at the end — the
 first screen asks for it, which is what stops somebody who finds your address
-before you do from claiming your instance.
+before you do from claiming your instance. Built by hand instead, an instance
+needs `SENTRELLO_SETUP_TOKEN` set in its environment, or it refuses to be
+claimed.
 
 The app listens on `127.0.0.1:3000`. It is deliberately not exposed, and **the
 installer does not set up a reverse proxy or TLS for you** — putting those in
@@ -58,9 +61,11 @@ and the second is the one people are missing:
 | Docker | a **Compose v2 plugin** — package name differs, see below | `docker compose version` |
 | Podman | a compose provider — `podman-compose`, or a `docker-compose` binary for `podman compose` to hand the file to | `podman compose version` |
 
-`docker` on its own is not enough. The installer checks for the plugin and
-stops with `docker compose plugin is required` rather than failing halfway
-through, but it is quicker to install it first.
+`docker` on its own is not enough, and the distribution's `docker.io` doesn't
+bring the plugin with it: install `docker-compose-v2` on Ubuntu, or
+`docker-compose` on Debian 13 (Debian 12's is the old v1). The
+installer checks for the plugin and stops with the command to run rather than
+failing halfway through, but it is quicker to install it first.
 
 **The package is named differently depending on where you get Docker**, which
 is the part that catches people out:
@@ -118,7 +123,8 @@ it out of `/opt` entirely, set the directory yourself and no privileges are
 needed at all:
 
 ```bash
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | SENTRELLO_HOME=~/sentrello bash
+V=2.0.0-rc.6
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | SENTRELLO_HOME=~/sentrello bash
 ```
 
 Running the whole thing as root works and is what most single-purpose servers

@@ -12,7 +12,7 @@ import {
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { DEFAULT_THRESHOLD, cluster as clusterKeywords } from "./clustering";
+import { cluster as clusterKeywords, DEFAULT_THRESHOLD } from "./clustering";
 import { refuseUnwritable } from "./helpers";
 import { ownedProject } from "./projects";
 import { keywords, rankings } from "./schema";

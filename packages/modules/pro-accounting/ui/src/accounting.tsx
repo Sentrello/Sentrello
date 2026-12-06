@@ -1119,7 +1119,7 @@ export function Bills() {
        * What the list can be asked.
        *
        * A business looking for a bill has the supplier's own paper in front
-       * of it, so search reads the reference and the note; the rest is the
+       * of it, so search reads its `reference` and the note; the rest is the
        * same rail every other list screen has had for months.
        */}
       <Toolbar>
@@ -1570,9 +1570,9 @@ function BankFeeds() {
         { method: "POST", body: JSON.stringify({ provider }) },
       );
       if (!start.url) {
-        throw new Error(
-          "that provider needs its own window, which this screen cannot open yet",
-        );
+        const said =
+          "That provider needs its own window, which this screen cannot open yet.";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
       /*
         Their page, in this tab.
@@ -1989,7 +1989,10 @@ export function Banking() {
 
   const importCsv = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error("choose a file first");
+      if (!file) {
+        const said = "Choose a file first.";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
       const account = importAccountId
         ? `&bankAccountId=${encodeURIComponent(importAccountId)}`
         : "";
@@ -5954,13 +5957,7 @@ function Figure({
   );
 }
 
-function Breakdown({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: AccountTotal[];
-}) {
+function Breakdown({ title, rows }: { title: string; rows: AccountTotal[] }) {
   if (rows.length === 0) {
     return (
       <p className="mb-2 text-sm" style={muted}>

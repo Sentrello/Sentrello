@@ -1,5 +1,5 @@
-import { and, db, eq, inArray, schema } from "@sentrello/db";
 import type { DbTx } from "@sentrello/db";
+import { and, db, eq, inArray, schema } from "@sentrello/db";
 
 /**
  * What goes when a contact, a company or a deal goes.

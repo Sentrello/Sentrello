@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Contact, api, hasModule, may } from "../lib/api";
+import { api, type Contact, hasModule, may } from "../lib/api";
 import { isDecided, useCrmSettings } from "../lib/crm-settings";
 import { CustomValues } from "../lib/custom-fields";
 import { Icon } from "../lib/icons";
@@ -13,26 +13,26 @@ import {
 import { RelatedLink, useNavigation, useRecordTitle } from "../lib/navigation";
 import { TagChips } from "../lib/tags";
 import { TaskList } from "../lib/tasks";
-import { type TimelineEntry, mergeTimeline } from "../lib/timeline";
+import { mergeTimeline, type TimelineEntry } from "../lib/timeline";
 import {
   Button,
+  border,
   Card,
   ConfirmButton,
   Empty,
   ErrorNote,
   Field,
+  formatDate,
+  formatMoney,
   Input,
   Loading,
+  muted,
   Page,
   REFUSED,
   SectionHeading,
   Select,
   Textarea,
   Toolbar,
-  border,
-  formatDate,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 import { ContactForm } from "./contact-form";
 import { StatusLabel } from "./contacts";
@@ -167,10 +167,12 @@ function Attach({ noteId, onDone }: { noteId: string; onDone: () => void }) {
         credentials: "same-origin",
       });
       if (!res.ok) {
-        throw new Error(
+        // ErrorNote shows only what is on `serverMessage`; a plain Error
+        // is drawn as "Something went wrong" and the reason is lost.
+        const said =
           ((await res.json().catch(() => ({}))) as { error?: string }).error ??
-            "That file could not be attached.",
-        );
+          "That file could not be attached.";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
     },
     onSuccess: onDone,
@@ -355,7 +357,8 @@ export function Notes({
                 </ul>
               ) : null}
 
-              <p
+              {/* A div: the Delete below opens a <dialog>, which a <p> cannot hold. */}
+              <div
                 className="mt-(--gap-tight) flex items-center gap-(--gap-toolbar) text-xs"
                 style={muted}
               >
@@ -389,7 +392,7 @@ export function Notes({
                 >
                   Delete
                 </ConfirmButton>
-              </p>
+              </div>
             </div>
           ))
         )}

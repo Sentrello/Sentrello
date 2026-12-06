@@ -7,31 +7,29 @@ import { RelatedLink, useNavigation, useRecordTitle } from "../lib/navigation";
 import { type TagChip, TagChips } from "../lib/tags";
 import {
   Button,
+  border,
   Card,
   Empty,
   ErrorNote,
   Field,
+  formatDate,
+  formatMoney,
   Input,
   Loading,
+  muted,
   Row,
   SectionHeading,
   Select,
   Table,
-  border,
-  formatDate,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 
 /**
  * One invoice, and everything that has happened to it.
  *
- * The reference puts three things on this screen and it is right about all
- * three: the document as the customer will see it, the money against it, and
- * the actions that make sense from here. What it does not do — and neither
- * does this — is let somebody quietly edit an invoice that has been issued.
- * That is a void or a credit note, because an issued document is a thing that
- * happened.
+ * Three things on this screen: the document as the customer will see it, the
+ * money against it, and the actions that make sense from here. What it does not
+ * do is let somebody quietly edit an invoice that has been issued. That is a
+ * void or a credit note, because an issued document is a thing that happened.
  */
 
 interface Detail {
@@ -179,6 +177,8 @@ export function InvoiceDetail() {
       ]);
       return { en16931, peppol, xrechnung };
     },
+    // Without it, a screen with no invoice asked about `/invoices/undefined`.
+    enabled: Boolean(id),
   });
 
   /*

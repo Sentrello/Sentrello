@@ -146,8 +146,8 @@ function kindOf(mime: string | null): string {
 /**
  * A glyph per kind, drawn rather than fetched.
  *
- * The reference uses an icon font. A bundle customers download should not
- * carry one for eight shapes, and a letter in a tinted square is legible at
+ * Not an icon font: a bundle customers download should not carry one for
+ * eight shapes, and a letter in a tinted square is legible at
  * every size a file tile is ever drawn at.
  *
  * **The tint is the background, never the ink.** Drawing the letters in the
@@ -241,7 +241,7 @@ function Glyph({ kind, large }: { kind: string; large?: boolean }) {
 /**
  * The file store, in the shape of a file manager.
  *
- * Rebuilt against the reference on 2026-08-28. It was a table with three buttons
+ * Rebuilt on 2026-08-28. It was a table with three buttons
  * on every row, which is a spreadsheet of files rather than somewhere to keep
  * them: what a person does with files is look at them, pick some, and do one
  * thing to the lot.
@@ -251,7 +251,7 @@ function Glyph({ kind, large }: { kind: string; large?: boolean }) {
  * chosen. Dropping files anywhere on the listing uploads them into the folder
  * being looked at.
  *
- * Expiry stays, because it is ours rather than the reference's: a business
+ * Expiry stays, though a file manager rarely has one: a business
  * that needs to know when its public liability certificate lapses also needs
  * somewhere to put the lease.
  */
@@ -333,9 +333,11 @@ function Documents() {
           await api(`/api/documents/${id}`, { method: "DELETE" });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} deleted, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${ids.length} deleted, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -353,9 +355,11 @@ function Documents() {
           });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} copied, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${ids.length} copied, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -381,7 +385,10 @@ function Documents() {
           body: form,
           credentials: "include",
         });
-        if (!res.ok) throw new Error(`${file.name} could not be uploaded`);
+        if (!res.ok) {
+          const said = `${file.name} could not be uploaded`;
+          throw Object.assign(new Error(said), { serverMessage: said });
+        }
       }
     },
     onSuccess: refresh,
@@ -414,6 +421,7 @@ function Documents() {
   return (
     /* A drop target is not a control: the Upload button beside it is the
        keyboard path, and dragging is an addition rather than the only way in. */
+    // biome-ignore lint/a11y/noStaticElementInteractions: a drop target; the Upload button beside it is the keyboard path
     <div
       className={`flex flex-col gap-(--gap-stack) ${
         dropping
@@ -933,14 +941,8 @@ function CustomerPicker({
   );
 }
 
-/** Renaming, which the reference does in place and this does in a row. */
-function Rename({
-  document,
-  onDone,
-}: {
-  document: Doc;
-  onDone: () => void;
-}) {
+/** Renaming, in a row of its own rather than in place, because it sets the contact too. */
+function Rename({ document, onDone }: { document: Doc; onDone: () => void }) {
   const [name, setName] = useState(document.name);
   const [contactId, setContactId] = useState(document.contactId ?? "");
   const save = useMutation({
@@ -1014,9 +1016,11 @@ function MoveTo({ ids, onDone }: { ids: string[]; onDone: () => void }) {
           });
           done += 1;
         } catch (err) {
-          throw new Error(
-            `${done} of ${ids.length} moved, then: ${(err as Error).message}`,
-          );
+          // A plain Error is drawn as "Something went wrong", which hid the
+          // count; ErrorNote prints what is on `serverMessage`. Never `message`:
+          // on a bare 500 that is the request's log line.
+          const said = `${done} of ${ids.length} moved, then: ${(err as { serverMessage?: string }).serverMessage ?? "the next one failed"}`;
+          throw Object.assign(new Error(said), { serverMessage: said });
         }
       }
     },
@@ -1117,7 +1121,10 @@ function Upload({
   const send = useMutation({
     mutationFn: async () => {
       const file = fileRef.current?.files?.[0];
-      if (!file) throw new Error("Choose a file first");
+      if (!file) {
+        const said = "Choose a file first";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
 
       // Multipart, not JSON: the file goes to the instance's own disk, so
       // there is no object storage to sign a URL against.
@@ -1136,7 +1143,8 @@ function Upload({
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? "That did not upload");
+        const said = body.error ?? "That did not upload";
+        throw Object.assign(new Error(said), { serverMessage: said });
       }
       return res.json();
     },
@@ -1221,13 +1229,7 @@ interface VersionRow {
  * kept, for up to a year — versions are the customer's own disk, and history
  * that grows for ever is a disk that fills.
  */
-function Versions({
-  doc,
-  onRestored,
-}: {
-  doc: Doc;
-  onRestored: () => void;
-}) {
+function Versions({ doc, onRestored }: { doc: Doc; onRestored: () => void }) {
   const qc = useQueryClient();
   const versions = useQuery({
     queryKey: ["documents", "versions", doc.id],

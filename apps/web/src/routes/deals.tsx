@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Tag, api } from "../lib/api";
+import { api, type Tag } from "../lib/api";
 import { useSession } from "../lib/auth";
 import { Avatar } from "../lib/avatar";
 import {
@@ -25,18 +25,18 @@ import {
   Card,
   ErrorNote,
   Field,
+  formatCount,
+  formatDate,
+  formatMoney,
   Input,
   Loading,
   MenuItem,
+  muted,
   Page,
   PageActions,
   RowMenu,
   Select,
   Toolbar,
-  formatCount,
-  formatDate,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 
 /**
@@ -268,6 +268,7 @@ function Column({
   const total = deals.reduce((sum, d) => sum + d.amountCents, 0);
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: a drop target; keyboard users get the stage select on each card
     <div
       className="flex w-64 shrink-0 flex-col rounded-lg border border-line p-2"
       style={{ background: "var(--surface)" }}
@@ -289,6 +290,7 @@ function Column({
 
       <div className="flex flex-col gap-(--gap-toolbar)">
         {deals.map((d, index) => (
+          // biome-ignore lint/a11y/noStaticElementInteractions: dragging is an addition; keyboard users get the stage select on each card
           <div
             key={d.id}
             draggable
@@ -584,7 +586,7 @@ export function Deals() {
           }
         >
           <option value="">Everybody's deals</option>
-          {myId ? <option value={myId}>Companies I manage</option> : null}
+          {myId ? <option value={myId}>Deals I manage</option> : null}
           {managers
             .filter((manager) => manager.userId !== myId)
             .map((manager) => (

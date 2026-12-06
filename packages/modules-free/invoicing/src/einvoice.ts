@@ -142,9 +142,9 @@ export interface EInvoiceInput {
   seller: Party;
   buyer: Party;
   /**
-   * BT-10 — the reference the customer files invoices by. The Peppol network
-   * refuses a document without one (or an order reference), and a German
-   * public body's Leitweg-ID travels in this field.
+   * BT-10 — the buyer's own reference, which the customer files invoices by.
+   * The Peppol network refuses a document without one (or an order reference),
+   * and a German public body's Leitweg-ID travels in this field.
    */
   buyerReference?: string | null;
   /** BT-20 — "30 days net", or whatever the business writes. */
@@ -277,7 +277,10 @@ function unitCode(unit: string): string {
   const raw = unit.trim();
   if (!raw) return "EA";
   if (/^[A-Z0-9]{2,3}$/.test(raw)) return raw;
-  return UNIT_CODES[raw.toLowerCase()] ?? "C62";
+  const key = raw.toLowerCase();
+  return (
+    (Object.hasOwn(UNIT_CODES, key) ? UNIT_CODES[key] : undefined) ?? "C62"
+  );
 }
 
 /** An IBAN as the wire wants it: no spaces, upper case. Null when absent. */

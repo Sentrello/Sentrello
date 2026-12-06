@@ -1,23 +1,23 @@
 import { afterAll, expect, test } from "bun:test";
+import type { RegisteredRetention } from "@sentrello/module-sdk";
 import {
-  STATUTORY_TABLES,
   addRetention,
   classifySchema,
   clearRetention,
   declareClassification,
   isStatutoryTable,
   retentionPolicies,
+  STATUTORY_TABLES,
   schemaTableNames,
 } from "@sentrello/module-sdk";
-import type { RegisteredRetention } from "@sentrello/module-sdk";
 import { eq, getTableColumns, getTableName, isTable, like } from "drizzle-orm";
 import { db } from "./client";
 import { redactPayloads } from "./erasure";
 import { RECORD_EVENT_PAYLOADS } from "./record-events";
 import {
-  NON_STATUTORY_TABLES,
   forgetRetentionSweep,
   lastRetentionSweep,
+  NON_STATUTORY_TABLES,
   retentionBacklog,
   sweepAllRetention,
   sweepRetention,

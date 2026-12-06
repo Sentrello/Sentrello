@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   findViolations,
   isExcludedPath,
@@ -158,6 +159,17 @@ describe("refuses a tooling tag", () => {
   });
   test("its terse-mode label", () => {
     expect(findViolations(`${"cave" + "man"} mode on`)).toHaveLength(1);
+  });
+  test("a comment that opens with the generic shortcut marker", () => {
+    expect(
+      findViolations("    // shortcut: only name and type are checked"),
+    ).toHaveLength(1);
+    expect(findViolations(" * Shortcut: one request per row")).toHaveLength(1);
+    expect(findViolations("# shortcut: no retry yet")).toHaveLength(1);
+  });
+  test("a keyboard shortcut in prose is not a tag", () => {
+    expect(findViolations("Press the keyboard shortcut: Ctrl+K")).toEqual([]);
+    expect(findViolations("// Known limit: per-process only")).toEqual([]);
   });
   test("the hair tie, without the colon, is a product", () => {
     expect(findViolations(`a velvet ${MARK} holder, in stock`)).toEqual([]);
@@ -561,7 +573,10 @@ test("the instructions file itself is still exempt, by path", () => {
  * checks the mechanism rather than the contents.
  */
 describe("refuses a named reference product", () => {
-  const listPath = `${tmpdir()}/trace-guard-reference-names-${Date.now()}.txt`;
+  const listPath = join(
+    mkdtempSync(join(tmpdir(), "trace-guard-")),
+    "reference-names.txt",
+  );
   writeFileSync(
     listPath,
     "# invented, every one\nQuellstone\nMarrowbight\nfen\n=Ninety\n",
@@ -657,7 +672,6 @@ describe("refuses a named reference product", () => {
 
   test("with no list configured the check is silent", () => {
     process.env.SENTRELLO_REFERENCE_NAMES = undefined;
-    // biome-ignore lint/performance/noDelete: the guard reads absence, not "undefined"
     delete process.env.SENTRELLO_REFERENCE_NAMES;
     expect(findViolations("modelled on Quellstone's deal pipeline")).toEqual(
       [],

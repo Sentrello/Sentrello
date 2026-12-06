@@ -13,27 +13,27 @@ import { and, asc, db, desc, eq, schema, sql } from "@sentrello/db";
 import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { ownedIdOrNothing } from "@sentrello/db/owned";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asTextOrNothing,
   asWholeNumberOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
+import type { RouteContext } from "@sentrello/module-sdk";
 import {
-  MARKETING_OPT_OUT,
   defineModule,
+  MARKETING_OPT_OUT,
   publicBodyLimit,
   secrets,
 } from "@sentrello/module-sdk";
-import type { RouteContext } from "@sentrello/module-sdk";
 import { registerNewsletterAccountSection } from "./account-section";
 import { recordBounce, registerBounceWebhook } from "./bounces";
 import { registerCampaigns } from "./campaigns";
 import { registerNewsletterForms } from "./forms";
 import { asTotal } from "./helpers";
 import { registerImport } from "./import";
-import { UUID, registerLists } from "./lists";
+import { registerLists, UUID } from "./lists";
 import { registerMaintenance, runDueVacuums } from "./maintenance";
 import { registerNewsletterOnboarding } from "./onboarding";
 import { registerNewsletterPersonalData } from "./personal-data";
@@ -44,8 +44,8 @@ import {
   bounces,
   campaignClicks,
   campaignMessages,
-  campaignViews,
   campaigns,
+  campaignViews,
   lists,
   newsletterSettings,
   subscribers,
@@ -61,7 +61,7 @@ import { registerTransactional } from "./transactional";
  * Newsletter — rebuilt into our
  * stack. Reverse engineered, not ported.
  *
- * The reference is a whole application. It owns its own users, its own SMTP
+ * A standalone mailing-list application owns its own users, its own SMTP
  * servers, its own settings and its own public site, and almost none of that
  * belongs in a module here — the platform already owns identity, email,
  * settings and the shell. What is left is the product itself: lists,
@@ -71,11 +71,11 @@ import { registerTransactional } from "./transactional";
  * Two deliberate divergences, each written down beside the code that makes
  * them:
  *
- * - **No template language.** The reference executes a full template language, and
- *   its own documentation warns this is Turing-complete and that template
- *   permissions should go only to trusted users. Ours substitutes a fixed set
- *   of named placeholders and escapes every value. See `render.ts`.
- * - **No SQL segmentation.** Its signature feature is an arbitrary SQL
+ * - **No template language.** Standalone tools often execute a full template
+ *   language, which is Turing-complete, so template permissions can go only to
+ *   trusted users. Ours substitutes a fixed set of named placeholders and
+ *   escapes every value. See `render.ts`.
+ * - **No SQL segmentation.** Some tools' signature feature is an arbitrary SQL
  *   expression over the subscriber table. That is a query somebody types into
  *   a screen and the database runs. Ours is a segment builder over the
  *   subscriber's fields and `attribs`, compiled to a parameterised query in
@@ -160,10 +160,10 @@ export default defineModule({
     /**
      * Its pages, as pages.
      *
-     * The reference's own sidebar is Dashboard, Lists, Subscribers, Campaigns
-     * and Templates, and it is right about that: they are five different jobs.
-     * A single screen with tabs would put a campaign editor and a list of
-     * forty thousand addresses behind the same door.
+     * The sidebar is Dashboard, Lists, Subscribers, Campaigns and Templates
+     * because they are five different jobs. A single screen with tabs would put
+     * a campaign editor and a list of forty thousand addresses behind the same
+     * door.
      */
     for (const page of [
       { id: "newsletter-dashboard", label: "Dashboard", icon: "gauge" },
@@ -509,10 +509,9 @@ export default defineModule({
         /**
          * Subscribers on no list at all.
          *
-         * The reference calls them orphans and it is right to surface them: a
-         * person who is on nothing receives nothing, and a business that
-         * imported a spreadsheet without choosing a list has a book full of
-         * them and no way to notice.
+         * Also called orphans, and worth surfacing: a person who is on nothing
+         * receives nothing, and a business that imported a spreadsheet without
+         * choosing a list has a book full of them and no way to notice.
          */
         const [orphaned] = await db
           .select({ total: sql<number>`count(*)::int` })

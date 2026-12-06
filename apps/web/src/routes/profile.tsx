@@ -9,15 +9,15 @@ import {
   Card,
   ErrorNote,
   Field,
+  formatDate,
   Input,
   Loading,
+  muted,
   Page,
   SectionHeading,
   Select,
   Toolbar,
   Warning,
-  formatDate,
-  muted,
 } from "../lib/ui";
 
 /**
@@ -486,7 +486,11 @@ function Sessions({
  * authenticator on the same machine they are reading this on has no camera to
  * point at their own screen.
  */
-function TwoFactor() {
+/**
+ * `onEnabled` lets a screen that exists only to get this done move on once it
+ * is: the shell a required factor shut out needs a fresh start to open.
+ */
+export function TwoFactor({ onEnabled }: { onEnabled?: () => void } = {}) {
   const session = useSession();
   const enabled = Boolean(
     (session.data?.user as { twoFactorEnabled?: boolean } | undefined)
@@ -518,16 +522,17 @@ function TwoFactor() {
     const { data, error } = await authClient.twoFactor.enable({ password });
     setBusy(false);
     setPassword("");
-    if (error) {
-      setError(error.message ?? "That did not work");
+    // Only an authenticator-app answer carries the URI and backup codes; an
+    // "otp" one (a code by email) has nothing for this screen to show.
+    if (error || data?.method !== "totp") {
+      setError(error?.message ?? "That did not work");
       return;
     }
     // The URI is what the QR encodes; the secret inside it is what somebody
     // types when they are setting the app up on this very machine.
-    const totpUri = data?.totpURI ?? "";
-    setUri(totpUri);
-    setSecret(new URL(totpUri).searchParams.get("secret"));
-    setBackupCodes(data?.backupCodes ?? []);
+    setUri(data.totpURI);
+    setSecret(new URL(data.totpURI).searchParams.get("secret"));
+    setBackupCodes(data.backupCodes);
   }
 
   async function confirm() {
@@ -545,6 +550,7 @@ function TwoFactor() {
     setSecret(null);
     setUri(null);
     session.refetch?.();
+    onEnabled?.();
   }
 
   async function turnOff() {

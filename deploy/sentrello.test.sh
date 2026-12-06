@@ -64,9 +64,21 @@ EOF
 for a in "\$@"; do
   [ "\$a" = "pg_dump" ] && { echo "-- a dump"; exit 0; }
 done
+# A restore pipes the dump into psql. Read it, as psql would, or gzip on the
+# other end of the pipe can die of SIGPIPE and fail the restore by chance.
+case " \$* " in
+  *" psql "*) case " \$* " in *" -c "*) ;; *) cat >/dev/null ;; esac ;;
+esac
+# The app container's image: \$IMAGE_VERSION, when a test gives it one, is
+# the version baked into it; unset, there is no container.
 case "\$1" in
-  pull) echo "\$2" >> "$PULLED" ;;
-  compose) ;;
+  pull) [ -n "\${PULL_EXIT:-}" ] && exit "\$PULL_EXIT"; echo "\$2" >> "$PULLED" ;;
+  compose)
+    case " \$* " in
+      *" ps -aq app "*) [ -n "\${IMAGE_VERSION:-}" ] && echo app-container ;;
+    esac ;;
+  inspect)
+    [ -n "\${IMAGE_VERSION:-}" ] && printf 'PATH=/usr/bin\nSENTRELLO_VERSION=%s\n' "\$IMAGE_VERSION" ;;
   *) ;;
 esac
 exit 0
@@ -78,20 +90,50 @@ EOF
   # used to end the whole command. A fake that always succeeds would have
   # proved nothing. \$HEALTH lets a test say the instance never came back,
   # which is the case \`update\` used to call "done".
+  #
+  # Asked for its \`-w '%{http_code}'\`, it answers as a real one would: 404
+  # for a release with no checksums.txt (\$SUMS=none), 000 for a host it
+  # can't reach (\$SUMS=down) and 502 for GitHub having a bad minute
+  # (\$SUMS=busy).
   cat > "$HOME_DIR/bin/curl" <<EOF
 #!/bin/sh
-out=""; prev=""; url=""
+out=""; prev=""; url=""; w=""
 for a in "\$@"; do
   [ "\$prev" = "-o" ] && out="\$a"
+  [ "\$prev" = "-w" ] && w=1
   case "\$a" in http*) url="\$a" ;; esac
   prev="\$a"
 done
 echo "\$url" >> "$URLS"
+case "\$url:\${SUMS:-good}" in
+  */download/*:down) [ -n "\$w" ] && printf 000; exit 7 ;;
+  */download/*:busy) [ -n "\$w" ] && printf 502; exit 22 ;;
+esac
 case "\$url" in
   *healthz*) printf '%s' "\${HEALTH:-{\"status\":\"ok\",\"version\":\"0.0.0\"}}"; exit 0 ;;
   *api.github.com*)
     if [ -z "\${ANSWER:-}" ]; then exit 22; fi
     printf '{\n  "tag_name": "v%s"\n}\n' "\$ANSWER"
+    exit 0 ;;
+  # The bundle, standing for whoever signed it: the release workflow on main
+  # unless \$SIGNED_BY names another identity.
+  */checksums.txt.sigstore.json)
+    [ -n "\$out" ] && printf '%s' "\${SIGNED_BY:-https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main}" > "\$out"
+    exit 0 ;;
+  # The release's checksums: right by default, and wrong, short of an entry,
+  # absent, for another release or naming none when \$SUMS says so. The first
+  # line names the release the URL asked for, as release.yml writes it.
+  */checksums.txt)
+    if [ "\${SUMS:-good}" = none ]; then [ -n "\$w" ] && printf 404; exit 22; fi
+    sum="\$(printf '#!/bin/sh\nexit 0\n' | sha256sum | cut -d' ' -f1)"
+    [ "\${SUMS:-good}" = bad ] && sum=0000000000000000000000000000000000000000000000000000000000000000
+    ver="\$(printf '%s' "\$url" | sed -n 's|.*/download/v\([^/]*\)/checksums.txt\$|\1|p')"
+    [ "\${SUMS:-good}" = other ] && ver=0.4.9
+    {
+      [ "\${SUMS:-good}" = unnamed ] || printf '# sentrello %s\n' "\$ver"
+      [ "\${SUMS:-good}" = missing ] || printf '%s  sentrello\n%s  update-agent.sh\n' "\$sum" "\$sum"
+      printf '%s  sentrello_0.5.0.sbom.spdx.json\n' "\$sum"
+    } > "\$out"
     exit 0 ;;
   */download/*)
     [ -n "\$out" ] && printf '#!/bin/sh\nexit 0\n' > "\$out"
@@ -104,13 +146,32 @@ EOF
   # nothing at all here.
   printf '#!/bin/sh\nexit 0\n' > "$HOME_DIR/bin/sleep"
 
-  chmod +x "$HOME_DIR/bin/docker" "$HOME_DIR/bin/curl" "$HOME_DIR/bin/sleep"
+  # cosign: records what it was asked, and passes only when the identity it
+  # was told to expect is exactly the one in the bundle, as the real one does.
+  # \$COSIGN_EXIT fails it outright.
+  cat > "$HOME_DIR/bin/cosign" <<EOF
+#!/bin/sh
+echo "\$*" >> "$HOME_DIR/cosigned"
+[ -n "\${COSIGN_EXIT:-}" ] && exit "\$COSIGN_EXIT"
+bundle=""; want=""; prev=""
+for a in "\$@"; do
+  [ "\$prev" = "--bundle" ] && bundle="\$a"
+  [ "\$prev" = "--certificate-identity" ] && want="\$a"
+  prev="\$a"
+done
+[ -n "\$want" ] && [ "\$(cat "\$bundle")" = "\$want" ]
+EOF
+  SUMS=""; COSIGN_EXIT=""; SIGNED_BY=""
+
+  chmod +x "$HOME_DIR/bin/docker" "$HOME_DIR/bin/curl" "$HOME_DIR/bin/sleep" "$HOME_DIR/bin/cosign"
 }
 
 run_update() {
   ( cd "$HOME_DIR" \
-    && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" ANSWER="${ANSWER:-}" \
-       HEALTH="${HEALTH:-}" bash "$CLI" update --no-backup 2>&1 )
+    && SENTRELLO_HOME="$HOME_DIR" PATH="${RUN_PATH:-$HOME_DIR/bin:$PATH}" ANSWER="${ANSWER:-}" \
+       HEALTH="${HEALTH:-}" SUMS="${SUMS:-}" COSIGN_EXIT="${COSIGN_EXIT:-}" \
+       SIGNED_BY="${SIGNED_BY:-}" \
+       bash "$CLI" update --no-backup 2>&1 )
 }
 
 echo "sentrello update"
@@ -119,11 +180,14 @@ echo "sentrello update"
 # A rate limit, a 502, a machine with no route out. curl exits 22, pipefail
 # carries it out of the pipeline, and the assignment ended the script under
 # `set -e`: one line of output, no update, and an exit status nothing was
-# reading. An instance that cannot ask must still be able to update.
+# reading. It used to fall back to the `latest` tag; that has no release to
+# check, so now it stops and says why.
 setup ""
-ANSWER="" out="$(run_update)"
-contains "an unreachable GitHub still updates" "$out" "updating to latest"
-check    "and pulls something"                 "$(wc -l < "$PULLED" | tr -d ' ')" "1"
+ANSWER="" out="$(run_update)"; code=$?
+contains "an unreachable GitHub stops the update, and says why" "$out" "could not ask GitHub which release is newest"
+contains "and how to name one instead" "$out" "sentrello update <version>"
+check    "and exits non-zero"  "$code" "1"
+check    "and pulls nothing"   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
 
 # --- the latest release is the target ----------------------------------------
 setup ""
@@ -140,6 +204,120 @@ contains "it asks the repository the app asks" "$(cat "$URLS")" \
 contains "and the command comes from that release" "$(cat "$URLS")" \
   "github.com/Sentrello/Sentrello/releases/download/v0.5.0/sentrello"
 contains "and says it was replaced" "$out" "the sentrello command was updated too"
+contains "after checking it against that release's checksums" "$(cat "$URLS")" \
+  "github.com/Sentrello/Sentrello/releases/download/v0.5.0/checksums.txt"
+contains "whose signature names the release workflow" "$(cat "$HOME_DIR/cosigned")" \
+  "--certificate-identity https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main"
+contains "and GitHub's issuer" "$(cat "$HOME_DIR/cosigned")" \
+  "--certificate-oidc-issuer https://token.actions.githubusercontent.com"
+
+# --- a download that is not what the release published ------------------------
+#
+# The command runs as root on every update. One that does not match the
+# release's checksums.txt, that the list does not name, or whose list is
+# missing or unsigned, is refused, and the old command stays where it was.
+for case in bad missing; do
+  setup ""
+  printf '#!/bin/sh\n# the old one\n' > "$HOME_DIR/bin/sentrello"
+  chmod +x "$HOME_DIR/bin/sentrello"
+  if [ "$case" = cosign ]; then
+    COSIGN_EXIT=1 ANSWER=0.5.0 out="$(run_update)"
+  elif [ "$case" = branch ]; then
+    # The release workflow, run from a branch somebody pushed: a real
+    # signature, from the wrong place.
+    SIGNED_BY="https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/someones-branch" \
+      ANSWER=0.5.0 out="$(run_update)"
+  else
+    SUMS="$case" ANSWER=0.5.0 out="$(run_update)"
+  fi
+  SUMS=""; COSIGN_EXIT=""; SIGNED_BY=""
+  case "$case" in
+    bad)     why="sentrello does not match the release's checksums.txt" ;;
+    missing) why="has no entry for sentrello" ;;
+  esac
+  contains "checksums $case: the command is refused, and says why" "$out" "$why"
+  contains "checksums $case: and the old command stays" "$(cat "$HOME_DIR/bin/sentrello")" "# the old one"
+  contains "checksums $case: and it says how to replace it by hand" "$out" "install -m 755"
+  contains "checksums $case: and the update itself still finishes" "$out" "done"
+done
+
+# --- a version with no release is not installed ------------------------------
+#
+# A tag can have a signed image and no release: 2.0.0-rc.3 has both and no
+# checksums.txt. `update 2.0.0-rc.3` pulled it, ran it, said done and exited
+# 0, and the command refresh skipped the 404 without a word. A list that is
+# missing, unsigned, signed from a branch, for another release or naming none
+# now stops the update before anything is pulled, named or not.
+for case in none other unnamed cosign branch; do
+  for asked in "" 0.5.0; do
+    setup ""
+    printf '#!/bin/sh\n# the old one\n' > "$HOME_DIR/bin/sentrello"
+    chmod +x "$HOME_DIR/bin/sentrello"
+    case "$case" in
+      cosign) COSIGN_EXIT=1 ;;
+      branch) SIGNED_BY="https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/someones-branch" ;;
+      *) SUMS="$case" ;;
+    esac
+    out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+            ANSWER=0.5.0 SUMS="$SUMS" COSIGN_EXIT="$COSIGN_EXIT" SIGNED_BY="$SIGNED_BY" \
+            bash "$CLI" update $asked --no-backup 2>&1 )"; code=$?
+    SUMS=""; COSIGN_EXIT=""; SIGNED_BY=""
+    case "$case" in
+      none)    why="has no checksums.txt" ;;
+      # An older release's list, genuine and signed, served for this one.
+      other)   why="belongs to 0.4.9, not 0.5.0" ;;
+      # Every release up to 2.0.0-rc.2 has a list that names no version.
+      unnamed) why="doesn't say which release it belongs to" ;;
+      cosign)  why="is not signed by Sentrello's release workflow" ;;
+      branch)  why="is not signed by Sentrello's release workflow" ;;
+    esac
+    label="no release ($case${asked:+, named})"
+    contains "$label: the update is refused, and says why" "$out" "$why"
+    contains "$label: and names the version" "$out" "0.5.0 has no release that can be checked"
+    check    "$label: and exits non-zero" "$code" "1"
+    check    "$label: and pulls nothing" "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+    check    "$label: and leaves the version alone" "$(grep '^SENTRELLO_VERSION=' "$HOME_DIR/.env")" "SENTRELLO_VERSION=0.4.4"
+    contains "$label: and the old command stays" "$(cat "$HOME_DIR/bin/sentrello")" "# the old one"
+    case "$out" in
+      *done*) bad "$label: and never says done (got '$out')" ;;
+      *) ok "$label: and never says done" ;;
+    esac
+  done
+done
+
+# --- GitHub can't be reached ---------------------------------------------------
+#
+# With github.com blocked, \`update 2.0.0-rc.5\` said rc.5 had no release.
+# It has one; nobody could ask. Out of reach, or answering with its own
+# error, is said as that, and nothing is pulled either way.
+for case in down busy; do
+  setup ""
+  SUMS="$case" out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+          ANSWER=0.5.0 SUMS="$case" bash "$CLI" update 0.5.0 --no-backup 2>&1 )"; code=$?
+  SUMS=""
+  label="unreachable ($case)"
+  contains "$label: says GitHub couldn't be reached" "$out" \
+    "could not reach GitHub to check the 0.5.0 release, so nothing was pulled or changed. Try again later."
+  case "$out" in
+    *"has no release"*) bad "$label: and doesn't say the release is missing" ;;
+    *) ok "$label: and doesn't say the release is missing" ;;
+  esac
+  check    "$label: exits non-zero" "$code" "1"
+  check    "$label: pulls nothing" "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+done
+
+# --- no cosign on the host ---------------------------------------------------
+# Checksums only, said once, and the command is still replaced.
+setup ""
+rm -f "$HOME_DIR/bin/cosign"
+printf '#!/bin/sh\n# the old one\n' > "$HOME_DIR/bin/sentrello"
+chmod +x "$HOME_DIR/bin/sentrello"
+NO_COSIGN_PATH="$(printf '%s' "$PATH" | tr ':' '\n' | while read -r d; do
+  [ -x "$d/cosign" ] || printf '%s:' "$d"; done)"
+RUN_PATH="$HOME_DIR/bin:$NO_COSIGN_PATH" ANSWER=0.5.0 out="$(run_update)"
+RUN_PATH=""
+contains "without cosign the command is still checked and replaced" "$out" "the sentrello command was updated too"
+check    "and that is said once" "$(printf '%s\n' "$out" | grep -c 'cosign is not installed')" "1"
 
 # --- nothing to update means no backup and no pull ---------------------------
 setup "DATABASE_URL=postgres://sentrello:sentrello@postgres:5432/sentrello"
@@ -340,6 +518,138 @@ check    "and nothing was pulled"                      "$(wc -l < "$PULLED" | tr
 out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
         bash "$CLI" rollback 0.20.0 --no-backup 2>&1 || true )"
 contains "a named version still rolls back" "$out" "going back to 0.20.0"
+
+# A version this instance never ran has to be a release, as for update. The
+# one it ran before doesn't: it was checked when it was installed, and going
+# back to it fetches no release files.
+# Run after setup, outside the substitution, so the fakes' records are read
+# from the instance that ran.
+rollback_from_0_20_1() {
+  printf 'SENTRELLO_VERSION=0.20.1\nSENTRELLO_PREVIOUS_VERSION=0.20.0\nCORE_IMAGE=ghcr.io/sentrello/core\n' > "$HOME_DIR/.env"
+  ( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+      SUMS=none PULL_EXIT="${PULL_EXIT:-}" bash "$CLI" rollback "$@" --no-backup 2>&1 )
+}
+setup ""
+out="$(rollback_from_0_20_1 0.19.0)"; code=$?
+contains "rolling back to a version with no release is refused" "$out" "0.19.0 has no release that can be checked"
+check    "and exits non-zero"     "$code" "1"
+check    "and nothing was pulled" "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+
+setup ""
+out="$(rollback_from_0_20_1)"; code=$?
+contains "the recorded previous version rolls back with no release files" "$out" "back on 0.20.0"
+check    "and exits zero" "$code" "0"
+case "$(cat "$URLS")" in
+  *checksums.txt*) bad "and asks for no checksums (got '$(cat "$URLS")')" ;;
+  *) ok "and asks for no checksums" ;;
+esac
+
+# And with the registry out of reach, the image kept for it is used.
+setup ""
+out="$(PULL_EXIT=1 rollback_from_0_20_1)"; code=$?
+contains "an unreachable registry rolls back to the image already here" "$out" "the copy of 0.20.0 already here is used"
+contains "and finishes" "$out" "back on 0.20.0"
+check    "and exits zero" "$code" "0"
+
+# Never back across a major release: 1.17 on a 2.0 database starts without
+# twelve of its modules, and nothing says so.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=2.0.0
+SENTRELLO_PREVIOUS_VERSION=1.17.15
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        bash "$CLI" rollback --no-backup 2>&1 || true )"
+contains "going back across a major is refused" "$out" "older major release"
+check    "and nothing was pulled"               "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+
+# A current version that isn't a number can't be compared, so it is refused
+# rather than let through. `latest` is what an instance records when its
+# release lookup failed, and an app that isn't answering can't say better.
+for recorded in latest ""; do
+  setup ""
+  cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=${recorded}
+SENTRELLO_PREVIOUS_VERSION=1.17.15
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+  out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+          HEALTH='{"status":"starting"}' bash "$CLI" rollback --no-backup 2>&1 || true )"
+  contains "an unknown current version ('${recorded}') refuses a rollback" "$out" "can't tell whether 1.17.15"
+  contains "and points at restore"                "$out" "sentrello restore"
+  check    "and nothing was pulled"               "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+done
+
+# Recorded as `latest`, the running app's own answer settles it.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+SENTRELLO_PREVIOUS_VERSION=2.0.0
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"ok","version":"2.1.0"}' bash "$CLI" rollback --no-backup 2>&1 || true )"
+contains "the app's version stands in for 'latest'" "$out" "going back to 2.0.0"
+
+# `update <version>` runs migrations, so back across a major it is refused too.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=2.0.0
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        bash "$CLI" update 1.17.15 --no-backup 2>&1 || true )"
+contains "an update back across a major is refused" "$out" "older major release"
+contains "and points at restore"                    "$out" "sentrello restore"
+check    "and nothing was pulled"                   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"starting"}' bash "$CLI" update 1.17.15 --no-backup 2>&1 || true )"
+contains "a named update over an unknown version is refused" "$out" "can't tell whether 1.17.15"
+check    "and nothing was pulled"                   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+contains "and says how to move forward instead"   "$out" "run sentrello update with no version"
+
+# A broken instance that recorded `latest` and isn't answering still knows
+# its version: the one its image carries. Moving forward isn't refused.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"starting"}' IMAGE_VERSION=2.1.0 \
+        bash "$CLI" update 2.1.1 --no-backup 2>&1 || true )"
+contains "the image's version lets a stuck instance move forward" "$out" "updating to 2.1.1"
+
+# And it still refuses going back across a major.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+SENTRELLO_PREVIOUS_VERSION=1.17.15
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"starting"}' IMAGE_VERSION=2.0.0 \
+        bash "$CLI" rollback --no-backup 2>&1 || true )"
+contains "the image's version still refuses an older major" "$out" "older major release"
+
+# An image built without a version says nothing, so that still refuses.
+setup ""
+cat > "$HOME_DIR/.env" <<EOF
+SENTRELLO_VERSION=latest
+CORE_IMAGE=ghcr.io/sentrello/core
+EOF
+out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+        HEALTH='{"status":"starting"}' IMAGE_VERSION=unknown \
+        bash "$CLI" update 2.1.1 --no-backup 2>&1 || true )"
+contains "an image built as unknown is still refused" "$out" "can't tell whether 2.1.1"
+check    "and nothing was pulled"                   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
 
 # --- the instance you are standing in is the one you act on -------------------
 #

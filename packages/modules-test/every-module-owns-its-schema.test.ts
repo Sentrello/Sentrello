@@ -18,7 +18,7 @@ import { describe, expect, test } from "bun:test";
  * the database, because a module with no test database configured still must
  * not be able to introduce the problem.
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const here = join(import.meta.dir, "..", "modules");

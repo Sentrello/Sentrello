@@ -2,10 +2,11 @@ import { expect, test } from "bun:test";
 
 /** The address a request arrived on, for the same-origin half of the rule. */
 const HERE = "https://instance.example/api/thing";
+
 import {
-  HONEYPOT_FIELD,
   callerKey,
   corsHeaders,
+  HONEYPOT_FIELD,
   looksAutomated,
   originAllowed,
   rateLimit,

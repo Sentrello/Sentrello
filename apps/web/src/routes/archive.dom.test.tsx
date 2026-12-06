@@ -123,8 +123,9 @@ test("nothing on the archive screen is a control with no name", async () => {
     defaultOptions: { queries: { retry: false } },
   });
 
+  const root = createRoot(point);
   await act(async () => {
-    createRoot(point).render(
+    root.render(
       <QueryClientProvider client={client}>
         <Archive />
       </QueryClientProvider>,
@@ -140,4 +141,9 @@ test("nothing on the archive screen is a control with no name", async () => {
   expect(point.querySelector('input[type="file"]')).not.toBeNull();
 
   expect(namelessControls(point)).toEqual([]);
+  // Unmounted, or React's scheduled work outlives the DOM that afterAll
+  // removes and fails the run with "window is not defined".
+  act(() => root.unmount());
+  client.clear();
+  point.remove();
 });

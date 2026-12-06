@@ -107,7 +107,10 @@ function DeletedRecords() {
       void client.invalidateQueries({ queryKey: ["deals"] });
       void client.invalidateQueries({ queryKey: ["tasks"] });
     },
-    onError: (error: Error) => setSaid(error.message),
+    // The route's own sentence. `message` on a refused request is the
+    // request line ("POST /api/... failed"), which reached the screen.
+    onError: (error: Error & { serverMessage?: string }) =>
+      setSaid(error.serverMessage ?? "That did not work. Try again."),
   });
 
   if (bin.isLoading) return <Loading />;

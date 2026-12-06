@@ -1,4 +1,4 @@
-import { mayCall } from "@sentrello/module-sdk";
+import { mayCall, type Reachable, sendChecked } from "@sentrello/module-sdk";
 
 /**
  * Letting an automation call something else, without letting it call *us*.
@@ -24,13 +24,23 @@ import { mayCall } from "@sentrello/module-sdk";
  * IPv4 and IPv6, and plain http is refused unless the automation said so.
  * What is left here is what only this step needs: not following redirects,
  * and re-judging on every attempt via `mayCall` rather than once at save time.
- *
- * There is a window between resolving a name and connecting to it in which the
- * answer can change — DNS rebinding. Closing it entirely means doing our own
- * connecting, which is a great deal of machinery; what it buys over this is
- * small, and it is written down here rather than left as something nobody
- * thought about.
+ * The call goes out through `sendChecked`, which connects to the addresses
+ * `mayCall` judged rather than asking DNS again, so an answer that changes
+ * between the check and the connection changes nothing.
  */
+
+type Sender = (
+  url: string,
+  init: RequestInit,
+  to: Reachable,
+) => Promise<Response>;
+
+/**
+ * The sender a step uses when nobody hands `callOut` one. A test that runs a
+ * whole step, rather than `callOut` itself, swaps it here; it used to swap
+ * the global `fetch`, which this no longer calls.
+ */
+export const outbound: { send: Sender } = { send: sendChecked };
 
 /** How long an automation may wait for somebody else's server. */
 export const TIMEOUT_MS = 10_000;
@@ -52,7 +62,7 @@ export async function callOut(
    * `preconnect`, and demanding a stand-in implement that is asking a test to
    * pretend to be a browser.
    */
-  send: (url: string, init: RequestInit) => Promise<Response> = fetch,
+  send: Sender = (url, init, to) => outbound.send(url, init, to),
 ): Promise<
   | { status: "done"; output: Record<string, unknown> }
   | { status: "failed"; detail: string; retry?: true }
@@ -70,18 +80,22 @@ export async function callOut(
   const giveUp = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const answer = await send(url, {
-      method,
-      headers: {
-        "content-type": "application/json",
-        ...(settings.headers ?? {}),
+    const answer = await send(
+      url,
+      {
+        method,
+        headers: {
+          "content-type": "application/json",
+          ...(settings.headers ?? {}),
+        },
+        body: method === "GET" || method === "HEAD" ? undefined : settings.body,
+        // A redirect is the same check again from somewhere we are no longer
+        // looking. An automation that needs one can be pointed at where it ends.
+        redirect: "manual",
+        signal: controller.signal,
       },
-      body: method === "GET" || method === "HEAD" ? undefined : settings.body,
-      // A redirect is the same check again from somewhere we are no longer
-      // looking. An automation that needs one can be pointed at where it ends.
-      redirect: "manual",
-      signal: controller.signal,
-    });
+      allowed,
+    );
 
     const text = await firstOf(answer, MAX_BODY);
 

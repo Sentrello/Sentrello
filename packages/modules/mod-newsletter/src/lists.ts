@@ -19,15 +19,15 @@ import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { recordConsent } from "@sentrello/db/consent";
 import { contactHasEmail } from "@sentrello/db/crm";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { normalizeOrigin } from "@sentrello/module-sdk";
-import { refuseUnwritable } from "./helpers";
+import { objectOrNothing, refuseUnwritable } from "./helpers";
 import {
   lists,
   newsletterSettings,
@@ -975,10 +975,7 @@ export function registerLists(
         {
           email,
           name: asTextOrNothing(body.name, "name"),
-          attribs:
-            body.attribs && typeof body.attribs === "object"
-              ? (body.attribs as Record<string, unknown>)
-              : undefined,
+          attribs: objectOrNothing(body.attribs, "attribs"),
         },
         "business",
       );

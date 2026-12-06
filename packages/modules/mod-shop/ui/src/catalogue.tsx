@@ -28,12 +28,11 @@ const {
 /**
  * The catalogue, from the shopkeeper's side.
  *
- * The reference's dashboard is the reference and it is right about the shape: a
- * product page with its variants on it, a product type that decides what is
- * known about a product, and attributes defined once for the whole business.
- * What is not taken is the density — a dashboard built for a catalogue of
- * fifty thousand asks a business of six to fill in eleven fields before it can
- * sell a mug.
+ * The shape: a product page with its variants on it, a product type that
+ * decides what is known about a product, and attributes defined once for the
+ * whole business. What is left out is the density — a dashboard built for a
+ * catalogue of fifty thousand asks a business of six to fill in eleven fields
+ * before it can sell a mug.
  */
 
 export interface AttributeValue {
@@ -622,9 +621,8 @@ interface DetailProduct {
 /**
  * One product, with what it is and what it sells as.
  *
- * The screen the reference gets right: the variants are on the product page, not
- * behind it, because a shirt in twelve combinations is one thing to look after
- * and twelve rows to price.
+ * The variants are on the product page, not behind it, because a shirt in
+ * twelve combinations is one thing to look after and twelve rows to price.
  */
 /** Everything about a product that is not one of its variants. */
 interface Details {
@@ -831,9 +829,8 @@ function useOrganising() {
 /**
  * One product, with what it is and what it sells as.
  *
- * The screen the reference gets right: the variants are on the product page,
- * not behind it, because a shirt in twelve combinations is one thing to look
- * after and twelve rows to price.
+ * The variants are on the product page, not behind it, because a shirt in
+ * twelve combinations is one thing to look after and twelve rows to price.
  *
  * Everything above the variants was added 2026-09-05. The database has always
  * held a description, pictures, a category, a tax class, a weight and the two
@@ -1213,10 +1210,10 @@ export function ProductDetail({
       {/*
         The facts about the thing, as its kind defines them.
 
-        Separate from the variants on purpose, and the reference draws the same
-        line: an author is a fact about the book, a size is a different thing on
-        the shelf. Only shown where the type has any, because an empty panel
-        headed "Details" tells a shopkeeper they have missed something.
+        Separate from the variants on purpose: an author is a fact about the
+        book, a size is a different thing on the shelf. Only shown where the
+        type has any, because an empty panel headed "Details" tells a shopkeeper
+        they have missed something.
       */}
       {productAttributes.length > 0 ? (
         <Card className="flex flex-col gap-(--gap-stack) p-(--pad-panel)">
@@ -1454,6 +1451,8 @@ function OtherCurrencies({
     onSuccess: () => {
       setCurrency("");
       setPrice("");
+      // Or the next currency is sent with this one's struck-through price.
+      setWasPrice("");
       onDone();
     },
   });

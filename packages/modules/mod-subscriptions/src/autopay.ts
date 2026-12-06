@@ -1,9 +1,9 @@
 import { and, db, eq, inArray, isNull, schema, sql } from "@sentrello/db";
 import { configuredBaseUrl } from "@sentrello/db/base-url";
 import {
-  RATE_SCALE,
   baseCurrency,
   clearedInBase,
+  RATE_SCALE,
   toBaseCents,
 } from "@sentrello/db/currency";
 import { creditBalanceFor } from "@sentrello/db/customer-credit";
@@ -21,7 +21,7 @@ import { businessIdentity } from "@sentrello/db/portal";
 import { receiptEmail } from "@sentrello/email/templates";
 import { secrets, stripeFeeFrom } from "@sentrello/module-sdk";
 import { accountUrlFor } from "./account-section";
-import { type DunningMailer, balanceDueCents, openCycle } from "./dunning";
+import { balanceDueCents, type DunningMailer, openCycle } from "./dunning";
 import { autopayOptOuts, cardsOnFile, chargeAttempts } from "./schema";
 
 /**
@@ -450,7 +450,7 @@ async function settle(
    * The intent's id, written down before anything else.
    *
    * The transaction below can still fail, and a rollback takes everything in
-   * it away. With the reference on the row, whichever run comes next asks the
+   * it away. With `reference` on the row, whichever run comes next asks the
    * processor about this intent and settles it, however long after; without
    * it, a run past the replay window would find a claim it could only call
    * unknowable.

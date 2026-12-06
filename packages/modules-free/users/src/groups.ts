@@ -6,15 +6,15 @@ import {
 import { and, asc, at, db, eq, schema, sql } from "@sentrello/db";
 import { MOVED, UNUSABLE_CLAIM, versionClaim } from "@sentrello/db/concurrency";
 import { organizationMember } from "@sentrello/db/membership";
-import { asTextOrNothing } from "@sentrello/db/request-values";
+import { asList, asTextOrNothing } from "@sentrello/db/request-values";
 import { record } from "@sentrello/db/security-events";
 import { asText, checkedText, notText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { alias } from "drizzle-orm/pg-core";
 import { policyKind, seedDefaults } from "./defaults";
 import {
-  BUILT_IN,
   applyRoles,
+  BUILT_IN,
   customPermissions,
   knownRoles,
   membersOfGroup,
@@ -178,9 +178,17 @@ export function registerGroups(ctx: ModuleContext) {
       if (!name) return c.json({ error: "a name is required" }, 400);
 
       const allowed = await knownRoles(orgId);
-      const roles = Array.isArray(body.roles)
-        ? [...new Set(body.roles.map(String))]
-        : [];
+      // Absent is none; anything else has to be a list of role names.
+      const roles =
+        body.roles === undefined || body.roles === null
+          ? []
+          : [
+              ...new Set(
+                asList(body.roles, "roles").map((role, i) =>
+                  asText(role, `roles[${i}]`),
+                ),
+              ),
+            ];
       // Refused, not quietly dropped — the same answer `PATCH` below gives.
       // Filtering here created the group and left it carrying nothing, which
       // reads on the screen as a group that grants what was asked for and
@@ -245,9 +253,18 @@ export function registerGroups(ctx: ModuleContext) {
       }
       if (body.roles !== undefined) {
         const allowed = await knownRoles(orgId);
-        const wanted = Array.isArray(body.roles)
-          ? [...new Set(body.roles.map(String))]
-          : [];
+        // A list, or a 400: anything else was read as no roles, and saved,
+        // so `"roles": "admin"` emptied the group.
+        const wanted =
+          body.roles === null
+            ? []
+            : [
+                ...new Set(
+                  asList(body.roles, "roles").map((role, i) =>
+                    asText(role, `roles[${i}]`),
+                  ),
+                ),
+              ];
         const unknown = wanted.filter((r) => !allowed.includes(r));
         if (unknown.length > 0) {
           // A group naming a role nobody defined grants nothing and looks like

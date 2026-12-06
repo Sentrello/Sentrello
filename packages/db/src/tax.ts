@@ -1,4 +1,4 @@
-import { type LedgerRow, isTaxPayableCode } from "./ledger";
+import { isTaxPayableCode, type LedgerRow } from "./ledger";
 
 /**
  * A UK VAT return, computed from the ledger.

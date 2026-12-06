@@ -7,10 +7,10 @@
     "./dates": "./src/dates.ts"
   },
   "dependencies": {
-    "pg-boss": "^10.1.5",
+    "pg-boss": "^12.41.0",
     "@sentrello/db": "*",
     "@sentrello/email": "*",
-    "drizzle-orm": "^0.45.0"
+    "drizzle-orm": "^0.45.4"
   },
   "license": "AGPL-3.0-or-later"
 }

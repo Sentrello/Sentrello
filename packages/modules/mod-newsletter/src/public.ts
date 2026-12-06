@@ -13,19 +13,17 @@ import type {
   RouteContext,
 } from "@sentrello/module-sdk";
 import {
-  HONEYPOT_FIELD,
-  calendarDay,
-  callerKey,
-  looksAutomated,
-  rateLimit,
-  timingSafeEqual,
-} from "@sentrello/module-sdk";
-import {
   CUSTOMER_THEME_CSS,
   type CustomerTheme,
+  calendarDay,
+  callerKey,
   customerThemeFor,
   customerThemeSwitch,
+  HONEYPOT_FIELD,
+  looksAutomated,
+  rateLimit,
   themeAttribute,
+  timingSafeEqual,
 } from "@sentrello/module-sdk";
 import { untickContact } from "./bounces";
 import { maybeCreateContact, publicLists } from "./forms";
@@ -33,8 +31,8 @@ import { subscribe, upsertSubscriber } from "./lists";
 import { confirmPath, plainTextOf, signConfirm, signRedirect } from "./render";
 import {
   campaignClicks,
-  campaignViews,
   campaigns,
+  campaignViews,
   lists,
   subscribers,
   subscriptions,
@@ -1320,8 +1318,6 @@ further will be sent.${
 }
 
 /** Exported for the archive page's own test. */
-export { plainTextOf };
-
 /**
  * Shared with the signup forms, which need exactly the same email.
  *
@@ -1329,4 +1325,4 @@ export { plainTextOf };
  * second thing to keep correct, and the one people actually receive would
  * depend on which door they came through.
  */
-export { sendConfirmation, esc, page };
+export { esc, page, plainTextOf, sendConfirmation };

@@ -8,12 +8,17 @@ GlobalRegistrator.register({ url: "http://localhost/" });
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import type { Company } from "../lib/api";
 import type { CrmSettings } from "../lib/crm-settings";
 import { CompanyForm } from "./company-form";
 
-afterAll(() => GlobalRegistrator.unregister());
+// After a beat: work React scheduled before the last unmount can still be
+// queued on a loaded machine, and it reads `window`.
+afterAll(async () => {
+  await new Promise((done) => setTimeout(done, 50));
+  GlobalRegistrator.unregister();
+});
 
 /**
  * A company can be deleted, and a refusal says why.
@@ -45,7 +50,16 @@ beforeEach(() => {
     });
   }) as typeof fetch;
 });
+/*
+ * Unmounted, not only emptied: neither test unmounted its root, and on a
+ * loaded machine the work React had scheduled ran after `afterAll` took the
+ * DOM away and failed the run with "window is not defined".
+ */
+const roots: Root[] = [];
 afterEach(() => {
+  act(() => {
+    for (const root of roots.splice(0)) root.unmount();
+  });
   globalThis.fetch = realFetch;
   document.body.innerHTML = "";
 });
@@ -72,8 +86,10 @@ test("a company can be deleted from its form, and a refusal is shown", async () 
   });
   let deleted = false;
 
+  const root = createRoot(point);
+  roots.push(root);
   await act(async () => {
-    createRoot(point).render(
+    root.render(
       <QueryClientProvider client={client}>
         <CompanyForm
           company={company}
@@ -108,8 +124,10 @@ test("a company being created has nothing to delete", async () => {
   document.body.append(point);
   const client = new QueryClient();
 
+  const root = createRoot(point);
+  roots.push(root);
   await act(async () => {
-    createRoot(point).render(
+    root.render(
       <QueryClientProvider client={client}>
         <CompanyForm settings={settings} onDone={() => {}} />
       </QueryClientProvider>,

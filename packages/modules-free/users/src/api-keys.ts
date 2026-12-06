@@ -5,7 +5,7 @@ import {
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
-import { type DbTx, and, db, desc, eq, isNull, schema } from "@sentrello/db";
+import { and, type DbTx, db, desc, eq, isNull, schema } from "@sentrello/db";
 import { daysLate } from "@sentrello/db/day";
 import { record } from "@sentrello/db/security-events";
 import { asText, checkedText, notText } from "@sentrello/db/text-columns";

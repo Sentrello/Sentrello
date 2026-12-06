@@ -32,6 +32,7 @@ import {
  * own scope. Every business table below references `organizations`.
  */
 import { organizations } from "./auth-schema";
+
 export * from "./auth-schema";
 
 /**
@@ -851,8 +852,8 @@ export const invoices = pgTable(
     /** "30 days net", or whatever this business writes on its documents. */
     paymentTerms: text("payment_terms"),
     /**
-     * The reference the customer asked to see on the invoice — a PO number,
-     * a cost centre, whatever their systems file by.
+     * The buyer's own reference, which they asked to see on the invoice — a PO
+     * number, a cost centre, whatever their systems file by.
      *
      * On a structured e-invoice this is BT-10, and it is load-bearing: the
      * Peppol network refuses a document without a buyer reference or order
@@ -922,7 +923,7 @@ export const invoices = pgTable(
      * The certificate that made this sale exempt, when one did.
      *
      * US sales tax: a resale or non-profit customer is charged nothing, and
-     * the certificate is the evidence an auditor asks for. The reference is
+     * the certificate is the evidence an auditor asks for. Its id is
      * on the invoice itself so the question "why was this sale not taxed"
      * has an answer years later, whatever has happened to the customer's
      * record since.
@@ -1267,14 +1268,15 @@ export const documentTemplates = pgTable(
     /**
      * Branding, not markup.
      *
-     * The reference stores a HTML body with a template language in it, per template and renders it
-     * into the public document page. That page is same-origin with the
-     * application, so a stored `<script>` written by anybody with
-     * invoicing:update would run with an administrator's session the moment
-     * they previewed it — a permission to edit invoice wording turned into a
-     * permission to do anything. What a small business actually wants from a
-     * template is its logo, its colour and its own wording, so that is what
-     * this holds, and every field is escaped on the way out.
+     * Not a stored HTML body with a template language in it, rendered into the
+     * public document page, as some invoicing tools keep per template. That
+     * page is same-origin with the application, so a stored `<script>` written
+     * by anybody with invoicing:update would run with an administrator's
+     * session the moment they previewed it — a permission to edit invoice
+     * wording turned into a permission to do anything. What a small business
+     * actually wants from a template is its logo, its colour and its own
+     * wording, so that is what this holds, and every field is escaped on the
+     * way out.
      */
     html: text("html"),
     css: text("css"),
@@ -1822,9 +1824,8 @@ export const reminderRules = pgTable(
 /**
  * What was sent, so nobody is chased twice for the same thing.
  *
- * The reference learned this the same way everyone does: a scheduler that
- * reruns, or a clock that moves, and a customer gets the same firm letter four
- * times in a morning.
+ * Learned the way everyone learns it: a scheduler that reruns, or a clock that
+ * moves, and a customer gets the same firm letter four times in a morning.
  */
 export const reminderLog = pgTable(
   "reminder_log",
@@ -3681,10 +3682,10 @@ export const consentRecords = pgTable(
 /**
  * A group of people who share a job.
  *
- * The reference's idea, and the right one: an administrator does not want to think
- * about permissions one person at a time. "The office" or "the fitters" is how
- * a business already talks about itself, and a new starter joins a group
- * rather than having six checkboxes copied from somebody similar.
+ * The right idea: an administrator does not want to think about permissions one
+ * person at a time. "The office" or "the fitters" is how a business already
+ * talks about itself, and a new starter joins a group rather than having six
+ * checkboxes copied from somebody similar.
  *
  * A group carries roles rather than permissions. Roles are where a permission
  * set is named and reasoned about; a group is who holds them.

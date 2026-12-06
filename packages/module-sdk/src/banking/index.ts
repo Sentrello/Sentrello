@@ -4,8 +4,9 @@
  * The same shape as the payment processors beside it: the business pastes its
  * own credentials into a screen, and Sentrello is never in the money flow.
  */
-export * from "./provider";
+
 export { plaid } from "./plaid";
+export * from "./provider";
 export { teller } from "./teller";
 
 import { plaid } from "./plaid";

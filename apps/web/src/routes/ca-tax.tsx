@@ -2,19 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api";
 import {
+  businessToday,
   Card,
   Empty,
   ErrorNote,
   Field,
+  formatMoney,
   Input,
   Loading,
+  muted,
   Row,
   SectionHeading,
   Table,
   Warning,
-  businessToday,
-  formatMoney,
-  muted,
 } from "../lib/ui";
 
 /**
@@ -273,17 +273,18 @@ export function CanadianTax() {
       */}
       {data && data.unbandedCents !== 0 ? (
         <Warning>
-          <p>
+          {/* Spans, not paragraphs: Warning is itself a <p>. */}
+          <span className="block">
             <strong>{formatMoney(data.unbandedCents, "CAD")}</strong> of sales
             tax was collected in this period against no named tax. It is in none
             of the figures above.
-          </p>
-          <p className="mt-2">
+          </span>
+          <span className="mt-2 block">
             It is usually a shop or till sale whose rate is not what its
             province charges, so it could not be split into GST and the
             province's own tax. Check your shop's tax rate for that province,
             work out the split, and add it by hand before you file.
-          </p>
+          </span>
         </Warning>
       ) : null}
 

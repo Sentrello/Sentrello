@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import type { ListSpec } from "./list-query";
 import {
-  UNPAGED_MAX,
   capUnpaged,
   inChunks,
   listParams,
   orderByWith,
+  UNPAGED_MAX,
 } from "./list-query";
 import * as schema from "./schema";
 
@@ -126,4 +126,15 @@ test("a sort field the list does not offer takes the default direction", () => {
 
 test("a list asked for nothing sorts the way the spec says", () => {
   expect(directions({})).toEqual(["desc", "desc"]);
+});
+
+/**
+ * The sort field comes from a query string, and a plain object answers more
+ * names than it was given: `constructor` and `__proto__` are on every one.
+ * Neither is a column, so both fall back exactly as an unknown field does.
+ */
+test("a sort field the object only inherits is not a column", () => {
+  for (const sort of ["constructor", "__proto__", "toString"]) {
+    expect(directions({ sort, order: "asc" })).toEqual(["desc", "desc"]);
+  }
 });

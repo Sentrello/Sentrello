@@ -30,9 +30,9 @@ import { spawn } from "node:child_process";
 import { SQL } from "bun";
 import {
   type ConsoleMessage,
+  chromium,
   type Locator,
   type Page,
-  chromium,
 } from "playwright";
 
 /**
@@ -1066,7 +1066,10 @@ async function main() {
   console.log("smoke: starting an instance");
   const server = spawn("bun", ["run", "apps/server/src/index.ts"], {
     cwd: ROOT,
-    env: { ...process.env, ...env },
+    // The server only, never the builds above: a development build of the
+    // screens wants a JSX runtime the app does not serve. A claim without a
+    // setup token is accepted only in development.
+    env: { ...process.env, ...env, NODE_ENV: "development" },
     stdio: "ignore",
   });
 

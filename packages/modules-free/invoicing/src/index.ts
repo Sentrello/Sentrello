@@ -10,9 +10,9 @@ import { baseUrl } from "@sentrello/db/base-url";
 import { MOVED, UNUSABLE_CLAIM, versionClaim } from "@sentrello/db/concurrency";
 import { creditFor } from "@sentrello/db/credit";
 import {
-  RATE_SCALE,
   baseCurrency,
   clearedInBase,
+  RATE_SCALE,
   rateOn,
   toBaseCents,
 } from "@sentrello/db/currency";
@@ -23,29 +23,29 @@ import {
 } from "@sentrello/db/customer-credit";
 import { dayIn, dayOf } from "@sentrello/db/day";
 import {
-  InvoiceMoved,
   convertQuoteToInstalments,
   convertQuoteToInvoice,
   holdInvoice,
+  InvoiceMoved,
   invoiceDefaultsFor,
   unmoved,
 } from "@sentrello/db/documents";
 import {
   CORE_ACCOUNTS,
-  type LedgerTx,
   ensureAccount,
   exchangeAccount,
+  type LedgerTx,
   moneyAccount,
   ownedContact,
   postInvoiceIssued,
   postJournalEntry,
 } from "@sentrello/db/ledger";
 import {
-  MoneyError,
   earlyPaymentTerms,
   invoiceState,
   invoiceStatus,
   lineTotals,
+  MoneyError,
   sumCents,
 } from "@sentrello/db/money";
 import { nextDocumentNumber } from "@sentrello/db/numbering";
@@ -65,9 +65,8 @@ import {
   fits,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
-import { dayFrom, demandDay } from "@sentrello/db/timezone";
-import { timezoneFor } from "@sentrello/db/timezone";
-import { NO_MAIL_SERVER, emailAdapter, mailConfigured } from "@sentrello/email";
+import { dayFrom, demandDay, timezoneFor } from "@sentrello/db/timezone";
+import { emailAdapter, mailConfigured, NO_MAIL_SERVER } from "@sentrello/email";
 import {
   invoiceEmail,
   portalLinkEmail,
@@ -91,12 +90,13 @@ import { registerBillingRules, registerCatalogue } from "./catalogue";
 import { registerConsolidate } from "./consolidate";
 import { registerDistanceSelling } from "./distance-selling";
 import {
-  type IncomingLine,
   creditedAgainst,
+  type IncomingLine,
   parseDiscount,
   parseEarlyPayment,
   prepareDocument,
   quotesGross,
+  readLines,
   taxesOnLines,
   unsavedOnAnEdit,
   writeTaxBands,
@@ -106,8 +106,8 @@ import { registerTransport } from "./einvoice-transport";
 import {
   ExemptionError,
   ensureExemptDefinition,
-  exemptLines,
   exemptionForInvoice,
+  exemptLines,
   registerExemptions,
 } from "./exemptions";
 import { registerLifecycle } from "./lifecycle";
@@ -468,11 +468,11 @@ export default defineModule({
         /**
          * A draft is not an accounting event.
          *
-         * The reference lets an invoice be drafted, corrected and only then
-         * sent, which is how people actually work — and posting a journal
-         * entry for something nobody has seen puts revenue in the books that
-         * may never be earned. `status` decides: a draft writes nothing to the
-         * ledger, and issuing it later does.
+         * An invoice can be drafted, corrected and only then sent, which is how
+         * people actually work — and posting a journal entry for something
+         * nobody has seen puts revenue in the books that may never be earned.
+         * `status` decides: a draft writes nothing to the ledger, and issuing
+         * it later does.
          */
         const asDraft = body.status === "draft";
 
@@ -1752,9 +1752,12 @@ export default defineModule({
           }
         }
 
-        let incomingLines: IncomingLine[] | null = Array.isArray(body.lines)
-          ? (body.lines as IncomingLine[])
-          : null;
+        // Absent or null leaves the lines; anything else has to be lines.
+        const sentLines =
+          body.lines === undefined || body.lines === null
+            ? null
+            : readLines(body.lines);
+        let incomingLines: IncomingLine[] | null = sentLines;
         if (exemptionCertificateId && !incomingLines) {
           const stored = await db
             .select()
@@ -1775,7 +1778,7 @@ export default defineModule({
          * for a certificate — the one already on the invoice. It was read from
          * the body alone, so setting a certificate took the discount off.
          */
-        const discount = Array.isArray(body.lines)
+        const discount = sentLines
           ? parseDiscount(body)
           : parseDiscount({
               discountType: invoice.discountType,
@@ -2110,11 +2113,12 @@ export default defineModule({
         const discount = parseDiscount(body);
 
         let prepared: Awaited<ReturnType<typeof prepareDocument>> | null = null;
-        if (Array.isArray(body.lines)) {
+        if (body.lines !== undefined && body.lines !== null) {
+          const lines = readLines(body.lines);
           try {
             prepared = await prepareDocument(
               orgId,
-              body.lines as IncomingLine[],
+              lines,
               discount,
               // The quote's own answer — see the invoice patch above.
               quote.pricesIncludeTax,

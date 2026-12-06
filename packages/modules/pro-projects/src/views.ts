@@ -19,9 +19,9 @@ import {
 import { dayIn } from "@sentrello/db/day";
 import { sumCents } from "@sentrello/db/money";
 import {
-  RequestFieldError,
   asFlag,
   asTextOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { timezoneFor } from "@sentrello/db/timezone";
@@ -41,10 +41,10 @@ import { calendarFor } from "./settings";
 /**
  * Ways of looking at the same work.
  *
- * The reference keeps queries and boards apart as two kinds of object. They
- * are the same thing stored twice — a filter, a grouping and a shape — so here
- * a view has a `display` and a `groupBy`, and its six board types are values
- * of one field rather than six classes.
+ * Queries and boards are often kept apart as two kinds of object. They are the
+ * same thing stored twice — a filter, a grouping and a shape — so here a view
+ * has a `display` and a `groupBy`, and its six board types are values of one
+ * field rather than six classes.
  */
 export const DISPLAYS = [
   "list",
@@ -57,10 +57,9 @@ export const DISPLAYS = [
 /**
  * What the columns of a board are.
  *
- * Five derive from something the task already has, which is what makes
- * dropping a card mean something — move it and the field changes. `manual` is
- * the reference's basic board: lists somebody named, where moving a card
- * changes nothing but the order.
+ * Five derive from something the task already has, which is what makes dropping
+ * a card mean something — move it and the field changes. `manual` is lists
+ * somebody named, where moving a card changes nothing but the order.
  */
 export const GROUPINGS = [
   "status",
@@ -374,7 +373,8 @@ export function registerViews(ctx: ModuleContext) {
    * The columns are derived from whatever the view groups by, so the screen
    * draws one shape whichever kind of board it is. Dropping a card sends a
    * `move` with the field that column stands for, which is the difference
-   * between an action board and a list somebody arranged by hand.
+   * between a board whose columns mean something and a list somebody arranged
+   * by hand.
    */
   ctx.app.get(
     "/api/projects/:id/board",
@@ -632,8 +632,8 @@ export function registerViews(ctx: ModuleContext) {
    *
    * The team planner and the capacity figure are one question asked twice, so
    * they are one route. Capacity is the working week in the window minus what
-   * is already booked — the reference stops at showing the bookings, and the
-   * number everybody actually wants is the one that says somebody is over.
+   * is already booked — showing the bookings is not enough, and the number
+   * everybody actually wants is the one that says somebody is over.
    */
   ctx.app.get(
     "/api/projects/planner",

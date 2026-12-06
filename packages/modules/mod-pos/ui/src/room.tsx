@@ -1004,8 +1004,7 @@ export function Room() {
 
                 Drawn only when it is somebody else's, because a button that
                 says "take this from yourself" is a button that teaches people
-                to stop reading buttons. Never gated on owning it — the
-                reference made that decision and the reasoning holds: a server
+                to stop reading buttons. Never gated on owning it: a server
                 covering a colleague's section should not be blocked, and
                 accountability comes from attribution rather than from hiding
                 sales between people who share a till.

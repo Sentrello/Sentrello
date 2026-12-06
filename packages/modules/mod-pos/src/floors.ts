@@ -8,14 +8,15 @@ import {
 import { and, asc, db, eq, inArray, or, schema } from "@sentrello/db";
 import { ownedIds } from "@sentrello/db/owned";
 import {
-  RequestFieldError,
   asChoice,
   asFlag,
   asIdOrNothing,
+  asList,
   asNumberOrNothing,
   asTextOrNothing,
   asWholeNumber,
   asWholeNumberOrNothing,
+  RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import {
@@ -29,8 +30,8 @@ import {
   floors,
   tableAssignments,
   tables,
-  ticketTables,
   tickets,
+  ticketTables,
 } from "./schema";
 import { whoIsAt } from "./sign-in";
 
@@ -567,12 +568,10 @@ export function registerFloors(ctx: ModuleContext): void {
           organizationId,
           floorId: floor.id,
           name,
-          seats:
-            body.seats === undefined ||
-            body.seats === null ||
-            (body.seats as unknown) === ""
-              ? null
-              : Math.max(1, asWholeNumber(body.seats, "seats")),
+          // Absent, null or "" is no count; anything else is at least one seat.
+          seats: ((n) => (n === null ? null : Math.max(1, n)))(
+            asWholeNumberOrNothing(body.seats, "seats"),
+          ),
           x: x ?? spot.x,
           y: y ?? spot.y,
         })
@@ -870,10 +869,9 @@ export function registerSections(ctx: ModuleContext) {
         string,
         unknown
       >;
-      const wanted = Array.isArray(body.tableIds)
-        ? body.tableIds.map(String)
-        : null;
-      if (!wanted) return c.json({ error: "send a list of tables" }, 400);
+      const wanted = asList(body.tableIds, "tableIds").map((id, i) =>
+        asText(id, `tableIds[${i}]`),
+      );
 
       /*
        * This business's own tables, checked rather than trusted.
