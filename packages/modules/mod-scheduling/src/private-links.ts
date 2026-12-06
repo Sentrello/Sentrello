@@ -56,7 +56,7 @@ export async function resolveLink(token: string): Promise<ResolvedLink | null> {
    *
    * Both rules at once is behaviour nobody can predict — "ten uses or the
    * fifteenth, whichever" is a sentence somebody has to read twice and will
-   * still get wrong. The reference makes the same choice.
+   * still get wrong.
    */
   /*
    * "Until the 15th" means through the 15th, where the business is.
