@@ -135,7 +135,7 @@ interface PaymentAccount {
 }
 
 /**
- * The catalogue, in the shape the reference puts it in.
+ * The catalogue, in the shape shop admins expect.
  *
  * A toolbar that searches and filters, a picture on every row, tick boxes and
  * one bar of actions for whatever is ticked. It was a table with two buttons
@@ -643,7 +643,7 @@ function NewProduct({ onDone }: { onDone: () => void }) {
 }
 
 /**
- * Orders, with the tabs the reference puts across the top.
+ * Orders, with tabs across the top.
  *
  * The two questions a shop asks are "what have I not sent yet" and "where is
  * the order this person is ringing about", and neither had an answer: the list

@@ -392,7 +392,7 @@ export function registerOrdersApi(ctx: ModuleContext) {
       event = { ...event, heard: true } satisfies ShopPaymentEvent;
 
       /*
-       * Claimed only when the reference names an order of ours.
+       * Claimed only when the payment's reference names an order of ours.
        *
        * `payment_intent.succeeded` is what an invoice paid by card sends too,
        * so the event type cannot decide this. Answering true for everything

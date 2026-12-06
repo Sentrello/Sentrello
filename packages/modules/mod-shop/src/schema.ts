@@ -27,11 +27,10 @@ export const shop = pgSchema("shop");
 /**
  * A shop a customer runs on their own instance.
  *
- * Learned from the reference and rebuilt here. The reference's shape is right about the
- * things that hurt when they are wrong — a variant is what is bought and
- * priced, never a product; a checkout is a server-side object so a price can
- * never arrive from a browser; an order is a snapshot, not a set of pointers
- * to rows that will change.
+ * The shape is right about the things that hurt when they are wrong — a variant
+ * is what is bought and priced, never a product; a checkout is a server-side
+ * object so a price can never arrive from a browser; an order is a snapshot,
+ * not a set of pointers to rows that will change.
  *
  * What is deliberately not here: channels, warehouses, gift cards and
  * translations. A channel is a price list for a sales surface, and a business
@@ -103,8 +102,8 @@ export const shopSettings = shop.table("settings", {
 /**
  * Categories and collections in one table.
  *
- * The reference keeps them apart, and the distinction is real: a category is where a
- * product *belongs* and there is one of them; a collection is a set somebody
+ * Shops often keep them apart, and the distinction is real: a category is where
+ * a product *belongs* and there is one of them; a collection is a set somebody
  * curated — "Summer", "On sale" — and a product can be in several. One table
  * with a kind keeps that difference without two of everything around it.
  */
@@ -210,8 +209,8 @@ export const shopTaxRates = shop.table(
 /**
  * Where the shop sells, in what currency.
  *
- * The reference calls this a channel and can have many; here it is the country list
- * and the currency, which is the part a small business actually uses. The
+ * Elsewhere this is a channel and there can be many; here it is the country
+ * list and the currency, which is the part a small business actually uses. The
  * default region catches everybody from a country nobody listed.
  */
 export const shopRegions = shop.table(
@@ -233,11 +232,11 @@ export const shopRegions = shop.table(
 /**
  * What kind of thing this is, and therefore what is known about it.
  *
- * The reference's product type, and it earns its place the moment a business sells
- * more than one kind of thing: a shirt has a colour and a size, a book has an
- * author and an ISBN, and neither wants the other's fields. The type carries
- * the list of attributes, so adding "Material" to shirts adds it to every
- * shirt rather than to one.
+ * A product type earns its place the moment a business sells more than one kind
+ * of thing: a shirt has a colour and a size, a book has an author and an ISBN,
+ * and neither wants the other's fields. The type carries the list of
+ * attributes, so adding "Material" to shirts adds it to every shirt rather than
+ * to one.
  *
  * `hasVariants` says which of those a type is — a t-shirt or a paperback — and
  * it is a label rather than a rule. What actually decides is each attribute's
@@ -340,9 +339,9 @@ export const shopAttributeValues = shop.table(
 /**
  * Which attributes a type carries, and which of them make the variants.
  *
- * `scope` is the reference's split between product attributes and variant attributes,
- * and it is a real distinction: an author is a fact about the book, a size is
- * a different thing on the shelf.
+ * `scope` is the split between product attributes and variant attributes, and
+ * it is a real distinction: an author is a fact about the book, a size is a
+ * different thing on the shelf.
  */
 export const shopProductTypeAttributes = shop.table(
   "product_type_attributes",

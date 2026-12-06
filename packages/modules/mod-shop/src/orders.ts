@@ -1410,9 +1410,9 @@ async function applyLockedPaymentEvent(
          * **On a full refund only**, and that is a limit rather than an
          * oversight. A refund of part of an order is an *amount*, and an amount
          * cannot say which units came back — restocking a share of a line would
-         * be inventing a fact about goods nobody looked at. Line-level refunds are
-         * where that question gets answered, and the reference answers it the same
-         * way: it keeps the quantity deducted per line so a return can decide.
+         * be inventing a fact about goods nobody looked at. Line-level refunds
+         * are where that question gets answered: the quantity deducted per line
+         * is kept so a return can decide.
          */
         await releaseStock(found, tx);
       }

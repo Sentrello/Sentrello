@@ -21,11 +21,10 @@ import { shopShippingZones } from "./schema-sales";
  * question a courier asks — where does this ship from — so a delivery zone
  * could offer a rate for stock that is four hundred miles away.
  *
- * The shape here is the reference's, and it is the right one: a location, a
- * quantity per location per variant, and a record of what is spoken for. The
- * Inventory module is being built next and will read exactly this — counts by
- * location, and what is committed but not yet sent — so the shop's stock is
- * the same stock, not a second copy that drifts.
+ * The shape is a location, a quantity per location per variant, and a record of
+ * what is spoken for. The Inventory module is being built next and will read
+ * exactly this — counts by location, and what is committed but not yet sent —
+ * so the shop's stock is the same stock, not a second copy that drifts.
  */
 export const shopWarehouses = shop.table(
   "warehouses",
@@ -244,8 +243,8 @@ export const shopStockMoves = shop.table(
  * tracks nothing it actually sells or counts its coffees by hand, and both of
  * those send somebody back to the spreadsheet.
  *
- * The reference calls it a recipe and models it exactly this way: the thing
- * sold, the thing consumed, and how much.
+ * Also called a recipe, and modelled the way that implies: the thing sold, the
+ * thing consumed, and how much.
  *
  * **Quantities are whole units of the component**, and the component is stocked
  * in whatever unit it is consumed in. A café using 200ml of milk per latte
