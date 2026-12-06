@@ -739,19 +739,10 @@ case "${1:-status}" in
       die "not a version number: $WANT"
     fi
 
-    # An instance installed before the version became a variable has the tag
-    # baked into its compose file, where nothing can move it. Repair it here,
-    # or update would go on quietly reinstalling the same version forever.
-    if grep -qE '^\s*image: *ghcr\.io/sentrello/core:' docker-compose.yml; then
-      pinned="$(sed -nE 's|^\s*image: *ghcr\.io/sentrello/core:(.+)$|\1|p' docker-compose.yml | head -1)"
-      grep -q '^CORE_IMAGE=' .env || echo "CORE_IMAGE=ghcr.io/sentrello/core" >> .env
-      grep -q '^SENTRELLO_VERSION=' .env || echo "SENTRELLO_VERSION=${pinned}" >> .env
-      sed -i.bak -E 's|^(\s*)image: *ghcr\.io/sentrello/core:.+$|\1image: ${CORE_IMAGE}:${SENTRELLO_VERSION}|' docker-compose.yml
-      rm -f docker-compose.yml.bak
-      set -a; . .env; set +a
-      info "unpinned the image tag (was ${pinned})"
-    fi
-
+    # Work out whether there is anything to do before spending time and disk
+    # on a pre-update backup. Target selection and the health check need no
+    # filesystem changes.
+    #
     # Which version to move to: the newest published release, by number rather
     # than following :latest. Both end up on the same image, but a number is a
     # version this instance is *on* — which is what makes "go back to the one
@@ -789,6 +780,19 @@ case "${1:-status}" in
         info "already on ${now}, and the newest release is ${TARGET}; nothing to do"
         exit 0
       fi
+    fi
+
+    # An instance installed before the version became a variable has the tag
+    # baked into its compose file, where nothing can move it. Repair it here,
+    # or update would go on quietly reinstalling the same version forever.
+    if grep -qE '^\s*image: *ghcr\.io/sentrello/core:' docker-compose.yml; then
+      pinned="$(sed -nE 's|^\s*image: *ghcr\.io/sentrello/core:(.+)$|\1|p' docker-compose.yml | head -1)"
+      grep -q '^CORE_IMAGE=' .env || echo "CORE_IMAGE=ghcr.io/sentrello/core" >> .env
+      grep -q '^SENTRELLO_VERSION=' .env || echo "SENTRELLO_VERSION=${pinned}" >> .env
+      sed -i.bak -E 's|^(\s*)image: *ghcr\.io/sentrello/core:.+$|\1image: ${CORE_IMAGE}:${SENTRELLO_VERSION}|' docker-compose.yml
+      rm -f docker-compose.yml.bak
+      set -a; . .env; set +a
+      info "unpinned the image tag (was ${pinned})"
     fi
 
     # What to go back to if this update breaks something. Captured before
