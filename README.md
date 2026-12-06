@@ -42,7 +42,7 @@
 On any Linux server with Docker or Podman:
 
 ```bash
-V=2.0.0-rc.6
+V=2.0.0
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 

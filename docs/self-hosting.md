@@ -1,7 +1,7 @@
 # Running Sentrello yourself
 
 ```bash
-V=2.0.0-rc.6
+V=2.0.0
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 
@@ -123,7 +123,7 @@ it out of `/opt` entirely, set the directory yourself and no privileges are
 needed at all:
 
 ```bash
-V=2.0.0-rc.6
+V=2.0.0
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | SENTRELLO_HOME=~/sentrello bash
 ```
 
