@@ -676,7 +676,7 @@ export async function receiptFor(
 
   // A refund names the sale it reverses, and the sale's own receipt has to
   // exist to be named. It usually does; when the customer took no paper the
-  // first time, it is minted now so the reference is a real document.
+  // first time, it is minted now so the receipt it names is a real document.
   const reversed =
     kind === "refund" ? await receiptFor(orgId, ticket, "sale") : null;
 
@@ -740,10 +740,9 @@ export async function receiptFor(
  * Hand it over, and write down that it was handed over.
  *
  * Copy 1 is the original; everything after it is a reprint and says so on its
- * face. The log is the control — the reference keeps the same one, because a
- * member of staff reprinting one sale six times at the end of a shift is a
- * pattern worth being able to see, and a counter of six explains nothing about
- * when or by whom.
+ * face. The log is the control, because a member of staff reprinting one sale
+ * six times at the end of a shift is a pattern worth being able to see, and a
+ * counter of six explains nothing about when or by whom.
  */
 export async function issueReceipt(
   orgId: string,

@@ -1270,7 +1270,8 @@ function Pos() {
    *
    * Sent only when card money actually moved and somebody actually typed
    * something. A blank record against a cash sale would claim a card payment
-   * that did not happen, and the reference is what the whole table is keyed on.
+   * that did not happen, and the payment reference is what the whole table is
+   * keyed on.
    */
   /**
    * The attempt in flight on the reader, polled while it is waiting.

@@ -603,9 +603,9 @@ export function registerKitchen(ctx: ModuleContext) {
        *
        * A kitchen with a question about a chit has to know who to ask, and "the
        * person this sale is against" is not the answer: at a table the server
-       * who rang the mains is not always the one who opened the ticket. The till
-       * is on the row for the same reason the reference puts a terminal on a
-       * clock-in — it is what makes a chit attributable rather than anonymous.
+       * who rang the mains is not always the one who opened the ticket. The
+       * till is on the row for the same reason a terminal goes on a clock-in —
+       * it is what makes a chit attributable rather than anonymous.
        *
        * Resolved here rather than snapshotted onto the chit: a name is the one
        * thing on this row that somebody may legitimately correct, and a copy

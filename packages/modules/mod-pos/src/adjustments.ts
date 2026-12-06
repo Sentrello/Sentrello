@@ -500,13 +500,13 @@ export function registerAdjustments(ctx: ModuleContext) {
              * Cancelling and voiding are different acts, and until this week the
              * till could not tell them apart.
              *
-             * Taking off something nobody has started is a keystroke. Taking off
-             * something a chef is part way through is a plate of food off the
-             * business, and it is the oldest trick there is: ring it, let the
-             * kitchen make it, take the money, void it once the customer has gone.
-             * The reference gates the second one and not the first, which is the
-             * best single control in either of them — and it needed a record of
-             * having told a kitchen anything, which there now is.
+             * Taking off something nobody has started is a keystroke. Taking
+             * off something a chef is part way through is a plate of food off
+             * the business, and it is the oldest trick there is: ring it, let
+             * the kitchen make it, take the money, void it once the customer
+             * has gone. Gating the second one and not the first is the best
+             * single control a till has — and it needed a record of having told
+             * a kitchen anything, which there now is.
              *
              * `pos:refund` is the manager check this module already uses for a
              * discount past a counter's limit. `approvedBy` is the same person when
@@ -1334,13 +1334,13 @@ export function registerAdjustments(ctx: ModuleContext) {
               /*
                * And whether the goods go back on the shelf.
                *
-               * The till knows the one thing nothing else does: whether the kitchen
-               * was ever told to make this. A coffee that was made does not come
-               * back — the food is gone and pretending otherwise is how stock walks
-               * out of a business — and a bag of beans that never left the shelf
-               * does. That is the reference's own rule for a void of something in
-               * preparation, applied to a refund, and it needed the record of
-               * having fired an order to be answerable at all.
+               * The till knows the one thing nothing else does: whether the
+               * kitchen was ever told to make this. A coffee that was made does
+               * not come back — the food is gone and pretending otherwise is
+               * how stock walks out of a business — and a bag of beans that
+               * never left the shelf does. That is the rule for a void of
+               * something in preparation, applied to a refund, and it needed
+               * the record of having fired an order to be answerable at all.
                *
                * Whole line only, because an allocation is a claim keyed by line and
                * there is no third of one to give back. Refunding one of three

@@ -90,8 +90,8 @@ export async function liveCollectionFor(
  * The attempt the tender should settle against, if the money is there.
  *
  * Exported because the tender asks this and nothing else: it needs the amount
- * that was actually taken and the reference to record, and it needs to be told
- * nothing when no reader was involved.
+ * that was actually taken and the processor's reference to record, and it needs
+ * to be told nothing when no reader was involved.
  */
 export async function collectedFor(
   organizationId: string,
