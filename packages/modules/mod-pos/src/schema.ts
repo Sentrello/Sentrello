@@ -68,11 +68,11 @@ export const modifierGroups = pos.table(
  * portion for fifty pence less is a real thing on a real menu, and a column
  * that refuses it forces a business to build two products instead.
  *
- * `multiplierPct` is how "extra" and "light" are the same modifier at
- * different strengths: extra bacon at 200 is twice the price and twice the
- * word on the kitchen ticket, light at 50 is half. The reference models this
- * as its own table of multipliers; a percentage on the line is the same idea
- * with one fewer join, and a till does this arithmetic on every tap.
+ * `multiplierPct` is how "extra" and "light" are the same modifier at different
+ * strengths: extra bacon at 200 is twice the price and twice the word on the
+ * kitchen ticket, light at 50 is half. A table of multipliers would do it too;
+ * a percentage on the line is the same idea with one fewer join, and a till
+ * does this arithmetic on every tap.
  */
 export const modifiers = pos.table(
   "modifiers",
@@ -971,9 +971,9 @@ export type Table = typeof tables.$inferSelect;
  * Which tables a sale is sitting on. A collection, deliberately.
  *
  * A party of twelve across three four-tops is one bill on three tables, and a
- * single `table_id` on the ticket cannot express it at all — the reference
- * that got this right models the link as a list, and the one that did not has
- * no way to seat a large party without inventing a fake table.
+ * single `table_id` on the ticket cannot express it at all — the link has to be
+ * a list, or there is no way to seat a large party without inventing a fake
+ * table.
  *
  * `pos.tickets.table_id` was that single column. It was declared in the first
  * migration this module ever had, never read and never written, so it was NULL
@@ -1456,8 +1456,7 @@ export const settings = pos.table("settings", {
    * The things people say, so a counter taps instead of typing.
    *
    * "No onions", "allergy — nuts", "extra hot", "to follow". A list a business
-   * writes once, and the reference keeps the same idea as a table of cooking
-   * instructions.
+   * writes once.
    *
    * **A column, not a table.** A preset has no identity worth keeping: nothing
    * refers to one after it is used, because the note's text is snapshotted onto
@@ -1497,9 +1496,9 @@ export const settings = pos.table("settings", {
   /**
    * Whether voiding food the kitchen has already made needs a manager.
    *
-   * The reference's best single anti-fraud idea, and until this week the till
-   * could not have implemented it: cancelling something nobody has started is
-   * a keystroke, and voiding something a chef is part way through is a plate of
+   * The best single anti-fraud control a till has, and until this week the till
+   * could not have implemented it: cancelling something nobody has started is a
+   * keystroke, and voiding something a chef is part way through is a plate of
    * food off the business. One of those is worth stopping to ask about.
    *
    * True by default, because the control is the point and a business that has
@@ -1650,11 +1649,11 @@ export const adjustments = pos.table(
  * is why a till that takes money can keep a record of it without becoming a
  * place cards are stored.
  *
- * **The reference is claimed exactly once per business.** A terminal replaying
- * its queue after an outage, a double-tapped button, a webhook arriving twice
- * — all of them present the same authorisation, and the second one has to be
- * recognised rather than written down again as a second sale. The unique
- * constraint is the whole mechanism, and it is on the pair because two
+ * **A payment reference is claimed exactly once per business.** A terminal
+ * replaying its queue after an outage, a double-tapped button, a webhook
+ * arriving twice — all of them present the same authorisation, and the second
+ * one has to be recognised rather than written down again as a second sale. The
+ * unique constraint is the whole mechanism, and it is on the pair because two
  * processors may legitimately mint the same string.
  */
 export const cardPayments = pos.table(
@@ -1812,11 +1811,11 @@ export const receipts = pos.table(
      *
      * **The printed slip does not read this column**, and that is not a gap:
      * `receiptFor` looks the reversed sale up and puts "of receipt N" on the
-     * document, so the reference is on the paper. This is the same fact stored,
-     * for anybody reading the table afterwards. Said here because a sweep for
-     * columns nothing consults stops at this one, and the question is whether
-     * the *document* carries the reference rather than whether the column is
-     * read back.
+     * document, so the reversed receipt's number is on the paper. This is the
+     * same fact stored, for anybody reading the table afterwards. Said here
+     * because a sweep for columns nothing consults stops at this one, and the
+     * question is whether the *document* carries that number rather than
+     * whether the column is read back.
      */
     reversesReceiptId: uuid("reverses_receipt_id"),
     /**
@@ -1841,10 +1840,10 @@ export const receipts = pos.table(
 /**
  * Every time a receipt left the till, and who sent it.
  *
- * A log rather than a counter, because it is a control and not a convenience.
- * The reference keeps the same table for the same reason: a member of staff
- * reprinting one sale six times at the end of a shift is a pattern worth being
- * able to see, and a count of six explains nothing about when or by whom.
+ * A log rather than a counter, because it is a control and not a convenience: a
+ * member of staff reprinting one sale six times at the end of a shift is a
+ * pattern worth being able to see, and a count of six explains nothing about
+ * when or by whom.
  *
  * Copy 1 is the original. Everything after it is a reprint, and says so on its
  * face — a second original is a second claim that money changed hands.
@@ -1880,8 +1879,8 @@ export const receiptIssues = pos.table(
  * The whole of this feature rests on a single number: how much of a line has
  * already gone. Without it every Send reprints the whole ticket, the pass
  * cooks the starters twice, and within a week the kitchen is ignoring the
- * printer — which is the failure the reference work warns about and the reason
- * this is a table rather than a button that formats a chit.
+ * printer — which is the failure to design against, and the reason this is a
+ * table rather than a button that formats a chit.
  *
  * **A quantity, not a flag.** The obvious shape is `printedToKitchen` on the
  * line, and it is wrong here: a counter type consolidates, so four coffees are
@@ -1901,7 +1900,7 @@ export const receiptIssues = pos.table(
  * that send shares it. That is what makes course firing work without a course
  * entity anywhere: the server rings the starters and sends, rings the mains
  * and sends again, and the pass reads two rounds in the order they were asked
- * for. The reference does the same thing and also has no `course` table.
+ * for.
  *
  * `name` and `note` are snapshots, the same way a modifier's price is: the
  * chit is the kitchen's receipt, and it has to still say what it said after
@@ -2224,8 +2223,7 @@ export type Tip = typeof tips.$inferSelect;
  * question wants both.
  *
  * **`terminalId` is the auditable part.** Recording which till somebody punched
- * in at is what makes a punch evidence rather than an assertion — the reference
- * puts the terminal on its attendance rows for exactly that reason, and a clock
+ * in at is what makes a punch evidence rather than an assertion, and a clock
  * that could be operated from anywhere is a clock that gets operated from the
  * car park.
  *

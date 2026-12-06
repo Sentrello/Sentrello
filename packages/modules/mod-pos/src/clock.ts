@@ -196,11 +196,10 @@ export function registerClock(ctx: ModuleContext) {
    * until now, stayed attached to somebody who had gone home — so the next tip
    * taken on it went to them, and nobody on the floor owned the sale.
    *
-   * **Never gated on owning it**, which is the reference's own decision and
-   * worth taking for its reasoning: a server covering a colleague's section
-   * should not be blocked, and accountability comes from attribution rather
-   * than from hiding sales between people who already share a till. `pos:sell`,
-   * the permission for working a counter.
+   * **Never gated on owning it**, for a reason worth keeping: a server covering
+   * a colleague's section should not be blocked, and accountability comes from
+   * attribution rather than from hiding sales between people who already share
+   * a till. `pos:sell`, the permission for working a counter.
    *
    * **Tips already taken do not move.** They belong to whoever earned them, and
    * `pos.tips` carries its own `user_id` written at tender for exactly this
