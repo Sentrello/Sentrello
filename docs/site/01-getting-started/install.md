@@ -58,9 +58,10 @@ curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.
 ```
 
 Every release carries its own `install.sh`, and that copy installs the
-release it came from, so the version in the address is the one you get. 2.0
-is in release candidates for now, and GitHub's "latest" link skips those,
-which is why the command names one.
+release it came from, so the version in the address is the one you get.
+Naming it means the command you ran today installs the same thing tomorrow.
+`releases/latest/download/install.sh` works too, and always gets the newest
+release.
 
 Before it pulls or writes anything, the installer checks that the version is
 a published release, the same way `sentrello update` does. If it isn't, or
