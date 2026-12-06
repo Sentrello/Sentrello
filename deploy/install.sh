@@ -182,8 +182,8 @@ info "architecture: $ARCH"
 #
 # `|| true` and an `if`: `-f` makes curl exit non-zero on an HTTP error and
 # `set -e` would end the script there, turning "GitHub is busy" into "the
-# installer died". A machine that cannot ask falls back to `latest`, because
-# being offline must not stop an install.
+# installer died". A machine that cannot ask stays on the release it already
+# runs, or, on a first install, stops and says why.
 #
 # The tag is `v2.0.0`; the version is `2.0.0`, and only digits and dots count.
 # GitHub's JSON has a space after each colon, so the pattern allows one.
@@ -202,15 +202,132 @@ if [ -z "$VERSION" ]; then
     # unreachable during a re-run takes away the one thing rollback needs: a
     # version number to go back to.
     PINNED="$(grep '^SENTRELLO_VERSION=' "$SENTRELLO_HOME/.env" 2>/dev/null | cut -d= -f2- || true)"
+    #
+    # A first install has nothing to stay on. It used to follow `:latest`,
+    # which has no release to check, so it stops and says why instead.
     if [ -n "${PINNED:-}" ] && [ "$PINNED" != "latest" ]; then
       VERSION="$PINNED"
       info "release: could not ask GitHub for the latest release; staying on ${VERSION}"
     else
-      VERSION="latest"
-      info "release: could not ask GitHub for the latest release, following :latest"
+      die "could not ask GitHub which release is newest, so nothing was installed. Try again later, or name the release: SENTRELLO_VERSION=<version>"
     fi
   fi
 fi
+
+# Who may sign a release's checksums.txt: the release workflow in this
+# repository, run from main, through GitHub's OIDC issuer. `cosign sign-blob`
+# in .github/workflows/release.yml makes the bundle this is checked against.
+# The exact identity, not a pattern: the same workflow run from any other
+# branch, which anyone who can push one could do, must not pass.
+RELEASE_SIGNER='https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main'
+RELEASE_ISSUER='https://token.actions.githubusercontent.com'
+
+# The same checks `sentrello update` makes; this script runs on its own
+# under `curl | bash`, so it can't borrow them from there. Keep the two
+# copies the same.
+#
+# Download $1 to $2. Returns 1 when GitHub answered that there is no such
+# file, and 2 when it couldn't be asked: no route out, a timeout, or GitHub
+# answering with an error of its own. The two used to read the same, so a
+# blocked network was reported as a release that doesn't exist.
+fetch_release_file() {
+  local code
+  code="$(curl -fsSL --max-time 30 -o "$2" -w '%{http_code}' "$1" 2>/dev/null)" && return 0
+  case "$code" in
+    404|410) return 1 ;;
+    *) return 2 ;;
+  esac
+}
+
+# Fetch checksums.txt from the release at $1 (a `…/download/vX` URL) into the
+# directory $2, check its signature when cosign is on this host, and check that
+# it is the list for version $3. Says why and returns 1 when it can't be
+# trusted, and returns 2, saying nothing, when GitHub couldn't be reached to
+# ask; the caller says that, since only it knows what was left undone.
+#
+# The version is the list's first line, `# sentrello X`, written before it is
+# signed. Without it an older release's list, genuine and signed, could be
+# served in place of the one asked for, and its files would pass: a downgrade
+# nothing noticed. A list with no such line, which is every release up to
+# 2.0.0-rc.2, is refused, and so is a download with no version to hold it to.
+#
+# Without cosign the checksums are still compared, which catches a file
+# damaged or swapped on its way here but not a release whose checksums.txt
+# was replaced too; that is said once, so nobody takes it for more than it is.
+fetch_release_sums() {
+  local base="$1" dir="$2" want="$3" says got=0
+  case "$want" in
+    [0-9]*) ;;
+    *) red "no release version was found to check ${base}/checksums.txt against"; return 1 ;;
+  esac
+  fetch_release_file "${base}/checksums.txt" "$dir/checksums.txt" || got=$?
+  case "$got" in
+    1) red "${base} has no checksums.txt, so nothing from that release can be checked"; return 1 ;;
+    2) return 2 ;;
+  esac
+  if command -v cosign >/dev/null 2>&1; then
+    got=0
+    fetch_release_file "${base}/checksums.txt.sigstore.json" "$dir/checksums.txt.sigstore.json" || got=$?
+    [ "$got" != 2 ] || return 2
+    if [ "$got" != 0 ] \
+       || ! cosign verify-blob "$dir/checksums.txt" \
+              --bundle "$dir/checksums.txt.sigstore.json" \
+              --certificate-identity "$RELEASE_SIGNER" \
+              --certificate-oidc-issuer "$RELEASE_ISSUER" >/dev/null 2>&1; then
+      red "checksums.txt from ${base} is not signed by Sentrello's release workflow"
+      return 1
+    fi
+  else
+    info "cosign is not installed, so downloads are checked against the release's checksums.txt but its signature is not"
+  fi
+  says="$(head -1 "$dir/checksums.txt" | sed -n 's/^# sentrello \([^ ]*\)$/\1/p')"
+  if [ -z "$says" ]; then
+    red "checksums.txt from ${base} doesn't say which release it belongs to, so it can't be checked against ${want}"
+    return 1
+  fi
+  if [ "$says" != "$want" ]; then
+    red "checksums.txt from ${base} belongs to ${says}, not ${want}"
+    return 1
+  fi
+}
+
+# Whether the file $1 is the one the release's checksums.txt (in $3) lists as
+# $2. The name has to match exactly, and a release that does not list it is
+# refused rather than trusted. The `# sentrello X` line is skipped: its second
+# word is a file name too.
+matches_release_sum() {
+  local file="$1" name="$2" dir="$3" want got
+  want="$(awk -v n="$name" '/^#/ { next } $2 == n || $2 == "*" n { print $1; exit }' "$dir/checksums.txt")"
+  if [ -z "$want" ]; then
+    red "the release's checksums.txt has no entry for ${name}, so it can't be checked"
+    return 1
+  fi
+  got="$(sha256sum "$file" 2>/dev/null | cut -d' ' -f1)"
+  if [ "$got" != "$want" ]; then
+    red "${name} does not match the release's checksums.txt"
+    return 1
+  fi
+}
+
+# --- is it a release ----------------------------------------------------------
+#
+# Before anything is pulled or written, the same check `sentrello update`
+# makes. A tag can have a signed image and no release: 2.0.0-rc.3 is one, and
+# installing it pulled and ran it, skipped the command and the update agent
+# because their files had nothing to be checked against, and then said to
+# manage it with a command that was never installed.
+#
+# Fetched once, here, and used again for both files further down.
+ASSETS="${RELEASES}/download/v${VERSION}"
+SUMS_DIR="$(mktemp -d)"
+trap 'rm -rf "$SUMS_DIR"' EXIT
+GOT=0
+fetch_release_sums "$ASSETS" "$SUMS_DIR" "$VERSION" || GOT=$?
+case "$GOT" in
+  0) ;;
+  2) die "could not reach GitHub to check the ${VERSION} release, so nothing was installed. Try again later." ;;
+  *) die "${VERSION} has no release that can be checked, so nothing was installed. Releases are listed at ${RELEASES}" ;;
+esac
 
 # SELinux hosts need :Z on every bind mount or the containers get silent
 # permission errors.
@@ -650,7 +767,9 @@ if ! $COMPOSE exec -T app bun run /srv/Sentrello/packages/db/src/migrate.ts </de
   info ""
   info "The containers are started and the app has nothing to work against, so"
   info "the instance is not usable yet. Nothing has been lost."
-  info "See what it said with:  sentrello logs app"
+  # Not `sentrello logs`: the command is installed further down, so it isn't
+  # on this machine yet.
+  info "See what it said with:  cd $SENTRELLO_HOME && $COMPOSE logs app"
   info "Then run this installer again."
   exit 1
 fi
@@ -665,103 +784,14 @@ $COMPOSE restart app </dev/null >/dev/null
 
 # --- management CLI -----------------------------------------------------------
 # From the same release as the image, so the command and the app it manages
-# were built together. `latest` has no tag to name, so it takes the newest,
-# and with no version to hold its checksums.txt to, both files are refused.
-if [ "$VERSION" = latest ]; then
-  ASSETS="${RELEASES}/latest/download"
-else
-  ASSETS="${RELEASES}/download/v${VERSION}"
-fi
-
-# Who may sign a release's checksums.txt: the release workflow in this
-# repository, run from main, through GitHub's OIDC issuer. `cosign sign-blob`
-# in .github/workflows/release.yml makes the bundle this is checked against.
-# The exact identity, not a pattern: the same workflow run from any other
-# branch, which anyone who can push one could do, must not pass.
-RELEASE_SIGNER='https://github.com/Sentrello/Sentrello/.github/workflows/release.yml@refs/heads/main'
-RELEASE_ISSUER='https://token.actions.githubusercontent.com'
-
-# The same two checks `sentrello update` makes; this script runs on its own
-# under `curl | bash`, so it can't borrow them from there.
-#
-# Fetch checksums.txt from the release at $1 (a `…/download/vX` URL) into the
-# directory $2, check its signature when cosign is on this host, and check that
-# it is the list for version $3. Says why and returns 1 when it can't be
-# trusted.
-#
-# The version is the list's first line, `# sentrello X`, written before it is
-# signed. Without it an older release's list, genuine and signed, could be
-# served in place of the one asked for, and its files would pass: a downgrade
-# nothing noticed. A list with no such line, which is every release up to
-# 2.0.0-rc.2, is refused, and so is a download with no version to hold it to.
-#
-# Without cosign the checksums are still compared, which catches a file
-# damaged or swapped on its way here but not a release whose checksums.txt
-# was replaced too; that is said once, so nobody takes it for more than it is.
-fetch_release_sums() {
-  local base="$1" dir="$2" want="$3" says
-  case "$want" in
-    [0-9]*) ;;
-    *) red "no release version was found to check ${base}/checksums.txt against"; return 1 ;;
-  esac
-  if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt" "${base}/checksums.txt" 2>/dev/null; then
-    red "could not download checksums.txt from ${base}, so nothing from that release can be checked"
-    return 1
-  fi
-  if command -v cosign >/dev/null 2>&1; then
-    if ! curl -fsSL --max-time 30 -o "$dir/checksums.txt.sigstore.json" \
-           "${base}/checksums.txt.sigstore.json" 2>/dev/null \
-       || ! cosign verify-blob "$dir/checksums.txt" \
-              --bundle "$dir/checksums.txt.sigstore.json" \
-              --certificate-identity "$RELEASE_SIGNER" \
-              --certificate-oidc-issuer "$RELEASE_ISSUER" >/dev/null 2>&1; then
-      red "checksums.txt from ${base} is not signed by Sentrello's release workflow"
-      return 1
-    fi
-  else
-    info "cosign is not installed, so downloads are checked against the release's checksums.txt but its signature is not"
-  fi
-  says="$(head -1 "$dir/checksums.txt" | sed -n 's/^# sentrello \([^ ]*\)$/\1/p')"
-  if [ -z "$says" ]; then
-    red "checksums.txt from ${base} doesn't say which release it belongs to, so it can't be checked against ${want}"
-    return 1
-  fi
-  if [ "$says" != "$want" ]; then
-    red "checksums.txt from ${base} belongs to ${says}, not ${want}"
-    return 1
-  fi
-}
-
-# Whether the file $1 is the one the release's checksums.txt (in $3) lists as
-# $2. The name has to match exactly, and a release that does not list it is
-# refused rather than trusted. The `# sentrello X` line is skipped: its second
-# word is a file name too.
-matches_release_sum() {
-  local file="$1" name="$2" dir="$3" want got
-  want="$(awk -v n="$name" '/^#/ { next } $2 == n || $2 == "*" n { print $1; exit }' "$dir/checksums.txt")"
-  if [ -z "$want" ]; then
-    red "the release's checksums.txt has no entry for ${name}, so it can't be checked"
-    return 1
-  fi
-  got="$(sha256sum "$file" 2>/dev/null | cut -d' ' -f1)"
-  if [ "$got" != "$want" ]; then
-    red "${name} does not match the release's checksums.txt"
-    return 1
-  fi
-}
-
-# Fetched once for both files below. When it can't be had or trusted, each of
-# them is refused in turn, and the instance itself is unaffected.
-SUMS_DIR="$(mktemp -d)"
-SUMS_OK=
-fetch_release_sums "$ASSETS" "$SUMS_DIR" "$VERSION" && SUMS_OK=1
+# were built together, checked against the checksums.txt fetched above.
 
 # A fixed name in a world-writable directory, fetched by root: any local
 # account could have put a symlink there first and had this write through it.
 CLI_TMP="$(mktemp)"
 CLI_GOT=
 curl -fsSL --max-time 30 -o "$CLI_TMP" "${ASSETS}/sentrello" && CLI_GOT=1
-if [ -n "$CLI_GOT" ] && [ -n "$SUMS_OK" ] && matches_release_sum "$CLI_TMP" sentrello "$SUMS_DIR"; then
+if [ -n "$CLI_GOT" ] && matches_release_sum "$CLI_TMP" sentrello "$SUMS_DIR"; then
   # /usr/local/bin needs root even when the install directory did not, so this
   # decides for itself rather than reusing $SUDO. The instance is already
   # running by now: failing to place a convenience command must not fail the
@@ -807,6 +837,13 @@ else
 fi
 rm -f "$CLI_TMP"
 
+# How to name the command from here on: only where it actually is, so nothing
+# below tells somebody to run a command this install did not put there.
+case "${CLI_PATH:-}" in
+  /usr/local/bin/sentrello) CLI_CMD=sentrello ;;
+  *) CLI_CMD="${CLI_PATH:-}" ;;
+esac
+
 # --- one-click updates --------------------------------------------------------
 # Lets the owner update from the Settings screen instead of finding the server.
 # Optional on purpose: without it the app says to run `sentrello update` by
@@ -816,7 +853,7 @@ AGENT_GOT=
 command -v systemctl >/dev/null 2>&1 \
   && curl -fsSL --max-time 30 -o "$AGENT_TMP" "${ASSETS}/update-agent.sh" \
   && AGENT_GOT=1
-if [ -n "$AGENT_GOT" ] && [ -n "$SUMS_OK" ] \
+if [ -n "$AGENT_GOT" ] \
    && matches_release_sum "$AGENT_TMP" update-agent.sh "$SUMS_DIR"; then
 
   AGENT_SUDO=
@@ -930,7 +967,7 @@ EOF
     if ${AGENT_SUDO:-} systemctl enable --now ${UPDATE_UNIT}.path ${UPDATE_AGENT_UNIT}.service >/dev/null 2>&1; then
       info "one-click updates enabled (Settings → Updates)"
     else
-      red "could not enable the update agent — update with: sentrello update"
+      red "could not enable the update agent — update with: ${CLI_CMD:-sentrello} update"
     fi
     if ${AGENT_SUDO:-} systemctl enable --now ${BACKUP_UNIT}.timer >/dev/null 2>&1; then
       # And run it once, now, rather than promising a thing nobody has tried.
@@ -955,18 +992,17 @@ EOF
         info "  ${CLI_PATH:-sentrello} backup             # takes one by hand"
       fi
     else
-      red "could not schedule backups — take them with: sentrello backup"
+      red "could not schedule backups — take them with: ${CLI_CMD:-sentrello} backup"
     fi
   else
-    red "could not install the update agent — update with: sentrello update"
+    red "could not install the update agent — update with: ${CLI_CMD:-sentrello} update"
   fi
 elif [ -n "$AGENT_GOT" ]; then
   # The nightly backup is set up beside the agent, so it is missing too.
   red "the update agent from ${ASSETS} could not be checked, so it was not installed"
-  info "update with: sentrello update, and take backups with: sentrello backup"
+  info "update with: ${CLI_CMD:-sentrello} update, and take backups with: ${CLI_CMD:-sentrello} backup"
 fi
 rm -f "$AGENT_TMP"
-rm -rf "$SUMS_DIR"
 
 # --- done --------------------------------------------------------------------
 echo
@@ -993,7 +1029,11 @@ REPORTED="$(echo "$ACTUAL" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
 FAILED_MODULES="$(echo "$ACTUAL" | sed -n 's/.*"modules_failed":\[\([^]]*\)\].*/\1/p' | tr -d '"')"
 if [ -n "$FAILED_MODULES" ]; then
   red "These modules did not load: ${FAILED_MODULES}"
-  info "Everything else is running. See why with: sentrello logs app"
+  if [ -n "$CLI_CMD" ]; then
+    info "Everything else is running. See why with: sudo $CLI_CMD logs app"
+  else
+    info "Everything else is running. See why with: cd $SENTRELLO_HOME && $COMPOSE logs app"
+  fi
 fi
 
 bold "Sentrello is running."
@@ -1012,4 +1052,8 @@ if [ -n "$TOKEN_TO_SHOW" ]; then
   info "  installed it, so nobody who finds the address first can claim it."
   info "  It is in ${ENV_FILE} if you need it again."
 fi
-info "Manage it with: sudo sentrello status | update | backup | logs"
+if [ -n "$CLI_CMD" ]; then
+  info "Manage it with: sudo $CLI_CMD status | update | backup | logs"
+else
+  info "Manage it with: cd $SENTRELLO_HOME && $COMPOSE ps | logs app | restart"
+fi

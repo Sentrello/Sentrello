@@ -90,15 +90,25 @@ EOF
   # used to end the whole command. A fake that always succeeds would have
   # proved nothing. \$HEALTH lets a test say the instance never came back,
   # which is the case \`update\` used to call "done".
+  #
+  # Asked for its \`-w '%{http_code}'\`, it answers as a real one would: 404
+  # for a release with no checksums.txt (\$SUMS=none), 000 for a host it
+  # can't reach (\$SUMS=down) and 502 for GitHub having a bad minute
+  # (\$SUMS=busy).
   cat > "$HOME_DIR/bin/curl" <<EOF
 #!/bin/sh
-out=""; prev=""; url=""
+out=""; prev=""; url=""; w=""
 for a in "\$@"; do
   [ "\$prev" = "-o" ] && out="\$a"
+  [ "\$prev" = "-w" ] && w=1
   case "\$a" in http*) url="\$a" ;; esac
   prev="\$a"
 done
 echo "\$url" >> "$URLS"
+case "\$url:\${SUMS:-good}" in
+  */download/*:down) [ -n "\$w" ] && printf 000; exit 7 ;;
+  */download/*:busy) [ -n "\$w" ] && printf 502; exit 22 ;;
+esac
 case "\$url" in
   *healthz*) printf '%s' "\${HEALTH:-{\"status\":\"ok\",\"version\":\"0.0.0\"}}"; exit 0 ;;
   *api.github.com*)
@@ -114,7 +124,7 @@ case "\$url" in
   # absent, for another release or naming none when \$SUMS says so. The first
   # line names the release the URL asked for, as release.yml writes it.
   */checksums.txt)
-    [ "\${SUMS:-good}" = none ] && exit 22
+    if [ "\${SUMS:-good}" = none ]; then [ -n "\$w" ] && printf 404; exit 22; fi
     sum="\$(printf '#!/bin/sh\nexit 0\n' | sha256sum | cut -d' ' -f1)"
     [ "\${SUMS:-good}" = bad ] && sum=0000000000000000000000000000000000000000000000000000000000000000
     ver="\$(printf '%s' "\$url" | sed -n 's|.*/download/v\([^/]*\)/checksums.txt\$|\1|p')"
@@ -253,7 +263,7 @@ for case in none other unnamed cosign branch; do
             bash "$CLI" update $asked --no-backup 2>&1 )"; code=$?
     SUMS=""; COSIGN_EXIT=""; SIGNED_BY=""
     case "$case" in
-      none)    why="could not download checksums.txt" ;;
+      none)    why="has no checksums.txt" ;;
       # An older release's list, genuine and signed, served for this one.
       other)   why="belongs to 0.4.9, not 0.5.0" ;;
       # Every release up to 2.0.0-rc.2 has a list that names no version.
@@ -273,6 +283,27 @@ for case in none other unnamed cosign branch; do
       *) ok "$label: and never says done" ;;
     esac
   done
+done
+
+# --- GitHub can't be reached ---------------------------------------------------
+#
+# With github.com blocked, \`update 2.0.0-rc.5\` said rc.5 had no release.
+# It has one; nobody could ask. Out of reach, or answering with its own
+# error, is said as that, and nothing is pulled either way.
+for case in down busy; do
+  setup ""
+  SUMS="$case" out="$( cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" \
+          ANSWER=0.5.0 SUMS="$case" bash "$CLI" update 0.5.0 --no-backup 2>&1 )"; code=$?
+  SUMS=""
+  label="unreachable ($case)"
+  contains "$label: says GitHub couldn't be reached" "$out" \
+    "could not reach GitHub to check the 0.5.0 release, so nothing was pulled or changed. Try again later."
+  case "$out" in
+    *"has no release"*) bad "$label: and doesn't say the release is missing" ;;
+    *) ok "$label: and doesn't say the release is missing" ;;
+  esac
+  check    "$label: exits non-zero" "$code" "1"
+  check    "$label: pulls nothing" "$(wc -l < "$PULLED" | tr -d ' ')" "0"
 done
 
 # --- no cosign on the host ---------------------------------------------------

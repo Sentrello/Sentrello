@@ -39,7 +39,7 @@ setup() {
   # Every knob back to its default. These are set with the `VAR=x out="$(...)"`
   # idiom, which leaves them set for the rest of the file, so a test that asked
   # for a failed migration used to hand one to the next three as well.
-  RELEASE="0.9.0"; HEALTH=""; NO_CLI=""; FAIL_MIGRATE=""
+  RELEASE="0.9.0"; HEALTH=""; NO_CLI=""; FAIL_MIGRATE=""; GONE=""
 
   HOME_DIR="$(mktemp -d)"
   BIN="$HOME_DIR/bin"
@@ -66,16 +66,25 @@ exit 0
 EOF
 
   # curl: the latest-release question, the health check, and the two files
-  # downloaded from the release. Every URL asked for is written down.
+  # downloaded from the release. Every URL asked for is written down. Asked
+  # for its \`-w '%{http_code}'\`, it says what a real one would: 404 for a
+  # release that isn't there (\$GONE=404), 000 for a host it can't reach
+  # (\$GONE=down), 502 for GitHub having a bad minute (\$GONE=busy).
   cat > "$BIN/curl" <<EOF
 #!/bin/sh
-out=""; prev=""; url=""
+out=""; prev=""; url=""; w=""
 for a in "\$@"; do
   [ "\$prev" = "-o" ] && out="\$a"
+  [ "\$prev" = "-w" ] && w=1
   case "\$a" in http*|https*) url="\$a" ;; esac
   prev="\$a"
 done
 echo "\$url" >> "$URLS"
+case "\$url:\${GONE:-}" in
+  */download/*:404)  [ -n "\$w" ] && printf 404; exit 22 ;;
+  */download/*:busy) [ -n "\$w" ] && printf 502; exit 22 ;;
+  */download/*:down) [ -n "\$w" ] && printf 000; exit 7 ;;
+esac
 case "\$url" in
   *healthz*)
     printf '%s' "\${HEALTH:-{\"status\":\"ok\",\"version\":\"9.9.9\"}}"
@@ -86,14 +95,12 @@ case "\$url" in
     printf '{\n  "tag_name": "v%s",\n  "name": "v%s"\n}\n' "\${RELEASE}" "\${RELEASE}"
     exit 0 ;;
   */checksums.txt.sigstore.json)
-    [ -n "\${NO_CLI:-}" ] && exit 22
     [ -n "\$out" ] && echo '{}' > "\$out"
     exit 0 ;;
   # The release's checksums: right by default, and wrong, short of an entry,
   # for another release or naming none when \$SUMS says so. The first line
   # names the release the URL asked for, as release.yml writes it.
   */checksums.txt)
-    [ -n "\${NO_CLI:-}" ] && exit 22
     sum="\$(printf '#!/bin/sh\nexit 0\n' | sha256sum | cut -d' ' -f1)"
     [ "\${SUMS:-}" = bad ] && sum=0000000000000000000000000000000000000000000000000000000000000000
     ver="\$(printf '%s' "\$url" | sed -n 's|.*/download/v\([^/]*\)/checksums.txt\$|\1|p')"
@@ -140,7 +147,7 @@ run_install() {
     SENTRELLO_UNATTENDED=1 \
     PATH="$BIN:$PATH" \
     RELEASE="${RELEASE-0.9.0}" HEALTH="${HEALTH:-}" NO_CLI="${NO_CLI:-}" \
-    FAIL_MIGRATE="${FAIL_MIGRATE:-}" SUMS="${SUMS:-}" \
+    FAIL_MIGRATE="${FAIL_MIGRATE:-}" SUMS="${SUMS:-}" GONE="${GONE:-}" \
     env "$@" bash "$INSTALL" 2>&1 )
 }
 
@@ -164,6 +171,13 @@ check    "and records the engine"         "$(dotenv . SENTRELLO_ENGINE)" "docker
 check    "and the secrets file is 600"    "$(ls -l "$HOME_DIR/opt/secrets/.env" | cut -c2-10)" "rw-------"
 check    "and so is compose's own .env"   "$(ls -l "$HOME_DIR/opt/.env" | cut -c2-10)" "rw-------"
 contains "and it prints the setup token"  "$out" "Setup token:"
+# Named where this host let it go: on PATH in /usr/local/bin, or by its full
+# path in the instance directory when that could not be written.
+if grep -q '^/usr/local/bin/sentrello$' "$INSTALLED"; then
+  contains "and to manage it with the command it installed" "$out" "Manage it with: sudo sentrello status"
+else
+  contains "and to manage it with the command it installed" "$out" "Manage it with: sudo $HOME_DIR/opt/sentrello status"
+fi
 # `free` is not on this host. The fallback was written for that and never ran.
 contains "a host without free(1) still installs" "$out" "database sized for"
 # The folder for modules somebody writes themselves: made, and mounted.
@@ -227,12 +241,60 @@ RELEASE="" out="$(run_install)"
 check "an offline re-run stays on it"      "$(dotenv . SENTRELLO_VERSION)" "0.9.0"
 contains "and says so"                     "$out" "staying on 0.9.0"
 
+# --- a version that is not a release is not installed --------------------------
+#
+# A tag can have a signed image and no release: 2.0.0-rc.3 is one. Installing
+# it pulled and ran it, skipped the command and the update agent, and then
+# said to manage it with the command it had just skipped. The release is
+# checked first now, and a version that fails is refused before anything is
+# pulled or written. GitHub out of reach is said as that, not as a release
+# that doesn't exist.
+for case in 404 down busy other unnamed; do
+  setup
+  case "$case" in
+    other|unnamed) SUMS="$case" ;;
+    *) GONE="$case" ;;
+  esac
+  out="$(run_install SENTRELLO_VERSION=0.9.3 SENTRELLO_DOMAIN=books.example.com \
+          SENTRELLO_ADMIN_EMAIL=owner@example.com)"; code=$?
+  SUMS=""; GONE=""
+  label="not a release ($case)"
+  case "$case" in
+    down|busy)
+      contains "$label: says GitHub couldn't be reached" "$out" \
+        "could not reach GitHub to check the 0.9.3 release, so nothing was installed"
+      case "$out" in
+        *"has no release"*) bad "$label: and doesn't say the release is missing" ;;
+        *) ok "$label: and doesn't say the release is missing" ;;
+      esac ;;
+    *)
+      contains "$label: is refused, and names the version" "$out" \
+        "0.9.3 has no release that can be checked, so nothing was installed" ;;
+  esac
+  case "$case" in
+    404)     contains "$label: and says what is missing" "$out" "has no checksums.txt" ;;
+    # An older release's list, genuine and signed, served for this one.
+    other)   contains "$label: and says whose list it is" "$out" "belongs to 0.8.0, not 0.9.3" ;;
+    # Every release up to 2.0.0-rc.2 has a list that names no version.
+    unnamed) contains "$label: and says it names no release" "$out" \
+               "doesn't say which release it belongs to" ;;
+  esac
+  check    "$label: exits non-zero" "$code" "1"
+  check    "$label: pulls nothing" "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+  check    "$label: writes nothing" "$([ -e "$HOME_DIR/opt" ] && echo yes || echo no)" "no"
+  case "$out" in
+    *"is running"*|*"Manage it with"*) bad "$label: and never says it is running" ;;
+    *) ok "$label: and never says it is running" ;;
+  esac
+done
+
 # --- downloads that are not what the release published ------------------------
 #
 # The command and the update agent both run as root. Each is checked against
 # the release's checksums.txt, and one that does not match, or that the list
-# does not name, is not installed; the instance itself still is.
-for case in bad missing other unnamed; do
+# does not name, is not installed; the instance itself still is, and the last
+# line names no command that isn't there.
+for case in bad missing; do
   setup
   printf '#!/bin/sh\nexit 0\n' > "$BIN/systemctl"; chmod +x "$BIN/systemctl"
   SUMS="$case" out="$(run_install SENTRELLO_DOMAIN=books.example.com \
@@ -243,23 +305,22 @@ for case in bad missing other unnamed; do
   check    "checksums $case: and is not put anywhere" "$(grep -c '/sentrello$' "$INSTALLED")" "0"
   contains "checksums $case: and neither is the update agent" "$out" \
     "the update agent from https://github.com/Sentrello/Sentrello/releases/download/v0.9.0 could not be checked"
-  case "$case" in
-    # An older release's list, genuine and signed, served for this one.
-    other)   contains "checksums other: says whose list it is" "$out" "belongs to 0.8.0, not 0.9.0" ;;
-    # Every release up to 2.0.0-rc.2 has a list that names no version.
-    unnamed) contains "checksums unnamed: says it names no release" "$out" \
-               "doesn't say which release it belongs to" ;;
+  case "$out" in
+    *"sudo sentrello"*) bad "checksums $case: and the banner doesn't name the command" ;;
+    *) ok "checksums $case: and the banner doesn't name the command" ;;
   esac
+  contains "checksums $case: but says how to manage it" "$out" "Manage it with: cd $HOME_DIR/opt && docker compose ps"
 done
 
-# GitHub unreachable on a first install: the image follows :latest, and the
-# files from latest/download have no version to hold their list to.
+# GitHub unreachable on a first install: there is no version to stay on and
+# none to check, so it stops. It used to follow :latest.
 setup
 RELEASE="" out="$(run_install SENTRELLO_DOMAIN=books.example.com \
-          SENTRELLO_ADMIN_EMAIL=owner@example.com)"
-contains "no version: the instance still installs" "$out" "Sentrello is running."
-contains "no version: the command is refused, and says why" "$out" "no release version was found"
-check    "no version: and is not put anywhere" "$(grep -c '/sentrello$' "$INSTALLED")" "0"
+          SENTRELLO_ADMIN_EMAIL=owner@example.com)"; code=$?
+contains "no version: the install is refused, and says why" "$out" "could not ask GitHub which release is newest"
+contains "no version: and how to name one" "$out" "SENTRELLO_VERSION=<version>"
+check    "no version: exits non-zero" "$code" "1"
+check    "no version: and pulls nothing" "$(wc -l < "$PULLED" | tr -d ' ')" "0"
 
 # A matching download is installed, and its list was asked of cosign with the
 # release workflow's identity.
@@ -285,7 +346,11 @@ case "$out" in
   *) ok "a failed migration does not claim the instance is running" ;;
 esac
 contains "and says what state the machine is in" "$out" "started"
-contains "and names something to run next"       "$out" "sentrello logs"
+contains "and names something to run next"       "$out" "docker compose logs app"
+case "$out" in
+  *"sentrello logs"*) bad "and not a command that isn't installed yet" ;;
+  *) ok "and not a command that isn't installed yet" ;;
+esac
 
 # --- an unattended install missing an answer ---------------------------------
 #
@@ -311,6 +376,10 @@ setup
 NO_CLI=1 out="$(run_install SENTRELLO_DOMAIN=books.example.com \
         SENTRELLO_ADMIN_EMAIL=owner@example.com)"
 contains "a missing sentrello command is admitted" "$out" "could not download"
+case "$out" in
+  *"sudo sentrello"*) bad "and the banner doesn't name it" ;;
+  *) ok "and the banner doesn't name it" ;;
+esac
 
 # --- nothing lands on a predictable path in /tmp -----------------------------
 #
