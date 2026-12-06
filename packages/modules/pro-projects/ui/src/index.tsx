@@ -2034,11 +2034,10 @@ const FIELD_WORDS: Record<string, string> = {
 /**
  * The three things a task carries that nothing could set.
  *
- * Priority is in the parity table as **built** and had no control anywhere.
- * Scheduling is in the parity table as **built**, and the dialog this sits in
- * says "if this is scheduled automatically" — describing a mode nobody could
- * choose. A task's description had the same problem: a column, a route that
- * accepts it, and no field.
+ * Priority was listed as **built** and had no control anywhere. Scheduling was
+ * listed as **built**, and the dialog this sits in says "if this is scheduled
+ * automatically" — describing a mode nobody could choose. A task's description
+ * had the same problem: a column, a route that accepts it, and no field.
  *
  * All three were found by asking which *fields* a screen can reach rather than
  * which routes it calls. `PATCH /api/projects/tasks/:id` was reached — by the
@@ -2801,8 +2800,8 @@ type Calendar = { weekdays: number[]; holidays: string[] };
  * A table of dates answers "when is this task"; a chart answers "what is
  * happening in March", which is the question somebody opens a plan with. The
  * table was the honest placeholder while the rest of the module was built and
- * the parity audit already claimed this, so it is the audit that was wrong
- * until now.
+ * the module was already listed as having this, so it is the listing that was
+ * wrong until now.
  *
  * Deliberately not a charting library. The whole drawing is absolutely
  * positioned divs over a grid of days: one dependency avoided, and nothing

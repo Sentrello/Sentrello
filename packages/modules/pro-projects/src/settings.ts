@@ -55,8 +55,7 @@ export async function calendarFor(orgId: string): Promise<Calendar> {
  * What an hour of somebody's time cost on a given day.
  *
  * The most recent rate that had already started by `on`. Dated because a rate
- * rise in April must not rewrite what March cost — the reference gets this
- * right and it is the one part of its cost model that is unarguable.
+ * rise in April must not rewrite what March cost.
  *
  * Falls back to the business default, which is the row with no user against it.
  */

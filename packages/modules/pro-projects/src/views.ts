@@ -41,10 +41,10 @@ import { calendarFor } from "./settings";
 /**
  * Ways of looking at the same work.
  *
- * The reference keeps queries and boards apart as two kinds of object. They
- * are the same thing stored twice — a filter, a grouping and a shape — so here
- * a view has a `display` and a `groupBy`, and its six board types are values
- * of one field rather than six classes.
+ * Queries and boards are often kept apart as two kinds of object. They are the
+ * same thing stored twice — a filter, a grouping and a shape — so here a view
+ * has a `display` and a `groupBy`, and its six board types are values of one
+ * field rather than six classes.
  */
 export const DISPLAYS = [
   "list",
@@ -57,10 +57,10 @@ export const DISPLAYS = [
 /**
  * What the columns of a board are.
  *
- * Five derive from something the task already has, which is what makes
- * dropping a card mean something — move it and the field changes. `manual` is
- * the reference's basic board: lists somebody named, where moving a card
- * changes nothing but the order.
+ * Five derive from something the task already has, which is what makes dropping
+ * a card mean something — move it and the field changes. `manual` is a basic
+ * board: lists somebody named, where moving a card changes nothing but the
+ * order.
  */
 export const GROUPINGS = [
   "status",
@@ -632,8 +632,8 @@ export function registerViews(ctx: ModuleContext) {
    *
    * The team planner and the capacity figure are one question asked twice, so
    * they are one route. Capacity is the working week in the window minus what
-   * is already booked — the reference stops at showing the bookings, and the
-   * number everybody actually wants is the one that says somebody is over.
+   * is already booked — showing the bookings is not enough, and the number
+   * everybody actually wants is the one that says somebody is over.
    */
   ctx.app.get(
     "/api/projects/planner",
