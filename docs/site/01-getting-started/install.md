@@ -15,9 +15,11 @@ installs it.
 - A Linux server with **2GB of memory** and 20GB of disk. A small cloud
   instance carries a twenty-person business without complaining.
 - **Docker** or **Podman**. Either works; the installer detects which you have.
-  Docker needs its compose plugin too. On Ubuntu or Debian, `docker.io` from
-  the distribution doesn't include it, so install both:
-  `sudo apt install -y docker.io docker-compose-v2`.
+  Docker needs its compose plugin too, and the distribution's `docker.io`
+  doesn't include it. On Ubuntu, `sudo apt install -y docker.io docker-compose-v2`.
+  On Debian 13, `sudo apt install -y docker.io docker-compose`. Debian 12 only
+  packages the old Compose v1, so there, install Docker from Docker's own
+  repository, which includes `docker-compose-plugin`.
 - A **domain name** pointing at the server, if you want it reachable from
   outside your network.
 

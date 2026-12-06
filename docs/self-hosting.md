@@ -61,8 +61,9 @@ and the second is the one people are missing:
 | Docker | a **Compose v2 plugin** — package name differs, see below | `docker compose version` |
 | Podman | a compose provider — `podman-compose`, or a `docker-compose` binary for `podman compose` to hand the file to | `podman compose version` |
 
-`docker` on its own is not enough, and Ubuntu's and Debian's `docker.io`
-doesn't bring the plugin with it: `sudo apt install -y docker-compose-v2`. The
+`docker` on its own is not enough, and the distribution's `docker.io` doesn't
+bring the plugin with it: install `docker-compose-v2` on Ubuntu, or
+`docker-compose` on Debian 13 (Debian 12's is the old v1). The
 installer checks for the plugin and stops with the command to run rather than
 failing halfway through, but it is quicker to install it first.
 
