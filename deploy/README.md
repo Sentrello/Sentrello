@@ -17,7 +17,7 @@ Settings, and the image they all run.
 ## Installing
 
 ```bash
-V=2.0.0-rc.5
+V=2.0.0-rc.6
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 
@@ -35,7 +35,7 @@ Cloud-init, Ansible, a CI job. The prompts read from `/dev/tty` so that
 answers up front:
 
 ```bash
-V=2.0.0-rc.5
+V=2.0.0-rc.6
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh \
   | SENTRELLO_UNATTENDED=1 \
     SENTRELLO_DOMAIN=books.example.com \
