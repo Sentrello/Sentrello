@@ -33,10 +33,10 @@ import {
 /**
  * What kind of thing a business sells, and what is known about it.
  *
- * The reference's product types and attributes, which the first pass of this module
- * dropped and should not have: the moment somebody sells shirts *and* prints,
- * the two want different fields, and "add a text box to every product" is how
- * a catalogue turns into a spreadsheet with pictures.
+ * Product types and attributes, which the first pass of this module dropped and
+ * should not have: the moment somebody sells shirts *and* prints, the two want
+ * different fields, and "add a text box to every product" is how a catalogue
+ * turns into a spreadsheet with pictures.
  *
  * The division of labour with the rest of the module:
  *

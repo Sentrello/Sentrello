@@ -12,10 +12,10 @@ import { shopOrders } from "./schema-sales";
 /**
  * Who has bought, and what they are worth.
  *
- * The reference has a Customers section and a business expects one. What it must not
- * be is a second list of people: the platform already has contacts, every
- * module ties into them, and a shop keeping its own would be a second place to
- * forget somebody asked to be forgotten.
+ * A business expects a Customers section. What it must not be is a second list
+ * of people: the platform already has contacts, every module ties into them,
+ * and a shop keeping its own would be a second place to forget somebody asked
+ * to be forgotten.
  *
  * So this is derived. A customer is the set of orders sharing an email
  * address, joined to the CRM contact the shop already creates when somebody

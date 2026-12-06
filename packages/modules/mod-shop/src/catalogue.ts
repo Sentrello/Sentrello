@@ -18,10 +18,10 @@ import {
 /**
  * Reading a catalogue, and the arithmetic around it.
  *
- * Everything here is about a *variant*, because a variant is what is bought.
- * A product is a page; a variant is a price, a weight and a number in stock.
- * The reference draws that line hard and it is the right line: the alternative is a
- * price on the product that six variants each quietly disagree with.
+ * Everything here is about a *variant*, because a variant is what is bought. A
+ * product is a page; a variant is a price, a weight and a number in stock. That
+ * line is drawn hard because the alternative is a price on the product that six
+ * variants each quietly disagree with.
  */
 
 export type Variant = typeof shopVariants.$inferSelect;

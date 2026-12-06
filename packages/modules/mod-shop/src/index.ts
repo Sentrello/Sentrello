@@ -103,10 +103,9 @@ import { registerWarehouses } from "./warehouses";
 /**
  * Shop — a business selling its own things, from its own instance.
  *
- * Learned from the reference and rebuilt in our stack. Headless on purpose: the admin
- * lives here, and the storefront can be the business's own website on its own
- * domain, because a small business that already has a website should not have
- * to move it to sell from it.
+ * Headless on purpose: the admin lives here, and the storefront can be the
+ * business's own website on its own domain, because a small business that
+ * already has a website should not have to move it to sell from it.
  *
  * Not to be confused with SubShop, which is ours and sells Sentrello. This is
  * the one customers buy.

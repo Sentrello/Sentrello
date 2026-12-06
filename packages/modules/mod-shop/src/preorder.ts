@@ -4,10 +4,10 @@ import type { shopVariants } from "./schema";
 /**
  * Selling something before it exists.
  *
- * The reference calls it a preorder; a business calls it a presale, and it is the
- * thing a maker asks for first: take the orders now, make them in March. The
- * first pass of this module dropped it, which meant a business with a run of
- * three hundred prints had to either lie about stock or turn the money away.
+ * Also called a preorder; a business calls it a presale, and it is the thing a
+ * maker asks for first: take the orders now, make them in March. The first pass
+ * of this module dropped it, which meant a business with a run of three hundred
+ * prints had to either lie about stock or turn the money away.
  *
  * It is deliberately not "backorder with nicer words". A backorder is stock
  * that ran out and will be replaced; a presale is a promise with a date on it,
