@@ -39,7 +39,7 @@ import {
 } from "./schema";
 import { calendarFor } from "./settings";
 
-/** task, milestone or phase. Three, not the reference's configurable set. */
+/** task, milestone or phase. Three, not a configurable set. */
 export const TASK_TYPES = ["task", "milestone", "phase"] as const;
 
 /** precedes moves dates; blocks stops a close; relates is a bare link. */
@@ -233,8 +233,8 @@ async function parentChange(
  * Push everything that follows `taskId` to a date that respects it.
  *
  * Only `precedes` moves anything, and only successors in `automatic` mode: a
- * task somebody dated by hand keeps its dates, which is the reference's rule
- * and the right one. Somebody who set a date meant it.
+ * task somebody dated by hand keeps its dates, and rightly so. Somebody who set
+ * a date meant it.
  *
  * Bounded rather than recursive-until-done. A chain long enough to hit the
  * limit is a plan nobody is reading, and a request that walks it for ever is
@@ -654,10 +654,9 @@ export function registerTasks(ctx: ModuleContext) {
           /**
            * Automatic only where there is something to derive from.
            *
-           * The reference's rule, and it is the right one: a task with neither
-           * a predecessor nor a child has nothing to compute its dates from, so
-           * "automatic" would mean "keeps whatever it has" — a mode that lies
-           * about what it does.
+           * A task with neither a predecessor nor a child has nothing to
+           * compute its dates from, so "automatic" would mean "keeps whatever
+           * it has" — a mode that lies about what it does.
            */
           const [pred] = await db
             .select({ id: taskRelation.id })

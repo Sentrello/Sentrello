@@ -30,7 +30,7 @@ import { registerViews } from "./views";
  * it is standing next to a customer book, an invoice run and a double-entry
  * ledger. A project here carries the customer it is for, the accounting class
  * its money belongs to, and hours that become invoice lines. None of those
- * three is in the reference, because the reference has nothing to connect to.
+ * three fits a standalone project tool, because it has nothing to connect to.
  */
 export default defineModule({
   id: "pro-projects",
