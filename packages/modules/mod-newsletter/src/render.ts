@@ -1,9 +1,9 @@
 /**
  * Turning a campaign into the message one person receives.
  *
- * The reference executes a full template language with a large function library, and
- * its own documentation warns that this is Turing-complete and that anybody
- * given permission to edit a template can program the host. We do not do that.
+ * A full template language with a large function library is Turing-complete:
+ * anybody given permission to edit a template can program the host. We do not
+ * do that.
  *
  * What a business actually wants from a template is its name in the greeting,
  * an unsubscribe link that works, and its own header and footer. So this

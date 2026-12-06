@@ -18,16 +18,15 @@ import {
 /**
  * Segments: "who, among the people who can be written to".
  *
- * The reference's segmentation is an arbitrary SQL expression typed into a
- * screen and run by the database. We refused to build that — it is an
- * injection surface, it exposes the schema, and the person who owns a mailing
- * list does not write SQL — and this is the honest replacement. A segment is
- * a structured rule tree over the fields the module already stores: the
- * subscriber's email, their name, and their `attribs`. The tree is validated
- * against a closed set of fields and operators, and compiled here into a
- * parameterised query. Nothing anybody types is ever part of the SQL text:
- * attribute keys and values travel as bind parameters, operators come from a
- * dictionary this file owns.
+ * Some tools segment with an arbitrary SQL expression typed into a screen and
+ * run by the database. We refused to build that — it is an injection surface,
+ * it exposes the schema, and the person who owns a mailing list does not write
+ * SQL — and this is the honest replacement. A segment is a structured rule tree
+ * over the fields the module already stores: the subscriber's email, their
+ * name, and their `attribs`. The tree is validated against a closed set of
+ * fields and operators, and compiled here into a parameterised query. Nothing
+ * anybody types is ever part of the SQL text: attribute keys and values travel
+ * as bind parameters, operators come from a dictionary this file owns.
  *
  * And a segment only ever narrows. The consent conditions — enabled, not
  * unsubscribed, confirmed where the list demands it — are applied by

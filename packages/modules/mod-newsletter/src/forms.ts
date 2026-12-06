@@ -25,11 +25,11 @@ import { lists, subscribers } from "./schema";
 /**
  * The subscription form a business puts on its own website.
  *
- * Not a form builder. The reference generates HTML: you tick the public lists
- * a signup should join and copy the markup, which posts to the public
- * subscribe endpoint this module already serves. There is no form to store, no
- * submissions table, and nothing to keep in step — the lists are the state,
- * and the HTML is a view of them.
+ * Not a form builder. It generates HTML: you tick the public lists a signup
+ * should join and copy the markup, which posts to the public subscribe endpoint
+ * this module already serves. There is no form to store, no submissions table,
+ * and nothing to keep in step — the lists are the state, and the HTML is a view
+ * of them.
  *
  * That is a better design than the builder that was here first, for a reason
  * worth writing down: a stored form is a second place a list's name and opt-in
