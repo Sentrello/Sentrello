@@ -58,9 +58,8 @@ export const DISPLAYS = [
  * What the columns of a board are.
  *
  * Five derive from something the task already has, which is what makes dropping
- * a card mean something — move it and the field changes. `manual` is a basic
- * board: lists somebody named, where moving a card changes nothing but the
- * order.
+ * a card mean something — move it and the field changes. `manual` is lists
+ * somebody named, where moving a card changes nothing but the order.
  */
 export const GROUPINGS = [
   "status",
@@ -374,7 +373,8 @@ export function registerViews(ctx: ModuleContext) {
    * The columns are derived from whatever the view groups by, so the screen
    * draws one shape whichever kind of board it is. Dropping a card sends a
    * `move` with the field that column stands for, which is the difference
-   * between an action board and a list somebody arranged by hand.
+   * between a board whose columns mean something and a list somebody arranged
+   * by hand.
    */
   ctx.app.get(
     "/api/projects/:id/board",

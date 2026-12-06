@@ -313,8 +313,8 @@ export const docCategories = pgTable(
      * none — it only opens and closes.
      * doc — it opens a page, named by linkPageId.
      * generated-index — it opens a page this module generates, listing what is
-     *   inside. That page is why a category is clickable at all in the
-     *   reference, and leaving it out makes every category a dead end.
+     *   inside. That page is why a category is clickable at all, and leaving
+     *   it out makes every category a dead end.
      */
     linkType: text("link_type").notNull().default("none"),
     linkPageId: uuid("link_page_id"),

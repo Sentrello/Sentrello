@@ -158,7 +158,7 @@ export const taskStatus = projects.table(
 /**
  * One item of work.
  *
- * Elsewhere this is a work package, meant to cover a task, a feature, a risk, a
+ * Bigger project tools use one kind of item for a task, a feature, a risk, a
  * bug and a change request. Ours is called a task because that is the word the
  * target market uses, and carries a `type` for the two distinctions that
  * survive at this size: a milestone is a date with no duration, a phase is a
@@ -595,10 +595,9 @@ export const savedView = projects.table(
     /**
      * What the columns are, on a board.
      *
-     * status | assignee | milestone | subproject | parent | manual — the
-     * reference's board types, as a field rather than six kinds of object.
-     * `manual` is its basic board: lists somebody named, moving a card between
-     * them changing nothing.
+     * status | assignee | milestone | subproject | parent | manual — six kinds
+     * of board, as a field rather than six kinds of object. `manual` is lists
+     * somebody named, moving a card between them changing nothing.
      */
     groupBy: text("group_by"),
     filters: jsonb("filters").$type<Record<string, unknown>>(),
@@ -615,7 +614,7 @@ export const savedView = projects.table(
  *
  * Only for `groupBy: "manual"`. Every other board derives its columns from a
  * field the task already has, which is what makes dropping a card mean
- * something: an action board, as opposed to a basic one.
+ * something.
  */
 export const boardColumn = projects.table(
   "board_columns",
