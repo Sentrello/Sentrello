@@ -71,10 +71,10 @@ interface Related {
 /**
  * The companies the business sells to, as cards.
  *
- * The reference shows a grid rather than a table, and it is right to: what somebody
- * wants from this screen is "who are we working with", answered by a logo, a
- * sector, the faces of the people there and how many deals are open. A table
- * of the same information is five columns of text nobody reads.
+ * A grid rather than a table, because what somebody wants from this screen is
+ * "who are we working with", answered by a logo, a sector, the faces of the
+ * people there and how many deals are open. A table of the same information is
+ * five columns of text nobody reads.
  */
 export function Companies() {
   const qc = useQueryClient();

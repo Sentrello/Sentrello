@@ -6,8 +6,7 @@ import { useState } from "react";
  * Every list in the CRM shows one of these, and most records have no picture —
  * so the fallback is the common case and has to look deliberate rather than
  * broken. Initials on a colour derived from the name give a page of contacts
- * some shape to scan, which is the whole reason the reference's lists read as
- * quickly as they do.
+ * some shape to scan, which is the whole reason a list of people reads quickly.
  */
 
 /**

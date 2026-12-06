@@ -670,7 +670,7 @@ export function Receipt({
 }
 
 /** Money in and money out, where no invoice was involved. */
-/** The tabs the reference puts across its transaction list. */
+/** The tabs across the transaction list. */
 const MONEY_TABS: { id: string; label: string }[] = [
   { id: "", label: "Everything" },
   { id: "income", label: "Money in" },

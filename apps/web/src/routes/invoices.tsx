@@ -43,11 +43,11 @@ import { InvoiceForm } from "./invoice-form";
 /**
  * Everything the business has billed, organised by what still needs doing.
  *
- * Rebuilt from the reference, whose one big idea about this screen is right: it is
- * organised by **status** before anything else. Nobody opens an invoice list
- * asking "show me all of them" — they open it asking what is unpaid, what is
- * late, or what is still a draft. So the tabs are the primary control and the
- * search is secondary, rather than the other way round.
+ * The one big idea about this screen: it is organised by **status** before
+ * anything else. Nobody opens an invoice list asking "show me all of them" —
+ * they open it asking what is unpaid, what is late, or what is still a draft.
+ * So the tabs are the primary control and the search is secondary, rather than
+ * the other way round.
  *
  * The counts on the tabs come from the server, because "eleven unpaid, three
  * overdue" is the state of the business and should not take eight clicks to

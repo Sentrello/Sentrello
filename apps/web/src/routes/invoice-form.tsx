@@ -26,9 +26,9 @@ import { useUnsaved } from "../lib/unsaved";
 /**
  * Writing an invoice.
  *
- * Three cards, in the order the reference puts them and for the reason it does:
- * who it is for and when it is due; what is on it; and what it comes to. The
- * middle one is where all the time goes, so it gets the width.
+ * Three cards, in this order: who it is for and when it is due; what is on it;
+ * and what it comes to. The middle one is where all the time goes, so it gets
+ * the width.
  *
  * The totals are worked out here as somebody types **and** on the server when
  * it saves. That is a deliberate second copy: a form that cannot show a
