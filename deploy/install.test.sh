@@ -171,8 +171,13 @@ check    "and records the engine"         "$(dotenv . SENTRELLO_ENGINE)" "docker
 check    "and the secrets file is 600"    "$(ls -l "$HOME_DIR/opt/secrets/.env" | cut -c2-10)" "rw-------"
 check    "and so is compose's own .env"   "$(ls -l "$HOME_DIR/opt/.env" | cut -c2-10)" "rw-------"
 contains "and it prints the setup token"  "$out" "Setup token:"
-# Where this host let it go, named as it is: not on PATH here.
-contains "and to manage it with the command it installed" "$out" "Manage it with: sudo $HOME_DIR/opt/sentrello status"
+# Named where this host let it go: on PATH in /usr/local/bin, or by its full
+# path in the instance directory when that could not be written.
+if grep -q '^/usr/local/bin/sentrello$' "$INSTALLED"; then
+  contains "and to manage it with the command it installed" "$out" "Manage it with: sudo sentrello status"
+else
+  contains "and to manage it with the command it installed" "$out" "Manage it with: sudo $HOME_DIR/opt/sentrello status"
+fi
 # `free` is not on this host. The fallback was written for that and never ran.
 contains "a host without free(1) still installs" "$out" "database sized for"
 # The folder for modules somebody writes themselves: made, and mounted.
