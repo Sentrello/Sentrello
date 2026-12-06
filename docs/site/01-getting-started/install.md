@@ -26,13 +26,39 @@ If both are installed, Docker is used by default. To choose Podman instead, set
 ## Install it
 
 ```bash title="on your server"
-curl -fsSL https://github.com/Sentrello/Sentrello/releases/latest/download/install.sh | bash
+V=2.0.0-rc.4
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | SENTRELLO_VERSION=$V bash
 ```
+
+Every release carries its own `install.sh`, so the address names the version
+you get. 2.0 is in release candidates for now, and GitHub's "latest" link
+skips those, which is why the command names one. From 2.0.0-rc.5 on, the
+installer installs the release it came from by itself. rc.4's needs the
+`SENTRELLO_VERSION` you see above.
 
 The installer asks two things: the domain this instance will answer on, and an
 administrator email address. Then it does the rest by itself. Images come
 down, the database is sized for the machine it is on, migrations run, and the
 whole thing starts.
+
+### Answering ahead of time
+
+Set any of these in front of `bash` and the installer takes it instead of
+asking. That's how you install from cloud-init or a script, with nobody there
+to answer:
+
+| Variable | What it sets | Left out |
+|---|---|---|
+| `SENTRELLO_VERSION` | The release to install, such as `2.0.0-rc.4` | The release the installer came from |
+| `SENTRELLO_DOMAIN` | The domain the instance answers on, such as `books.example.com`, without `https://` | Asked. With no terminal, the server's own hostname |
+| `SENTRELLO_ADMIN_EMAIL` | The administrator's email address | Asked. With no terminal, the install stops and names this variable |
+
+```bash title="with nobody at the keyboard"
+V=2.0.0-rc.4
+curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh \
+  | SENTRELLO_VERSION=$V SENTRELLO_DOMAIN=books.example.com \
+    SENTRELLO_ADMIN_EMAIL=you@example.com bash
+```
 
 When it finishes it prints a **setup token**. You need that token once, on the
 first screen. It proves you are the person who installed this, which is what

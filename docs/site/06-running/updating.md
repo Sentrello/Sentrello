@@ -11,31 +11,33 @@ tags: [operations]
 sudo sentrello update
 ```
 
-That takes a backup, pulls the new version, runs the migrations, and
-restarts. On a small server it takes a few
-minutes.
+That checks the release, takes a backup, pulls the new version, runs the
+migrations, and restarts. On a small server it takes a few minutes.
 
 ## What it does, in order
 
-1. **Dumps the database** and refuses to continue if the dump is empty. An
+1. **Checks there's a release.** It downloads the release's `checksums.txt`
+   and checks it, as described below. A version with no release stops here,
+   before anything is backed up or pulled.
+2. **Dumps the database** and refuses to continue if the dump is empty. An
    update that cannot be undone is not one worth starting.
-2. **Pulls the image** for the new release.
-3. **Starts the new version**, then runs the platform's migrations against it,
+3. **Pulls the image** for the new release.
+4. **Starts the new version**, then runs the platform's migrations against it,
    then restarts the app so it picks up the schema it just got.
-4. **Waits for the instance to answer**, and says so when it does.
-5. **Replaces the `sentrello` command** with the one from the release it just
+5. **Waits for the instance to answer**, and says so when it does.
+6. **Replaces the `sentrello` command** with the one from the release it just
    installed, so the command and the app it manages match.
 
 A module brings its own tables, and those are built when the app starts rather
 than by the updater. Which means they are built twice during an update: once
-when the new version comes up in step 3, and again on the restart at the end
+when the new version comes up in step 4, and again on the restart at the end
 of it.
 
 That is worth knowing because of what you may see in between. A module whose
 tables need something the platform's own migration has not added yet fails the
 first time and succeeds on the restart, and in that window `sentrello logs` says
 the module did not load. Seconds, and it clears itself. If it is still saying so
-after step 4, it is real.
+after step 5, it is real.
 
 The order matters if something goes wrong, so it is worth being plain about
 it: the new image is running before the migrations do. Migrations are
@@ -47,31 +49,35 @@ migration step fails, and what the section below is about. Not waiting, and not
 the backup: the backup is for the case where you want the *data* back as it
 was, which a rollback deliberately does not do.
 
-## How the new command is checked
+## How the release and the new command are checked
+
+An image can exist without a release: a tag whose release was never
+published, for instance. The update won't install one. Every release
+publishes a `checksums.txt` beside its files, signed by the workflow that
+built it, and the update downloads that list before it pulls anything. No
+list, or one that doesn't check out, and the update stops, says why, and
+leaves the instance as it was.
 
 The `sentrello` command runs as root, so the update doesn't take the new one on
-trust. Every release publishes a `checksums.txt` beside its files, signed by
-the workflow that built it. The update downloads that list from the same
-release and compares the new command's SHA-256 with the entry for
+trust either. It compares the new command's SHA-256 with the list's entry for
 `sentrello`. If `cosign` is installed on your server, it also checks that the
 list was signed by Sentrello's release workflow, run from `main` on GitHub.
 The same workflow run from any other branch doesn't count.
 
 The list's first line names the release it belongs to, `# sentrello 2.0.0`,
 and that line is part of what's signed. The update checks it against the
-version it just installed. Without it, an older release's list, genuine and
-signed, could be handed over in place of the new one, and an older command
-would pass every check. When the update couldn't find out which version it
-was installing, because GitHub didn't answer, there's nothing to check the
-list against, so the command is left alone.
+version it's installing. Without it, an older release's list, genuine and
+signed, could be handed over in place of the new one, and an older release
+would pass every check. When GitHub doesn't answer the question of which
+release is newest, there's nothing to check against, so the update stops and
+asks you to name the version.
 
-If anything doesn't line up, you keep the command you already have. That
-covers a checksum that doesn't match, a list with no entry for the file, a
-list that can't be downloaded, a list for a different version, and a
-signature that doesn't check out. The
-update itself has finished by then, so it says why the command wasn't
-replaced and prints the two lines to replace it by hand, once you've checked
-the file yourself.
+A list that can't be downloaded, is for a different version, or has a
+signature that doesn't check out stops the update before it starts. A command
+whose checksum doesn't match, or that the list has no entry for, is different:
+the update itself has finished by then, so you keep the command you already
+have, and it says why and prints the two lines to replace it by hand, once
+you've checked the file yourself.
 
 Without `cosign`, the update says so once and checks the checksums only. That
 catches a file damaged or swapped on its way to you. It can't catch a release
@@ -109,6 +115,11 @@ sudo sentrello rollback
 
 Back to the previous version. **Your
 data is not changed.** A rollback undoes the code, not the records.
+
+Going back to the version you had before needs nothing from the release
+page, and when the registry can't be reached it uses the copy of that image
+still on the server. Name any other version, `sudo sentrello rollback 2.0.1`,
+and it has to be a release, checked the same way an update checks one.
 
 If the new version migrated something you need undone as well, restore the
 backup the update took:

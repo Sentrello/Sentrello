@@ -152,6 +152,12 @@ jobs:
         run: |
           mkdir dist-release
           cp deploy/install.sh deploy/sentrello deploy/update-agent.sh dist-release/
+          # The installer from this release installs this release, rather
+          # than asking for GitHub's "latest", which a candidate never is.
+          # Stamped before the checksums, so the list covers the stamped copy.
+          sed -i "s/^RELEASE_VERSION=\"\"\$/RELEASE_VERSION=\"$VERSION\"/" dist-release/install.sh
+          [ "$(grep -c "^RELEASE_VERSION=\"$VERSION\"\$" dist-release/install.sh)" = 1 ] \
+            || { echo "could not stamp $VERSION into install.sh" >&2; exit 1; }
           syft "$IMAGE@$DIGEST" -o spdx-json="dist-release/sentrello_${VERSION}.sbom.spdx.json"
           # The first line names the release, inside what is signed, so an
           # older release's list can't be passed off as this one's.
