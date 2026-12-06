@@ -15,6 +15,9 @@ installs it.
 - A Linux server with **2GB of memory** and 20GB of disk. A small cloud
   instance carries a twenty-person business without complaining.
 - **Docker** or **Podman**. Either works; the installer detects which you have.
+  Docker needs its compose plugin too. On Ubuntu or Debian, `docker.io` from
+  the distribution doesn't include it, so install both:
+  `sudo apt install -y docker.io docker-compose-v2`.
 - A **domain name** pointing at the server, if you want it reachable from
   outside your network.
 
@@ -48,7 +51,7 @@ only for what your account can't do itself.
 ## Install it
 
 ```bash title="on your server"
-V=2.0.0-rc.5
+V=2.0.0-rc.6
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 
@@ -74,12 +77,12 @@ to answer:
 
 | Variable | What it sets | Left out |
 |---|---|---|
-| `SENTRELLO_VERSION` | The release to install, such as `2.0.0-rc.5` | The release the installer came from |
+| `SENTRELLO_VERSION` | The release to install, such as `2.0.0-rc.6` | The release the installer came from |
 | `SENTRELLO_DOMAIN` | The domain the instance answers on, such as `books.example.com`, without `https://` | Asked. With no terminal, the server's own hostname |
 | `SENTRELLO_ADMIN_EMAIL` | The administrator's email address | Asked. With no terminal, the install stops and names this variable |
 
 ```bash title="with nobody at the keyboard"
-V=2.0.0-rc.5
+V=2.0.0-rc.6
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh \
   | SENTRELLO_DOMAIN=books.example.com \
     SENTRELLO_ADMIN_EMAIL=you@example.com bash

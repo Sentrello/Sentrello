@@ -97,7 +97,7 @@ fi
 
 if [ "${SENTRELLO_ENGINE:-}" != "podman" ] && command -v docker >/dev/null 2>&1; then
   ENGINE=docker
-  docker compose version >/dev/null 2>&1 || die "docker compose plugin is required"
+  docker compose version >/dev/null 2>&1 || die "Docker needs its compose plugin. On Ubuntu or Debian: sudo apt install -y docker-compose-v2. Elsewhere, install docker-compose-plugin from Docker's own repository."
   COMPOSE="docker compose"
 elif command -v podman >/dev/null 2>&1; then
   ENGINE=podman

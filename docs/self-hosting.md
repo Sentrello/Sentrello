@@ -1,7 +1,7 @@
 # Running Sentrello yourself
 
 ```bash
-V=2.0.0-rc.5
+V=2.0.0-rc.6
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 
@@ -61,9 +61,10 @@ and the second is the one people are missing:
 | Docker | a **Compose v2 plugin** — package name differs, see below | `docker compose version` |
 | Podman | a compose provider — `podman-compose`, or a `docker-compose` binary for `podman compose` to hand the file to | `podman compose version` |
 
-`docker` on its own is not enough. The installer checks for the plugin and
-stops with `docker compose plugin is required` rather than failing halfway
-through, but it is quicker to install it first.
+`docker` on its own is not enough, and Ubuntu's and Debian's `docker.io`
+doesn't bring the plugin with it: `sudo apt install -y docker-compose-v2`. The
+installer checks for the plugin and stops with the command to run rather than
+failing halfway through, but it is quicker to install it first.
 
 **The package is named differently depending on where you get Docker**, which
 is the part that catches people out:
@@ -121,7 +122,7 @@ it out of `/opt` entirely, set the directory yourself and no privileges are
 needed at all:
 
 ```bash
-V=2.0.0-rc.5
+V=2.0.0-rc.6
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | SENTRELLO_HOME=~/sentrello bash
 ```
 
