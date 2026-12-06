@@ -703,9 +703,9 @@ export function registerCampaigns(
   /**
    * How many people this would actually reach, before it is sent.
    *
-   * The reference shows it beside the list picker and it is the number that
-   * stops a business sending to a list it forgot was empty — or to eleven
-   * thousand people when it meant to reach eleven.
+   * Shown beside the list picker, it is the number that stops a business
+   * sending to a list it forgot was empty — or to eleven thousand people when
+   * it meant to reach eleven.
    */
   ctx.app.get(
     "/api/newsletter/campaigns/:id/audience",
