@@ -131,28 +131,59 @@ elif command -v podman >/dev/null 2>&1; then
         || die "could not start podman.socket. Start it yourself with:
     systemctl --user enable --now podman.socket"
     fi
-
-    # And the socket, the containers and the user's whole systemd manager are
-    # torn down when their last session ends — unless lingering is on. Install
-    # over ssh without this and everything runs perfectly until you log out,
-    # then the instance is gone, with `restart: unless-stopped` having done
-    # nothing because there is no manager left to restart anything. It does
-    # not come back at boot either.
-    if [ "$(id -u)" -ne 0 ] && ! loginctl show-user "$(id -un)" 2>/dev/null | grep -q '^Linger=yes'; then
-      info "enabling lingering so the instance survives logout…"
-      loginctl enable-linger "$(id -un)" 2>/dev/null ||
-        sudo loginctl enable-linger "$(id -un)" 2>/dev/null ||
-        die "could not enable lingering. Without it this instance stops when
-    you log out. Enable it with:
-    sudo loginctl enable-linger $(id -un)"
-    fi
   elif command -v podman-compose >/dev/null 2>&1; then
     COMPOSE="podman-compose"
   else
+    # Rocky, Alma and RHEL carry podman-compose only in EPEL, so a bare
+    # `dnf install podman-compose` there answers "No match for argument" and
+    # the person is no further on. Fedora has it in its own repositories.
+    OS_RELEASE="${SENTRELLO_OS_RELEASE:-/etc/os-release}"
+    if grep -Eqs '^(ID|ID_LIKE)="?([a-z]+ )*rhel\b' "$OS_RELEASE"; then
+      die "Podman needs a compose provider. On this system podman-compose
+    comes from EPEL, so turn that on first:
+    sudo dnf install -y epel-release && sudo dnf install -y podman-compose
+    (On RHEL itself, enable EPEL as https://docs.fedoraproject.org/en-US/epel/ says.)"
+    fi
     die "Podman needs a compose provider. Install one with:
-    dnf install podman-compose      (Fedora, RHEL, Rocky)
+    dnf install podman-compose      (Fedora)
     apt install podman-compose      (Debian, Ubuntu)
     pip3 install podman-compose     (anywhere with Python)"
+  fi
+
+  # A rootless user's containers, the socket above and their whole systemd
+  # manager are torn down when their last session ends — unless lingering is
+  # on, whichever compose runs them. Install
+  # over ssh without this and everything runs perfectly until you log out,
+  # then the instance is gone, with `restart: unless-stopped` having done
+  # nothing because there is no manager left to restart anything. It does
+  # not come back at boot either.
+  if [ "$(id -u)" -ne 0 ] && ! loginctl show-user "$(id -un)" 2>/dev/null | grep -q '^Linger=yes'; then
+    info "enabling lingering so the instance survives logout…"
+    loginctl enable-linger "$(id -un)" 2>/dev/null ||
+      sudo loginctl enable-linger "$(id -un)" 2>/dev/null ||
+      die "could not enable lingering. Without it this instance stops when
+    you log out. Enable it with:
+    sudo loginctl enable-linger $(id -un)"
+  fi
+
+  # Podman has no daemon, so nothing honours `restart: unless-stopped` when
+  # the machine boots. That is podman-restart.service's job, and it ships
+  # disabled: on a real Rocky install both containers sat `Exited (0)` after
+  # a reboot until it was turned on. Root gets the system unit; a rootless
+  # install gets the one in the user's own manager, which lingering above
+  # starts at boot.
+  PODMAN_SYSTEMCTL=systemctl
+  [ "$(id -u)" -eq 0 ] || PODMAN_SYSTEMCTL="systemctl --user"
+  if ! $PODMAN_SYSTEMCTL is-enabled --quiet podman-restart.service 2>/dev/null; then
+    if ! $PODMAN_SYSTEMCTL cat podman-restart.service >/dev/null 2>&1; then
+      red "this Podman has no podman-restart.service, so Sentrello will not start by itself after a reboot."
+      info "After each reboot, start it with: cd $SENTRELLO_HOME && $COMPOSE up -d"
+    elif $PODMAN_SYSTEMCTL enable podman-restart.service >/dev/null 2>&1; then
+      info "enabled podman-restart.service, so the instance starts again after a reboot"
+    else
+      red "could not enable podman-restart.service, so Sentrello will not start by itself after a reboot."
+      info "Turn it on with: $PODMAN_SYSTEMCTL enable podman-restart.service"
+    fi
   fi
 else
   die "install Docker or Podman first: https://docs.docker.com/engine/install/"

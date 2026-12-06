@@ -23,6 +23,28 @@ If both are installed, Docker is used by default. To choose Podman instead, set
 `SENTRELLO_ENGINE=podman` before running the installer.
 :::
 
+### Podman on Rocky Linux, AlmaLinux or RHEL
+
+Podman needs `podman-compose` beside it, and on these systems that comes from
+EPEL rather than the base repositories. Turn EPEL on, then install both:
+
+```bash title="on your server"
+sudo dnf install -y epel-release && sudo dnf install -y podman podman-compose
+```
+
+On RHEL itself `epel-release` isn't in the default repositories; enable EPEL
+the way [its documentation](https://docs.fedoraproject.org/en-US/epel/) says.
+
+Podman has no daemon to start containers when the machine boots, so the
+installer turns on `podman-restart.service`, which does. Without it Sentrello
+would sit stopped after every reboot.
+
+Run the installer as root and Podman runs rootful. Run it as an ordinary user
+and it runs rootless, under that user. The installer maps your user into the
+container and turns on lingering (`loginctl enable-linger`), so the instance
+keeps running after you log out and starts again at boot. It asks for `sudo`
+only for what your account can't do itself.
+
 ## Install it
 
 ```bash title="on your server"

@@ -585,5 +585,114 @@ else
   bad "scheduled backups are pruned"
 fi
 
+# --- Podman starts the instance again after a reboot --------------------------
+#
+# Podman has no daemon to honour `restart: unless-stopped`, and the unit that
+# does, podman-restart.service, ships disabled. A real Rocky install came back
+# from a reboot with both containers `Exited (0)`. These run the installer
+# against a podman and a systemctl that write down what they were asked, with
+# SENTRELLO_ENGINE=podman so a real docker on this machine is never chosen.
+podman_host() {
+  setup
+  mv "$BIN/docker" "$BIN/podman"
+  CALLS="$HOME_DIR/systemctl"; : > "$CALLS"
+  # Every unit exists and none is enabled, unless $NO_RESTART_UNIT says the
+  # podman-restart one is missing.
+  cat > "$BIN/systemctl" <<EOF
+#!/bin/sh
+echo "\$*" >> "$CALLS"
+case "\$*" in
+  *is-enabled*) exit 1 ;;
+  *"cat podman-restart.service"*) [ -n "\${NO_RESTART_UNIT:-}" ] && exit 1; exit 0 ;;
+esac
+exit 0
+EOF
+  printf '#!/bin/sh\necho Linger=yes\n' > "$BIN/loginctl"
+  chmod +x "$BIN/systemctl" "$BIN/loginctl"
+  mkdir -p "$HOME_DIR/units"
+}
+install_on_podman() {
+  run_install SENTRELLO_ENGINE=podman SENTRELLO_UNIT_DIR="$HOME_DIR/units" SENTRELLO_DOMAIN=books.example.com \
+    SENTRELLO_ADMIN_EMAIL=owner@example.com
+}
+enabled_restart() { grep -c "enable podman-restart.service" "$CALLS" | tr -d ' '; }
+
+# As root. `id` says 0 and `chown` says yes, so nothing here needs a real root.
+podman_host
+printf '#!/bin/sh\ncase "$1" in -un) echo root ;; *) echo 0 ;; esac\n' > "$BIN/id"
+printf '#!/bin/sh\nexit 0\n' > "$BIN/chown"
+chmod +x "$BIN/id" "$BIN/chown"
+out="$(install_on_podman)"
+contains "rootful podman: the install finishes" "$out" "Sentrello is running."
+check    "rootful podman: podman-restart is enabled system-wide" \
+  "$(grep -c '^enable podman-restart.service$' "$CALLS" | tr -d ' ')" "1"
+contains "rootful podman: and says so" "$out" "enabled podman-restart.service"
+# A second run of the installer finds it on and leaves it alone.
+sed -i 's/\*is-enabled\*) exit 1/*is-enabled*) exit 0/' "$BIN/systemctl"
+: > "$CALLS"
+out="$(install_on_podman)"
+contains "rootful podman: a second run finishes" "$out" "Sentrello is running."
+check    "rootful podman: and does not enable it again" "$(enabled_restart)" "0"
+
+# Rootless, as whoever runs this suite: the user's own manager.
+podman_host
+out="$(install_on_podman)"
+contains "rootless podman: the install finishes" "$out" "Sentrello is running."
+check    "rootless podman: podman-restart is enabled for the user" \
+  "$(grep -c '^--user enable podman-restart.service$' "$CALLS" | tr -d ' ')" "1"
+case "$(cat "$CALLS")" in
+  *"--user enable --now podman.socket"*) bad "rootless podman: with lingering already on, nothing else is asked for" ;;
+  *) ok "rootless podman: with lingering already on, nothing else is asked for" ;;
+esac
+
+# A Podman without the unit still installs, and says what that means.
+podman_host
+out="$(NO_RESTART_UNIT=1 install_on_podman)"
+contains "no podman-restart unit: the install still finishes" "$out" "Sentrello is running."
+contains "no podman-restart unit: and says it will not come back by itself" "$out" \
+  "will not start by itself after a reboot"
+check    "no podman-restart unit: and enables nothing" "$(enabled_restart)" "0"
+
+# Docker's daemon honours restart policies itself; nothing Podman is touched.
+setup
+CALLS="$HOME_DIR/systemctl"; : > "$CALLS"
+printf '#!/bin/sh\necho "$*" >> "%s"\nexit 0\n' "$CALLS" > "$BIN/systemctl"
+chmod +x "$BIN/systemctl"
+out="$(run_install SENTRELLO_UNIT_DIR="$HOME_DIR" SENTRELLO_DOMAIN=books.example.com \
+        SENTRELLO_ADMIN_EMAIL=owner@example.com)"
+contains "docker: the install finishes" "$out" "Sentrello is running."
+case "$(cat "$CALLS")" in
+  *podman*) bad "docker: and nothing about podman is asked of systemd" ;;
+  *) ok "docker: and nothing about podman is asked of systemd" ;;
+esac
+
+# --- a Podman with no compose provider, on Rocky ------------------------------
+#
+# `dnf install podman-compose` answers "No match for argument" on Rocky 10
+# until EPEL is on, so the message has to say to turn it on.
+setup
+printf '#!/bin/sh\nexit 1\n' > "$BIN/podman"; chmod +x "$BIN/podman"
+printf 'NAME="Rocky Linux"\nID="rocky"\nID_LIKE="rhel centos fedora"\n' > "$HOME_DIR/rocky"
+printf 'NAME="Fedora Linux"\nID=fedora\n' > "$HOME_DIR/fedora"
+# Only this directory's stubs plus the basics, so a podman-compose installed
+# somewhere else on the machine running this cannot answer instead.
+nocompose() {
+  ( PATH="$BIN:/usr/bin:/bin" SENTRELLO_ENGINE=podman SENTRELLO_OS_RELEASE="$1" \
+      bash "$INSTALL" 2>&1 )
+}
+if [ -x /usr/bin/podman-compose ] || [ -x /bin/podman-compose ]; then
+  ok "no compose provider: skipped, this machine has one in /usr/bin"
+else
+  out="$(nocompose "$HOME_DIR/rocky")"
+  contains "no compose provider on Rocky: names EPEL" "$out" \
+    "sudo dnf install -y epel-release && sudo dnf install -y podman-compose"
+  out="$(nocompose "$HOME_DIR/fedora")"
+  case "$out" in
+    *epel*) bad "no compose provider on Fedora: does not send you to EPEL" ;;
+    *) ok "no compose provider on Fedora: does not send you to EPEL" ;;
+  esac
+  contains "no compose provider on Fedora: says what to install" "$out" "dnf install podman-compose"
+fi
+
 printf '\n  %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
