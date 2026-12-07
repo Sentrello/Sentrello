@@ -587,16 +587,32 @@ function blurb(text: string | null | undefined): string | null {
  * the totals must be the server's — the same numbers a customer's own
  * storefront would get, computed in the same place.
  */
+/** Said on the cart, above everything and again beside Pay. */
+const NOT_TAKING_PAYMENTS =
+  "This shop isn't taking payments online yet, so you can't check out here. Your cart is kept, so you can come back to it.";
+
 export function cartPage(
   shopName: string,
   locale = "en-US",
-  opts: { credit?: Credit | null; logo?: string | null } = {},
+  opts: {
+    credit?: Credit | null;
+    logo?: string | null;
+    /*
+     * Whether a payment processor is connected. Without one the shopper used
+     * to fill in the whole checkout and learn only at Pay that it could not
+     * be paid for, so the page says so before anything is typed.
+     */
+    takingPayments?: boolean;
+  } = {},
 ): string {
+  const takingPayments = opts.takingPayments !== false;
   return page(
     `Cart — ${shopName}`,
     shopName,
-    `<div id="cart"><p class="muted">Loading…</p></div>
+    `${takingPayments ? "" : `<p class="note" role="status">${NOT_TAKING_PAYMENTS}</p>`}
+<div id="cart"><p class="muted">Loading…</p></div>
 <script>
+const TAKING_PAYMENTS = ${JSON.stringify(takingPayments)};
 // A basket opened by an embed on another site arrives in the fragment, which
 // never reaches a server log; otherwise it is the one this browser already has.
 const fromLink = location.hash.replace(/^#/, "");
@@ -771,8 +787,8 @@ function draw(c) {
     // Where the processor's own card fields go, when it has them. Empty and
     // out of the way until there is something to put in it.
     '<div id="card"></div>' +
-    '<p><button type="button" id="pay"' + (c.ready ? "" : " disabled") + '>Pay ' + format(t.totalCents, c.currency) + '</button></p>' +
-    '<p id="said" class="muted"></p>';
+    '<p><button type="button" id="pay"' + (c.ready && TAKING_PAYMENTS ? "" : " disabled") + '>Pay ' + format(t.totalCents, c.currency) + '</button></p>' +
+    '<p id="said" class="muted">' + (TAKING_PAYMENTS ? "" : ${JSON.stringify(NOT_TAKING_PAYMENTS)}) + '</p>';
 
   /*
    * The email saves itself, and does not wait for the address button.

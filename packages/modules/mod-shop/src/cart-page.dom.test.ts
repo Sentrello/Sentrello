@@ -58,7 +58,10 @@ function basket(over: Record<string, unknown> = {}) {
 }
 
 /** A window with the cart page loaded and every call to the shop recorded. */
-async function checkout(answer: Record<string, unknown> = {}) {
+async function checkout(
+  answer: Record<string, unknown> = {},
+  page: Parameters<typeof cartPage>[2] = {},
+) {
   const window = new Window({ url: "https://shop.example/shop/cart" });
   const calls: Call[] = [];
 
@@ -98,7 +101,7 @@ async function checkout(answer: Record<string, unknown> = {}) {
    * globals bound as parameters — happy-dom has no `window.eval`, and the
    * script is written to run as a plain script on a page.
    */
-  const html = cartPage("A shop");
+  const html = cartPage("A shop", "en-US", page);
   const source = html.slice(
     html.indexOf("<script>") + "<script>".length,
     html.lastIndexOf("</script>"),
@@ -527,4 +530,45 @@ test("changing the email keeps the address being typed", async () => {
   expect(
     (doc.getElementById("line1") as unknown as HTMLInputElement).value,
   ).toBe("12 Mill Lane");
+});
+
+/**
+ * A shop with no payment processor says so before anybody types anything.
+ *
+ * It used to let a shopper fill in the whole checkout and then answer Pay with
+ * "this shop is not taking payments yet". Now the page opens with the reason
+ * and Pay stays off with it beside the button, even on a basket that is
+ * otherwise ready.
+ */
+test("a shop that cannot take payments says so up front", async () => {
+  const html = cartPage("A shop", "en-US", { takingPayments: false });
+  const notice = html.indexOf("isn't taking payments online yet");
+  expect(notice).toBeGreaterThan(-1);
+  expect(notice).toBeLessThan(html.indexOf('<div id="cart">'));
+
+  const { window } = await checkout(
+    { email: "ruth@example.com", ready: true, problems: [] },
+    { takingPayments: false },
+  );
+  const doc = window.document;
+  const pay = doc.getElementById("pay") as unknown as HTMLButtonElement;
+  expect(pay.disabled).toBe(true);
+  expect(doc.getElementById("said")?.textContent).toContain(
+    "isn't taking payments online yet",
+  );
+});
+
+/** And a shop that can still offers Pay on a ready basket. */
+test("a shop that takes payments leaves Pay on", async () => {
+  const html = cartPage("A shop");
+  expect(html).not.toContain('<p class="note" role="status">');
+  const { window } = await checkout({
+    email: "ruth@example.com",
+    ready: true,
+    problems: [],
+  });
+  const pay = window.document.getElementById(
+    "pay",
+  ) as unknown as HTMLButtonElement;
+  expect(pay.disabled).toBe(false);
 });

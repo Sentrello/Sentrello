@@ -17,6 +17,7 @@ import {
 import { catalogueFor, priceIn } from "./catalogue";
 import { freeToSellFor } from "./inventory";
 import { shopLogo } from "./media";
+import { activeAccount } from "./payments";
 import { saidAbout } from "./product-types";
 import { publicShop } from "./public-shop";
 import { shopMedia, shopProducts } from "./schema";
@@ -218,6 +219,7 @@ export function registerStorefrontHost(ctx: ModuleContext) {
         {
           credit: await creditFor(shop.orgId),
           logo: await shopLogo(shop.orgId),
+          takingPayments: (await activeAccount(shop.orgId)) !== null,
         },
       ),
     );

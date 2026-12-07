@@ -1998,6 +1998,74 @@ test("a campaign that has gone out cannot be scheduled again", async () => {
   expect(row?.sendAt).toBeNull();
 });
 
+/**
+ * Scheduling asks the question a test send asks.
+ *
+ * A test send refused with "no email provider configured", and the same
+ * campaign scheduled for later was accepted without a word, then paused itself
+ * at the time it was due. Refused now, while somebody is looking.
+ */
+test("a campaign with no mail to go out through cannot be scheduled", async () => {
+  const [campaign] = await db
+    .insert(campaigns)
+    .values({
+      organizationId: orgId,
+      name: `No mail ${suffix}`,
+      subject: "x",
+      bodyHtml: "<p>x</p>",
+    })
+    .returning();
+  if (!campaign) throw new Error("no campaign");
+
+  // No platform mail, and none of the business's own servers either: earlier
+  // tests in this file leave some behind, and each one is a way out.
+  const was = { smtp: process.env.SMTP_HOST, key: process.env.RESEND_API_KEY };
+  delete process.env.SMTP_HOST;
+  delete process.env.RESEND_API_KEY;
+  const own = await db
+    .update(smtpServers)
+    .set({ enabled: false })
+    .where(
+      and(eq(smtpServers.organizationId, orgId), eq(smtpServers.enabled, true)),
+    )
+    .returning({ id: smtpServers.id });
+  try {
+    const res = await post(`/api/newsletter/campaigns/${campaign.id}/send`, {
+      sendAt: "2027-06-14T09:00",
+    });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toBe(
+      "this instance has no email provider configured",
+    );
+  } finally {
+    for (const [name, value] of [
+      ["SMTP_HOST", was.smtp],
+      ["RESEND_API_KEY", was.key],
+    ] as const) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    if (own.length > 0) {
+      await db
+        .update(smtpServers)
+        .set({ enabled: true })
+        .where(
+          inArray(
+            smtpServers.id,
+            own.map((server) => server.id),
+          ),
+        );
+    }
+  }
+
+  const [row] = await db
+    .select({ status: campaigns.status, sendAt: campaigns.sendAt })
+    .from(campaigns)
+    .where(eq(campaigns.id, campaign.id));
+  expect(row?.status).toBe("draft");
+  expect(row?.sendAt).toBeNull();
+});
+
 test("pruning analytics keeps what is inside the window", async () => {
   const [campaign] = await db
     .insert(campaigns)

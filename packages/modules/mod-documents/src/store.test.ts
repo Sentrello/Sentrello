@@ -1086,3 +1086,43 @@ test("a row that fails takes its bytes with it", async () => {
     "the bytes outlived the row that failed to name them",
   ).toBe(false);
 });
+
+/**
+ * A files folder that cannot be written says which folder, not "something
+ * went wrong".
+ *
+ * Pointed under a plain file, the folder can never be made, which is the
+ * same failure as a missing /data on a host that will not let us create it.
+ * The answer is 503, names the configured folder, and nothing is kept.
+ */
+test("an unwritable files folder is named in the answer", async () => {
+  const blocker = `${filesDir}-blocker`;
+  await Bun.write(blocker, "a file where a folder should be");
+  process.env.SENTRELLO_FILES_DIR = `${blocker}/files`;
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    const form = new FormData();
+    form.set("file", new File(["a certificate"], "scan.pdf"));
+    form.set("name", `Nowhere ${suffix}`);
+    const res = await app.request("http://localhost/api/documents", {
+      method: "POST",
+      headers: { cookie },
+      body: form,
+    });
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { error: string }).error).toBe(
+      `Files can't be saved: the storage folder ${blocker}/files is missing or not writable on the server. Whoever runs this server needs to create it or let Sentrello write to it.`,
+    );
+  } finally {
+    console.error = quiet;
+    process.env.SENTRELLO_FILES_DIR = filesDir;
+    await Bun.file(blocker).delete();
+  }
+
+  const [kept] = await db
+    .select({ id: documents.id })
+    .from(documents)
+    .where(eq(documents.name, `Nowhere ${suffix}`));
+  expect(kept).toBeUndefined();
+});

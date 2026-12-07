@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { momentAt, partsIn } from "@sentrello/db/timezone";
+import { shopProducts } from "./schema";
 import { shopOrders } from "./schema-sales";
 import { shopDashboard, shopFigures } from "./summary";
 
@@ -102,6 +103,56 @@ test("this month is counted where the business is", async () => {
     const { months } = await shopDashboard(org.id);
     const thisMonth = `${here.year}-${String(here.month).padStart(2, "0")}`;
     expect(months.find((m) => m.month === thisMonth)?.soldCents).toBe(1_000);
+  } finally {
+    await db
+      .delete(schema.organizations)
+      .where(eq(schema.organizations.id, org.id));
+  }
+});
+
+/**
+ * A shop on sale with no processor connected tells its owner.
+ *
+ * Shoppers learned it at Pay, and the owner did not learn it at all. The flag
+ * goes off once an account is connected, and stays off for a shop with
+ * nothing on sale.
+ */
+test("the dashboard says when a shop on sale cannot take payments", async () => {
+  await runModuleMigrations(
+    `${import.meta.dir}/../drizzle`,
+    "__drizzle_migrations_mod_shop",
+  );
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const [org] = await db
+    .insert(schema.organizations)
+    .values({
+      id: crypto.randomUUID(),
+      name: `Shop payments ${suffix}`,
+      slug: `shop-payments-${suffix}`,
+      createdAt: new Date(),
+    })
+    .returning();
+  if (!org) throw new Error("could not create organization");
+
+  try {
+    expect((await shopDashboard(org.id)).cannotTakePayments).toBe(false);
+
+    await db.insert(shopProducts).values({
+      organizationId: org.id,
+      name: "On sale",
+      slug: `on-sale-${suffix}`,
+      status: "published",
+    });
+    expect((await shopDashboard(org.id)).cannotTakePayments).toBe(true);
+
+    await db.insert(schema.paymentAccounts).values({
+      organizationId: org.id,
+      provider: "stripe",
+      mode: "test",
+      enabled: true,
+      publicKey: "pk_test_stub",
+    });
+    expect((await shopDashboard(org.id)).cannotTakePayments).toBe(false);
   } finally {
     await db
       .delete(schema.organizations)

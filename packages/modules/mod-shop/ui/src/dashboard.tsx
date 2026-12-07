@@ -42,6 +42,7 @@ interface ShopDashboard {
     placedAt: string;
   }[];
   best: { name: string; soldCents: number; units: number }[];
+  cannotTakePayments: boolean;
 }
 
 export function ShopDashboard() {
@@ -58,6 +59,16 @@ export function ShopDashboard() {
 
   return (
     <Page>
+      {data.cannotTakePayments ? (
+        <Card>
+          <SectionHeading>Your shop can't take payments yet</SectionHeading>
+          <p className="text-sm" style={muted}>
+            Products are on sale, but no payment processor is connected, so
+            shoppers can't check out. Connect one in Settings, under
+            Connections.
+          </p>
+        </Card>
+      ) : null}
       <div className="grid gap-(--gap-stack) sm:grid-cols-4">
         {data.figures.map((figure) => (
           <Card key={figure.label}>

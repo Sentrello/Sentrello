@@ -413,3 +413,38 @@ test("a drop-off point closes when the module is put away", async () => {
       .where(eq(schema.moduleState.organizationId, orgId));
   }
 });
+
+/**
+ * A folder that will not take files is said plainly, and costs the link
+ * nothing.
+ *
+ * The count is taken before the bytes are written, so a failed write used to
+ * spend the link's room on files that were never kept. The stranger is told
+ * to try later, without the server's path.
+ */
+test("an unwritable files folder refuses the deposit and gives the room back", async () => {
+  const link = await makeLink({ maxFiles: 2 });
+  const blocker = `${filesDir}-blocker`;
+  await Bun.write(blocker, "a file where a folder should be");
+  process.env.SENTRELLO_FILES_DIR = `${blocker}/files`;
+  const quiet = console.error;
+  console.error = () => {};
+  let res: Response;
+  try {
+    res = await deposit(link.url, [["receipt.pdf", "bytes"]]);
+  } finally {
+    console.error = quiet;
+    process.env.SENTRELLO_FILES_DIR = filesDir;
+    await Bun.file(blocker).delete();
+  }
+  expect(res.status).toBe(503);
+  const page = await res.text();
+  expect(page).toContain("Files can't be saved here right now");
+  expect(page).not.toContain(blocker);
+
+  const [row] = await db
+    .select({ fileCount: documentUploadLinks.fileCount })
+    .from(documentUploadLinks)
+    .where(eq(documentUploadLinks.id, link.id));
+  expect(row?.fileCount).toBe(0);
+});

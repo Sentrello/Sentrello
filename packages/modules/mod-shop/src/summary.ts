@@ -12,6 +12,7 @@ import type {
 } from "@sentrello/module-sdk";
 import { scoreFor } from "@sentrello/module-sdk";
 import { asTotal } from "./helpers";
+import { activeAccount } from "./payments";
 import { shopProducts, shopVariants } from "./schema";
 import { shopOrderLines, shopOrders } from "./schema-sales";
 
@@ -247,7 +248,31 @@ export async function shopDashboard(organizationId: string) {
       .limit(8),
   ]);
 
-  return { figures: await shopFigures(organizationId), months, waiting, best };
+  /*
+   * A shop with products on sale and no payment processor connected looks
+   * open and cannot take a penny: shoppers found out at Pay. Said on the
+   * owner's front page, where it can be fixed.
+   */
+  const [onSale] = await db
+    .select({ id: shopProducts.id })
+    .from(shopProducts)
+    .where(
+      and(
+        eq(shopProducts.organizationId, organizationId),
+        eq(shopProducts.status, "published"),
+      ),
+    )
+    .limit(1);
+  const cannotTakePayments =
+    onSale !== undefined && (await activeAccount(organizationId)) === null;
+
+  return {
+    figures: await shopFigures(organizationId),
+    months,
+    waiting,
+    best,
+    cannotTakePayments,
+  };
 }
 
 export function registerShopSummary(ctx: ModuleContext) {

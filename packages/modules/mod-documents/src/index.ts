@@ -92,6 +92,7 @@ import {
   orgSegment,
   pathFor,
   previewable,
+  StorageUnavailableError,
   shownAs,
   store,
 } from "./storage";
@@ -200,6 +201,16 @@ export function scanRefusalJson(refusal: ScanRefusal): {
         status: 400,
       };
   }
+}
+
+/**
+ * A file store that cannot be written to, answered as 503 with the folder
+ * named. The host passes only 4xx refusals through, so without this the
+ * person uploading read "something went wrong".
+ */
+function storeRefusal(c: RouteContext, err: unknown): Response {
+  if (!(err instanceof StorageUnavailableError)) throw err;
+  return c.json({ error: err.message }, 503);
 }
 
 function likeContains(q: string): string {
@@ -1666,7 +1677,12 @@ export default defineModule({
           if (!contact) return c.json({ error: "no such contact" }, 400);
         }
 
-        const key = await store(orgId, file.name, file);
+        let key: string;
+        try {
+          key = await store(orgId, file.name, file);
+        } catch (err) {
+          return storeRefusal(c, err);
+        }
         const [document] = await withStoredBytes(key, () =>
           db
             .insert(documents)
@@ -1862,7 +1878,12 @@ export default defineModule({
         }
 
         const session = c.get("session");
-        const key = await store(orgId, document.name, body.text);
+        let key: string;
+        try {
+          key = await store(orgId, document.name, body.text);
+        } catch (err) {
+          return storeRefusal(c, err);
+        }
         const [updated] = await withStoredBytes(key, () =>
           db
             .update(documents)
@@ -1962,7 +1983,12 @@ export default defineModule({
          * every one of those for a reason nobody asked for. Renaming is its
          * own action, on its own control.
          */
-        const key = await store(orgId, document.name, file);
+        let key: string;
+        try {
+          key = await store(orgId, document.name, file);
+        } catch (err) {
+          return storeRefusal(c, err);
+        }
         const [updated] = await withStoredBytes(key, () =>
           db
             .update(documents)
@@ -2274,7 +2300,12 @@ export default defineModule({
 
         const name =
           asText(body.name, "name").trim() || `${source.name} (copy)`;
-        const key = await store(orgId, name, await file.arrayBuffer());
+        let key: string;
+        try {
+          key = await store(orgId, name, await file.arrayBuffer());
+        } catch (err) {
+          return storeRefusal(c, err);
+        }
         const [copy] = await withStoredBytes(key, () =>
           db
             .insert(documents)
@@ -2841,7 +2872,7 @@ export default defineModule({
       const page = (
         notice: { kind: "ok" | "error"; text: string },
         fresh: { fileCount: number; totalBytes: number },
-        status: 200 | 400 | 409,
+        status: 200 | 400 | 409 | 503,
       ) =>
         c.html(
           uploadPage({
@@ -2949,8 +2980,34 @@ export default defineModule({
         );
       }
 
-      for (const file of files) {
-        const key = await store(link.organizationId, file.name, file);
+      for (const [at, file] of files.entries()) {
+        let key: string;
+        try {
+          key = await store(link.organizationId, file.name, file);
+        } catch (err) {
+          if (!(err instanceof StorageUnavailableError)) throw err;
+          /*
+           * The folder will not take files. The link gets back the room for
+           * the ones not kept, and the person sending them is told plainly,
+           * without a path on the server they have no use for.
+           */
+          const left = files.slice(at);
+          await db
+            .update(documentUploadLinks)
+            .set({
+              fileCount: sql`${documentUploadLinks.fileCount} - ${left.length}`,
+              totalBytes: sql`${documentUploadLinks.totalBytes} - ${left.reduce((sum, f) => sum + f.size, 0)}`,
+            })
+            .where(eq(documentUploadLinks.id, link.id));
+          return page(
+            {
+              kind: "error",
+              text: `Files can't be saved here right now, so ${at === 0 ? "none of these were kept" : `only the first ${at} of these were kept`}. Please try again later.`,
+            },
+            link,
+            503,
+          );
+        }
         const [document] = await db
           .insert(documents)
           .values({
