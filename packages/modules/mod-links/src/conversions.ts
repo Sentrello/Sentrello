@@ -46,7 +46,9 @@ export function registerConversions(ctx: ModuleContext) {
   ctx.app.post(
     "/api/links/tracking-key",
     requireSession(),
-    requirePermission({ links: ["update"] }),
+    // The key lets an outside system write conversions in, so issuing it asks
+    // settings: update as well.
+    requirePermission({ links: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const key = `srk_${crypto.randomUUID().replace(/-/g, "")}`;

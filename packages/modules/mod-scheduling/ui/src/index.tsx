@@ -2873,17 +2873,28 @@ function TimeOffPanel() {
  * titles, no attendees — and the address is a credential, so it is written
  * once and never shown again.
  */
+/**
+ * A diary's secret address is a credential. Your own is yours to connect; the
+ * business's, a colleague's, and the bookings feed are gated on settings as
+ * well, by the server and so here.
+ */
+const OWN = { scheduling: ["update"] };
+const CONNECTS = { scheduling: ["update"], settings: ["update"] };
+
 function Calendars() {
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [userId, setUserId] = useState("");
-
   const calendars = useQuery({
     queryKey: ["scheduling", "calendars"],
     queryFn: () =>
-      api<{ calendars: CalendarFeed[] }>("/api/scheduling/calendars"),
+      api<{ calendars: CalendarFeed[]; you: string }>(
+        "/api/scheduling/calendars",
+      ),
   });
+  const needsFor = (owner: string | null | undefined) =>
+    owner && owner === calendars.data?.you ? OWN : CONNECTS;
   // A picker only; see the diary's note on this lookup.
   const people = useQuery({
     queryKey: ["scheduling", "people"],
@@ -2927,7 +2938,7 @@ function Calendars() {
     <div className="flex flex-col gap-(--gap-stack)">
       <Card>
         {/* Connecting a calendar asks `scheduling:["update"]`. */}
-        <Writable needs={{ scheduling: ["update"] }}>
+        <Writable needs={OWN}>
           <div className="grid gap-(--gap-toolbar) sm:grid-cols-[minmax(0,1fr)_2fr_minmax(0,1fr)_auto] sm:items-end">
             <Field label="Name">
               <Input
@@ -2959,7 +2970,7 @@ function Calendars() {
               </Select>
             </Field>
             <Button
-              needs={{ scheduling: ["update"] }}
+              needs={needsFor(userId)}
               onClick={() => connect.mutate()}
               disabled={!name.trim() || !url.trim() || connect.isPending}
             >
@@ -3023,7 +3034,7 @@ function Calendars() {
                       the hours it was blocking go on sale the moment it does.
                     */}
                     <ConfirmButton
-                      needs={{ scheduling: ["update"] }}
+                      needs={needsFor(feed.userId)}
                       variant="secondary"
                       danger
                       title={`Remove ${feed.name}?`}
@@ -3227,14 +3238,11 @@ function SettingsPanel() {
           disconnects every calendar already subscribed.
         </p>
         <Toolbar className="mt-3">
-          <Button
-            needs={{ scheduling: ["update"] }}
-            onClick={() => calendar.mutate(false)}
-          >
+          <Button needs={CONNECTS} onClick={() => calendar.mutate(false)}>
             {feedUrl ? "Show address" : "Get address"}
           </Button>
           <Button
-            needs={{ scheduling: ["update"] }}
+            needs={CONNECTS}
             variant="secondary"
             onClick={() => calendar.mutate(true)}
           >

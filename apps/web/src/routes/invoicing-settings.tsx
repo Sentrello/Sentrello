@@ -184,6 +184,12 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/**
+ * Connecting an access point stores its key and sends invoices out through
+ * it: an administrator's call, and the server refuses anyone else.
+ */
+const CONNECTS = { invoicing: ["update"], settings: ["update"] };
+
 function PeppolDelivery() {
   const qc = useQueryClient();
   const connection = useQuery({
@@ -314,7 +320,7 @@ function PeppolDelivery() {
               message="Invoices stop going out over Peppol until another is connected. The record of what has already been delivered is kept."
               confirmLabel="Disconnect"
               danger
-              needs={{ invoicing: ["update"] }}
+              needs={CONNECTS}
               onConfirm={() => disconnect.mutate()}
             >
               Disconnect
@@ -327,7 +333,7 @@ function PeppolDelivery() {
 
       {!editing && !current && !connection.isLoading ? (
         <Toolbar>
-          <Button needs={{ invoicing: ["update"] }} onClick={start}>
+          <Button needs={CONNECTS} onClick={start}>
             Connect an access point
           </Button>
         </Toolbar>
@@ -336,7 +342,7 @@ function PeppolDelivery() {
       {editing ? (
         // The same rule as the rest of the screen; the test above stays live
         // because asking whether the connection works is a read.
-        <Writable needs={{ invoicing: ["update"] }}>
+        <Writable needs={CONNECTS}>
           <Toolbar>
             <Field label="Access point">
               <Select
@@ -395,7 +401,7 @@ function PeppolDelivery() {
           </p>
           <Toolbar>
             <Button
-              needs={{ invoicing: ["update"] }}
+              needs={CONNECTS}
               disabled={!apiKey || !legalEntityId || save.isPending}
               onClick={() => save.mutate()}
             >

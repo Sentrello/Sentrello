@@ -190,7 +190,9 @@ export function registerSmtp(ctx: ModuleContext) {
   ctx.app.post(
     "/api/newsletter/smtp",
     requireSession(),
-    requirePermission({ newsletter: ["update"] }),
+    // A mail server's password is a credential: changing one asks settings:
+    // update as well.
+    requirePermission({ newsletter: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -270,7 +272,7 @@ export function registerSmtp(ctx: ModuleContext) {
   ctx.app.patch(
     "/api/newsletter/smtp/:id",
     requireSession(),
-    requirePermission({ newsletter: ["update"] }),
+    requirePermission({ newsletter: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);
@@ -366,7 +368,7 @@ export function registerSmtp(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/newsletter/smtp/:id",
     requireSession(),
-    requirePermission({ newsletter: ["update"] }),
+    requirePermission({ newsletter: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = idFrom(c);

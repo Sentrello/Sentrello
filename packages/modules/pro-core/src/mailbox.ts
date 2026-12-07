@@ -93,6 +93,13 @@ const CRM = { crm: ["read"] };
  */
 const CRM_WRITE = { crm: ["update"] };
 const MANAGE = { crm: ["manage"] };
+/**
+ * The application every mailbox token is issued against is the business's
+ * credential, so saving it asks for `settings: update` as well. A person's
+ * own mailbox connection is theirs: every route on one is keyed to the
+ * session's user (`ownConnection`), so it stays on the CRM verb.
+ */
+const MANAGE_APPS = { ...MANAGE, settings: ["update"] };
 
 /** How far back a connection reads the first time it is switched on. */
 const FIRST_WINDOW_DAYS = 30;
@@ -745,7 +752,7 @@ export function registerMailbox(ctx: ModuleContext) {
   ctx.app.put(
     "/api/mailbox/apps/:provider/:mode",
     requireSession(),
-    requirePermission(MANAGE),
+    requirePermission(MANAGE_APPS),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const provider = c.req.param("provider") ?? "";

@@ -3894,6 +3894,12 @@ const PROVIDERS: [string, Partial<SmtpServer>][] = [
  * campaign that draws complaints must not be able to take down the reputation
  * that carries password resets and invoices.
  */
+/**
+ * A mail server's password, the transactional key and the bounce signing key
+ * are credentials, which the server gates on settings as well.
+ */
+const CONNECTS = { newsletter: ["update"], settings: ["update"] };
+
 function SmtpServers() {
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -3984,7 +3990,7 @@ function SmtpServers() {
                 {/* Asked: the password is sealed and never shown, so there
                     is no putting this back from what is on screen. */}
                 <ConfirmButton
-                  needs={{ newsletter: ["update"] }}
+                  needs={CONNECTS}
                   danger
                   className="link-danger"
                   title={`Delete ${server.name || server.host}?`}
@@ -4036,11 +4042,8 @@ function SmtpServers() {
         </Card>
       ) : (
         // Opened a blank server form for a reader; saving asks
-        // `newsletter:["update"]`.
-        <Button
-          needs={{ newsletter: ["update"] }}
-          onClick={() => setAdding(true)}
-        >
+        // `newsletter:["update"]` and `settings:["update"]`.
+        <Button needs={CONNECTS} onClick={() => setAdding(true)}>
           Add a mail server
         </Button>
       )}
@@ -4142,11 +4145,9 @@ function SmtpForm({
   return (
     <div className="flex flex-col gap-(--gap-stack)">
       {/* Every box, tick and preset was live for a reader; a server is saved
-          on `newsletter:["update"]`. Close stays outside. */}
-      <Writable
-        needs={{ newsletter: ["update"] }}
-        className="flex flex-col gap-(--gap-stack)"
-      >
+          on `newsletter:["update"]` and `settings:["update"]`. Close stays
+          outside. */}
+      <Writable needs={CONNECTS} className="flex flex-col gap-(--gap-stack)">
         {!server ? (
           <Toolbar>
             {PROVIDERS.map(([label, preset]) => (
@@ -5050,7 +5051,7 @@ function SettingsPanel({ only }: { only?: string }) {
               </p>
             ) : null}
             <Button
-              needs={{ newsletter: ["update"] }}
+              needs={CONNECTS}
               disabled={makeKey.isPending}
               onClick={() => makeKey.mutate()}
             >
@@ -5395,7 +5396,7 @@ function SettingsPanel({ only }: { only?: string }) {
                   />
                 </Field>
                 <Button
-                  needs={{ newsletter: ["update"] }}
+                  needs={CONNECTS}
                   disabled={!webhookKey.trim() || saveWebhookKey.isPending}
                   onClick={() => saveWebhookKey.mutate()}
                 >

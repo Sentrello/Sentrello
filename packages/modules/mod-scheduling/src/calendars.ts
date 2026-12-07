@@ -1,5 +1,6 @@
 import {
   activeOrganizationId,
+  mayAccess,
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
@@ -187,6 +188,18 @@ export async function externalBusyFor(
     .map((row) => ({ startsAt: row.startsAt, endsAt: row.endsAt }));
 }
 
+/**
+ * Whether this person may store or remove a feed for that diary.
+ *
+ * A secret calendar address is a credential. Your own diary's is yours to
+ * connect with the module's verb; the business's diary, or a colleague's,
+ * is an administrator's call and asks `settings: update` as well.
+ */
+async function mayStoreFeed(c: RouteContext, owner: unknown) {
+  if (owner === c.get("session").user.id) return true;
+  return mayAccess(c.req.raw.headers, { settings: ["update"] });
+}
+
 export function registerCalendars(ctx: ModuleContext) {
   ctx.app.get(
     "/api/scheduling/calendars",
@@ -201,6 +214,9 @@ export function registerCalendars(ctx: ModuleContext) {
         .orderBy(asc(calendarFeeds.name));
 
       return c.json({
+        // Whose diary is the caller's own, which the screen needs to know
+        // what it may offer: your own needs no settings permission.
+        you: c.get("session").user.id,
         calendars: feeds.map((feed) => ({
           ...feed,
           /**
@@ -225,6 +241,9 @@ export function registerCalendars(ctx: ModuleContext) {
         string,
         unknown
       >;
+      if (!(await mayStoreFeed(c, body.userId))) {
+        return c.json({ error: "this needs settings: update" }, 403);
+      }
 
       const url = feedUrl(body.url);
       if (!url) {
@@ -268,6 +287,20 @@ export function registerCalendars(ctx: ModuleContext) {
     requirePermission({ scheduling: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
+      const [feed] = await db
+        .select({ userId: calendarFeeds.userId })
+        .from(calendarFeeds)
+        .where(
+          and(
+            eq(calendarFeeds.id, c.req.param("id") ?? ""),
+            eq(calendarFeeds.organizationId, orgId),
+          ),
+        )
+        .limit(1);
+      if (!feed) return c.json({ error: "not found" }, 404);
+      if (!(await mayStoreFeed(c, feed.userId))) {
+        return c.json({ error: "this needs settings: update" }, 403);
+      }
       const [gone] = await db
         .delete(calendarFeeds)
         .where(

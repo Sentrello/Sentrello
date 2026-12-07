@@ -142,7 +142,9 @@ export function registerMtd(ctx: ModuleContext) {
   ctx.app.post(
     "/api/accounting/mtd/authorise",
     requireSession(),
-    requirePermission({ bookkeeping: ["update"] }),
+    // Holding the tax authority's tokens is an administrator's call, so
+    // connecting and disconnecting ask settings: update as well.
+    requirePermission({ bookkeeping: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const cfg = config();
       if (!cfg) {
@@ -174,7 +176,7 @@ export function registerMtd(ctx: ModuleContext) {
   ctx.app.post(
     "/api/accounting/mtd/finish",
     requireSession(),
-    requirePermission({ bookkeeping: ["update"] }),
+    requirePermission({ bookkeeping: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const cfg = config();
@@ -362,7 +364,7 @@ export function registerMtd(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/accounting/mtd",
     requireSession(),
-    requirePermission({ bookkeeping: ["update"] }),
+    requirePermission({ bookkeeping: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await db

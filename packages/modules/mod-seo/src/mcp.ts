@@ -372,7 +372,9 @@ export function registerSeoMcp(ctx: ModuleContext) {
   ctx.app.post(
     "/api/seo/agent-key",
     requireSession(),
-    requirePermission({ seo: ["update"] }),
+    // The agent key reads the module from outside, so issuing or revoking it
+    // asks settings: update as well.
+    requirePermission({ seo: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       /*
        * Not for a platform API key. The agent key answers for the whole
@@ -416,7 +418,7 @@ export function registerSeoMcp(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/seo/agent-key",
     requireSession(),
-    requirePermission({ seo: ["update"] }),
+    requirePermission({ seo: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await db

@@ -138,6 +138,9 @@ interface TestResult {
   files?: number;
 }
 
+/** Saving the repository stores its token, which the server gates on settings too. */
+const CONNECTS = { docs: ["update"], settings: ["update"] };
+
 function Settings() {
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({
@@ -231,8 +234,9 @@ function Settings() {
         </p>
 
         {/* The repository, branch, folder and token were typeable for a
-            reader; they are saved on `docs:["update"]`. */}
-        <Writable needs={{ docs: ["update"] }}>
+            reader; they are saved on `docs:["update"]` and, because the
+            token is a credential, `settings:["update"]`. */}
+        <Writable needs={CONNECTS}>
           <Field
             label="Repository"
             hint="For example acme/handbook, or paste the GitHub URL."
@@ -281,7 +285,7 @@ function Settings() {
 
         <Toolbar>
           <Button
-            needs={{ docs: ["update"] }}
+            needs={CONNECTS}
             onClick={() => save.mutate()}
             disabled={save.isPending}
           >
@@ -303,7 +307,7 @@ function Settings() {
               moment it goes.
             */
             <ConfirmButton
-              needs={{ docs: ["update"] }}
+              needs={CONNECTS}
               variant="secondary"
               danger
               title="Remove the saved token?"

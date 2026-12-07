@@ -129,6 +129,12 @@ function TagChip({ tag, children }: { tag: Tag; children?: ReactNode }) {
 }
 
 /** The business's tags — the manager, the filter, the chips and the form. */
+/**
+ * Issuing the tracking key and adding a webhook hand out a credential or send
+ * clicks elsewhere, which the server gates on settings as well.
+ */
+const CONNECTS = { links: ["update"], settings: ["update"] };
+
 const useTags = () =>
   useQuery({
     queryKey: ["links-tags"],
@@ -2104,7 +2110,7 @@ function Settings() {
         </div>
         <Toolbar>
           <Button
-            needs={{ links: ["update"] }}
+            needs={CONNECTS}
             disabled={issue.isPending}
             onClick={() => issue.mutate()}
           >
@@ -2346,11 +2352,8 @@ function Webhooks() {
         </p>
       </div>
       {/* The endpoint and its ticks were typeable for a reader; a webhook
-          posts on `links:["update"]`. */}
-      <Writable
-        needs={{ links: ["update"] }}
-        className="flex flex-col gap-(--gap-stack)"
-      >
+          posts on `links:["update"]` and `settings:["update"]`. */}
+      <Writable needs={CONNECTS} className="flex flex-col gap-(--gap-stack)">
         <Toolbar>
           <Field label="Your endpoint">
             <Input
@@ -2382,7 +2385,7 @@ function Webhooks() {
             </label>
           ))}
           <Button
-            needs={{ links: ["update"] }}
+            needs={CONNECTS}
             disabled={add.isPending || !url.trim() || wanted.length === 0}
             onClick={() => add.mutate()}
           >
@@ -2438,7 +2441,7 @@ function Webhooks() {
                 somebody then has to carry to the receiving system.
               */}
               <ConfirmButton
-                needs={{ links: ["update"] }}
+                needs={CONNECTS}
                 danger
                 className="text-xs"
                 title="Remove this endpoint?"

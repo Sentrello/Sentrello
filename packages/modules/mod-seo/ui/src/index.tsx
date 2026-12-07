@@ -50,6 +50,9 @@ const { useListState, Pagination, SortMenu, useColumns, ColumnsMenu } = listUi;
  * the average of what these calls have really billed here — and the query key
  * is the spend screen's, so this costs no extra request.
  */
+/** The provider login and the agent key are credentials: the server gates them on settings too. */
+const CONNECTS = { seo: ["update"], settings: ["update"] };
+
 function useTypicalCost(): (operation: string) => string | null {
   const { data } = useQuery({
     queryKey: ["seo-settings"],
@@ -2402,7 +2405,7 @@ function Settings() {
             .{" "}
             <MenuItem
               className="link w-auto p-0"
-              needs={{ seo: ["update"] }}
+              needs={CONNECTS}
               disabled={disconnect.isPending}
               onClick={() => disconnect.mutate()}
             >
@@ -2411,8 +2414,8 @@ function Settings() {
           </p>
         ) : (
           /* A login and password were typeable for a reader; connecting is
-             a put on `seo:["update"]`. */
-          <Writable needs={{ seo: ["update"] }}>
+             a put on `seo:["update"]` and `settings:["update"]`. */
+          <Writable needs={CONNECTS}>
             <Toolbar>
               <Field label="Provider login">
                 <Input
@@ -2435,7 +2438,7 @@ function Settings() {
                 />
               </Field>
               <Button
-                needs={{ seo: ["update"] }}
+                needs={CONNECTS}
                 disabled={connect.isPending || !account.login.trim()}
                 onClick={() => connect.mutate()}
               >
@@ -2646,7 +2649,7 @@ function AgentAccess({
 
       <Toolbar>
         <Button
-          needs={{ seo: ["update"] }}
+          needs={CONNECTS}
           disabled={issue.isPending}
           onClick={() => issue.mutate()}
         >
@@ -2654,7 +2657,7 @@ function AgentAccess({
         </Button>
         {hasKey ? (
           <ConfirmButton
-            needs={{ seo: ["update"] }}
+            needs={CONNECTS}
             variant="secondary"
             danger
             disabled={revoke.isPending}

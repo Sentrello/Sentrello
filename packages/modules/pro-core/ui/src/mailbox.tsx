@@ -88,6 +88,12 @@ const PROVIDERS = [
 const nameOf = (id: string) => PROVIDERS.find((p) => p.id === id)?.label ?? id;
 
 /** One person's own mailboxes. Nobody else's appear here, by design. */
+/**
+ * Saving the application stores the business's credential, which the server
+ * gates on settings as well. A person's own mailbox stays on the CRM verb.
+ */
+const MANAGE_APPS = { crm: ["manage"], settings: ["update"] };
+
 function Connections() {
   const client = useQueryClient();
   const [said, setSaid] = useState<string | null>(null);
@@ -479,7 +485,7 @@ function Applications() {
                   <Button
                     variant="secondary"
                     disabled={save.isPending}
-                    needs={{ crm: ["manage"] }}
+                    needs={MANAGE_APPS}
                     onClick={() =>
                       save.mutate({
                         provider: provider.id,
@@ -495,7 +501,7 @@ function Applications() {
                   </Button>
                   <Button
                     disabled={save.isPending}
-                    needs={{ crm: ["manage"] }}
+                    needs={MANAGE_APPS}
                     onClick={() =>
                       save.mutate({
                         provider: provider.id,

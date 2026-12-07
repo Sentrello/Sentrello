@@ -6,6 +6,7 @@
 import "./classification";
 import {
   activeOrganizationId,
+  mayAccess,
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
@@ -667,6 +668,18 @@ export default defineModule({
         const pastedKey =
           asTextOrNothing(body.bounceWebhookKey, "bounceWebhookKey")?.trim() ??
           "";
+        /*
+         * The key decides which calls from outside may mark subscribers as
+         * bounced, so changing it is an administrator's call, as every other
+         * credential is. The rest of this screen is the list's own
+         * preferences and stays with `newsletter: update`.
+         */
+        if (
+          (pastedKey || body.bounceWebhookKey === null) &&
+          !(await mayAccess(c.req.raw.headers, { settings: ["update"] }))
+        ) {
+          return c.json({ error: "this needs settings: update" }, 403);
+        }
         if (pastedKey && !secrets.secretsAvailable()) {
           return c.json(
             { error: "this instance cannot store secrets safely yet" },
