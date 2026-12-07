@@ -765,7 +765,9 @@ function draw(c) {
     '<label for="code">Discount code</label><input id="code" value="' + ((c.discount && c.discount.code) || "") + '">' +
     '<p><button type="button" id="apply">Apply code</button></p>' +
     '</div>' +
-    (c.problems.length ? '<p class="muted">' + c.problems.join(". ") + '.</p>' : '') +
+    /* Each one a sentence of its own: joined as they come, the second began
+       in lowercase ("an email address is needed. a delivery address…"). */
+    (c.problems.length ? '<p class="muted">' + c.problems.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(". ") + '.</p>' : '') +
     // Where the processor's own card fields go, when it has them. Empty and
     // out of the way until there is something to put in it.
     '<div id="card"></div>' +
@@ -956,7 +958,23 @@ async function patch(changes) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) { say(body.error || "That did not work"); return; }
+  /* Kept across the redraw. The email saves the moment it changes, and the
+     redraw that follows emptied the name and address the shopper was half
+     way through typing, which had not been saved yet. Only a box the redraw
+     left empty gets its typing back, so a saved value still wins. */
+  const typed = {};
+  for (const box of el.querySelectorAll("input, select")) {
+    if (box.id) typed[box.id] = box.value;
+  }
+  const focused = document.activeElement && document.activeElement.id;
   draw(body.checkout);
+  for (const id in typed) {
+    const box = document.getElementById(id);
+    if (box && !box.value && typed[id]) box.value = typed[id];
+  }
+  if (focused && document.getElementById(focused)) {
+    document.getElementById(focused).focus();
+  }
 }
 
 function say(text) {

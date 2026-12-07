@@ -111,6 +111,20 @@ beforeAll(async () => {
     .returning({ id: schema.invoices.id });
   expect(invoices).toHaveLength(3);
 
+  // And a void beside them, which the list counts and never adds.
+  await db.insert(schema.invoices).values({
+    organizationId: orgId,
+    contactId,
+    number: `OF-${suffix}-void`,
+    status: "void",
+    currency: "USD",
+    subtotalCents: TEN_MILLION,
+    taxCents: 0,
+    totalCents: TEN_MILLION,
+    issueDate: now,
+    dueDate: now,
+  });
+
   await db.insert(schema.payments).values(
     invoices.map((invoice) => ({
       organizationId: orgId,

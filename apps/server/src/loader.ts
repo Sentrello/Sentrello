@@ -321,6 +321,20 @@ export function loadModules(
     });
   }
 
+  /*
+   * A page with no order of its own sits with its parent.
+   *
+   * Read as 0, it sorted ahead of everything. Subscriptions gives its pages
+   * none, so turning it on put "Subscribers" first in the whole menu, and
+   * the shell, which lands on the first entry, opened every visit there.
+   */
+  const orderOf = new Map(nav.map((n) => [n.id, n.order]));
+  for (const n of nav) {
+    const parentOrder = n.parent ? orderOf.get(n.parent) : undefined;
+    if (n.order === undefined && parentOrder !== undefined) {
+      n.order = parentOrder;
+    }
+  }
   nav.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   /*

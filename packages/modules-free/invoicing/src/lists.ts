@@ -406,10 +406,18 @@ export function registerLists(ctx: ModuleContext) {
             .where(where)
         : [{ total: rows.length }];
 
-      /** The figures across the top of the screen, for this tab. */
+      /**
+       * The figures across the top of the screen, for this tab.
+       *
+       * A void is counted and not added: it was cancelled, and adding it made
+       * the list say "$80.00 across 2" for one $40 invoice and its void.
+       */
       const [totals] = await db
         .select({
-          totalCents: sumCents(schema.invoices.totalCents),
+          totalCents: sumCents(sql`
+            case when ${schema.invoices.status} <> 'void'
+              then ${schema.invoices.totalCents} else 0 end
+          `),
         })
         .from(schema.invoices)
         .where(where);

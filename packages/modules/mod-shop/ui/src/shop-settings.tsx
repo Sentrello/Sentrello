@@ -110,7 +110,7 @@ export function ShopSettings() {
             </Field>
             <Field
               label="Order numbers start with"
-              hint="Up to six letters. S-1001, then S-1002."
+              hint="Up to six letters. S-1000, then S-1001."
             >
               <Input
                 value={settings.orderPrefix}
