@@ -187,6 +187,13 @@ export interface ShopApi {
    */
   shopPlace: (orgId: string) => Promise<Place>;
   /**
+   * Why the tax on a counter sale cannot be worked out yet, or null.
+   *
+   * Shown when the till opens, so a counter with no province is told before
+   * it quotes a customer GST alone, not when the cash is already in hand.
+   */
+  counterTaxProblem: (orgId: string) => Promise<string | null>;
+  /**
    * Splitting money into shares that add up to exactly it.
    *
    * Borrowed rather than rewritten: a receipt showing one posted tax as two

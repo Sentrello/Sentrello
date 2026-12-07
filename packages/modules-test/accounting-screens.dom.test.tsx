@@ -1010,7 +1010,16 @@ function taxRoutes(over: Record<string, unknown> = {}) {
             recoverable: true,
           },
         ],
-        us: [],
+        us: [
+          {
+            name: "Sales Tax",
+            ratePpm: 0,
+            rateBp: 0,
+            categoryCode: "S",
+            description: "Set your state and local rate",
+            recoverable: false,
+          },
+        ],
       },
     },
     ...over,
@@ -1029,7 +1038,9 @@ test("tax and currency gathers payments, 1099s, the year end and the rates", asy
   expect(text).toContain("$2,500.00");
   expect(text).toContain("Closed to");
   expect(text).toContain("Everything on or before");
-  expect(text).toContain("Standard rate");
+  // A US business is shown the US rates first, not the UK's.
+  expect(text).toContain("Set your state and local rate");
+  expect(text).not.toContain("Standard rate");
   expect(text).toContain("the books are kept in USD");
   expect(text).toContain("1.085000");
   screen.stop();
@@ -1102,7 +1113,7 @@ test("a regime's rates, a currency rate and the closing date each send what was 
           c.path === "/api/accounting/taxes/presets" && c.method === "POST",
       )?.body ?? "{}",
     ),
-  ).toEqual({ regime: "uk" });
+  ).toEqual({ regime: "us" });
 
   type(field("Currency"), "eur");
   type(field("1 unit is worth (USD)"), "1.1");

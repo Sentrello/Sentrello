@@ -19,6 +19,10 @@ import {
   publicBodyLimit,
   requestOrigin,
 } from "@sentrello/module-sdk";
+import {
+  SUBDIVISIONS,
+  subdivisionCode,
+} from "@sentrello/module-sdk/subdivisions";
 import { eq } from "drizzle-orm";
 import { registerCompliance } from "./compliance";
 import { registerEvidence } from "./evidence";
@@ -277,6 +281,7 @@ export default defineModule({
             city: org?.city ?? "",
             postcode: org?.postcode ?? "",
             countryCode: org?.countryCode ?? "",
+            region: org?.region ?? "",
             /*
              * What the books are kept in, and whether that is still open.
              *
@@ -549,6 +554,7 @@ export default defineModule({
             city: stored.city,
             postcode: stored.postcode,
             countryCode: stored.countryCode,
+            region: stored.region,
             email: stored.email,
             phone: stored.phone,
             iban: stored.iban,
@@ -581,6 +587,7 @@ export default defineModule({
           let city: string | null;
           let postcode: string | null;
           let countryCode: string | null;
+          let region: string | null;
           let email: string | null;
           let phone: string | null;
           let iban: string | null;
@@ -597,6 +604,7 @@ export default defineModule({
             city = text(body.city, 120, "city");
             postcode = text(body.postcode, 20, "postcode");
             countryCode = text(body.countryCode, 2, "country code");
+            region = text(body.region, 60, "state or province");
             email = text(body.email, 200, "email");
             phone = text(body.phone, 40, "phone number");
             iban = text(body.iban, 50, "IBAN");
@@ -652,6 +660,32 @@ export default defineModule({
               );
             }
             countryCode = countryCode.toUpperCase();
+          }
+
+          /*
+           * The state or province, as the code a rate is filed under.
+           *
+           * Checked against the country's own list where it has one, because
+           * the till looks a rate up by this code: "Quebec" stored as typed
+           * would match no rate and quote a Montreal sale at GST alone.
+           * Anywhere without a list it is an address line, kept as written.
+           * A country changed to one the old answer does not belong to drops
+           * it rather than keeping a province that is not in it.
+           */
+          if (sent.region === undefined && countryCode !== stored.countryCode) {
+            region = null;
+          }
+          if (region && SUBDIVISIONS[countryCode ?? ""]) {
+            const code = subdivisionCode(countryCode, region);
+            if (!code) {
+              return c.json(
+                {
+                  error: `"${region}" is not a state or province of that country`,
+                },
+                400,
+              );
+            }
+            region = code;
           }
 
           /*
@@ -734,6 +768,7 @@ export default defineModule({
               city,
               postcode,
               countryCode,
+              region,
               email,
               phone,
               iban,
@@ -751,6 +786,7 @@ export default defineModule({
               city: org?.city ?? "",
               postcode: org?.postcode ?? "",
               countryCode: org?.countryCode ?? "",
+              region: org?.region ?? "",
               email: org?.email ?? "",
               phone: org?.phone ?? "",
               iban: org?.iban ?? "",

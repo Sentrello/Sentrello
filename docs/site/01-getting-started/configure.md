@@ -18,6 +18,11 @@ run, and it lives in the environment file beside the database URL.
 number and bank details that appear on invoices, quotes and emails. Fill this in
 first: an invoice sent before it is set carries a blank letterhead.
 
+**In the US or Canada, say your state or province too.** The box is labelled
+for your country, and it's what the till taxes a counter sale at. Without it
+a shop in Quebec would only know it was in Canada, and Canada alone doesn't
+say whether QST is due.
+
 **Say which currency your books are kept in while you are there.** It starts as
 US dollars, and it is fixed the moment anything is posted to the ledger —
 because every figure in the books is held in that currency, so changing it later

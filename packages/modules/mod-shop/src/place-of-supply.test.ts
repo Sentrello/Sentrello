@@ -4,7 +4,13 @@ import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, inArray, schema, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
-import { createCheckout, setLine, viewCheckout } from "./checkout";
+import {
+  COUNTER_PLACE_UNKNOWN,
+  counterTaxProblem,
+  createCheckout,
+  setLine,
+  viewCheckout,
+} from "./checkout";
 import shopModule from "./index";
 import { defaultWarehouse } from "./inventory";
 import { placeOrder } from "./orders";
@@ -234,7 +240,7 @@ async function shopStandsIn(
     .where(eq(shopWarehouses.id, warehouseId));
   await db
     .update(schema.organizations)
-    .set({ countryCode: null })
+    .set({ countryCode: null, region: null })
     .where(eq(schema.organizations.id, orgId));
 }
 
@@ -305,11 +311,43 @@ test("a counter that has not said which state it is in refuses to guess", async 
   await setLine(checkout, variantId, 1);
   const view = await viewCheckout(checkout);
 
-  const complaint =
-    "the shop's own location does not say which state or province it is in, so the tax on a counter sale cannot be worked out";
+  const complaint = COUNTER_PLACE_UNKNOWN;
   expect(view?.problems).toContain(complaint);
   expect(view?.ready).toBe(false);
   expect(await placeOrder(checkout)).toEqual({ error: complaint });
+  // And the till is told when it opens, before anything is rung up.
+  expect(await counterTaxProblem(orgId)).toBe(complaint);
+});
+
+/**
+ * A Montreal business that said its province once, in Settings.
+ *
+ * The till read the province off the Shop location alone. With that empty it
+ * quoted GST only, $105.00 on a $100 item, and refused when the cash came.
+ */
+test("a location with no province uses the business's own", async () => {
+  await shopStandsIn("CA", null);
+  await db
+    .update(schema.organizations)
+    .set({ countryCode: "CA", region: "QC" })
+    .where(eq(schema.organizations.id, orgId));
+  const view = await overTheCounter();
+
+  // GST and QST, 14.975% of $200.00.
+  expect(view.totals.taxCents).toBe(2_995);
+  expect(view.ready).toBe(true);
+  expect(await counterTaxProblem(orgId)).toBeNull();
+
+  // A business in another country lends the location nothing.
+  await db
+    .update(schema.organizations)
+    .set({ countryCode: "US", region: "NY" })
+    .where(eq(schema.organizations.id, orgId));
+  expect(await counterTaxProblem(orgId)).toBe(COUNTER_PLACE_UNKNOWN);
+  await db
+    .update(schema.organizations)
+    .set({ countryCode: null, region: null })
+    .where(eq(schema.organizations.id, orgId));
 });
 
 test("an online sale is still taxed where the customer is, not where the shop is", async () => {

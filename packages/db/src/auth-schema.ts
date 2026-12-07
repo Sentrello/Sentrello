@@ -132,6 +132,15 @@ export const organizations = pgTable(
     /** ISO 3166-1 alpha-2. "DE", not "Germany". */
     countryCode: text("country_code"),
     /**
+     * The state or province, as its code: "QC", "ON", "TX".
+     *
+     * In the US and Canada the country is not enough to work out a tax. A
+     * counter sale in Montreal is GST and QST, one in Calgary is GST alone,
+     * and nothing else on the business said which. Null where nobody has
+     * said, which is a question the till asks rather than a rate of zero.
+     */
+    region: text("region"),
+    /**
      * How the business itself is reached, as a structured e-invoice states it.
      *
      * Germany's rules (BR-DE-5/6/7) make a seller contact point — name, phone,
