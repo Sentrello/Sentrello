@@ -56,6 +56,22 @@ export const DEFAULTS: Preferences = {
   workingHours: { start: "09:00", end: "17:00", days: [1, 2, 3, 4, 5] },
 };
 
+/**
+ * The defaults for somebody in a business in this country.
+ *
+ * Only the date order differs. Month first is American and Canadian; a person
+ * in a British business who had never opened their profile read "Issued
+ * Dec 7, 2026" on every screen, and a British reader takes 03/04 for the 3rd
+ * of April. A choice somebody saved is theirs and is never replaced.
+ */
+export function defaultsFor(countryCode?: string | null): Preferences {
+  const code = (countryCode ?? "").trim().toUpperCase();
+  return {
+    ...DEFAULTS,
+    dateFormat: !code || code === "US" || code === "CA" ? "MDY" : "DMY",
+  };
+}
+
 /** Whether `Intl` will actually accept this timezone on this machine. */
 function knownTimezone(value: string): boolean {
   try {
@@ -68,7 +84,10 @@ function knownTimezone(value: string): boolean {
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export function normalize(input: unknown): Preferences {
+export function normalize(
+  input: unknown,
+  defaults: Preferences = DEFAULTS,
+): Preferences {
   const raw = (input ?? {}) as Partial<Record<keyof Preferences, unknown>>;
 
   const timezone =
@@ -83,7 +102,7 @@ export function normalize(input: unknown): Preferences {
     raw.dateFormat === "DMY" ||
     raw.dateFormat === "MDY"
       ? raw.dateFormat
-      : DEFAULTS.dateFormat;
+      : defaults.dateFormat;
 
   // Three letters, or nothing at all — which is the business's own currency and
   // what almost everybody wants. Anything else falls back to nothing, so a

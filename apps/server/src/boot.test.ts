@@ -721,6 +721,12 @@ test("a business sees only the tax regimes it has chosen, and turning one off ne
   expect(await navIds()).toContain("accounting-ca-tax");
   // US sales tax was not re-chosen, so it is offered no longer.
   expect(await navIds()).not.toContain("invoicing-us-tax");
+  // And the regimes themselves, for a module screen to leave out another
+  // market's forms: the 1099s are US paperwork.
+  const meta = (await (
+    await server.fetch(new Request("http://localhost/api/_meta", { headers }))
+  ).json()) as { taxRegimes: string[] };
+  expect(meta.taxRegimes).toEqual(["uk-vat", "ca-tax"]);
 
   // And EU VAT, once chosen, puts the OSS return in the sidebar.
   await server.fetch(

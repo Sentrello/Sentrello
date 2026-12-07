@@ -69,6 +69,9 @@ function renderWith(
       { role: "staff", kind: "user" },
       { role: "customer service", kind: "user" },
       { role: "sales", kind: "group" },
+      { role: "admin", kind: "custom", builtIn: true },
+      { role: "customer", kind: "custom", builtIn: true },
+      { role: "customers", kind: "user" },
     ],
   });
   return renderToStaticMarkup(
@@ -206,4 +209,17 @@ test("the staff list offers the customers list, with its count", () => {
   // Inviting is for people who work here; a customer account is made by the
   // customer, in the shop.
   expect(html).toContain("Invite somebody");
+});
+
+/*
+ * The picker offered "Admin" and "Admins", "Customer" and "Customers". The
+ * built-in customer is given by the portal and never chosen; the built-in
+ * admin is said to be built in.
+ */
+test("no two policies in the picker read as the same word", () => {
+  const html = renderWith([PERSON]);
+  expect(html).toContain(">Admin (built in)<");
+  expect(html).toContain(">Admins<");
+  expect(html).toContain(">Customers<");
+  expect(html).not.toContain('value="customer"');
 });

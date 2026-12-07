@@ -873,6 +873,12 @@ app.get("/api/_meta", requireSession(), async (c) => {
      */
     countryCode: business?.countryCode ?? "",
     /**
+     * The tax regimes it operates in, as chosen or as its country implies,
+     * so a screen inside a module can leave out another market's paperwork:
+     * a business in York was shown the US contractor forms.
+     */
+    taxRegimes,
+    /**
      * And what its money actually is, which the punctuation was only half of.
      *
      * The symbol in front of a figure came from a *person's* preference, which

@@ -696,12 +696,29 @@ export default defineModule({
            * that then refused the country would have changed the currency and told
            * the person nothing was saved.
            */
-          if (body.baseCurrency !== undefined) {
-            const set = await setBaseCurrency(
-              orgId,
-              asText(body.baseCurrency, "baseCurrency"),
-              tx,
-            );
+          /*
+           * A country said for the first time carries its currency with it.
+           *
+           * A business claimed in York kept the column's USD, because the
+           * first thing to name its country was a save that sent the country
+           * alone. The screen fills the currency in when the country is
+           * chosen; a save that did not is given the same answer here, but
+           * only while the books are still the untouched default. The euro
+           * is left out on purpose: not every EU country uses it.
+           */
+          const homeCurrency =
+            countryCode === "GB" ? "GBP" : countryCode === "CA" ? "CAD" : null;
+          const currency =
+            body.baseCurrency !== undefined
+              ? asText(body.baseCurrency, "baseCurrency")
+              : homeCurrency &&
+                  !stored.countryCode &&
+                  stored.baseCurrency === "USD" &&
+                  !(await baseCurrencyLocked(orgId))
+                ? homeCurrency
+                : undefined;
+          if (currency !== undefined) {
+            const set = await setBaseCurrency(orgId, currency, tx);
             if ("error" in set) return c.json({ error: set.error }, set.status);
           }
 

@@ -22,6 +22,7 @@ import {
   customerThemeSwitch,
   themeAttribute,
 } from "@sentrello/module-sdk";
+import { dateLocale } from "@sentrello/module-sdk/money-locale";
 
 const html = (s: string) =>
   s.replace(
@@ -49,7 +50,9 @@ function money(cents: number, currency = "USD", locale = "en-US"): string {
   );
 }
 
-const day = (value: Date | string | null): string => calendarDay(value);
+/** A day in the business's own order: "7 Dec 2026" in York, "Dec 7, 2026" in Denver. */
+const day = (value: Date | string | null, locale?: string): string =>
+  calendarDay(value, dateLocale(locale));
 
 const STYLE = `
 /* Ink, paper and the switch are the platform's, so this page looks like the
@@ -330,7 +333,7 @@ export function portalPage(args: {
                 : "";
             return `<tr>
   <td>${html(i.number)}</td>
-  <td>${html(day(i.dueDate))}</td>
+  <td>${html(day(i.dueDate, locale))}</td>
   <td class="${cls}">${html(badge)}</td>
   <td class="num">${html(money(balance || i.totalCents, i.currency, locale))}</td>
   <td class="num">${pay}</td>

@@ -250,6 +250,24 @@ export const DEFAULT_PAYMENT_TERMS = [
   { label: "Net 60", days: 60 },
 ];
 
+/**
+ * The terms a business in this country starts with.
+ *
+ * "Net 30" is American shorthand. A customer in York reads "30 days", which
+ * is how British and European invoices put it, so a business outside North
+ * America starts with those words. Only the first answer: a list a business
+ * has saved is its own.
+ */
+export function paymentTermsFor(
+  countryCode?: string | null,
+): { label: string; days: number }[] {
+  const code = (countryCode ?? "").trim().toUpperCase();
+  if (!code || code === "US" || code === "CA") return DEFAULT_PAYMENT_TERMS;
+  return DEFAULT_PAYMENT_TERMS.map((t) =>
+    t.days === 0 ? t : { label: `${t.days} days`, days: t.days },
+  );
+}
+
 export const DEFAULT_UNITS = [
   "piece",
   "hour",
@@ -270,8 +288,11 @@ export const DEFAULT_UNITS = [
  * told it saved. An entry with no name, or days out of range, is still left
  * out: this drives a select on the invoice form.
  */
-function cleanTerms(given: unknown): { label: string; days: number }[] {
-  if (given === undefined || given === null) return DEFAULT_PAYMENT_TERMS;
+function cleanTerms(
+  given: unknown,
+  fallback = DEFAULT_PAYMENT_TERMS,
+): { label: string; days: number }[] {
+  if (given === undefined || given === null) return fallback;
   if (!Array.isArray(given)) {
     throw new RequestFieldError(
       "paymentTermOptions",
@@ -690,6 +711,16 @@ export function registerCatalogue(ctx: ModuleContext) {
   );
 }
 
+/** Where the business is, for the defaults that differ by market. */
+async function countryOf(orgId: string): Promise<string | null> {
+  const [org] = await db
+    .select({ countryCode: schema.organizations.countryCode })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId))
+    .limit(1);
+  return org?.countryCode ?? null;
+}
+
 /**
  * When this business chases, and what being late costs.
  *
@@ -744,7 +775,7 @@ export function registerBillingRules(ctx: ModuleContext) {
         settings: row ?? {
           defaultDueDays: 30,
           defaultPaymentTerms: null,
-          paymentTermOptions: DEFAULT_PAYMENT_TERMS,
+          paymentTermOptions: paymentTermsFor(await countryOf(orgId)),
           units: DEFAULT_UNITS,
           lateFeeType: null,
           lateFeeValue: 0,
@@ -848,7 +879,10 @@ export function registerBillingRules(ctx: ModuleContext) {
           defaultPaymentTerms:
             asText(body.defaultPaymentTerms, "defaultPaymentTerms").trim() ||
             null,
-          paymentTermOptions: cleanTerms(body.paymentTermOptions),
+          paymentTermOptions: cleanTerms(
+            body.paymentTermOptions,
+            paymentTermsFor(await countryOf(orgId)),
+          ),
           units: cleanUnits(body.units),
           lateFeeType,
           lateFeeValue: lateFeeType ? lateFeeValue : 0,

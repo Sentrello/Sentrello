@@ -1080,3 +1080,58 @@ test("an https address behind a proxy matches the address in use", async () => {
     else process.env.SENTRELLO_BASE_URL = before;
   }
 });
+
+/*
+ * A country named for the first time, alone, brings its currency.
+ *
+ * A business claimed in York kept dollar books: the first save to name its
+ * country sent nothing else, and the column's USD stayed. Only the untouched
+ * default moves; a currency sent with the country is the one kept.
+ */
+test("a first country sent alone sets the currency it implies", async () => {
+  const [was] = await db
+    .select({
+      countryCode: schema.organizations.countryCode,
+      baseCurrency: schema.organizations.baseCurrency,
+    })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId));
+  const reset = () =>
+    db
+      .update(schema.organizations)
+      .set({ countryCode: null, baseCurrency: "USD" })
+      .where(eq(schema.organizations.id, orgId));
+  const put = (body: object) =>
+    app.request("http://localhost/api/settings", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body),
+    });
+  try {
+    await reset();
+    expect((await put({ countryCode: "GB" })).status).toBe(200);
+    let now = (await read()) as { business: { baseCurrency: string } };
+    expect(now.business.baseCurrency).toBe("GBP");
+
+    await reset();
+    expect((await put({ countryCode: "GB", baseCurrency: "USD" })).status).toBe(
+      200,
+    );
+    now = (await read()) as { business: { baseCurrency: string } };
+    expect(now.business.baseCurrency).toBe("USD");
+
+    // The euro is not every EU country's currency, so it is not guessed.
+    await reset();
+    expect((await put({ countryCode: "DE" })).status).toBe(200);
+    now = (await read()) as { business: { baseCurrency: string } };
+    expect(now.business.baseCurrency).toBe("USD");
+  } finally {
+    await db
+      .update(schema.organizations)
+      .set({
+        countryCode: was?.countryCode ?? null,
+        baseCurrency: was?.baseCurrency ?? "USD",
+      })
+      .where(eq(schema.organizations.id, orgId));
+  }
+});

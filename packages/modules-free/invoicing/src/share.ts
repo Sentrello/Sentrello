@@ -19,6 +19,7 @@ import {
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { calendarDay, callerKey, rateLimit } from "@sentrello/module-sdk";
+import { dateLocale } from "@sentrello/module-sdk/money-locale";
 import { exemptionReasonFor } from "./einvoice";
 import { type Template, templateFor } from "./templates";
 
@@ -61,8 +62,8 @@ function money(cents: number, currency = "USD", locale = "en-US"): string {
   }).format(cents / 100);
 }
 
-function day(value: Date | string | null): string {
-  return calendarDay(value, "en-GB", {
+function day(value: Date | string | null, locale?: string): string {
+  return calendarDay(value, dateLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -493,9 +494,9 @@ function documentPage(args: {
   <div>
     ${brand.logo}
     <h1>${noun} ${esc(args.number)}</h1>
-    <p class="muted">Issued ${day(args.issueDate)}${
+    <p class="muted">Issued ${day(args.issueDate, args.locale)}${
       args.kind === "invoice" && args.dueDate
-        ? ` · due ${day(args.dueDate)}`
+        ? ` · due ${day(args.dueDate, args.locale)}`
         : ""
     }</p>
     ${args.customer ? `<p class="muted">For ${esc(args.customer)}</p>` : ""}
@@ -551,7 +552,7 @@ ${
   args.earlyPayment &&
   args.paidCents === 0 &&
   due > 0
-    ? `<p class="muted">Pay by ${day(args.earlyPayment.deadline)} and take ${money(args.earlyPayment.savingCents, args.currency, args.locale)} off — ${money(args.earlyPayment.totalCents, args.currency, args.locale)} settles it in full.</p>`
+    ? `<p class="muted">Pay by ${day(args.earlyPayment.deadline, args.locale)} and take ${money(args.earlyPayment.savingCents, args.currency, args.locale)} off — ${money(args.earlyPayment.totalCents, args.currency, args.locale)} settles it in full.</p>`
     : ""
 }
 

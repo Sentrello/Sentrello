@@ -220,6 +220,7 @@ export function registerStorefrontHost(ctx: ModuleContext) {
           credit: await creditFor(shop.orgId),
           logo: await shopLogo(shop.orgId),
           takingPayments: (await activeAccount(shop.orgId)) !== null,
+          homeCountry: seller.countryCode,
         },
       ),
     );

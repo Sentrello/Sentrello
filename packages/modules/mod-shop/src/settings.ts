@@ -42,7 +42,10 @@ export async function settingsFor(
    * a deadlock at eleven.
    */
   const [org] = await on
-    .select({ baseCurrency: schema.organizations.baseCurrency })
+    .select({
+      baseCurrency: schema.organizations.baseCurrency,
+      countryCode: schema.organizations.countryCode,
+    })
     .from(schema.organizations)
     .where(eq(schema.organizations.id, orgId))
     .limit(1);
@@ -52,6 +55,15 @@ export async function settingsFor(
     .values({
       organizationId: orgId,
       ...(org?.baseCurrency ? { currency: org.baseCurrency } : {}),
+      /*
+       * Prices quoted with the tax inside, outside North America. A UK or EU
+       * shopper reads a shelf price as what they pay, and the shop's own help
+       * says so, but a new shop in York started out adding VAT at the
+       * checkout. Only a new shop's first answer: a stored choice is kept.
+       */
+      pricesIncludeTax: !["", "US", "CA"].includes(
+        (org?.countryCode ?? "").trim().toUpperCase(),
+      ),
     })
     .onConflictDoNothing()
     .returning();
