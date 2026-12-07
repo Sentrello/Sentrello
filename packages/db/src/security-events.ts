@@ -321,7 +321,14 @@ export async function record(input: {
       // No key, no chain. The row is still written — a log with an
       // uncheckable entry beats an action nobody recorded — and `verifyChain`
       // says plainly that this instance cannot be checked at all.
-      await db.insert(schema.securityEvents).values(row);
+      //
+      // In a transaction of its own, which inside a caller's is a savepoint:
+      // a failed insert otherwise aborts the caller's transaction, the catch
+      // below hides it, and the caller's COMMIT quietly rolls its own work
+      // back while the route answers that it succeeded.
+      await db.transaction((tx) =>
+        tx.insert(schema.securityEvents).values(row),
+      );
       return;
     }
 

@@ -195,9 +195,96 @@ const pool = guardWrites(
  * write commits or rolls back with the rest. Once the body has finished,
  * anything it started and left running goes back to the pool, because the
  * transaction it would join is gone.
+ *
+ * **One savepoint at a time.** The driver names savepoints `s0`, `s1` in the
+ * order they open and never releases one that succeeded, so a savepoint that
+ * fails rolls back to its own name and takes with it everything said on the
+ * connection since — including a sibling's savepoint opened beside it in a
+ * `Promise.all`, which has already reported success. Its write is simply
+ * gone. Posting resolves its accounts side by side in some thirty places,
+ * each a savepoint the first time an account is made, so rather than refuse
+ * that, a savepoint asked for while another it is not inside is open waits
+ * for that one to finish. That holds for a savepoint asked of the `tx` handle
+ * directly, too.
  */
-type Joined = { tx: unknown; open: boolean };
-const joined = new AsyncLocalStorage<Joined>();
+type Root = {
+  open: boolean;
+  top: Here;
+  /** The innermost savepoint open now, or `top` when there is none. */
+  current: Here;
+};
+type Here = {
+  root: Root;
+  tx: unknown;
+  parent?: Here;
+  /** What `afterCommit` was handed here, to run once the whole commits. */
+  after: (() => unknown)[];
+  done?: Promise<void>;
+};
+const joined = new AsyncLocalStorage<Here>();
+
+function inside(caller: Here, open: Here): boolean {
+  for (let at: Here | undefined = caller; at; at = at.parent) {
+    if (at === open) return true;
+  }
+  return false;
+}
+
+async function savepoint(
+  root: Root,
+  fn: (tx: unknown) => unknown,
+  rest: unknown[],
+): Promise<unknown> {
+  const asked = joined.getStore();
+  const caller = asked?.root === root ? asked : root.top;
+  while (!inside(caller, root.current)) await root.current.done;
+  // Claimed with no await since the check, so a sibling asking in the same
+  // tick finds it taken and waits.
+  const parent = root.current;
+  let finished = () => {};
+  const here: Here = {
+    root,
+    tx: undefined,
+    parent,
+    after: [],
+    done: new Promise<void>((resolve) => {
+      finished = resolve;
+    }),
+  };
+  root.current = here;
+  try {
+    const result = await savepointOf(parent.tx).call(
+      parent.tx,
+      (sp) => {
+        here.tx = sp;
+        handOut(sp, root);
+        return joined.run(here, () => fn(sp));
+      },
+      ...rest,
+    );
+    // Kept only if the savepoint was: one rolled back did not happen.
+    parent.after.push(...here.after);
+    return result;
+  } finally {
+    // Once the driver has finished with the savepoint, not when the body
+    // returned, so the next one cannot slip in before its rollback.
+    root.current = parent;
+    finished();
+  }
+}
+
+/** The driver's own nested `transaction`, under the one `handOut` sets. */
+function savepointOf(tx: unknown): Transaction {
+  return (Object.getPrototypeOf(tx) as { transaction: Transaction })
+    .transaction;
+}
+
+/** A `tx` handed to a body opens its savepoints through the queue above. */
+function handOut(tx: unknown, root: Root): void {
+  (tx as { transaction: Transaction }).transaction = (fn, ...rest) =>
+    savepoint(root, fn, rest);
+}
+
 {
   const open = (pool as unknown as { transaction: Transaction }).transaction;
   (pool as unknown as { transaction: Transaction }).transaction = (
@@ -205,26 +292,56 @@ const joined = new AsyncLocalStorage<Joined>();
     ...rest
   ) => {
     const outer = joined.getStore();
-    if (outer?.open) {
-      return (outer.tx as { transaction: Transaction }).transaction(
-        fn,
-        ...rest,
-      );
-    }
+    if (outer?.root.open) return savepoint(outer.root, fn, rest);
+    let root: Root | undefined;
     return open(
       (tx) => {
-        const here: Joined = { tx, open: true };
-        return joined.run(here, async () => {
+        const top = { tx, after: [] } as unknown as Here;
+        const made: Root = { open: true, top, current: top };
+        top.root = made;
+        root = made;
+        handOut(tx, made);
+        return joined.run(top, async () => {
           try {
             return await fn(tx);
           } finally {
-            here.open = false;
+            made.open = false;
           }
         });
       },
       ...rest,
-    );
+    ).then(async (result) => {
+      for (const then of root?.top.after ?? []) await runAfter(then);
+      return result;
+    });
   };
+}
+
+async function runAfter(then: () => unknown): Promise<void> {
+  try {
+    await then();
+  } catch (err) {
+    // The transaction has committed; a failure here cannot undo it, and
+    // must not make the caller think it failed.
+    console.error("[db] work queued for after commit failed", err);
+  }
+}
+
+/**
+ * Run something once the transaction the caller is in has committed, or now
+ * if it is in none.
+ *
+ * For what must not happen inside one: an email, a call to somebody else's
+ * server. Sent from inside, a slow mail server holds the transaction's locks
+ * for as long as it takes, and if the transaction then rolls back the email
+ * has gone anyway — and the retry that redoes the work sends it a second time.
+ * Nothing runs if the transaction, or the savepoint it was asked from, rolls
+ * back. A failure is logged and swallowed.
+ */
+export async function afterCommit(then: () => unknown): Promise<void> {
+  const here = joined.getStore();
+  if (here?.root.open) here.after.push(then);
+  else await runAfter(then);
 }
 /**
  * Run something as if no transaction were open, for a test that holds a lock
@@ -249,7 +366,7 @@ export const db: typeof pool = new Proxy(pool, {
     // driver behind `$client` is the pool's, and is a function with methods
     // of its own that binding would strip.
     const from =
-      here?.open && key !== "transaction" && key !== "$client"
+      here?.root.open && key !== "transaction" && key !== "$client"
         ? (here.tx as typeof pool)
         : target;
     const value = Reflect.get(from, key, from);

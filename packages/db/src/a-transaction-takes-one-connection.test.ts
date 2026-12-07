@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { sql } from "drizzle-orm";
-import { db, poolSize } from "./client";
+import { afterCommit, db, poolSize } from "./client";
 
 /**
  * A transaction holds one pooled connection, and `db` inside its body must
@@ -49,4 +49,76 @@ test("work a transaction left running uses the pool once it has finished", async
     late = Bun.sleep(50).then(() => db.execute(sql`select 1`));
   });
   await expect(within(5_000, late as Promise<unknown>)).resolves.toBeDefined();
+});
+
+/*
+ * Two savepoints side by side in one transaction. The driver never releases
+ * one that succeeded, so the first to fail rolled back to its own name and
+ * took the other's finished write with it. They now take turns.
+ */
+for (const how of ["db", "tx"] as const) {
+  test(`a savepoint that fails beside another keeps the other's write (${how}.transaction)`, async () => {
+    const seen = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`create temporary table side_probe (n int) on commit drop`,
+      );
+      const on = how === "db" ? db : tx;
+      await Promise.allSettled([
+        on.transaction(async (sp) => {
+          await sp.execute(sql`insert into side_probe values (1)`);
+          await sp.execute(sql`select pg_sleep(0.05)`);
+          throw new Error("this one fails, after the other has finished");
+        }),
+        on.transaction(async (sp) => {
+          await sp.execute(sql`insert into side_probe values (2)`);
+        }),
+      ]);
+      return db.execute(sql`select n from side_probe order by n`);
+    });
+    expect((seen as unknown as { n: number }[]).map((r) => r.n)).toEqual([2]);
+  });
+}
+
+test("savepoints one after another, and one inside another, still work", async () => {
+  const seen = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`create temporary table nested_probe (n int) on commit drop`,
+    );
+    await db.transaction(async () => {
+      await db.execute(sql`insert into nested_probe values (1)`);
+      await db
+        .transaction(async () => {
+          await db.execute(sql`insert into nested_probe values (2)`);
+          throw new Error("inner rolls back");
+        })
+        .catch(() => {});
+    });
+    await db.transaction(async () => {
+      await db.execute(sql`insert into nested_probe values (3)`);
+    });
+    return db.execute(sql`select n from nested_probe order by n`);
+  });
+  expect((seen as unknown as { n: number }[]).map((r) => r.n)).toEqual([1, 3]);
+});
+
+test("afterCommit waits for the commit, and is dropped by a rollback", async () => {
+  const ran: string[] = [];
+  await db.transaction(async () => {
+    await afterCommit(() => ran.push("committed"));
+    expect(ran).toEqual([]);
+    await db
+      .transaction(async () => {
+        await afterCommit(() => ran.push("savepoint rolled back"));
+        throw new Error("no");
+      })
+      .catch(() => {});
+  });
+  await db
+    .transaction(async () => {
+      await afterCommit(() => ran.push("transaction rolled back"));
+      throw new Error("no");
+    })
+    .catch(() => {});
+  await afterCommit(() => ran.push("outside"));
+  expect(ran).toEqual(["committed", "outside"]);
 });
