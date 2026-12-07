@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { stillDeciding } from "./App";
+import { sessionStillLoading, stillDeciding } from "./App";
 
 /**
  * The shell waits for the first answer and must never wait again.
@@ -28,4 +28,21 @@ test("an answer arrived, so never wait again", () => {
  */
 test("it failed once and is being asked again — carry on", () => {
   expect(stillDeciding({ isLoading: true, isFetched: true })).toBe(false);
+});
+
+/**
+ * The session follows the same rule. A refetch while signed out is reported
+ * as pending, and waiting on it unmounted the sign-in form at the moment it
+ * asked for an authenticator code.
+ */
+test("the session's first answer is waited for", () => {
+  expect(sessionStillLoading({ isPending: true, isRefetching: false })).toBe(
+    true,
+  );
+});
+
+test("a refetch while signed out is not waited for", () => {
+  expect(sessionStillLoading({ isPending: true, isRefetching: true })).toBe(
+    false,
+  );
 });

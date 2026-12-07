@@ -329,13 +329,25 @@ test("a role that requires a second factor says so while it is off", async () =>
   stop();
 });
 
-test("with a second factor on, the requirement is met and turning off needs the password", async () => {
+/*
+ * Required and on: it stays on. Turning it off was offered and worked, and
+ * then every screen answered 403 until it was set up again.
+ */
+test("with a second factor required and on, it cannot be turned off here", async () => {
   twoFactorRequired = true;
   signedIn(true);
   const { node, stop } = await draw();
   await until(node, "On. Signing in asks for a code");
-  expect(node.textContent).toContain("On. Signing in asks for a code");
   expect(node.textContent).not.toContain("Your role requires this.");
+  expect(node.textContent).toContain("Your role requires it, so it stays on.");
+  expect(button(node, "Turn off")).toBeFalsy();
+  stop();
+});
+
+test("with a second factor on and not required, turning off needs the password", async () => {
+  signedIn(true);
+  const { node, stop } = await draw();
+  await until(node, "On. Signing in asks for a code");
   expect(button(node, "Turn off")?.disabled).toBe(true);
   type(box(node, "Your password"), "old-secret-1");
   expect(button(node, "Turn off")?.disabled).toBe(false);

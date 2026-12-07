@@ -287,6 +287,23 @@ export function stillDeciding(query: {
 }
 
 /**
+ * The session's first answer, and only the first.
+ *
+ * Better Auth refetches the session after every sign-in step and, for
+ * somebody not yet signed in, reports that refetch as `isPending`. The shell
+ * drew `Loading` for it, which unmounted the sign-in form halfway through:
+ * the password was right, "Enter your code" flashed, and a blank form came
+ * back. Nobody with a second factor could sign in. The same rule as
+ * `stillDeciding`: wait for the first answer, never wait again.
+ */
+export function sessionStillLoading(session: {
+  isPending: boolean;
+  isRefetching?: boolean;
+}) {
+  return session.isPending && !session.isRefetching;
+}
+
+/**
  * The nav renders only what the server loaded, so the UI can never show a
  * module this instance has put away.
  */
@@ -618,7 +635,7 @@ export default function App() {
    * `Loading` waits a fifth of a second before saying anything, so the fast
    * path still draws nothing and the slow one stops looking dead.
    */
-  if (canAsk && (session.isPending || stillDeciding(bootstrap))) {
+  if (canAsk && (sessionStillLoading(session) || stillDeciding(bootstrap))) {
     return <Loading after={200} />;
   }
   // A fresh instance has no owner yet: claim it before anything else.
