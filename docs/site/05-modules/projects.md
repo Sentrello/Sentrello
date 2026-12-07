@@ -142,6 +142,12 @@ with a business default — so a rate rise in April does not reprice March, and
 last year's job stays as costed as it was. Both figures are kept: what the hour
 costs you, and what you charge for it.
 
+An hour logged before any rate covers its day has no price yet. It gets one as
+soon as you save a rate that covers that day, and again just before the job is
+invoiced, so hours logged on the first day of a job are not lost to a rate set
+on the second. A job with billable hours that still have no rate cannot be
+invoiced: the refusal says how many hours need one.
+
 More than twenty-four hours in one entry is refused. It is not a judgement about
 anybody's day; it is almost always two days typed as one.
 
@@ -202,9 +208,9 @@ The join this module exists for. **Projects → Projects**, open a job, and the
 unbilled billable hours are grouped by task and ready to send.
 
 One press raises a draft invoice in Invoicing, with a line per task: hours
-times the rate where that divides exactly, and otherwise one line naming the
-hours so the arithmetic on the document is always the arithmetic that was
-agreed. Then each hour is marked against the line it became.
+times the rate when every hour on the line has the same rate, and otherwise one
+line naming the hours at the total recorded for them. A customer never sees an
+average rate that nobody agreed. Then each hour is marked against the line it became.
 
 Three things follow from that, and they are the useful part:
 
