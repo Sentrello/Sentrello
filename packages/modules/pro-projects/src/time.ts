@@ -19,7 +19,7 @@ import { asDayOrNothing, asStoredWhole, refuseUnwritable } from "./helpers";
 import { priceMinutes, unbilledHour } from "./money";
 import { isUuid, ownedMember, ownedProject } from "./projects";
 import { project, task, timeEntry } from "./schema";
-import { rateFor } from "./settings";
+import { priceUnpricedHours, rateFor } from "./settings";
 import { ownedTask } from "./tasks";
 import { namesFor } from "./views";
 
@@ -333,6 +333,9 @@ export function registerTime(ctx: ModuleContext) {
       return c.json(
         {
           entry: row,
+          // No rate in force on that day: the screen says so, because a
+          // nought here is otherwise indistinguishable from free work.
+          unpriced: !rate.costCents && !rate.chargeCents,
           ...(projectId ? { budget: await jobMoney(orgId, projectId) } : {}),
         },
         201,
@@ -614,6 +617,34 @@ export function registerTime(ctx: ModuleContext) {
           return c.json({ error: "this job is already being invoiced" }, 409);
         }
 
+        /*
+         * Hours logged before their rate existed are priced from the rate in
+         * force on their day, and any still without one stop the run. Billed
+         * inside a line at nothing, they dragged the line's rate down with
+         * them and the customer read a quarter of the real price per hour.
+         */
+        await priceUnpricedHours(orgId, found.id);
+        const [unpriced] = await db
+          .select({ minutes: sumCents(timeEntry.minutes) })
+          .from(timeEntry)
+          .where(
+            and(
+              eq(timeEntry.organizationId, orgId),
+              eq(timeEntry.projectId, found.id),
+              eq(timeEntry.billable, true),
+              sql`coalesce(${timeEntry.chargeCents}, 0) = 0`,
+              unbilledHour,
+            ),
+          );
+        if (unpriced?.minutes) {
+          return c.json(
+            {
+              error: `${(unpriced.minutes / 60).toFixed(1)} billable hours on this job have no hourly rate on the day they were worked — set a rate covering those days, or mark the hours not billable, before invoicing`,
+            },
+            400,
+          );
+        }
+
         /**
          * Grouped by task, the same shape the Ready-to-invoice panel shows, and
          * the same shape a customer reads: "kitchen units, 14 hours" rather than
@@ -626,6 +657,8 @@ export function registerTime(ctx: ModuleContext) {
             minutes: sumCents(timeEntry.minutes),
             chargeCents: sumCents(timeEntry.chargeCents),
             ids: sql<string[]>`array_agg(${timeEntry.id}::text)`,
+            // Whether every hour in the group was charged at the same rate.
+            oneRate: sql<boolean>`min(${timeEntry.chargeCents}::numeric * 60 / ${timeEntry.minutes}) = max(${timeEntry.chargeCents}::numeric * 60 / ${timeEntry.minutes})`,
           })
           .from(timeEntry)
           .leftJoin(
@@ -665,7 +698,9 @@ export function registerTime(ctx: ModuleContext) {
            * then a total that disagrees with the ledger by a few pence. Where it
            * does not divide out exactly the line bills the amount that was
            * actually recorded and names the hours in words, which is honest and
-           * cannot drift.
+           * cannot drift. A blend that happens to divide out is still a blend:
+           * one hour at 50 and one at 70 is not two hours at 60, so a line only
+           * names a rate when every hour in it was charged that rate.
            *
            * Asked of `lineTotals`, the arithmetic the invoice itself will run,
            * rather than of a copy of it: 1.15 hours at 52.50 is 6,037.5 by
@@ -673,6 +708,7 @@ export function registerTime(ctx: ModuleContext) {
            * looked exact here was billed a cent short there.
            */
           const exact =
+            g.oneRate &&
             lineTotals([{ quantity: hoursMilli / 1000, unitPrice: perHour }])
               .subtotal === g.chargeCents;
           const hours = (g.minutes / 60).toFixed(1);

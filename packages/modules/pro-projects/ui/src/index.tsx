@@ -3584,6 +3584,9 @@ function TimeScreen() {
    * that took a job over was never told.
    */
   const [position, setPosition] = useState<BudgetPosition | null>(null);
+  // Whether no rate covered the day just logged, so the hour carries no price
+  // until one is set; it is priced when a rate covering that day is added.
+  const [unpriced, setUnpriced] = useState(false);
 
   /**
    * Putting an hour right, rather than deleting and retyping it.
@@ -3620,20 +3623,24 @@ function TimeScreen() {
 
   const log = useMutation({
     mutationFn: () =>
-      api<{ budget?: BudgetPosition }>("/api/projects/time", {
-        method: "POST",
-        body: JSON.stringify({
-          projectId: form.projectId,
-          ...(form.taskId ? { taskId: form.taskId } : {}),
-          spentOn: form.spentOn || today,
-          comment: form.comment,
-          minutes: Number(form.minutes),
-          ...(canBookForOthers && form.userId ? { userId: form.userId } : {}),
-        }),
-      }),
+      api<{ budget?: BudgetPosition; unpriced?: boolean }>(
+        "/api/projects/time",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            projectId: form.projectId,
+            ...(form.taskId ? { taskId: form.taskId } : {}),
+            spentOn: form.spentOn || today,
+            comment: form.comment,
+            minutes: Number(form.minutes),
+            ...(canBookForOthers && form.userId ? { userId: form.userId } : {}),
+          }),
+        },
+      ),
     onSuccess: (result) => {
       setForm({ ...form, minutes: "", comment: "" });
       setPosition(result.budget ?? null);
+      setUnpriced(result.unpriced === true);
       qc.invalidateQueries({ queryKey: ["projects", "time"] });
     },
   });
@@ -3784,6 +3791,14 @@ function TimeScreen() {
         </Writable>
         {log.error ? <ErrorNote error={log.error} /> : null}
         <BudgetNote position={position} />
+        {unpriced ? (
+          <Warning>
+            No hourly rate covers that day, so these hours carry no price yet.
+            Add a rate starting on or before it in the Projects settings and
+            they are priced from it; billable hours cannot be invoiced until
+            then.
+          </Warning>
+        ) : null}
       </Card>
 
       {remove.error ? <ErrorNote error={remove.error} /> : null}
