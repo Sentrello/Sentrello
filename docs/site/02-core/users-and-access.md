@@ -151,11 +151,16 @@ something compiled into the product.
 
 Somebody who edits a module's records can't connect that module to anything
 outside. Storing a credential, or pointing your data at another address, also
-needs **update settings**. That covers a module's webhooks, a mail server or
-mailbox, an e-invoicing access point, HMRC, a documentation repository, an SEO
-provider account, a diary's secret address, the bookings feed, and the keys a
-module hands to outside systems. So a marketing assistant can write links all
-day and still can't send every click to an address of their own.
+needs **update settings**. That covers a module's webhooks, a mail server, the
+mailbox application, an e-invoicing access point, HMRC, a documentation
+repository, an SEO provider account, the business's diary, the bookings feed,
+and the keys a module hands to outside systems. So a marketing assistant can
+write links all day and still can't send every click to an address of their
+own.
+
+Your own mailbox and your own diary are different: they're yours, so the
+module's permission is enough to connect them. It's only enough for your own,
+though. Adding or removing a colleague's diary still needs update settings.
 
 Testing or syncing a connection that's already there doesn't need it, and
 neither do a module's ordinary preferences, such as numbering, wording and

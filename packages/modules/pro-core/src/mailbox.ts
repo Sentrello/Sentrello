@@ -94,16 +94,11 @@ const CRM = { crm: ["read"] };
 const CRM_WRITE = { crm: ["update"] };
 const MANAGE = { crm: ["manage"] };
 /**
- * Storing a mail credential is an administrator's call as well.
- *
- * A connected mailbox holds a token for somebody's mail and writes what it
- * reads into the CRM, and the application behind it holds the secret every
- * one of those tokens is issued against. Neither is a CRM preference, so both
- * ask for `settings: update` on top of the CRM verb they already needed.
- * Test and sync use what is stored and change nothing, so they stay as they
- * were.
+ * The application every mailbox token is issued against is the business's
+ * credential, so saving it asks for `settings: update` as well. A person's
+ * own mailbox connection is theirs: every route on one is keyed to the
+ * session's user (`ownConnection`), so it stays on the CRM verb.
  */
-const CONNECT = { ...CRM_WRITE, settings: ["update"] };
 const MANAGE_APPS = { ...MANAGE, settings: ["update"] };
 
 /** How far back a connection reads the first time it is switched on. */
@@ -897,7 +892,7 @@ export function registerMailbox(ctx: ModuleContext) {
   ctx.app.post(
     "/api/mailbox/connect/:provider",
     requireSession(),
-    requirePermission(CONNECT),
+    requirePermission(CRM_WRITE),
     async (c: RouteContext) => {
       const session = c.get("session");
       const orgId = activeOrganizationId(session);
@@ -1099,7 +1094,7 @@ export function registerMailbox(ctx: ModuleContext) {
   ctx.app.patch(
     "/api/mailbox/connections/:id",
     requireSession(),
-    requirePermission(CONNECT),
+    requirePermission(CRM_WRITE),
     async (c: RouteContext) => {
       const row = await ownConnection(c, c.req.param("id") ?? "");
       if (!row) return c.json({ error: "not found" }, 404);
@@ -1178,7 +1173,7 @@ export function registerMailbox(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/mailbox/connections/:id",
     requireSession(),
-    requirePermission(CONNECT),
+    requirePermission(CRM_WRITE),
     async (c: RouteContext) => {
       const row = await ownConnection(c, c.req.param("id") ?? "");
       if (!row) return c.json({ error: "not found" }, 404);

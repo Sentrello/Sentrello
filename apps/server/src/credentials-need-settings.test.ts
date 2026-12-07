@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { auth } from "@sentrello/auth";
 import { memberWith, signUpAsOwner } from "@sentrello/auth/testing";
+import { db, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { dropOrganization, dropUsers } from "@sentrello/db/testing";
 import {
@@ -48,6 +49,8 @@ for (const name of [
 let orgId: string;
 let owner: Headers;
 let member: Headers;
+let ownerId: string;
+let memberId: string;
 
 const NOBODY = "00000000-0000-4000-8000-000000000000";
 
@@ -72,13 +75,10 @@ const GATED: [method: string, path: string, body?: unknown][] = [
   ["POST", "/api/newsletter/transactional-key", {}],
   ["PUT", "/api/newsletter/settings", { bounceWebhookKey: "a-signing-key" }],
   ["PUT", "/api/newsletter/settings", { bounceWebhookKey: null }],
-  ["POST", "/api/scheduling/calendars", {}],
-  ["DELETE", `/api/scheduling/calendars/${NOBODY}`],
+  // The business's own diary, with nobody's name on it.
+  ["POST", "/api/scheduling/calendars", { userId: null }],
   ["POST", "/api/scheduling/calendar", {}],
   ["PUT", "/api/mailbox/apps/google/live", {}],
-  ["POST", "/api/mailbox/connect/google", {}],
-  ["PATCH", `/api/mailbox/connections/${NOBODY}`, {}],
-  ["DELETE", `/api/mailbox/connections/${NOBODY}`],
 ];
 
 function ask(h: Headers, method: string, path: string, body?: unknown) {
@@ -121,24 +121,27 @@ beforeAll(async () => {
   });
 
   // Every module verb these routes asked for before, and settings to read.
-  member = (
-    await memberWith({
-      organizationId: orgId,
-      ownerHeaders: owner,
-      email: memberEmail,
-      permission: {
-        invoicing: ["read", "update"],
-        bookkeeping: ["read", "update"],
-        docs: ["read", "update"],
-        links: ["read", "update"],
-        seo: ["read", "update"],
-        newsletter: ["read", "update"],
-        scheduling: ["read", "update"],
-        crm: ["read", "update", "manage"],
-        settings: ["read"],
-      },
-    })
-  ).headers;
+  const session = await auth.api.getSession({ headers: owner });
+  if (!session) throw new Error("the owner has no session");
+  ownerId = session.user.id;
+  const made = await memberWith({
+    organizationId: orgId,
+    ownerHeaders: owner,
+    email: memberEmail,
+    permission: {
+      invoicing: ["read", "update"],
+      bookkeeping: ["read", "update"],
+      docs: ["read", "update"],
+      links: ["read", "update"],
+      seo: ["read", "update"],
+      newsletter: ["read", "update"],
+      scheduling: ["read", "update"],
+      crm: ["read", "update", "manage"],
+      settings: ["read"],
+    },
+  });
+  member = made.headers;
+  memberId = made.userId;
 });
 
 afterAll(async () => {
@@ -175,4 +178,73 @@ test("the module's ordinary preferences stay with its own verb", async () => {
   // The newsletter's settings without the key are the list's own business.
   const res = await ask(member, "PUT", "/api/newsletter/settings", {});
   expect(res.status).toBe(200);
+});
+
+/*
+ * A person's own mailbox and diary are their account, not the business's
+ * data leaving: the module's verb is enough, and only for their own.
+ */
+test("a person connects their own mailbox and diary, and nobody else's", async () => {
+  const feed = (owner: string | null) =>
+    db.execute<{ id: string }>(sql`
+      insert into scheduling.scheduling_calendar_feeds
+        (organization_id, user_id, name, url)
+      values (${orgId}, ${owner}, 'Diary', 'https://example.test/a.ics')
+      returning id`);
+  const [ownersFeed] = await feed(ownerId);
+  const [businessFeed] = await feed(null);
+  const [membersFeed] = await feed(memberId);
+  const [ownersMailbox] = await db.execute<{ id: string }>(sql`
+    insert into mailbox.connections (organization_id, user_id, provider)
+    values (${orgId}, ${ownerId}, 'google')
+    returning id`);
+  if (!ownersFeed || !businessFeed || !membersFeed || !ownersMailbox) {
+    throw new Error("could not set up the rows");
+  }
+
+  // Their own: past the door, and answered by the route.
+  const own = [
+    await ask(member, "POST", "/api/scheduling/calendars", {
+      userId: memberId,
+    }),
+    await ask(member, "POST", "/api/mailbox/connect/google", {}),
+  ];
+  expect(own.map((r) => r.status)).toEqual([400, 409]);
+  expect(
+    (await ask(member, "DELETE", `/api/scheduling/calendars/${membersFeed.id}`))
+      .status,
+  ).toBe(200);
+
+  // Somebody else's, or the business's: refused.
+  expect(
+    [
+      await ask(member, "POST", "/api/scheduling/calendars", {
+        userId: ownerId,
+      }),
+      await ask(member, "DELETE", `/api/scheduling/calendars/${ownersFeed.id}`),
+      await ask(
+        member,
+        "DELETE",
+        `/api/scheduling/calendars/${businessFeed.id}`,
+      ),
+    ].map((r) => r.status),
+  ).toEqual([403, 403, 403]);
+  // A mailbox is only ever found among the caller's own.
+  expect(
+    [
+      await ask(
+        member,
+        "PATCH",
+        `/api/mailbox/connections/${ownersMailbox.id}`,
+        {
+          visibility: "subjects",
+        },
+      ),
+      await ask(
+        member,
+        "DELETE",
+        `/api/mailbox/connections/${ownersMailbox.id}`,
+      ),
+    ].map((r) => r.status),
+  ).toEqual([404, 404]);
 });

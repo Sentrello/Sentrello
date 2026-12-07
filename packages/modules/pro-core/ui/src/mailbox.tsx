@@ -89,11 +89,9 @@ const nameOf = (id: string) => PROVIDERS.find((p) => p.id === id)?.label ?? id;
 
 /** One person's own mailboxes. Nobody else's appear here, by design. */
 /**
- * Connecting, changing or removing a mailbox stores a mail credential, and so
- * does saving an application: the server gates both on settings as well.
- * Test and sync only use what is stored.
+ * Saving the application stores the business's credential, which the server
+ * gates on settings as well. A person's own mailbox stays on the CRM verb.
  */
-const CONNECT = { crm: ["update"], settings: ["update"] };
 const MANAGE_APPS = { crm: ["manage"], settings: ["update"] };
 
 function Connections() {
@@ -266,7 +264,7 @@ function Connections() {
             hint="Everyone who can read the CRM sees that you exchanged mail with a customer and when. Subject lines are yours to share or keep."
           >
             <Select
-              needs={CONNECT}
+              needs={{ crm: ["update"] }}
               value={row.visibility}
               onChange={(e) =>
                 change.mutate({
@@ -292,7 +290,7 @@ function Connections() {
               Test it
             </Button>
             <Button
-              needs={CONNECT}
+              needs={{ crm: ["update"] }}
               disabled={change.isPending || !row.address}
               onClick={() =>
                 change.mutate({ id: row.id, enabled: !row.enabled })
@@ -310,7 +308,7 @@ function Connections() {
             </Button>
             <ConfirmButton
               variant="danger"
-              needs={CONNECT}
+              needs={{ crm: ["update"] }}
               title="Disconnect this mailbox?"
               message="Everything it put on your customers' records is removed as well. Nothing of your mail is kept."
               confirmLabel="Disconnect"
@@ -328,7 +326,7 @@ function Connections() {
           <Button
             key={provider}
             variant="secondary"
-            needs={CONNECT}
+            needs={{ crm: ["update"] }}
             disabled={connect.isPending}
             onClick={() => connect.mutate(provider)}
           >
