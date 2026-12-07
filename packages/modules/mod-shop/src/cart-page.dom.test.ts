@@ -497,3 +497,34 @@ test("a codeless sale leaves the discount box empty, not saying null", async () 
     ).value,
   ).toBe("SPRING");
 });
+
+/**
+ * Typing that has not been saved survives the email saving itself.
+ *
+ * The email saves the moment it changes, and the redraw that follows emptied
+ * the name and address the shopper had typed but not yet saved: they tabbed
+ * out of the email and watched their address disappear.
+ */
+test("changing the email keeps the address being typed", async () => {
+  const { window } = await checkout({ needsAddress: true });
+  const doc = window.document;
+
+  const name = doc.getElementById("name") as unknown as HTMLInputElement;
+  const line1 = doc.getElementById("line1") as unknown as HTMLInputElement;
+  name.value = "Ruth Ellis";
+  line1.value = "12 Mill Lane";
+
+  const email = doc.getElementById("email") as unknown as HTMLInputElement;
+  email.value = "ruth@example.com";
+  email.dispatchEvent(
+    new window.Event("change", { bubbles: true }) as unknown as Event,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  expect(
+    (doc.getElementById("name") as unknown as HTMLInputElement).value,
+  ).toBe("Ruth Ellis");
+  expect(
+    (doc.getElementById("line1") as unknown as HTMLInputElement).value,
+  ).toBe("12 Mill Lane");
+});
