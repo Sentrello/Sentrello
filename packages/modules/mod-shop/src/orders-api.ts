@@ -860,7 +860,10 @@ export function registerOrdersApi(ctx: ModuleContext) {
 
           // The books and the status follow the processor's answer, through the
           // same path a refund webhook takes — one place decides what a refund
-          // means, and it is not this route.
+          // means, and it is not this route. It is in this route's
+          // transaction, so a booking that throws leaves the processor's refund
+          // made and nothing booked here; the processor's own refund webhook
+          // books it afterwards, through the same path.
           await applyPaymentEventSeated(
             orgId,
             {
@@ -871,12 +874,24 @@ export function registerOrdersApi(ctx: ModuleContext) {
             },
             provider,
           );
-          await note(
-            order,
-            "note",
-            `Refund of ${(result.amountCents / 100).toFixed(2)} ${order.currency} sent`,
-            session.user.id,
-          );
+          // In a savepoint of its own, so a history line that fails to write
+          // cannot take the booked refund back with it.
+          await db
+            .transaction((t) =>
+              note(
+                order,
+                "note",
+                `Refund of ${(result.amountCents / 100).toFixed(2)} ${order.currency} sent`,
+                session.user.id,
+                t,
+              ),
+            )
+            .catch((err) =>
+              console.error(
+                `[shop] refund of ${order.number} booked, its note not written`,
+                err,
+              ),
+            );
           return c.json({ ok: true, amountCents: result.amountCents });
         }),
       );
