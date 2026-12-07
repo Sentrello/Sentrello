@@ -164,7 +164,8 @@ the customer has an email address.
 
 A statement lists everything one customer owes across a period, as a single
 document you can send them, instead of one invoice at a time. Open it from
-**Statement of account** beside their name on any invoice.
+**Statement of account** beside their name on any invoice. It is addressed the
+way their invoices are: the contact, then their company and its address.
 
 ## US sales tax
 
@@ -180,6 +181,8 @@ Several rates can sit on one line. A sale in Austin carries the state rate and
 the city rate together, each worked out and rounded on its own, exactly the
 way the two filings will want them. Sell in one town and none of this machinery
 ever appears: set your combined local rate as the default and carry on.
+**Clear the default** beside the tick takes it off again, and new lines start
+with no tax.
 
 **Where you owe tax.** You owe a state's sales tax where you have a presence.
 You also owe it once your sales into that state pass its *economic nexus*
@@ -229,12 +232,23 @@ figure here will ever net it against what you collected.
 
 **Which province's tax?** Where the sale is delivered decides. Goods take the
 province they are shipped to, services generally take the customer's address.
-Not where you sit. So when you pick a customer, a new invoice puts their
-province's rates on every line you haven't set yourself: HST 13% for Ontario,
-GST and QST for Quebec, GST alone for Alberta, and your zero-rated rate for a
-customer outside Canada. It reads the province off the customer's company and
-the rates off your own list, so a rate you haven't added isn't suggested.
-Change any line and it stays as you left it.
+Not where you sit. So when you pick a customer, a new invoice or quote puts
+their province's rates on every line you haven't set yourself: HST 13% for
+Ontario, GST and QST for Quebec, GST alone for Alberta, and your zero-rated
+rate for a customer outside Canada. It reads the province off the customer's
+company and the rates off your own list. Change any line and it stays as you
+left it.
+
+If the province charges a rate you haven't added, those lines are left with no
+tax and a note under them names the missing rate, QST 9.975% for example. Your
+default rate isn't used in its place, because GST alone on a Quebec sale looks
+finished and is short. Add the rate under **Money → Settings → Invoice
+settings**, or choose a tax on each line yourself. With no customer chosen, or
+a customer whose company has no country, a line still starts at your default
+rate.
+
+On the document, the federal tax prints first and the provincial one under it:
+GST, then QST.
 
 **Filing.** Money → Tax → Canadian tax shows, for any period, one card per
 government you collect for: the CRA's return with its own line numbers, the QST
@@ -245,12 +259,16 @@ back off the right return. Till and shop sales count on the documents side
 too, because a counter sale raises no invoice and is its own record. Charge tax
 in one province and that one card is all you will ever see: a province's
 return turns up once you have used one of its rates, not because the rate
-exists.
+exists. The federal card is there from your first Canadian rate, used or not.
+With no Canadian rate at all the screen shows no return and says how to add
+one.
 
-**Your numbers on the invoice.** Put your GST/HST number in **Tax number**
+**Your numbers on the invoice.** Put your GST/HST number in **GST/HST number**
 on the **Your business** settings page. Registered for QST as well? Once your country is
 Canada, a **QST number** box sits under it. Both print, each named, on every
-invoice, quote, statement, customer page and till receipt.
+invoice, quote, statement, customer page and till receipt. Once saved, the
+settings page shows only the last four characters of each. Type a new number to
+replace one; leave it alone to keep it.
 
 ## UK VAT
 

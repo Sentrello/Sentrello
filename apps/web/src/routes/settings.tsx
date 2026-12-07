@@ -473,8 +473,15 @@ export function Settings() {
               {/* Only the last four characters ever leave the server, the way a
                 tax file number or an SSN is shown anywhere else. Typing over
                 the mask replaces it; leaving it alone keeps what is stored. */}
+              {/* Named for the country, as the invoice names it: a Canadian
+                business was asked for a "Tax number" above a field called
+                "QST number", and had to guess which one this was. */}
               <Field
-                label="Tax number"
+                label={
+                  taxNumberLabel(form.countryCode) === "GST/HST"
+                    ? "GST/HST number"
+                    : taxNumberLabel(form.countryCode)
+                }
                 hint={
                   data.business.taxId
                     ? "Hidden for safety. Type a new one to replace it."
@@ -493,7 +500,11 @@ export function Settings() {
             {form.countryCode === "CA" ? (
               <Field
                 label="QST number"
-                hint="If you're registered for Quebec sales tax. It prints beside your GST/HST number."
+                hint={
+                  data.business.qstNumber
+                    ? "Hidden for safety. Type a new one to replace it."
+                    : "If you're registered for Quebec sales tax. It prints beside your GST/HST number."
+                }
               >
                 <Input
                   value={form.qstNumber}

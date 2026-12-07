@@ -211,148 +211,168 @@ export function CrmSettings() {
     setStages(next);
   };
 
+  /*
+   * Everything Save writes needs both grants, and the boxes said nothing of
+   * it: a member of staff renamed a stage, reordered the pipeline, and learned
+   * at the Save button that none of it could be kept. Read-only from the
+   * start instead. A disabled fieldset turns off every box and button inside
+   * it, so a control added to these cards later is covered too.
+   */
+  const mayChange = may("crm", "update") && may("settings", "update");
+
   return (
     <Page width="prose">
-      <Card>
-        <SectionHeading
-          trailing={
-            settings.data.usingDefaults && !dirty ? (
-              <span className="text-xs" style={muted}>
-                using the defaults
-              </span>
-            ) : null
-          }
-        >
-          Your pipeline
-        </SectionHeading>
-        <p className="mb-3 text-sm" style={muted}>
-          The columns on the deals board, left to right. Rename them to match
-          what you actually do — a stage keeps its deals when you rename it.
+      {mayChange ? null : (
+        <p className="text-sm" style={muted}>
+          Your role can read these settings but not change them.
         </p>
-
-        <ul className="flex flex-col gap-(--gap-toolbar)">
-          {current.map((stage, index) => (
-            <li
-              key={stage.id}
-              className="flex items-center gap-(--gap-toolbar)"
-            >
-              <Input
-                value={stage.label}
-                /*
-                 * A row of identical boxes is unusable with a screen reader
-                 * without this: every one announces as "edit text", and the
-                 * only thing distinguishing them is a visual position.
-                 */
-                aria-label={`Stage ${index + 1} name`}
-                onChange={(e) => {
-                  const next = [...current];
-                  next[index] = { ...stage, label: e.target.value };
-                  setStages(next);
-                }}
-              />
-              <button
-                type="button"
-                className="px-1 text-sm link-muted"
-                aria-label={`Move ${stage.label || "this stage"} earlier`}
-                disabled={index === 0}
-                onClick={() => move(index, -1)}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="px-1 text-sm link-muted"
-                aria-label={`Move ${stage.label || "this stage"} later`}
-                disabled={index === current.length - 1}
-                onClick={() => move(index, 1)}
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                className="px-1 text-sm link-muted"
-                aria-label={`Remove the ${stage.label || "unnamed"} stage`}
-                disabled={current.length === 1}
-                onClick={() => setStages(current.filter((_, i) => i !== index))}
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        <Toolbar className="mt-2">
-          <Button
-            variant="secondary"
-            onClick={() =>
-              setStages([...current, { id: "", label: "New stage" }])
+      )}
+      <fieldset
+        disabled={!mayChange}
+        className="m-0 flex min-w-0 flex-col gap-(--gap-stack) border-0 p-0"
+      >
+        <Card>
+          <SectionHeading
+            trailing={
+              settings.data.usingDefaults && !dirty ? (
+                <span className="text-xs" style={muted}>
+                  using the defaults
+                </span>
+              ) : null
             }
           >
-            Add a stage
-          </Button>
-        </Toolbar>
-      </Card>
+            Your pipeline
+          </SectionHeading>
+          <p className="mb-3 text-sm" style={muted}>
+            The columns on the deals board, left to right. Rename them to match
+            what you actually do — a stage keeps its deals when you rename it.
+          </p>
 
-      <Card>
-        <SectionHeading>Task types</SectionHeading>
-        <p className="mb-3 text-sm" style={muted}>
-          What a task can be: a call, a site visit, whatever you log.
-        </p>
-        <Toolbar>
-          {currentTypes.map((type, index) => (
-            <span
-              // By position, not by text: keyed by its own text, the row was
-              // a new row after every keystroke and the box lost focus.
-              // biome-ignore lint/suspicious/noArrayIndexKey: types are bare strings
-              key={index}
-              className="flex min-w-0 flex-wrap items-center gap-(--gap-tight)"
+          <ul className="flex flex-col gap-(--gap-toolbar)">
+            {current.map((stage, index) => (
+              <li
+                key={stage.id}
+                className="flex items-center gap-(--gap-toolbar)"
+              >
+                <Input
+                  value={stage.label}
+                  /*
+                   * A row of identical boxes is unusable with a screen reader
+                   * without this: every one announces as "edit text", and the
+                   * only thing distinguishing them is a visual position.
+                   */
+                  aria-label={`Stage ${index + 1} name`}
+                  onChange={(e) => {
+                    const next = [...current];
+                    next[index] = { ...stage, label: e.target.value };
+                    setStages(next);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="px-1 text-sm link-muted"
+                  aria-label={`Move ${stage.label || "this stage"} earlier`}
+                  disabled={index === 0}
+                  onClick={() => move(index, -1)}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="px-1 text-sm link-muted"
+                  aria-label={`Move ${stage.label || "this stage"} later`}
+                  disabled={index === current.length - 1}
+                  onClick={() => move(index, 1)}
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  className="px-1 text-sm link-muted"
+                  aria-label={`Remove the ${stage.label || "unnamed"} stage`}
+                  disabled={current.length === 1}
+                  onClick={() =>
+                    setStages(current.filter((_, i) => i !== index))
+                  }
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <Toolbar className="mt-2">
+            <Button
+              variant="secondary"
+              onClick={() =>
+                setStages([...current, { id: "", label: "New stage" }])
+              }
             >
-              <Input
-                value={type}
-                // `max-w-full` as well as a width: at 320 the fixed 9rem plus
-                // the remove beside it came to more than the card, and a
-                // fixed width cannot give any of it back.
-                className="w-36 max-w-full"
-                // A row of identical boxes announces as "edit text" over and
-                // over; the position on screen is the only thing telling them
-                // apart, and that is what a screen reader user does not have.
-                aria-label={`Task type ${index + 1}`}
-                onChange={(e) => {
-                  const next = [...currentTypes];
-                  next[index] = e.target.value;
-                  setTypes(next);
-                }}
-              />
-              {/*
+              Add a stage
+            </Button>
+          </Toolbar>
+        </Card>
+
+        <Card>
+          <SectionHeading>Task types</SectionHeading>
+          <p className="mb-3 text-sm" style={muted}>
+            What a task can be: a call, a site visit, whatever you log.
+          </p>
+          <Toolbar>
+            {currentTypes.map((type, index) => (
+              <span
+                // By position, not by text: keyed by its own text, the row was
+                // a new row after every keystroke and the box lost focus.
+                // biome-ignore lint/suspicious/noArrayIndexKey: types are bare strings
+                key={index}
+                className="flex min-w-0 flex-wrap items-center gap-(--gap-tight)"
+              >
+                <Input
+                  value={type}
+                  // `max-w-full` as well as a width: at 320 the fixed 9rem plus
+                  // the remove beside it came to more than the card, and a
+                  // fixed width cannot give any of it back.
+                  className="w-36 max-w-full"
+                  // A row of identical boxes announces as "edit text" over and
+                  // over; the position on screen is the only thing telling them
+                  // apart, and that is what a screen reader user does not have.
+                  aria-label={`Task type ${index + 1}`}
+                  onChange={(e) => {
+                    const next = [...currentTypes];
+                    next[index] = e.target.value;
+                    setTypes(next);
+                  }}
+                />
+                {/*
                 A cross is a picture, not a name. Twenty-four buttons on this
                 screen were called "×" and nothing else — "times, button" to
                 a screen reader, and unsayable to anybody driving by voice,
                 who has to name the control they want.
               */}
-              <button
-                type="button"
-                className="text-sm link-muted"
-                disabled={currentTypes.length === 1}
-                aria-label={`Remove the ${type || "unnamed"} task type`}
-                onClick={() =>
-                  setTypes(currentTypes.filter((_, i) => i !== index))
-                }
-              >
-                ×
-              </button>
-            </span>
-          ))}
-          <Button
-            variant="secondary"
-            aria-label="Add a task type"
-            onClick={() => setTypes([...currentTypes, "visit"])}
-          >
-            Add
-          </Button>
-        </Toolbar>
-      </Card>
+                <button
+                  type="button"
+                  className="text-sm link-muted"
+                  disabled={currentTypes.length === 1}
+                  aria-label={`Remove the ${type || "unnamed"} task type`}
+                  onClick={() =>
+                    setTypes(currentTypes.filter((_, i) => i !== index))
+                  }
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            <Button
+              variant="secondary"
+              aria-label="Add a task type"
+              onClick={() => setTypes([...currentTypes, "visit"])}
+            >
+              Add
+            </Button>
+          </Toolbar>
+        </Card>
 
-      {/*
+        {/*
         Which stages mean the work came off.
 
         Data rather than a hard-coded "won": a business whose last stage is
@@ -360,138 +380,139 @@ export function CrmSettings() {
         the chart of won against lost is unanswerable without knowing which
         is which.
       */}
-      <Card>
-        <SectionHeading>What counts as won and lost</SectionHeading>
-        <p className="mb-3 text-sm" style={muted}>
-          The dashboard chart and the pipeline totals read these.
-        </p>
-        <div className="flex flex-col gap-(--gap-tight)">
-          {current.map((stage) => (
-            <div
-              key={stage.id}
-              className="flex items-center gap-(--gap-toolbar) text-sm"
-            >
-              <span className="w-40 truncate">{stage.label}</span>
-              {(
-                [
-                  ["Won", currentWon, setWon],
-                  ["Lost", currentLost, setLost],
-                ] as const
-              ).map(([label, list, set]) => (
-                <label
-                  key={label}
-                  className="flex items-center gap-(--gap-tight)"
-                >
-                  {/* One pair per stage, so "Won" names five checkboxes
+        <Card>
+          <SectionHeading>What counts as won and lost</SectionHeading>
+          <p className="mb-3 text-sm" style={muted}>
+            The dashboard chart and the pipeline totals read these.
+          </p>
+          <div className="flex flex-col gap-(--gap-tight)">
+            {current.map((stage) => (
+              <div
+                key={stage.id}
+                className="flex items-center gap-(--gap-toolbar) text-sm"
+              >
+                <span className="w-40 truncate">{stage.label}</span>
+                {(
+                  [
+                    ["Won", currentWon, setWon],
+                    ["Lost", currentLost, setLost],
+                  ] as const
+                ).map(([label, list, set]) => (
+                  <label
+                    key={label}
+                    className="flex items-center gap-(--gap-tight)"
+                  >
+                    {/* One pair per stage, so "Won" names five checkboxes
                       and so does "Lost". The stage is at the start of the
                       row for anybody looking. */}
-                  <input
-                    type="checkbox"
-                    aria-label={`${stage.label || "This stage"} counts as ${label.toLowerCase()}`}
-                    checked={list.includes(stage.id)}
-                    onChange={(e) =>
-                      // A stage cannot be both. Ticking one unticks the other,
-                      // because "won and lost" is not a state a deal can be in
-                      // and a chart built on it would double-count the money.
-                      set(
-                        e.target.checked
-                          ? [...list, stage.id]
-                          : list.filter((id) => id !== stage.id),
-                      )
-                    }
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-          ))}
-        </div>
-      </Card>
+                    <input
+                      type="checkbox"
+                      aria-label={`${stage.label || "This stage"} counts as ${label.toLowerCase()}`}
+                      checked={list.includes(stage.id)}
+                      onChange={(e) =>
+                        // A stage cannot be both. Ticking one unticks the other,
+                        // because "won and lost" is not a state a deal can be in
+                        // and a chart built on it would double-count the money.
+                        set(
+                          e.target.checked
+                            ? [...list, stage.id]
+                            : list.filter((id) => id !== stage.id),
+                        )
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            ))}
+          </div>
+        </Card>
 
-      <Card>
-        <SectionHeading>Contact statuses</SectionHeading>
-        <p className="mb-3 text-sm" style={muted}>
-          How warm a relationship is, coldest first. The order here is the order
-          the filter offers them in.
-        </p>
-        <div className="flex flex-col gap-(--gap-toolbar)">
-          {currentStatuses.map((status, index) => (
-            <div
-              key={status.id}
-              /*
+        <Card>
+          <SectionHeading>Contact statuses</SectionHeading>
+          <p className="mb-3 text-sm" style={muted}>
+            How warm a relationship is, coldest first. The order here is the
+            order the filter offers them in.
+          </p>
+          <div className="flex flex-col gap-(--gap-toolbar)">
+            {currentStatuses.map((status, index) => (
+              <div
+                key={status.id}
+                /*
                 Wrapping, because three fixed widths in a row do not fit a
                 narrow card: a colour swatch, a name field and the remove
                 came to 270 pixels inside 170, and the remove hung off the
                 edge of the page. The field gives what it can and the
                 remove drops below when it must.
               */
-              className="flex flex-wrap items-center gap-(--gap-toolbar)"
-            >
-              {/* A colour picker, because these are read as dots in a list of
-                  two hundred contacts rather than read as words. */}
-              <input
-                type="color"
-                value={status.color}
-                aria-label={`Color for ${status.label}`}
-                className="h-8 w-10 rounded border border-line"
-                onChange={(e) => {
-                  const next = [...currentStatuses];
-                  next[index] = { ...status, color: e.target.value };
-                  setStatuses(next);
-                }}
-              />
-              <Input
-                value={status.label}
-                className="w-48"
-                aria-label={`Name for ${status.label}`}
-                onChange={(e) => {
-                  const next = [...currentStatuses];
-                  next[index] = { ...status, label: e.target.value };
-                  setStatuses(next);
-                }}
-              />
-              <button
-                type="button"
-                className="text-sm link-muted"
-                disabled={currentStatuses.length === 1}
-                aria-label={`Remove the ${status.label || "unnamed"} status`}
-                onClick={() =>
-                  setStatuses(currentStatuses.filter((_, i) => i !== index))
-                }
+                className="flex flex-wrap items-center gap-(--gap-toolbar)"
               >
-                ×
-              </button>
-            </div>
-          ))}
-          <Button
-            variant="secondary"
-            onClick={() =>
-              setStatuses([
-                ...currentStatuses,
-                { id: "", label: "New status", color: "#94a3b8" },
-              ])
-            }
-          >
-            Add a status
-          </Button>
-        </div>
-      </Card>
+                {/* A colour picker, because these are read as dots in a list of
+                  two hundred contacts rather than read as words. */}
+                <input
+                  type="color"
+                  value={status.color}
+                  aria-label={`Color for ${status.label}`}
+                  className="h-8 w-10 rounded border border-line"
+                  onChange={(e) => {
+                    const next = [...currentStatuses];
+                    next[index] = { ...status, color: e.target.value };
+                    setStatuses(next);
+                  }}
+                />
+                <Input
+                  value={status.label}
+                  className="w-48"
+                  aria-label={`Name for ${status.label}`}
+                  onChange={(e) => {
+                    const next = [...currentStatuses];
+                    next[index] = { ...status, label: e.target.value };
+                    setStatuses(next);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="text-sm link-muted"
+                  disabled={currentStatuses.length === 1}
+                  aria-label={`Remove the ${status.label || "unnamed"} status`}
+                  onClick={() =>
+                    setStatuses(currentStatuses.filter((_, i) => i !== index))
+                  }
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            <Button
+              variant="secondary"
+              onClick={() =>
+                setStatuses([
+                  ...currentStatuses,
+                  { id: "", label: "New status", color: "#94a3b8" },
+                ])
+              }
+            >
+              Add a status
+            </Button>
+          </div>
+        </Card>
 
-      <WordList
-        title="Deal categories"
-        hint="What kind of work a deal is. Offered on the board's filter."
-        values={currentCategories}
-        placeholder="Maintenance"
-        onChange={setCategories}
-      />
+        <WordList
+          title="Deal categories"
+          hint="What kind of work a deal is. Offered on the board's filter."
+          values={currentCategories}
+          placeholder="Maintenance"
+          onChange={setCategories}
+        />
 
-      <WordList
-        title="Company sectors"
-        hint="The industries you sell into. Offered on the companies filter."
-        values={currentSectors}
-        placeholder="Construction"
-        onChange={setSectors}
-      />
+        <WordList
+          title="Company sectors"
+          hint="The industries you sell into. Offered on the companies filter."
+          values={currentSectors}
+          placeholder="Construction"
+          onChange={setSectors}
+        />
+      </fieldset>
 
       {dirty ? (
         <Card>

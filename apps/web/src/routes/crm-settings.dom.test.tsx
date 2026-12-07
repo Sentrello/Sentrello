@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { setLoadedModules } from "../lib/api";
+import { setGrants, setLoadedModules } from "../lib/api";
 import { NavigationProvider } from "../lib/navigation";
 import { type } from "../lib/typing";
 import { CrmSettings } from "./crm-settings";
@@ -431,4 +431,30 @@ test("a webhook's deliveries open beneath it, and it can be removed", async () =
   });
   webhooks = [];
   stop();
+});
+
+/**
+ * Somebody who cannot save is not invited to edit.
+ *
+ * A member of staff with the CRM and without settings could rename stages
+ * and reorder the pipeline, and only the Save button, disabled, said that
+ * none of it would be kept.
+ */
+test("without the settings grant the pipeline is read-only from the start", async () => {
+  setGrants({ crm: ["read", "update"], settings: ["read"] }, [
+    "crm",
+    "settings",
+  ]);
+  try {
+    const { node, stop } = await draw();
+    const stage = labelled(node, "Stage 1 name");
+    // The fieldset around it, which is what switches every box inside off.
+    expect(stage.closest("fieldset")?.disabled).toBe(true);
+    expect(node.textContent).toContain(
+      "Your role can read these settings but not change them.",
+    );
+    stop();
+  } finally {
+    setGrants(undefined);
+  }
 });

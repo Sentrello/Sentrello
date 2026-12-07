@@ -233,3 +233,22 @@ test("unplaced tax is the first thing the notes say", () => {
   // And it says what to do about it rather than only that it happened.
   expect(short[0]).toContain("before you file");
 });
+
+/**
+ * The note names everything the documents column counts.
+ *
+ * Till and shop sales were added to that column and the sentence under it
+ * went on saying invoices and credit notes, so a business with a till read
+ * a description of a figure that was not the one shown.
+ */
+test("the reconciliation note says till and shop sales are counted", () => {
+  const notes = caReturnNotes({
+    currency: "CAD",
+    gstHst: null,
+    qst: null,
+    pst: [],
+    unbandedCents: 0,
+  });
+  expect(notes.at(-1)).toContain("invoices and credit notes");
+  expect(notes.at(-1)).toContain("till and shop sales");
+});

@@ -276,3 +276,18 @@ export async function migrateLoadedModules(
     }
   }
 }
+
+/**
+ * What an optional module is called on the Modules screen.
+ *
+ * The entry that opens the module itself, the one sharing its id, before
+ * whichever of its entries sorts first. The till was listed as "Pass",
+ * because its kitchen screen sits above the till in the menu.
+ */
+export function moduleLabel(
+  nav: { id: string; label: string; moduleId: string }[],
+  id: string,
+): string {
+  const own = nav.filter((n) => n.moduleId === id);
+  return (own.find((n) => n.id === id) ?? own[0])?.label ?? id;
+}
