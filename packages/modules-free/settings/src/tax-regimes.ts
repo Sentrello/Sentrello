@@ -8,6 +8,7 @@ import {
   setTaxRegimes,
   TAX_REGIMES,
   taxRegimesFor,
+  taxRegimesWereChosen,
 } from "@sentrello/db/tax-regimes";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 
@@ -26,6 +27,9 @@ export function registerTaxRegimes(ctx: ModuleContext) {
       return c.json({
         regimes: TAX_REGIMES.map(({ id, label }) => ({ id, label })),
         chosen: await taxRegimesFor(orgId),
+        // False while `chosen` is only what the country, or the lack of one,
+        // stands in for. The screen starts a first choice from nothing.
+        madeChoice: await taxRegimesWereChosen(orgId),
       });
     },
   );

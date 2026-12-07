@@ -552,3 +552,31 @@ test("saving a draft untouched keeps its discount and its early-payment offer", 
   expect(sent?.earlyDiscountValue).toBe(200);
   expect(sent?.earlyDiscountDays).toBe(14);
 });
+
+/**
+ * A new invoice's lines start at the rate the business made its default.
+ *
+ * "Make it the default" saved, and the form never read it, so every line on
+ * every new invoice started at "No tax" and VAT was typed in by hand.
+ */
+test("a new invoice's lines start at the default rate", async () => {
+  const texas = taxes[1] as { isDefault: boolean };
+  texas.isDefault = true;
+  try {
+    const host = mount(<InvoiceForm onDone={() => {}} />);
+    await settle();
+    const onTexas = () =>
+      [...host.querySelectorAll("select")].filter((s) => s.value === "tax-tx");
+    expect(onTexas()).toHaveLength(1);
+
+    const add = [...host.querySelectorAll("button")].find(
+      (b) => b.textContent === "Add a line",
+    );
+    if (!add) throw new Error("no Add a line button");
+    click(add);
+    await settle();
+    expect(onTexas()).toHaveLength(2);
+  } finally {
+    texas.isDefault = false;
+  }
+});

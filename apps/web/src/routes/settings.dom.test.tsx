@@ -608,3 +608,22 @@ test("a version set by the deploy offers no button", async () => {
   );
   expect(button(node, "Check for updates")).toBeUndefined();
 });
+
+/**
+ * A stand-in is not a choice.
+ *
+ * With no country yet, US sales tax is shown as a fallback. A UK business
+ * ticked UK VAT beside it, saved both, and got the 1099 screen with it.
+ */
+test("the first regime ticked replaces a fallback nobody chose", async () => {
+  business_();
+  routes["/api/tax-regimes"] = {
+    ...(routes["/api/tax-regimes"] as object),
+    madeChoice: false,
+  };
+  const node = await draw(<Settings />);
+  expect(node.textContent).toContain("Nobody has chosen yet");
+  await act(async () => regime(node, "UK VAT").click());
+  await quiet(node);
+  expect(sent("PUT", "/api/tax-regimes")).toEqual([{ regimes: ["uk-vat"] }]);
+});
