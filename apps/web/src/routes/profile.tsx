@@ -601,23 +601,33 @@ export function TwoFactor({ onEnabled }: { onEnabled?: () => void } = {}) {
           <p className="text-sm" style={muted}>
             On. Signing in asks for a code from your authenticator app.
           </p>
-          <Toolbar className="mt-(--gap-toolbar)">
-            <Field label="Your password">
-              <Input
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </Field>
-            <Button
-              variant="danger"
-              onClick={turnOff}
-              disabled={busy || !password}
-            >
-              Turn off
-            </Button>
-          </Toolbar>
+          {/*
+            Not offered when the business requires it. Turning it off worked,
+            and then every screen answered 403 until it was set up again.
+          */}
+          {security.data?.twoFactorRequired ? (
+            <p className="text-sm" style={muted}>
+              Your role requires it, so it stays on.
+            </p>
+          ) : (
+            <Toolbar className="mt-(--gap-toolbar)">
+              <Field label="Your password">
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </Field>
+              <Button
+                variant="danger"
+                onClick={turnOff}
+                disabled={busy || !password}
+              >
+                Turn off
+              </Button>
+            </Toolbar>
+          )}
         </>
       ) : secret ? (
         <>
