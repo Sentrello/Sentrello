@@ -60,6 +60,62 @@ export function canadianComponents(
   return sum === ratePpm ? province : null;
 }
 
+/** One of the business's own rates, as an invoice line would name it. */
+export interface RateOnFile {
+  id: string;
+  name: string;
+  ratePpm: number;
+  /** "CA" for GST, "CA-ON" for Ontario's HST, "CA-QC" for QST. */
+  jurisdiction: string | null;
+  categoryCode: string;
+}
+
+/**
+ * Which of a Canadian business's own rates a sale to a buyer charges.
+ *
+ * Place of supply follows the buyer: Quebec is GST and QST, Ontario HST at
+ * 13%, Alberta GST alone, and a buyer outside Canada is a zero-rated export.
+ * The same `CANADA` table the Shop and the till charge from, so an invoice
+ * and a counter sale in one province agree.
+ *
+ * All or nothing. A Quebec buyer for whom the business has GST on file and
+ * no QST gets no suggestion, because GST alone would look finished and be
+ * short by 9.975%. HST is matched by rate as well as by province, since a
+ * single 15% rate often covers all three Atlantic provinces that charge it.
+ */
+export function canadianRatesFor(
+  rates: RateOnFile[],
+  buyer: { country: string; region: string | null },
+): RateOnFile[] {
+  const sales = rates.filter((r) => r.categoryCode !== "Z");
+  if (buyer.country !== "CA") {
+    const zero = rates.find(
+      (r) => r.categoryCode === "Z" && (r.jurisdiction ?? "").startsWith("CA"),
+    );
+    return zero ? [zero] : [];
+  }
+  const province = (buyer.region ?? "").toUpperCase();
+  const parts = CANADA[province];
+  if (!parts) return [];
+  const found: RateOnFile[] = [];
+  for (const part of parts) {
+    const own = part.label === "GST" ? "CA" : `CA-${province}`;
+    const match =
+      sales.find((r) => r.jurisdiction === own && r.ratePpm === part.ratePpm) ??
+      (part.label === "HST"
+        ? sales.find(
+            (r) =>
+              (r.jurisdiction ?? "").startsWith("CA-") &&
+              r.ratePpm === part.ratePpm &&
+              /\bHST\b/i.test(r.name),
+          )
+        : undefined);
+    if (!match) return [];
+    found.push(match);
+  }
+  return found;
+}
+
 /**
  * Cents divided by weights, cumulatively, so the parts always sum to the whole.
  *

@@ -812,3 +812,95 @@ test("the period's last day is in the period", async () => {
   expect(of(whole, "US-KS")).toBeGreaterThan(0);
   expect(of(toToday, "US-KS")).toBe(of(whole, "US-KS") as number);
 });
+
+/**
+ * A Canadian business invoicing a customer in Ontario.
+ *
+ * Picking the customer left every line on No tax, because this route only
+ * ever answered for the US. Place of supply follows the buyer, so Ontario is
+ * HST at 13% from Montreal too, and a buyer in Kansas is a zero-rated export.
+ */
+test("a Canadian business is offered the rates of its customer's province", async () => {
+  await db
+    .update(schema.organizations)
+    .set({ countryCode: "CA", region: "QC" })
+    .where(eq(schema.organizations.id, orgId));
+  const rate = (
+    name: string,
+    ratePpm: number,
+    jurisdiction: string,
+    categoryCode = "S",
+  ) => ({
+    organizationId: orgId,
+    name,
+    rateBp: Math.round(ratePpm / 100),
+    ratePpm,
+    jurisdiction,
+    categoryCode,
+    regime: "ca",
+  });
+  const made = await db
+    .insert(schema.taxDefinitions)
+    .values([
+      rate("GST 5%", 50_000, "CA"),
+      rate("HST 13% (Ontario)", 130_000, "CA-ON"),
+      rate("QST 9.975%", 99_750, "CA-QC"),
+      rate("Zero-rated", 0, "CA", "Z"),
+    ])
+    .returning({
+      id: schema.taxDefinitions.id,
+      name: schema.taxDefinitions.name,
+    });
+  const idOf = (name: string) => made.find((m) => m.name === name)?.id;
+
+  const [ontario] = await db
+    .insert(schema.companies)
+    .values({
+      organizationId: orgId,
+      name: "Lakeshore Ltd",
+      country: "CA",
+      state: "Ontario",
+    })
+    .returning();
+  const [buyer] = await db
+    .insert(schema.contacts)
+    .values({
+      organizationId: orgId,
+      name: "Sam Ontario",
+      companyId: ontario?.id,
+    })
+    .returning();
+  const ask = async (id: string) =>
+    (
+      (await (
+        await app.request(
+          `http://localhost/api/invoicing/us-taxes?contactId=${id}`,
+          {
+            headers,
+          },
+        )
+      ).json()) as { taxes: { id: string }[] }
+    ).taxes.map((t) => t.id);
+
+  try {
+    expect(await ask(buyer?.id ?? "")).toEqual([
+      idOf("HST 13% (Ontario)") ?? "",
+    ]);
+    // The Kansas customer from the top of this file: an export.
+    expect(await ask(contactId)).toEqual([idOf("Zero-rated") ?? ""]);
+  } finally {
+    await db
+      .update(schema.organizations)
+      .set({ countryCode: null, region: null })
+      .where(eq(schema.organizations.id, orgId));
+    await db
+      .update(schema.taxDefinitions)
+      .set({ active: false })
+      .where(
+        inArray(
+          schema.taxDefinitions.id,
+          made.map((m) => m.id),
+        ),
+      );
+  }
+});

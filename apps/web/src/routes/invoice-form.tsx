@@ -1,6 +1,6 @@
 import { documentTotals } from "@sentrello/db/money";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type Contact } from "../lib/api";
 import { taxWord } from "../lib/country-data";
 import { Icon } from "../lib/icons";
@@ -122,6 +122,13 @@ interface LineDraft {
    * taxes on the same line. One entry is the ordinary case everywhere else.
    */
   taxDefinitionIds: string[];
+  /**
+   * Whether somebody chose this line's tax, "No tax" included.
+   *
+   * A line nobody has touched takes the rates suggested for the customer, and
+   * follows them when the customer changes. One somebody has set is theirs.
+   */
+  taxChosen?: boolean;
 }
 
 const blankLine = (unit = "piece"): LineDraft => ({
@@ -386,6 +393,8 @@ export function InvoiceForm({
                 : l.taxDefinitionId
                   ? [l.taxDefinitionId]
                   : [],
+              // Saved with these taxes, so nothing suggests over them.
+              taxChosen: true,
             }))
           : [blankLine()],
       );
@@ -393,6 +402,24 @@ export function InvoiceForm({
   }
 
   const rates = (taxes.data?.taxes ?? []).filter((t) => t.active);
+
+  /*
+   * The customer's rates, put on every line nobody has set a tax on.
+   *
+   * Picking an Ontario customer left every line on No tax, and the rates were
+   * one button away that nobody pressed. Suggested rather than forced: a line
+   * somebody has chosen for stays as they chose it, and a sale exempt under a
+   * certificate is suggested nothing.
+   */
+  const suggestion = exemptionCertificateId
+    ? ""
+    : (localRates.data?.taxes ?? []).map((t) => t.id).join(",");
+  useEffect(() => {
+    const ids = suggestion ? suggestion.split(",") : [];
+    setLines((current) =>
+      current.map((l) => (l.taxChosen ? l : { ...l, taxDefinitionIds: ids })),
+    );
+  }, [suggestion]);
   const catalogue = (items.data?.items ?? []).filter((i) => i.active);
   const terms = billing.data?.settings.paymentTermOptions ?? [];
   const units = billing.data?.settings.units ?? [];
@@ -490,7 +517,11 @@ export function InvoiceForm({
       description: item.description?.trim() || item.name,
       unitPrice: (item.unitPriceCents / 100).toFixed(2),
       unit: item.unit,
-      taxDefinitionIds: item.taxDefinitionId ? [item.taxDefinitionId] : [],
+      // An item with its own tax brings it; one without leaves whatever the
+      // line already has, a suggestion included.
+      ...(item.taxDefinitionId
+        ? { taxDefinitionIds: [item.taxDefinitionId], taxChosen: true }
+        : {}),
     });
   };
 
@@ -856,7 +887,7 @@ export function InvoiceForm({
               <button
                 type="button"
                 className="text-sm link-muted"
-                title="Puts the rates for this customer's own state and city on every line."
+                title="Puts the rates for where this customer is on every line."
                 onClick={() =>
                   setLines((current) =>
                     current.map((l) => ({
@@ -957,7 +988,10 @@ export function InvoiceForm({
                       const next = [...line.taxDefinitionIds];
                       if (e.target.value) next.splice(at, 1, e.target.value);
                       else next.splice(at, 1);
-                      setLine(i, { taxDefinitionIds: [...new Set(next)] });
+                      setLine(i, {
+                        taxDefinitionIds: [...new Set(next)],
+                        taxChosen: true,
+                      });
                     }}
                   >
                     <option value="">
@@ -997,7 +1031,13 @@ export function InvoiceForm({
           <Button
             variant="secondary"
             onClick={() =>
-              setLines((current) => [...current, blankLine(units[0])])
+              setLines((current) => [
+                ...current,
+                {
+                  ...blankLine(units[0]),
+                  taxDefinitionIds: suggestion ? suggestion.split(",") : [],
+                },
+              ])
             }
           >
             Add a line

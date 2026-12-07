@@ -3,6 +3,8 @@ import { db, eq, schema } from "@sentrello/db";
 import {
   apportion,
   canadianComponents,
+  canadianRatesFor,
+  type RateOnFile,
   saleTaxesFor,
   splitCharge,
 } from "./tax-places";
@@ -118,4 +120,59 @@ test("a rate kept for purchases is not reused as a sales tax", async () => {
     (await saleTaxesFor(orgId, { country: "US", region: "TX" }, 62_500)) ?? [];
   expect(sold?.taxDefinitionId).toBeDefined();
   expect(sold?.taxDefinitionId).not.toBe(bought?.id);
+});
+
+/** The rates a Canadian business has once it has added its regime's set. */
+const ON_FILE: RateOnFile[] = [
+  {
+    id: "gst",
+    name: "GST 5%",
+    ratePpm: 50_000,
+    jurisdiction: "CA",
+    categoryCode: "S",
+  },
+  {
+    id: "on",
+    name: "HST 13% (Ontario)",
+    ratePpm: 130_000,
+    jurisdiction: "CA-ON",
+    categoryCode: "S",
+  },
+  {
+    id: "atl",
+    name: "HST 15% (Atlantic)",
+    ratePpm: 150_000,
+    jurisdiction: "CA-NS",
+    categoryCode: "S",
+  },
+  {
+    id: "qst",
+    name: "QST 9.975%",
+    ratePpm: 99_750,
+    jurisdiction: "CA-QC",
+    categoryCode: "S",
+  },
+  {
+    id: "zero",
+    name: "Zero-rated",
+    ratePpm: 0,
+    jurisdiction: "CA",
+    categoryCode: "Z",
+  },
+];
+
+test("an invoice to a buyer is taxed where the buyer is", () => {
+  const ids = (region: string | null, country = "CA") =>
+    canadianRatesFor(ON_FILE, { country, region }).map((r) => r.id);
+  expect(ids("QC")).toEqual(["gst", "qst"]);
+  expect(ids("ON")).toEqual(["on"]);
+  expect(ids("AB")).toEqual(["gst"]);
+  // New Brunswick charges the same 15% the Atlantic rate is on file at.
+  expect(ids("NB")).toEqual(["atl"]);
+  // Nova Scotia is 14% since 1 April 2025, and nothing on file is.
+  expect(ids("NS")).toEqual([]);
+  // British Columbia's PST is not on file, so GST alone is not offered.
+  expect(ids("BC")).toEqual([]);
+  expect(ids("NY", "US")).toEqual(["zero"]);
+  expect(ids(null)).toEqual([]);
 });

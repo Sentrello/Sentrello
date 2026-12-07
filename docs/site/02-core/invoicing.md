@@ -229,7 +229,12 @@ figure here will ever net it against what you collected.
 
 **Which province's tax?** Where the sale is delivered decides. Goods take the
 province they are shipped to, services generally take the customer's address.
-Not where you sit.
+Not where you sit. So when you pick a customer, a new invoice puts their
+province's rates on every line you haven't set yourself: HST 13% for Ontario,
+GST and QST for Quebec, GST alone for Alberta, and your zero-rated rate for a
+customer outside Canada. It reads the province off the customer's company and
+the rates off your own list, so a rate you haven't added isn't suggested.
+Change any line and it stays as you left it.
 
 **Filing.** Money → Tax → Canadian tax shows, for any period, one card per
 government you collect for: the CRA's return with its own line numbers, the QST

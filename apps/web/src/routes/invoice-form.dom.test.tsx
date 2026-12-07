@@ -300,6 +300,74 @@ test("a customer at the twelve-hundredth company gets that company's rate", asyn
   expect(asked.some((url) => url.startsWith("/api/companies"))).toBe(false);
 });
 
+/** Picks the one customer, the way somebody does. */
+async function pickBuyer(host: HTMLElement) {
+  const search = host.querySelector<HTMLInputElement>('input[type="search"]');
+  if (!search) throw new Error("the form drew no customer picker");
+  act(() => {
+    search.dispatchEvent(new Event("focusin", { bubbles: true }));
+  });
+  await settle();
+  const option = [...host.querySelectorAll("button")].find(
+    (b) => b.textContent === buyer.name,
+  );
+  if (!option) throw new Error("the picker did not offer the customer");
+  click(option);
+  await settle();
+}
+
+/**
+ * The customer's rates, on the lines, without a press.
+ *
+ * Picking a customer left every line on No tax, with the rates one button
+ * away. A Canadian business invoicing Ontario saw exactly this. Suggested on
+ * every line nobody has set, a line added afterwards included.
+ */
+test("picking a customer suggests their rates on a line nobody has set", async () => {
+  const host = mount(<InvoiceForm onDone={() => {}} />);
+  await settle();
+  await pickBuyer(host);
+
+  expect(labelled<HTMLSelectElement>(host, "Line 1 tax 1").value).toBe(
+    "tax-tx",
+  );
+  const add = [...host.querySelectorAll("button")].find(
+    (b) => b.textContent === "Add a line",
+  );
+  if (!add) throw new Error("the form has no way to add a line");
+  click(add);
+  await settle();
+  expect(labelled<HTMLSelectElement>(host, "Line 2 tax 1").value).toBe(
+    "tax-tx",
+  );
+});
+
+test("a tax somebody chose is never suggested over", async () => {
+  catalogue = [
+    {
+      id: "item-1",
+      name: "Fence panel",
+      description: "",
+      unitPriceCents: 5_000,
+      unit: "piece",
+      taxDefinitionId: "tax-ca",
+      active: true,
+    },
+  ];
+  const host = mount(<InvoiceForm onDone={() => {}} />);
+  await settle();
+  choose(
+    labelled<HTMLSelectElement>(host, "Line 1 from the catalog"),
+    "item-1",
+  );
+  await settle();
+  await pickBuyer(host);
+
+  expect(labelled<HTMLSelectElement>(host, "Line 1 tax 1").value).toBe(
+    "tax-ca",
+  );
+});
+
 test("the tax that lands on the invoice is that state's, in cents", async () => {
   asked = [];
   const host = mount(<InvoiceForm documentId="inv-1" onDone={() => {}} />);

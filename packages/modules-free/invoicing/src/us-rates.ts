@@ -3,8 +3,11 @@ import {
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
-import { and, db, eq, isNotNull, like, or, schema } from "@sentrello/db";
+import { and, db, eq, isNotNull, like, ne, or, schema } from "@sentrello/db";
+import { marketFor } from "@sentrello/db/countries";
+import { canadianRatesFor } from "@sentrello/db/tax-places";
 import type { ModuleContext } from "@sentrello/module-sdk";
+import { subdivisionCode } from "@sentrello/module-sdk/subdivisions";
 import { US_COUNTRY } from "./us-nexus";
 import { usStateCode } from "./us-nexus-thresholds";
 
@@ -254,6 +257,80 @@ async function addressOfCustomer(
   return { state, city: row.city, postcode: row.postcode };
 }
 
+/**
+ * The rates a Canadian business charges this customer, from its own list.
+ *
+ * Place of supply follows the buyer's province, so an Ontario customer is
+ * HST at 13% and a Quebec one GST and QST, whatever province the business is
+ * in. A customer outside Canada is a zero-rated export. Picking an Ontario
+ * customer used to leave every line on No tax, because this route only ever
+ * answered for the US.
+ */
+async function canadianTaxesForCustomer(
+  orgId: string,
+  contactId: string,
+): Promise<
+  { id: string; name: string; ratePpm: number; jurisdiction: string }[]
+> {
+  const [buyer] = await db
+    .select({
+      country: schema.companies.country,
+      state: schema.companies.state,
+    })
+    .from(schema.contacts)
+    .innerJoin(
+      schema.companies,
+      and(
+        eq(schema.contacts.companyId, schema.companies.id),
+        eq(schema.companies.organizationId, orgId),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.contacts.id, contactId),
+        eq(schema.contacts.organizationId, orgId),
+      ),
+    )
+    .limit(1);
+  const country = buyer?.country?.trim().toUpperCase() ?? "";
+  // Nowhere said is not abroad: no suggestion rather than a zero rate.
+  if (!country) return [];
+  const inCanada = marketFor(country) === "CA";
+  const rows = await db
+    .select({
+      id: schema.taxDefinitions.id,
+      name: schema.taxDefinitions.name,
+      rateBp: schema.taxDefinitions.rateBp,
+      ratePpm: schema.taxDefinitions.ratePpm,
+      jurisdiction: schema.taxDefinitions.jurisdiction,
+      categoryCode: schema.taxDefinitions.categoryCode,
+    })
+    .from(schema.taxDefinitions)
+    .where(
+      and(
+        eq(schema.taxDefinitions.organizationId, orgId),
+        eq(schema.taxDefinitions.active, true),
+        ne(schema.taxDefinitions.appliesTo, "purchases"),
+      ),
+    );
+  return canadianRatesFor(
+    rows.map((row) => ({
+      ...row,
+      ratePpm: row.ratePpm ?? row.rateBp * 100,
+      jurisdiction: row.jurisdiction?.toUpperCase() ?? null,
+    })),
+    {
+      country: inCanada ? "CA" : country,
+      region: inCanada ? subdivisionCode("CA", buyer?.state) : null,
+    },
+  ).map(({ id, name, ratePpm, jurisdiction }) => ({
+    id,
+    name,
+    ratePpm,
+    jurisdiction: jurisdiction ?? "",
+  }));
+}
+
 export function registerUsRates(ctx: ModuleContext) {
   ctx.app.get(
     "/api/invoicing/us-taxes",
@@ -272,6 +349,17 @@ export function registerUsRates(ctx: ModuleContext) {
        */
       const contactId = c.req.query("contactId");
       if (contactId) {
+        const [business] = await db
+          .select({ country: schema.organizations.countryCode })
+          .from(schema.organizations)
+          .where(eq(schema.organizations.id, orgId))
+          .limit(1);
+        if (marketFor(business?.country) === "CA") {
+          return c.json({
+            source: "place-of-supply",
+            taxes: await canadianTaxesForCustomer(orgId, contactId),
+          });
+        }
         const where = await addressOfCustomer(orgId, contactId);
         return c.json(
           where

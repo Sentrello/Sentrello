@@ -1,6 +1,7 @@
 import type { CustomField } from "@sentrello/module-sdk/ui-runtime";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { regimeOf } from "../../src/regime-of";
 import { Receipt } from "./receipt";
 import { api, listUi, may, money, ui } from "./runtime";
 
@@ -5986,7 +5987,8 @@ function Breakdown({ title, rows }: { title: string; rows: AccountTotal[] }) {
 
 export function TaxAndCurrency() {
   const qc = useQueryClient();
-  const [regime, setRegime] = useState("uk");
+  // Null until somebody picks one; until then it follows the business.
+  const [picked, setRegime] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [rate, setRate] = useState("");
   const [base, setBaseDraft] = useState("");
@@ -6094,6 +6096,12 @@ export function TaxAndCurrency() {
   const usBusiness =
     meta.data?.countryCode === "US" ||
     Boolean(meta.data?.taxRegimes?.includes("us-sales-tax"));
+  /*
+   * Where you trade, from where the business is. It started on the United
+   * Kingdom for everybody, so a business in Montreal that pressed Add without
+   * reading the select got VAT at 20%.
+   */
+  const regime = picked ?? regimeOf(meta.data?.countryCode);
 
   const rows = (taxes.data?.taxes ?? []).filter((tax) => tax.active);
 
