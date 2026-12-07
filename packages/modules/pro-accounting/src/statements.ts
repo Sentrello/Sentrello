@@ -22,6 +22,10 @@ import { businessIdentity, moneyLocale } from "@sentrello/db/portal";
 import { demandDate, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { calendarDay } from "@sentrello/module-sdk";
+import {
+  dateLocale,
+  registrationNumbers,
+} from "@sentrello/module-sdk/money-locale";
 
 /**
  * A customer's account over a period.
@@ -178,8 +182,10 @@ const money = (cents: number, currency: string, locale = "en-US") =>
     cents / 100,
   );
 
-const day = (value: Date) =>
-  calendarDay(value, "en-GB", {
+// The invoices' own rule: a statement in "8 Sept 2026" beside invoices in
+// "Dec 7, 2026" was one business writing its dates two ways.
+const day = (value: Date, locale: string) =>
+  calendarDay(value, dateLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -199,13 +205,16 @@ export function statementPage(
     name: string;
     address?: string | null;
     countryCode?: string | null;
+    taxId?: string | null;
+    taxIdLabel?: string | null;
+    qstNumber?: string | null;
   },
 ): string {
   const locale = moneyLocale(business.countryCode);
   const rows = statement.rows
     .map(
       (row) => `<tr>
-      <td>${day(row.date)}</td>
+      <td>${day(row.date, locale)}</td>
       <td>${esc(row.description)}</td>
       <td class="num">${row.amountCents >= 0 ? money(row.amountCents, statement.currency, locale) : ""}</td>
       <td class="num">${row.amountCents < 0 ? money(-row.amountCents, statement.currency, locale) : ""}</td>
@@ -228,12 +237,12 @@ tfoot td{font-weight:600;border-top:1px solid rgba(128,128,128,.5)}
 footer{margin-top:3rem;font-size:.85rem;opacity:.7}
 </style></head><body>
 <h1>Statement of account</h1>
-<p class="muted">${esc(statement.contact.name)} &middot; ${day(statement.from)} to ${day(statement.to)}</p>
+<p class="muted">${esc(statement.contact.name)} &middot; ${day(statement.from, locale)} to ${day(statement.to, locale)}</p>
 
 <table>
   <thead><tr><th>Date</th><th>Detail</th><th class="num">Charged</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead>
   <tbody>
-    <tr><td>${day(statement.from)}</td><td class="muted">Balance brought forward</td><td></td><td></td><td class="num">${money(statement.openingCents, statement.currency, locale)}</td></tr>
+    <tr><td>${day(statement.from, locale)}</td><td class="muted">Balance brought forward</td><td></td><td></td><td class="num">${money(statement.openingCents, statement.currency, locale)}</td></tr>
     ${rows}
   </tbody>
   <tfoot>
@@ -250,6 +259,9 @@ ${
 <footer>
   <strong>${esc(business.name)}</strong>
   ${business.address ? `<br>${esc(business.address)}` : ""}
+  ${registrationNumbers(business)
+    .map((n) => `<br>${esc(n.label)}: ${esc(n.value)}`)
+    .join("")}
 </footer>
 </body></html>`;
 }

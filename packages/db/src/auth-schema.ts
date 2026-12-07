@@ -114,6 +114,12 @@ export const organizations = pgTable(
     taxId: text("tax_id"),
     /** Labelled by the business, e.g. "VAT number", "ABN", "EIN". */
     taxIdLabel: text("tax_id_label"),
+    /**
+     * Quebec's own registration, beside the GST/HST number in `taxId`. A
+     * business registered for QST prints both on every invoice, and one box
+     * could hold only one of them.
+     */
+    qstNumber: text("qst_number"),
     paymentInstructions: text("payment_instructions"),
 
     /**

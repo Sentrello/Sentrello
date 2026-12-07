@@ -241,8 +241,16 @@ government you collect for: the CRA's return with its own line numbers, the QST
 return, each province's PST. Each card puts the ledger's figure and your
 documents' figure side by side, so you can see them agree before you type
 anything into NETFILE or a provincial portal. A credited sale has already come
-back off the right return. Charge tax in one province and that one card is all
-you will ever see.
+back off the right return. Till and shop sales count on the documents side
+too, because a counter sale raises no invoice and is its own record. Charge tax
+in one province and that one card is all you will ever see: a province's
+return turns up once you have used one of its rates, not because the rate
+exists.
+
+**Your numbers on the invoice.** Put your GST/HST number in **Tax number**
+on the **Your business** settings page. Registered for QST as well? Once your country is
+Canada, a **QST number** box sits under it. Both print, each named, on every
+invoice, quote, statement, customer page and till receipt.
 
 ## UK VAT
 

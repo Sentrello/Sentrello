@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "qst_number" text;

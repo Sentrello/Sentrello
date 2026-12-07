@@ -93,6 +93,11 @@ export interface CaMovement {
    * keep the account's own reading exactly as the UK return treats them. */
   aloneCreditCents: number;
   aloneDebitCents: number;
+  /** Tax, and the sale it was charged on, from sales that raise no invoice —
+   * a till sale, a shop order, their refunds and discounts. The entry is
+   * that sale's only record in the books, so it is its document. */
+  unInvoicedTaxCents: number;
+  unInvoicedTaxableCents: number;
 }
 
 const emptyMovement = (): CaMovement => ({
@@ -100,7 +105,19 @@ const emptyMovement = (): CaMovement => ({
   purchaseCents: 0,
   aloneCreditCents: 0,
   aloneDebitCents: 0,
+  unInvoicedTaxCents: 0,
+  unInvoicedTaxableCents: 0,
 });
+
+/**
+ * Whether an entry's tax is already on an invoice or credit note, whose frozen
+ * bands are the reconciliation column. A reversal undoes one, usually a void.
+ *
+ * A row with no source (one built by hand) counts as invoiced, which is what
+ * every entry was taken to be before the till's sales were counted.
+ */
+const onAnInvoice = (source: string | null | undefined): boolean =>
+  !source || /^(invoice|credit-note|reversal):/.test(source);
 
 /**
  * Which side of the return a tax movement belongs to is read from the entry
@@ -118,6 +135,9 @@ export function caTaxMovements(
     {
       sale: boolean;
       purchase: boolean;
+      invoiced: boolean;
+      /** Income less what was given back, the sale's base before tax. */
+      netSaleCents: number;
       taxes: Map<string, { credit: number; debit: number }>;
     }
   >();
@@ -125,10 +145,15 @@ export function caTaxMovements(
     const entry = entries.get(row.entryId) ?? {
       sale: false,
       purchase: false,
+      invoiced: onAnInvoice(row.source),
+      netSaleCents: 0,
       taxes: new Map<string, { credit: number; debit: number }>(),
     };
     const side = saleOrPurchase(row);
-    if (side === "sale") entry.sale = true;
+    if (side === "sale") {
+      entry.sale = true;
+      entry.netSaleCents += row.creditCents - row.debitCents;
+    }
     if (side === "purchase") entry.purchase = true;
     const definitionId = codes.get(row.code);
     if (definitionId) {
@@ -146,6 +171,10 @@ export function caTaxMovements(
       const movement = movements.get(definitionId) ?? emptyMovement();
       if (entry.sale) {
         movement.saleCents += tax.credit - tax.debit;
+        if (!entry.invoiced && !entry.purchase) {
+          movement.unInvoicedTaxCents += tax.credit - tax.debit;
+          movement.unInvoicedTaxableCents += entry.netSaleCents;
+        }
       } else if (entry.purchase) {
         movement.purchaseCents += tax.debit - tax.credit;
       } else {
@@ -290,6 +319,11 @@ export function caReturns(
   definitions: CaTaxDefinition[],
   documents: Map<string, CaDocumentFigures> = new Map(),
   currency = "CAD",
+  /**
+   * The rates this business has ever used: charged on a document, posted
+   * to, or made its default. Left out, every rate counts.
+   */
+  inUse?: Set<string>,
 ): CaReturns {
   const codes = new Map<string, string>();
   for (const def of definitions) codes.set(caTaxAccountCode(def.id), def.id);
@@ -311,7 +345,17 @@ export function caReturns(
 
   const lineFor = (def: CaTaxDefinition): CaReturnLine => {
     const movement = movements.get(def.id) ?? emptyMovement();
-    const doc = documents.get(def.id) ?? { taxCents: 0, taxableCents: 0 };
+    /*
+     * The invoices' frozen bands, plus every sale that raised no invoice. A
+     * till sale's tax was in the collected figure and its base was in neither
+     * column, so a business with a till saw the two disagree on every return
+     * and a note calling that a sign of hand posting. Found 7 December 2026.
+     */
+    const invoiced = documents.get(def.id) ?? { taxCents: 0, taxableCents: 0 };
+    const doc = {
+      taxCents: invoiced.taxCents + movement.unInvoicedTaxCents,
+      taxableCents: invoiced.taxableCents + movement.unInvoicedTaxableCents,
+    };
     if (!def.recoverable) {
       /*
        * PST: collected on sales, adjusted by anything posted by hand. A
@@ -346,6 +390,16 @@ export function caReturns(
   const byKind = new Map<CaReturnKind, CaReturnLine[]>();
   for (const def of definitions) {
     const kind = caReturnKind(def);
+    /*
+     * Installing Canada's rates gives every business all of them, so a
+     * Montreal business was shown empty BC, Manitoba and Saskatchewan returns.
+     * A rate earns its place by being used. The federal return is everyone's,
+     * so it stays even when none of its rates has been used yet.
+     */
+    if (inUse && !inUse.has(def.id)) {
+      if (kind === "gst-hst" && !byKind.has(kind)) byKind.set(kind, []);
+      continue;
+    }
     const lines = byKind.get(kind) ?? [];
     lines.push(lineFor(def));
     byKind.set(kind, lines);
@@ -465,6 +519,7 @@ export async function caReturnsFor(
 
   const rows = await ledgerRows(orgId, period);
   const { first, last } = periodDays(period);
+  const inUse = await caRatesInUse(orgId, definitionRows);
 
   /*
    * The document side: every band of Canadian tax on an invoice issued in
@@ -535,5 +590,79 @@ export async function caReturnsFor(
     documents.set(band.definitionId, doc);
   }
 
-  return caReturns(rows, definitionRows, documents, org?.baseCurrency ?? "CAD");
+  return caReturns(
+    rows,
+    definitionRows,
+    documents,
+    org?.baseCurrency ?? "CAD",
+    inUse,
+  );
+}
+
+/**
+ * Which of these rates the business has ever used, in any period: one an
+ * invoice, quote, credit note or bill carried, one whose account has a
+ * posting, or the default. A bill counts because PST paid on one posts to no
+ * tax account, and the province's return still has to show it as nothing
+ * recovered. Ever rather than this period, so a quiet quarter still shows
+ * a return that has to be filed as nil.
+ */
+async function caRatesInUse(
+  orgId: string,
+  definitions: { id: string }[],
+): Promise<Set<string>> {
+  const ids = definitions.map((d) => d.id);
+  const [onDocuments, onBills, defaults, posted] = await Promise.all([
+    db
+      .selectDistinct({ id: schema.documentTaxes.taxDefinitionId })
+      .from(schema.documentTaxes)
+      .where(
+        and(
+          eq(schema.documentTaxes.organizationId, orgId),
+          inArray(schema.documentTaxes.taxDefinitionId, ids),
+        ),
+      ),
+    db
+      .selectDistinct({ id: schema.billLines.taxDefinitionId })
+      .from(schema.billLines)
+      .innerJoin(schema.bills, eq(schema.bills.id, schema.billLines.billId))
+      .where(
+        and(
+          eq(schema.bills.organizationId, orgId),
+          inArray(schema.billLines.taxDefinitionId, ids),
+        ),
+      ),
+    db
+      .select({ id: schema.taxDefinitions.id })
+      .from(schema.taxDefinitions)
+      .where(
+        and(
+          eq(schema.taxDefinitions.organizationId, orgId),
+          eq(schema.taxDefinitions.isDefault, true),
+          inArray(schema.taxDefinitions.id, ids),
+        ),
+      ),
+    db
+      .selectDistinct({ code: schema.accounts.code })
+      .from(schema.accounts)
+      .innerJoin(
+        schema.journalLines,
+        eq(schema.journalLines.accountId, schema.accounts.id),
+      )
+      .where(
+        and(
+          eq(schema.accounts.organizationId, orgId),
+          like(schema.accounts.code, "2200-%"),
+        ),
+      ),
+  ]);
+  const used = new Set<string>();
+  for (const row of [...onDocuments, ...onBills, ...defaults]) {
+    if (row.id) used.add(row.id);
+  }
+  const postedCodes = new Set(posted.map((p) => p.code));
+  for (const def of definitions) {
+    if (postedCodes.has(caTaxAccountCode(def.id))) used.add(def.id);
+  }
+  return used;
 }

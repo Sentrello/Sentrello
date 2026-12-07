@@ -52,6 +52,7 @@ import { nextDocumentNumber } from "@sentrello/db/numbering";
 import { canTakeCards } from "@sentrello/db/payments";
 import {
   businessIdentity,
+  buyerFor,
   contactByPortalToken,
   deadLinkPage,
   ensurePortalToken,
@@ -2597,9 +2598,12 @@ export default defineModule({
             address: org ? printedAddress(org) : null,
             taxId: org?.taxId,
             taxIdLabel: org?.taxIdLabel,
+            qstNumber: org?.qstNumber,
+            countryCode: org?.countryCode,
             paymentInstructions: org?.paymentInstructions,
           },
           customerName: contact.name,
+          buyer: await buyerFor(contact.organizationId, contact.id),
           // What they owe nothing in, when they owe nothing.
           baseCurrency: org?.baseCurrency,
           // The seller's own way of writing a number, from the country on

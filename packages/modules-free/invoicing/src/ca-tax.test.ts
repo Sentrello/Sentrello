@@ -289,10 +289,9 @@ test("a GST-only sale posts to GST's own account and lands on the federal return
   expect(out.gstHst?.line101SalesCents).toBe(100_000);
   expect(out.gstHst?.line105CollectedCents).toBe(5_000);
   expect(out.gstHst?.line109NetTaxCents).toBe(5_000);
-  expect(out.qst?.line205CollectedCents).toBe(0);
-  expect(out.pst.find((p) => p.jurisdiction === "CA-BC")?.collectedCents).toBe(
-    0,
-  );
+  // QST and BC's PST were never charged, so their returns are not offered.
+  expect(out.qst).toBeNull();
+  expect(out.pst.find((p) => p.jurisdiction === "CA-BC")).toBeUndefined();
 });
 
 test("a GST+PST sale files to two governments: the CRA's figure and BC's never share a line", async () => {

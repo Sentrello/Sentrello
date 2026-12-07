@@ -25,7 +25,8 @@ test("a real invoice message reads as words", () => {
   const text = plainText(html);
   expect(text).toContain("INV-0007");
   expect(text).toContain("$1,250.00");
-  expect(text).toContain("25 Oct 2026");
+  // Month first, as an American business's own invoice writes it.
+  expect(text).toContain("Oct 25, 2026");
   // The link is the point of the message; as bare words it is a dead end.
   expect(text).toContain("https://example.test/share/invoice/abc");
   expect(text).not.toContain("<");

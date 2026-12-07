@@ -269,3 +269,72 @@ test("the lines the ledger cannot know are explicit zeros, not missing boxes", (
   expect(out.gstHst?.line205RealPropertyCents).toBe(0);
   expect(out.gstHst?.line405SelfAssessedCents).toBe(0);
 });
+
+test("a till sale counts on the documents side, base and tax, beside an invoice", () => {
+  // A $100 counter sale in Montreal: GST $5, QST $9.98. The till raises no
+  // invoice, so the entry is its document; an invoice for $3.00 carries
+  // its own frozen bands.
+  const out = caReturns(
+    [
+      row({ entryId: "till", source: "shop-order:1", creditCents: 10_000 }),
+      taxRow(gst, {
+        entryId: "till",
+        source: "shop-order:1",
+        creditCents: 500,
+      }),
+      taxRow(qst, {
+        entryId: "till",
+        source: "shop-order:1",
+        creditCents: 998,
+      }),
+      row({ entryId: "inv", source: "invoice:1", creditCents: 300 }),
+      taxRow(gst, { entryId: "inv", source: "invoice:1", creditCents: 15 }),
+      taxRow(qst, { entryId: "inv", source: "invoice:1", creditCents: 30 }),
+    ],
+    [gst, qst],
+    new Map([
+      [gst.id, { taxCents: 15, taxableCents: 300 }],
+      [qst.id, { taxCents: 30, taxableCents: 300 }],
+    ]),
+  );
+  const g = out.gstHst?.taxes[0];
+  const q = out.qst?.taxes[0];
+  expect(g?.documentTaxableCents).toBe(10_300);
+  expect(g?.documentTaxCents).toBe(g?.collectedCents);
+  expect(q?.documentTaxableCents).toBe(10_300);
+  expect(q?.documentTaxCents).toBe(q?.collectedCents);
+  expect(out.gstHst?.line101SalesCents).toBe(10_300);
+  expect(out.qst?.line201SalesCents).toBe(10_300);
+});
+
+test("a hand posting still shows as a difference from the documents", () => {
+  const out = caReturns(
+    [taxRow(gst, { entryId: "m", source: "manual:1", creditCents: 700 })],
+    [gst],
+  );
+  expect(out.gstHst?.taxes[0]?.collectedCents).toBe(700);
+  expect(out.gstHst?.taxes[0]?.documentTaxCents).toBe(0);
+});
+
+test("a province's return appears only when its rate has been used", () => {
+  // Installing Canada's rates gives a Montreal business BC's PST too.
+  const out = caReturns(
+    [
+      row({ entryId: "s1", creditCents: 10_000 }),
+      taxRow(gst, { entryId: "s1", creditCents: 500 }),
+      taxRow(qst, { entryId: "s1", creditCents: 998 }),
+    ],
+    [gst, hst, qst, pst],
+    new Map(),
+    "CAD",
+    new Set([gst.id, qst.id]),
+  );
+  expect(out.pst).toHaveLength(0);
+  expect(out.qst?.taxes).toHaveLength(1);
+  expect(out.gstHst?.taxes.map((t) => t.name)).toEqual(["GST 5%"]);
+
+  // The federal return is everyone's, even before its first sale.
+  const quiet = caReturns([], [gst, qst], new Map(), "CAD", new Set());
+  expect(quiet.qst).toBeNull();
+  expect(quiet.gstHst?.taxes).toEqual([]);
+});

@@ -18,3 +18,13 @@ test("every preset rate has a category the e-invoice standard accepts", () => {
     }
   }
 });
+
+test("Nova Scotia's HST is 14%, as it has been since 1 April 2025", () => {
+  const ns = TAX_PRESETS.ca.filter((p) => p.jurisdiction === "CA-NS");
+  expect(ns.map((p) => p.ratePpm)).toEqual([140_000]);
+  for (const province of ["CA-NB", "CA-NL", "CA-PE"]) {
+    expect(
+      TAX_PRESETS.ca.find((p) => p.jurisdiction === province)?.ratePpm,
+    ).toBe(150_000);
+  }
+});

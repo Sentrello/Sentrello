@@ -183,3 +183,48 @@ test("a share link and a portal link name this instance, whatever Host the reque
     } else process.env.SENTRELLO_BASE_URL = before;
   }
 });
+
+test("a Quebec invoice names the buyer's company and address, and both of the seller's numbers", async () => {
+  const [company] = await db
+    .insert(schema.companies)
+    .values({
+      organizationId: orgId,
+      name: "Charcuterie Côté inc.",
+      address: "1200 rue Sainte-Catherine O",
+      city: "Montréal",
+      state: "QC",
+      postcode: "H3B 1K9",
+      country: "CA",
+    })
+    .returning();
+  const [buyer] = await db
+    .insert(schema.contacts)
+    .values({
+      organizationId: orgId,
+      name: "François Côté",
+      companyId: company?.id,
+    })
+    .returning();
+  await db
+    .update(schema.organizations)
+    .set({
+      countryCode: "CA",
+      taxId: "123456789RT0001",
+      taxIdLabel: null,
+      qstNumber: "1234567890TQ0001",
+    })
+    .where(eq(schema.organizations.id, orgId));
+
+  const invoice = await invoiceWith({ contactId: buyer?.id });
+  await app.request(`http://localhost/api/invoices/${invoice.id}/send`, {
+    method: "POST",
+    headers,
+    body: "{}",
+  });
+  const page = await sharedPage(invoice.id);
+  expect(page).toContain("For François Côté<br>Charcuterie Côté inc.");
+  expect(page).toContain("1200 rue Sainte-Catherine O");
+  expect(page).toContain("Montréal QC H3B 1K9");
+  expect(page).toContain("GST/HST: 123456789RT0001");
+  expect(page).toContain("QST: 1234567890TQ0001");
+});

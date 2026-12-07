@@ -1648,6 +1648,9 @@ export async function ownedContact(
 export interface LedgerRow {
   /** Which entry the line belongs to — the unit a cash-basis read reasons in. */
   entryId: string;
+  /** The entry's ledger source — "invoice:<id>", "shop-order:<id>". Optional
+   * so a row built by hand in a test still reads as before. */
+  source?: string | null;
   /** Which part of the business the line was for, if any. */
   classId: string | null;
   locationId: string | null;
@@ -1675,6 +1678,7 @@ export async function ledgerRows(
   return db
     .select({
       entryId: schema.journalEntries.id,
+      source: schema.journalEntries.source,
       classId: schema.journalLines.classId,
       locationId: schema.journalLines.locationId,
       accountId: schema.accounts.id,
