@@ -53,14 +53,15 @@ only for what your account can't do itself.
 ## Install it
 
 ```bash title="on your server"
-V=2.0.0-rc.6
+V=2.0.0
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh | bash
 ```
 
 Every release carries its own `install.sh`, and that copy installs the
-release it came from, so the version in the address is the one you get. 2.0
-is in release candidates for now, and GitHub's "latest" link skips those,
-which is why the command names one.
+release it came from, so the version in the address is the one you get.
+Naming it means the command you ran today installs the same thing tomorrow.
+`releases/latest/download/install.sh` works too, and always gets the newest
+release.
 
 Before it pulls or writes anything, the installer checks that the version is
 a published release, the same way `sentrello update` does. If it isn't, or
@@ -79,12 +80,12 @@ to answer:
 
 | Variable | What it sets | Left out |
 |---|---|---|
-| `SENTRELLO_VERSION` | The release to install, such as `2.0.0-rc.6` | The release the installer came from |
+| `SENTRELLO_VERSION` | The release to install, such as `2.0.0` | The release the installer came from |
 | `SENTRELLO_DOMAIN` | The domain the instance answers on, such as `books.example.com`, without `https://` | Asked. With no terminal, the server's own hostname |
 | `SENTRELLO_ADMIN_EMAIL` | The administrator's email address | Asked. With no terminal, the install stops and names this variable |
 
 ```bash title="with nobody at the keyboard"
-V=2.0.0-rc.6
+V=2.0.0
 curl -fsSL https://github.com/Sentrello/Sentrello/releases/download/v$V/install.sh \
   | SENTRELLO_DOMAIN=books.example.com \
     SENTRELLO_ADMIN_EMAIL=you@example.com bash
