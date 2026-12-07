@@ -478,3 +478,121 @@ test("an invoice bills exactly what the hours recorded, to the cent", async () =
     .where(eq(schema.invoices.id, invoice.id));
   expect(written?.subtotalCents).toBe(6038);
 });
+
+/**
+ * Hours logged before a rate existed. They were priced at nothing and frozen,
+ * so a rate dated earlier and added later never reached them: three hours at
+ * nothing and one at 65 were invoiced as "4 hour × 16.25", and the customer
+ * read a quarter of the real rate.
+ */
+test("hours logged before their rate are billed at that rate once it is set", async () => {
+  const key = `NR${suffix.slice(0, 3)}`.toUpperCase();
+  const [contact] = await db
+    .insert(schema.contacts)
+    .values({ organizationId: orgId, name: `Moreau ${key}` })
+    .returning();
+  if (!contact) throw new Error("no contact");
+  const { project: p } = await json<{ project: { id: string } }>(
+    await post("/api/projects", { name: `Job ${key}`, key }),
+  );
+  await req(`/api/projects/${p.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ contactId: contact.id }),
+  });
+
+  // Before any rate covers the day: logged, flagged as unpriced, and the job
+  // refuses to be invoiced rather than bill the hours at nothing.
+  const first = await post("/api/projects/time", {
+    projectId: p.id,
+    minutes: 180,
+    spentOn: "2025-12-02",
+    billable: true,
+  });
+  expect(first.status).toBe(201);
+  expect((await json<{ unpriced: boolean }>(first)).unpriced).toBe(true);
+  const refused = await post(`/api/projects/${p.id}/invoice`, {});
+  expect(refused.status).toBe(400);
+  expect((await json<{ error: string }>(refused)).error).toContain(
+    "no hourly rate",
+  );
+
+  await post("/api/projects/settings/rates", {
+    userId,
+    validFrom: "2025-12-01",
+    costCents: 3000,
+    chargeCents: 6500,
+  });
+  await post("/api/projects/time", {
+    projectId: p.id,
+    minutes: 60,
+    spentOn: "2025-12-03",
+    billable: true,
+  });
+
+  // The early hours were priced the moment the rate was added.
+  const billable = await json<{ totalCents: number }>(
+    await req(`/api/projects/${p.id}/billable`),
+  );
+  expect(billable.totalCents).toBe(26_000);
+
+  const raised = await post(`/api/projects/${p.id}/invoice`, {});
+  expect(raised.status).toBe(201);
+  const { invoice } = await json<{ invoice: { id: string } }>(raised);
+  const [line] = await db
+    .select()
+    .from(schema.invoiceLines)
+    .where(eq(schema.invoiceLines.invoiceId, invoice.id));
+  expect(line?.quantityMilli).toBe(4000);
+  expect(line?.unit).toBe("hour");
+  expect(line?.unitPriceCents).toBe(6500);
+});
+
+/**
+ * Two rates that average to a whole number are still two rates. One hour at
+ * 50 and one at 70 divided out as two hours at 60, and the line said so.
+ */
+test("a line of hours at different rates does not print an average rate", async () => {
+  const key = `BL${suffix.slice(0, 3)}`.toUpperCase();
+  const [contact] = await db
+    .insert(schema.contacts)
+    .values({ organizationId: orgId, name: `Lindqvist ${key}` })
+    .returning();
+  if (!contact) throw new Error("no contact");
+  const { project: p } = await json<{ project: { id: string } }>(
+    await post("/api/projects", { name: `Job ${key}`, key }),
+  );
+  await req(`/api/projects/${p.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ contactId: contact.id }),
+  });
+  for (const [validFrom, chargeCents] of [
+    ["2024-05-01", 5000],
+    ["2024-06-01", 7000],
+  ] as const) {
+    await post("/api/projects/settings/rates", {
+      userId,
+      validFrom,
+      costCents: 2000,
+      chargeCents,
+    });
+  }
+  for (const spentOn of ["2024-05-15", "2024-06-15"]) {
+    await post("/api/projects/time", {
+      projectId: p.id,
+      minutes: 60,
+      spentOn,
+      billable: true,
+    });
+  }
+
+  const raised = await post(`/api/projects/${p.id}/invoice`, {});
+  expect(raised.status).toBe(201);
+  const { invoice } = await json<{ invoice: { id: string } }>(raised);
+  const [line] = await db
+    .select()
+    .from(schema.invoiceLines)
+    .where(eq(schema.invoiceLines.invoiceId, invoice.id));
+  expect(line?.unit).not.toBe("hour");
+  expect(line?.unitPriceCents).toBe(12_000);
+  expect(line?.description).toContain("2.0 hours");
+});

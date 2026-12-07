@@ -14,8 +14,9 @@ import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { type Calendar, DEFAULT_CALENDAR } from "./calendar";
 import { asDayOrNothing, asStoredWhole, refuseUnwritable } from "./helpers";
+import { priceMinutes, unbilledHour } from "./money";
 import { ownedMember, ownedProject } from "./projects";
-import { hourlyRate, taskStatus, workingDays } from "./schema";
+import { hourlyRate, taskStatus, timeEntry, workingDays } from "./schema";
 
 /**
  * The columns a new project starts with.
@@ -68,7 +69,14 @@ export async function rateFor(
     .select()
     .from(hourlyRate)
     .where(eq(hourlyRate.organizationId, orgId));
+  return rateIn(rows, userId, on);
+}
 
+function rateIn(
+  rows: (typeof hourlyRate.$inferSelect)[],
+  userId: string,
+  on: string,
+): { costCents: number; chargeCents: number } {
   const applicable = (id: string) =>
     rows
       .filter((r) => r.userId === id && r.validFrom <= on)
@@ -82,6 +90,61 @@ export async function rateFor(
     costCents: rate?.costCents ?? 0,
     chargeCents: rate?.chargeCents ?? 0,
   };
+}
+
+/**
+ * Hours logged before anybody had a rate for them, priced now that one exists.
+ *
+ * Logging an hour prices it at nought when there is no rate in force on its
+ * day, because a timesheet must never be refused for an empty rate card. That
+ * price was frozen like any other, so a rate dated earlier and added later
+ * never reached those hours: three were billed at nothing, and the invoice
+ * averaged them in with the priced one and printed a quarter of the real rate.
+ *
+ * Only unbilled hours that carry nothing at all are touched. An hour with a
+ * price kept it on purpose (a rate rise must not rewrite last month), and an
+ * hour on a live invoice is what the customer was sent.
+ */
+export async function priceUnpricedHours(orgId: string, projectId?: string) {
+  const unpriced = await db
+    .select()
+    .from(timeEntry)
+    .where(
+      and(
+        eq(timeEntry.organizationId, orgId),
+        projectId ? eq(timeEntry.projectId, projectId) : undefined,
+        sql`coalesce(${timeEntry.costCents}, 0) = 0`,
+        sql`coalesce(${timeEntry.chargeCents}, 0) = 0`,
+        unbilledHour,
+      ),
+    );
+  if (!unpriced.length) return;
+  const rows = await db
+    .select()
+    .from(hourlyRate)
+    .where(eq(hourlyRate.organizationId, orgId));
+  for (const entry of unpriced) {
+    const rate = rateIn(rows, entry.userId, entry.spentOn);
+    const costCents = priceMinutes(rate.costCents, entry.minutes);
+    const chargeCents = entry.billable
+      ? priceMinutes(rate.chargeCents, entry.minutes)
+      : 0;
+    if (!costCents && !chargeCents) continue;
+    // Asked again by the write, so an hour invoiced or edited since the read
+    // above keeps what it has.
+    await db
+      .update(timeEntry)
+      .set({ costCents, chargeCents, updatedAt: new Date() })
+      .where(
+        and(
+          eq(timeEntry.id, entry.id),
+          eq(timeEntry.organizationId, orgId),
+          sql`coalesce(${timeEntry.costCents}, 0) = 0`,
+          sql`coalesce(${timeEntry.chargeCents}, 0) = 0`,
+          unbilledHour,
+        ),
+      );
+  }
 }
 
 export function registerCalendarSettings(ctx: ModuleContext) {
@@ -271,6 +334,7 @@ export function registerCalendarSettings(ctx: ModuleContext) {
           set: { costCents, chargeCents },
         })
         .returning();
+      await priceUnpricedHours(orgId);
       return c.json({ rate: row }, 201);
     },
   );

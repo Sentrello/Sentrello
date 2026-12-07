@@ -360,9 +360,14 @@ export function InvoiceDetail() {
                 <td className="money">
                   {quantity(line.quantityMilli)}
                   {line.unit && line.unit !== "piece" ? (
-                    <span className="ml-1 text-xs" style={muted}>
-                      {line.unit}
-                    </span>
+                    // The space is read aloud and copied; the margin alone
+                    // made "4hour".
+                    <>
+                      {" "}
+                      <span className="text-xs" style={muted}>
+                        {line.unit}
+                      </span>
+                    </>
                   ) : null}
                 </td>
                 <td className="money">{formatMoney(line.unitPriceCents)}</td>
