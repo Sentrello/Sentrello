@@ -226,7 +226,7 @@ export function registerInboundEmail(ctx: ModuleContext) {
   ctx.app.get(
     "/api/crm/inbound",
     requireSession(),
-    requirePermission({ crm: ["update"] }),
+    requirePermission({ crm: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [row] = await db
@@ -251,7 +251,7 @@ export function registerInboundEmail(ctx: ModuleContext) {
   ctx.app.post(
     "/api/crm/inbound",
     requireSession(),
-    requirePermission({ crm: ["update"] }),
+    requirePermission({ crm: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {
@@ -289,7 +289,7 @@ export function registerInboundEmail(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/crm/inbound",
     requireSession(),
-    requirePermission({ crm: ["update"] }),
+    requirePermission({ crm: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await db

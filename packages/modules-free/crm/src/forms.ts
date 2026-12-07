@@ -711,7 +711,8 @@ export function registerForms(ctx: ModuleContext) {
   ctx.app.post(
     "/api/forms/defaults",
     requireSession(),
-    requirePermission({ settings: ["update"] }),
+    // The same as "New form", since all it does is make two of them.
+    requirePermission({ crm: ["create"] }),
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
 

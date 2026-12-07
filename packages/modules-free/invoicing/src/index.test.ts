@@ -5359,6 +5359,46 @@ test("a list sent as a rate on an edit is refused, not multiplied", async () => 
   ).toBe(80_000);
 });
 
+// "Make it the default" sends the flag alone, and was refused as a request
+// with nothing in it to change.
+test("a rate can be made the default, and then is the only one", async () => {
+  const make = async (name: string, isDefault: boolean) => {
+    const res = await app.request("http://localhost/api/invoicing/taxes", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ name, ratePpm: 50_000, isDefault }),
+    });
+    return ((await res.json()) as { tax: { id: string } }).tax.id;
+  };
+  const first = await make("Default before", true);
+  const second = await make("Default after", false);
+  const patch = (id: string, isDefault: boolean) =>
+    app.request(`http://localhost/api/invoicing/taxes/${id}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ isDefault }),
+    });
+
+  expect((await patch(second, true)).status).toBe(200);
+  const defaults = async () =>
+    (
+      await db
+        .select({ id: schema.taxDefinitions.id })
+        .from(schema.taxDefinitions)
+        .where(
+          and(
+            eq(schema.taxDefinitions.organizationId, orgId),
+            eq(schema.taxDefinitions.isDefault, true),
+          ),
+        )
+    ).map((r) => r.id);
+  expect(await defaults()).toEqual([second]);
+  expect(await defaults()).not.toContain(first);
+
+  expect((await patch(second, false)).status).toBe(200);
+  expect(await defaults()).toEqual([]);
+});
+
 test("a definition saved before the finer unit invoices exactly as it did", async () => {
   // A pre-migration row: rate_bp alone, rate_ppm null — makeTax writes it the
   // way the old code did. The invoice it produces must total to the same cent

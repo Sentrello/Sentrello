@@ -341,7 +341,7 @@ export function registerCrmSettings(ctx: ModuleContext) {
   ctx.app.put(
     "/api/crm/settings",
     requireSession(),
-    requirePermission({ crm: ["update"] }),
+    requirePermission({ crm: ["update"], settings: ["update"] }),
     async (c) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = await c.req.json().catch(() => ({}));

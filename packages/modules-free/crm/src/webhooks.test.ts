@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { auth } from "@sentrello/auth";
-import { signUpAsOwner } from "@sentrello/auth/testing";
+import { memberWith, signUpAsOwner } from "@sentrello/auth/testing";
 import { db, schema } from "@sentrello/db";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import type { SentrelloEnv } from "@sentrello/module-sdk";
@@ -16,6 +16,7 @@ process.env.SENTRELLO_SECRET_KEY ||= "a-test-instance-key";
 
 const suffix = crypto.randomUUID().slice(0, 8);
 const email = `crm-webhooks-${suffix}@example.test`;
+const staffEmail = `crm-webhooks-staff-${suffix}@example.test`;
 const app = new Hono<SentrelloEnv>();
 
 let orgId: string;
@@ -83,15 +84,74 @@ afterAll(async () => {
   await db
     .delete(schema.organizations)
     .where(eq(schema.organizations.id, orgId));
-  const [u] = await db
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.email, email));
-  if (u) {
-    await db.delete(schema.session).where(eq(schema.session.userId, u.id));
-    await db.delete(schema.account).where(eq(schema.account.userId, u.id));
-    await db.delete(schema.user).where(eq(schema.user.id, u.id));
+  for (const address of [email, staffEmail]) {
+    const [u] = await db
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.email, address));
+    if (u) {
+      await db.delete(schema.session).where(eq(schema.session.userId, u.id));
+      await db.delete(schema.account).where(eq(schema.account.userId, u.id));
+      await db.delete(schema.user).where(eq(schema.user.id, u.id));
+    }
   }
+});
+
+/**
+ * Where the CRM's records go is an administrator's decision.
+ *
+ * A webhook sends every contact, company and deal change to an outside
+ * address, and the capture URL lets one write notes onto contacts. All of it
+ * asked only `crm: update`, which a member holds to edit a contact.
+ */
+test("someone who edits contacts cannot send them elsewhere", async () => {
+  const staff = await memberWith({
+    organizationId: orgId,
+    ownerHeaders: headers,
+    permission: { crm: ["read", "create", "update"] },
+    email: staffEmail,
+  });
+  const settings = await (
+    await app.request("http://localhost/api/crm/settings", { headers })
+  ).json();
+  const ask = (h: Headers, method: string, path: string, body?: unknown) =>
+    app.request(`http://localhost${path}`, {
+      method,
+      headers: h,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const hook = { url: "https://93.184.216.34/staff", entities: ["contact"] };
+
+  expect(
+    (await ask(staff.headers, "PUT", "/api/crm/settings", settings)).status,
+  ).toBe(403);
+  expect(
+    (await ask(staff.headers, "POST", "/api/crm/webhooks", hook)).status,
+  ).toBe(403);
+  expect((await ask(staff.headers, "GET", "/api/crm/inbound")).status).toBe(
+    403,
+  );
+  expect(
+    (await ask(staff.headers, "POST", "/api/crm/inbound", {})).status,
+  ).toBe(403);
+  expect((await ask(staff.headers, "DELETE", "/api/crm/inbound")).status).toBe(
+    403,
+  );
+
+  // The owner still can, and the member still cannot take the owner's away.
+  expect(
+    (await ask(headers, "PUT", "/api/crm/settings", settings)).status,
+  ).toBe(200);
+  const made = await ask(headers, "POST", "/api/crm/webhooks", hook);
+  expect(made.status).toBe(201);
+  const { webhook } = (await made.json()) as { webhook: { id: string } };
+  expect(
+    (await ask(staff.headers, "DELETE", `/api/crm/webhooks/${webhook.id}`))
+      .status,
+  ).toBe(403);
+  expect(
+    (await ask(headers, "DELETE", `/api/crm/webhooks/${webhook.id}`)).status,
+  ).toBe(200);
 });
 
 test("an endpoint inside our own network is refused at the door", async () => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { auth } from "@sentrello/auth";
-import { signUpAsOwner } from "@sentrello/auth/testing";
+import { memberWith, signUpAsOwner } from "@sentrello/auth/testing";
 import { and, db, desc, eq, inArray, isNull, schema, sql } from "@sentrello/db";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import {
@@ -13,6 +13,7 @@ import crm from "./index";
 
 const suffix = crypto.randomUUID().slice(0, 8);
 const email = `forms-${suffix}@example.test`;
+const memberEmail = `forms-member-${suffix}@example.test`;
 // Forms is part of the CRM now, so its tests run against the CRM module —
 // which is also the honest test of the fold-in: if the routes did not come
 // across, every one of these fails.
@@ -105,14 +106,16 @@ afterAll(async () => {
   await db
     .delete(schema.organizations)
     .where(eq(schema.organizations.id, orgId));
-  const [u] = await db
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.email, email));
-  if (u) {
-    await db.delete(schema.session).where(eq(schema.session.userId, u.id));
-    await db.delete(schema.account).where(eq(schema.account.userId, u.id));
-    await db.delete(schema.user).where(eq(schema.user.id, u.id));
+  for (const address of [email, memberEmail]) {
+    const [u] = await db
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.email, address));
+    if (u) {
+      await db.delete(schema.session).where(eq(schema.session.userId, u.id));
+      await db.delete(schema.account).where(eq(schema.account.userId, u.id));
+      await db.delete(schema.user).where(eq(schema.user.id, u.id));
+    }
   }
 });
 
@@ -707,6 +710,22 @@ test("the standard forms can be created, and not twice", async () => {
   });
   const second = (await again.json()) as { created: string[] };
   expect(second.created).toEqual([]);
+});
+
+// The starter asked to change settings while "New form" asked to create in
+// the CRM, so a member who could make a form was refused the two ready-made.
+test("anyone who may make a form may make the standard ones", async () => {
+  const member = await memberWith({
+    organizationId: orgId,
+    ownerHeaders: headers,
+    permission: { crm: ["read", "create"] },
+    email: memberEmail,
+  });
+  const res = await app.request("http://localhost/api/forms/defaults", {
+    method: "POST",
+    headers: member.headers,
+  });
+  expect(res.status).toBe(200);
 });
 
 /**
