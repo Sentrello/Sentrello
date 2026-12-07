@@ -31,15 +31,19 @@ const pgTable = schedulingSchema.table;
 /**
  * Per-instance scheduling configuration.
  *
- * The timezone lives here rather than being inferred from the server: a
- * business in Denver on a droplet in Frankfurt still opens at nine Denver time,
- * and inferring it from the host is how bookings end up at 3am.
+ * The timezone is never inferred from the server: a business in Denver on a
+ * machine in Frankfurt still opens at nine Denver time.
  */
 export const schedulingSettings = pgTable("scheduling_settings", {
   organizationId: text("organization_id")
     .primaryKey()
     .references(() => organizations.id, { onDelete: "cascade" }),
-  timeZone: text("time_zone").notNull().default("UTC"),
+  /**
+   * IANA, or null to follow the business's own zone, read from the
+   * organization each time it is needed. It defaulted to "UTC", which put a
+   * Denver business's nine o'clock at two in the morning.
+   */
+  timeZone: text("time_zone"),
   /** minimum notice before a customer may book */
   leadTimeMinutes: integer("lead_time_minutes").notNull().default(120),
   /** how far ahead the public page will offer */

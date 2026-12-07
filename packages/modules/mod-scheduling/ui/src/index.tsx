@@ -201,7 +201,12 @@ interface CalendarFeed {
 }
 
 interface Settings {
+  /** The zone Booking works in, resolved by the server. */
   timeZone: string;
+  /** Booking's own zone, or null when it follows the business's. */
+  ownTimeZone: string | null;
+  /** The business's zone, UTC when it has not set one. */
+  businessTimeZone: string;
   leadTimeMinutes: number;
   horizonDays: number;
   reminderHoursBefore: number;
@@ -225,9 +230,29 @@ const DIARY_TABS = [
   { id: "cancelled", label: "Canceled" },
 ] as const;
 
+/**
+ * A booking's day and time, in the zone Booking keeps its hours in.
+ *
+ * The list showed the day alone, so a morning with four bookings read as four
+ * identical rows. The month is spelled out, so no reader mistakes the order.
+ */
+function dayAndTime(value: string, zone: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: zone,
+  }).format(new Date(value));
+}
+
 function Bookings() {
   const qc = useQueryClient();
   const [openHistory, setOpenHistory] = useState<string | null>(null);
+  // For the zone the times in the list are read in.
+  const settings = useQuery({
+    queryKey: ["scheduling", "settings"],
+    queryFn: () => api<{ settings: Settings }>("/api/scheduling/settings"),
+  });
+  const zone = settings.data?.settings.timeZone;
 
   /**
    * The shared list machinery, the same one every converted list uses.
@@ -388,7 +413,9 @@ function Bookings() {
         >
           {rows.map((b) => (
             <Row key={b.id}>
-              <td className="py-2">{formatDate(b.startsAt)}</td>
+              <td className="py-2">
+                {zone ? dayAndTime(b.startsAt, zone) : formatDate(b.startsAt)}
+              </td>
               {columns.shown("service") ? (
                 <td>{serviceName(b.serviceId)}</td>
               ) : null}
@@ -582,18 +609,23 @@ function Bookings() {
                       </Button>
                     </>
                   ) : null}
+                  {/* Asked first, as Decline is: one click emailed the
+                      customer and gave the hour away, with no way back. */}
                   {b.status === "confirmed" ? (
-                    <Button
+                    <ConfirmButton
                       needs={{ scheduling: ["update"] }}
                       variant="secondary"
+                      title="Cancel this booking"
+                      message="The time goes back on the booking page and the customer is emailed to say it is cancelled."
+                      confirmLabel="Cancel it"
+                      label={`Cancel ${b.customerName}'s booking`}
                       disabled={setStatus.isPending}
-                      onClick={() =>
+                      onConfirm={() =>
                         setStatus.mutate({ id: b.id, status: "cancelled" })
                       }
-                      aria-label={`Cancel ${b.customerName}'s booking`}
                     >
                       Cancel
-                    </Button>
+                    </ConfirmButton>
                   ) : null}
                 </div>
               </td>
@@ -1936,8 +1968,10 @@ function Hours() {
               {save.isPending ? "Saving…" : "Save hours"}
             </Button>
             <span className="text-xs" style={muted}>
-              Times are in {settings.data?.settings.timeZone ?? "UTC"}, the
-              business's own timezone.
+              Times are in {settings.data?.settings.timeZone ?? "UTC"}
+              {settings.data?.settings.ownTimeZone
+                ? ", set for Booking under Settings."
+                : ", the business's own timezone."}
             </span>
           </Toolbar>
         </Writable>
@@ -3060,14 +3094,20 @@ function SettingsPanel() {
           <div className="grid gap-(--gap-toolbar) sm:grid-cols-2">
             <Field
               label="Timezone"
-              hint="Opening hours are wall-clock times here, wherever the server is."
+              hint="Opening hours are wall-clock times in this zone. Leave it empty to use the business's own."
             >
+              {/* The box holds Booking's own zone only; empty follows the
+                  business, whose zone is shown so the default is visible. */}
               <Input
-                value={current.timeZone ?? ""}
+                value={
+                  patch.timeZone !== undefined
+                    ? patch.timeZone
+                    : (current.ownTimeZone ?? "")
+                }
                 onChange={(e) =>
                   setPatch({ ...patch, timeZone: e.target.value })
                 }
-                placeholder="America/Denver"
+                placeholder={`The business's: ${current.businessTimeZone ?? "UTC"}`}
               />
             </Field>
             <Field label="Notify this address of new bookings">

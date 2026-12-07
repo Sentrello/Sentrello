@@ -148,6 +148,13 @@
       "when": 1791789594446,
       "tag": "0020_a_contacts_bookings_by_index",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796630998842,
+      "tag": "0021_a_booking_follows_the_business_zone",
+      "breakpoints": true
     }
   ]
 }

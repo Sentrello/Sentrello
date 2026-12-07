@@ -609,15 +609,16 @@ export default defineModule({
         const body = await c.req.json().catch(() => ({}));
 
         /*
-         * An emptied box is "no zone set", which is UTC — never an empty
-         * string. One was stored as "" because the check above skipped
-         * anything falsy, and every booking page then threw building a date
-         * formatter for a zone called nothing.
+         * An emptied box is "no zone of its own": Booking follows the
+         * business's zone. Stored as null, never an empty string — one was
+         * stored as "" because the check above skipped anything falsy, and
+         * every booking page then threw building a date formatter for a zone
+         * called nothing.
          */
         const zone =
           body.timeZone === undefined || body.timeZone === null
             ? undefined
-            : asText(body.timeZone, "timeZone").trim() || "UTC";
+            : asText(body.timeZone, "timeZone").trim() || null;
         if (zone && !isValidTimeZone(zone)) {
           return c.json({ error: `unknown timezone: ${zone}` }, 400);
         }
@@ -701,10 +702,10 @@ export default defineModule({
                 ),
         };
 
-        const [updated] = await db
+        await db
           .update(schedulingSettings)
           .set({
-            timeZone: zone ?? current.timeZone,
+            timeZone: zone === undefined ? current.ownTimeZone : zone,
             leadTimeMinutes: counts.leadTimeMinutes ?? current.leadTimeMinutes,
             horizonDays: counts.horizonDays ?? current.horizonDays,
             allowedOrigins: lists.allowedOrigins,
@@ -720,9 +721,9 @@ export default defineModule({
               counts.reminderHoursBefore ?? current.reminderHoursBefore,
             updatedAt: new Date(),
           })
-          .where(eq(schedulingSettings.organizationId, orgId))
-          .returning();
-        return c.json({ settings: updated });
+          .where(eq(schedulingSettings.organizationId, orgId));
+        // Resolved, as the GET answers, so the screen shows the zone in use.
+        return c.json({ settings: await settingsFor(orgId) });
       },
     );
 
@@ -4464,7 +4465,10 @@ export async function sendBookingReminders(now = new Date()) {
           ...bookingReminderEmail({
             serviceName: service?.name ?? "your appointment",
             startsAt: booking.startsAt,
-            timeZone: settings.timeZone || "UTC",
+            timeZone:
+              settings.timeZone ||
+              (await timezoneFor(settings.organizationId)) ||
+              "UTC",
             locale: mailLocale(await businessCountry(booking.organizationId)),
             customerName: booking.customerName,
           }),
@@ -4631,14 +4635,34 @@ async function businessCountry(orgId: string): Promise<string | null> {
   return org?.countryCode ?? null;
 }
 
+/**
+ * The settings, with the zone Booking works in resolved: its own when
+ * somebody chose one, otherwise the business's, otherwise UTC.
+ *
+ * Resolved when it is read rather than copied in when the row is made. The
+ * row used to start as "UTC", so a business in Denver opened at two in the
+ * morning until somebody found a second timezone box under Booking, and a
+ * business that set its zone later was never followed.
+ */
 async function settingsFor(orgId: string) {
+  const row = await settingsRow(orgId);
+  const businessTimeZone = (await timezoneFor(orgId)) ?? "UTC";
+  return {
+    ...row,
+    // An empty zone was storable once; it meant "not chosen", as null does.
+    ownTimeZone: row.timeZone || null,
+    businessTimeZone,
+    timeZone: row.timeZone || businessTimeZone,
+  };
+}
+
+async function settingsRow(orgId: string) {
   const [existing] = await db
     .select()
     .from(schedulingSettings)
     .where(eq(schedulingSettings.organizationId, orgId))
     .limit(1);
-  // An empty zone was storable once; read it as the UTC it always meant.
-  if (existing) return { ...existing, timeZone: existing.timeZone || "UTC" };
+  if (existing) return existing;
 
   const [created] = await db
     .insert(schedulingSettings)
@@ -4712,7 +4736,7 @@ function addressQuestion(service: Service, settings: Settings) {
 }
 
 type Service = typeof services.$inferSelect;
-type Settings = typeof schedulingSettings.$inferSelect;
+type Settings = Awaited<ReturnType<typeof settingsFor>>;
 
 /**
  * The statuses that occupy an hour.
