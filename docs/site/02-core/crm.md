@@ -190,6 +190,11 @@ changed, give it a webhook. On **CRM → Settings**, under **Webhooks**, add the
 address and tick which records it should hear about. It is told when one is
 created, changed or deleted, with what changed.
 
+Only someone who may change settings can add or remove one. Somebody who edits
+your contacts all day can't quietly send them to an address of their own, and
+the same goes for Capture email below and for the pipeline and fields on this
+screen.
+
 Each call is signed, so the receiver can check it came from you. The signing
 secret is shown once, when you add the webhook; store it then. Lose it and you
 remove the webhook and add it again.

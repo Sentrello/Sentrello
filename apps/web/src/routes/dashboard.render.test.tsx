@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
+import { setGrants } from "../lib/api";
 import { NavigationProvider } from "../lib/navigation";
-import { HealthPanel, moved, WhoOwesPanel } from "./dashboard";
+import { HealthPanel, moved, SettingUp, WhoOwesPanel } from "./dashboard";
 
 /**
  * Whether this instance is on the current release, said on the screen somebody
@@ -244,4 +245,52 @@ test("moving an item stops at the ends rather than losing it", () => {
   expect(moved(three, 2, 3)).toEqual(["a", "b", "c"]);
   // And the original is never changed under the caller.
   expect(three).toEqual(["a", "b", "c"]);
+});
+
+/**
+ * The setup checklist is for whoever sets the business up.
+ *
+ * A member without settings met it on arrival with its only button dimmed and
+ * saying their role did not allow it.
+ */
+test("the setup checklist is shown only to someone who can act on it", () => {
+  (globalThis as { window?: unknown }).window = {
+    location: { pathname: "/", search: "" },
+    history: { pushState() {}, replaceState() {} },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const draw = () => {
+    const qc = new QueryClient();
+    qc.setQueryData(["dashboard", "onboarding"], {
+      guides: [
+        {
+          id: "crm",
+          label: "CRM",
+          remaining: 1,
+          steps: [{ id: "contact", label: "Add a contact", done: false }],
+        },
+      ],
+      hidden: 0,
+    });
+    return renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <NavigationProvider
+          initial={{ moduleId: "dashboard", title: "Dashboard" }}
+        >
+          <SettingUp />
+        </NavigationProvider>
+      </QueryClientProvider>,
+    );
+  };
+  try {
+    setGrants({ dashboard: ["read"], settings: ["read"] }, ["settings"]);
+    expect(draw()).not.toContain("Setting up");
+    setGrants({ dashboard: ["read"], settings: ["read", "update"] }, [
+      "settings",
+    ]);
+    expect(draw()).toContain("Setting up");
+  } finally {
+    setGrants(undefined);
+  }
 });

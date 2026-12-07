@@ -147,7 +147,7 @@ export function Forms() {
             arrive as contacts, and the ones worth chasing become deals.
           </p>
           <Button
-            needs={{ settings: ["update"] }}
+            needs={{ crm: ["create"] }}
             onClick={() => makeDefaults.mutate()}
             disabled={makeDefaults.isPending}
           >

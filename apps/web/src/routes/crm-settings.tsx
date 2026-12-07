@@ -28,6 +28,9 @@ import {
   Toolbar,
 } from "../lib/ui";
 
+/** What the server asks of every change on this screen but a tag's. */
+const CHANGES_SETTINGS = { crm: ["update"], settings: ["update"] };
+
 /**
  * The CRM's own settings: the pipeline, and the labels the business uses.
  *
@@ -494,7 +497,7 @@ export function CrmSettings() {
         <Card>
           <Toolbar>
             <Button
-              needs={{ crm: ["update"] }}
+              needs={CHANGES_SETTINGS}
               onClick={() => save.mutate(pending)}
               disabled={save.isPending}
             >
@@ -663,7 +666,7 @@ export function CrmSettings() {
           not there. */}
       {hasModule("pro-core") ? (
         <CustomFieldEditor
-          needs={{ crm: ["update"] }}
+          needs={CHANGES_SETTINGS}
           subjects={CRM_SUBJECTS}
           fields={fields ?? settings.data.customFields ?? []}
           onChange={setFields}
@@ -686,8 +689,15 @@ export function CrmSettings() {
         </Card>
       ) : null}
 
-      <EmailCapture />
-      <Webhooks />
+      {/* Both send the business's records somewhere, or let somewhere write
+          into them: an administrator's call, and the server refuses anyone
+          else, so they are not offered to anyone else. */}
+      {may("settings", "update") ? (
+        <>
+          <EmailCapture />
+          <Webhooks />
+        </>
+      ) : null}
     </Page>
   );
 }
@@ -786,7 +796,7 @@ function Webhooks() {
               confirmLabel="Remove it"
               label={`Remove the webhook to ${hook.url}`}
               danger
-              needs={{ crm: ["update"] }}
+              needs={CHANGES_SETTINGS}
               onConfirm={() => remove.mutate(hook.id)}
             >
               Remove
@@ -862,7 +872,7 @@ function Webhooks() {
         </Toolbar>
         <Button
           type="submit"
-          needs={{ crm: ["update"] }}
+          needs={CHANGES_SETTINGS}
           disabled={!url.trim() || !entities.length || create.isPending}
         >
           {create.isPending ? "Checking…" : "Add webhook"}
@@ -1026,7 +1036,7 @@ function EmailCapture() {
 
       <Toolbar className="mt-4">
         <Button
-          needs={{ crm: ["update"] }}
+          needs={CHANGES_SETTINGS}
           onClick={() => turnOn.mutate()}
           disabled={turnOn.isPending}
         >
@@ -1035,7 +1045,7 @@ function EmailCapture() {
         {data?.enabled ? (
           <Button
             variant="secondary"
-            needs={{ crm: ["update"] }}
+            needs={CHANGES_SETTINGS}
             onClick={() => turnOff.mutate()}
             disabled={turnOff.isPending}
           >

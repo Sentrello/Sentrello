@@ -3,7 +3,7 @@ import {
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
-import { and, asc, db, eq, schema, sql } from "@sentrello/db";
+import { and, asc, db, eq, ne, schema, sql } from "@sentrello/db";
 import { baseCurrency } from "@sentrello/db/currency";
 import {
   asChoice,
@@ -441,6 +441,23 @@ export function registerCatalogue(ctx: ModuleContext) {
         }
         if (body.active !== undefined)
           patch.active = asFlag(body.active, "active");
+        // "Make it the default" sends only this flag. It was read after the
+        // write and never put in the patch, so that request had nothing to
+        // change and was refused.
+        if (body.isDefault !== undefined) {
+          patch.isDefault = asFlag(body.isDefault, "isDefault");
+          if (patch.isDefault)
+            await tx
+              .update(schema.taxDefinitions)
+              .set({ isDefault: false })
+              .where(
+                and(
+                  eq(schema.taxDefinitions.organizationId, orgId),
+                  eq(schema.taxDefinitions.isDefault, true),
+                  ne(schema.taxDefinitions.id, id),
+                ),
+              );
+        }
 
         const [row] = await tx
           .update(schema.taxDefinitions)
@@ -456,11 +473,7 @@ export function registerCatalogue(ctx: ModuleContext) {
         return row;
       });
       if (written instanceof Response) return written;
-      const row = written;
-
-      if (asFlag(body.isDefault, "isDefault", false))
-        await clearOtherDefaults(orgId, row.id);
-      return c.json({ tax: row });
+      return c.json({ tax: written });
     },
   );
 

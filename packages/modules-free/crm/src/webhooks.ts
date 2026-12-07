@@ -351,7 +351,7 @@ export function registerWebhooks(ctx: ModuleContext) {
   ctx.app.post(
     "/api/crm/webhooks",
     requireSession(),
-    requirePermission({ crm: ["update"] }),
+    requirePermission({ crm: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -412,7 +412,7 @@ export function registerWebhooks(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/crm/webhooks/:id",
     requireSession(),
-    requirePermission({ crm: ["update"] }),
+    requirePermission({ crm: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

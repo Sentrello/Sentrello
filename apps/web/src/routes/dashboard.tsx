@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../lib/api";
+import { api, may } from "../lib/api";
 import { Bars, Line, type Point } from "../lib/charts";
 import { filterIntent, monthRange } from "../lib/drill";
 import { useNavigation } from "../lib/navigation";
@@ -1575,14 +1575,19 @@ interface Guide {
  * on the screen somebody opens every morning, is a card they learn to ignore —
  * and then do not see the next one.
  */
-function SettingUp() {
+export function SettingUp() {
   const { open } = useNavigation();
   const qc = useQueryClient();
+  // Setting the business up, and putting this away, are both for the people
+  // who change its settings. Anyone else met the card with its one button
+  // already refusing them, on the first screen they open.
+  const sets = may("settings", "update");
   const { data } = useQuery({
     queryKey: ["dashboard", "onboarding"],
     queryFn: () =>
       api<{ guides: Guide[]; hidden: number }>("/api/dashboard/onboarding"),
     retry: false,
+    enabled: sets,
   });
   /**
    * Put the whole card away, part-way through or not.
@@ -1598,7 +1603,7 @@ function SettingUp() {
   });
 
   const guides = data?.guides ?? [];
-  if (guides.length === 0) return null;
+  if (!sets || guides.length === 0) return null;
 
   return (
     <Card>
