@@ -8,9 +8,10 @@ does. Progress is tracked on the
 The goal: run a whole small business, from the first contact to the year's
 books, on a server you own, with no per-seat fees.
 
-## Now: 2.0.0
+## Out: 2.0.0
 
-The first free and open-source release.
+The first free and open-source release, [out since 6 December
+2026](https://github.com/Sentrello/Sentrello/releases/tag/v2.0.0).
 
 - Every module in one repository, under one license. There's no Pro tier
   and no licence key: you install it and it's yours.
@@ -26,12 +27,12 @@ what let us change all of them at once. But it asks a lot of somebody who
 only wants to fix the booking page. Here's the order we'd like to take it in,
 with no dates attached.
 
-1. **Now: one repository, with each module easy to work on alone.** Every
+1. **Done: one repository, with each module easy to work on alone.** Every
    module folder has a short README saying what it does, where its routes,
    tables, jobs and screens are, and the one command that runs just its tests.
    Every module also has a GitHub label, so an issue or a pull request can be
    found by the module it's about.
-2. **After 2.0: the module SDK on npm.** We'd publish `@sentrello/module-sdk`
+2. **Next: the module SDK on npm.** We'd publish `@sentrello/module-sdk`
    as a versioned package with its own documentation, so the contract a
    module is written against is something you can read and pin rather than
    something you find by browsing this repository.
