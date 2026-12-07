@@ -166,6 +166,8 @@ export async function ensurePortalToken(
 export function printedAddress(org: {
   address?: string | null;
   city?: string | null;
+  /** The state or province: printed where the country's addresses carry one. */
+  region?: string | null;
   postcode?: string | null;
   countryCode?: string | null;
 }): string | null {
@@ -188,6 +190,14 @@ export function printedAddress(org: {
   };
   const city = missing(org.city);
   const postcode = missing(org.postcode);
+  // A whole word, where the other parts are matched anywhere: "ON" is inside
+  // "Toronto", and Ontario would never be printed.
+  const said = (org.region ?? "").trim();
+  const region =
+    said &&
+    !` ${rest.replace(/[,.]/g, " ")} `.includes(` ${said.toLowerCase()} `)
+      ? said
+      : "";
   const code = (org.countryCode ?? "").trim().toUpperCase();
   let country = "";
   if (/^[A-Z]{2}$/.test(code)) {
@@ -203,12 +213,15 @@ export function printedAddress(org: {
   }
   // Each country orders the town and the postcode its own way: the UK and
   // Ireland give the postcode a line of its own, North America writes it
-  // after the town, and most of Europe writes it in front.
+  // after the town, and most of Europe writes it in front. North America
+  // also puts the state or province between the two, and a business's own
+  // address went out without it: "Montréal H2W 2R2", beside a customer's
+  // that said QC.
   const town =
     code === "GB" || code === "IE"
       ? [city, postcode]
       : code === "US" || code === "CA"
-        ? [[city, postcode].filter(Boolean).join(" ")]
+        ? [[city, region, postcode].filter(Boolean).join(" ")]
         : [[postcode, city].filter(Boolean).join(" ")];
   const lines = [street, ...town, country].filter(Boolean);
   return lines.length ? lines.join("\n") : null;
@@ -260,19 +273,14 @@ export async function buyerFor(
     )
     .limit(1);
   if (!row) return null;
-  const code = (row.country ?? "").trim().toUpperCase();
-  // North America writes the state or province after the town.
-  const city =
-    code === "US" || code === "CA"
-      ? [row.city, row.state].filter((p) => p?.trim()).join(" ")
-      : row.city;
   return {
     name: row.name,
     company: row.company?.trim() || null,
     address: row.company
       ? printedAddress({
           address: row.address,
-          city,
+          city: row.city,
+          region: row.state,
           postcode: row.postcode,
           countryCode: row.country,
         })

@@ -228,3 +228,34 @@ test("a Quebec invoice names the buyer's company and address, and both of the se
   expect(page).toContain("GST/HST: 123456789RT0001");
   expect(page).toContain("QST: 1234567890TQ0001");
 });
+
+/**
+ * A quote sent by link reads as waiting on the customer.
+ *
+ * Saving a quote and copying its link leaves it a draft, which only means it
+ * has not been emailed. The customer's page said "Draft" over the price they
+ * had been asked to agree to.
+ */
+test("a quote shared before it was emailed does not tell the customer it is a draft", async () => {
+  const made = await app.request("http://localhost/api/quotes", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      contactId,
+      status: "draft",
+      lines: [{ description: "Survey", quantity: 1, unitPriceCents: 10_000 }],
+    }),
+  });
+  expect(made.status).toBe(201);
+  const { quote } = (await made.json()) as { quote: { id: string } };
+  const share = await app.request(
+    `http://localhost/api/quotes/${quote.id}/share`,
+    { method: "POST", headers },
+  );
+  const { url } = (await share.json()) as { url: string };
+  const page = await (
+    await app.request(`http://localhost${new URL(url).pathname}`)
+  ).text();
+  expect(page).toContain('<span class="pill">Awaiting reply</span>');
+  expect(page).not.toContain("Draft");
+});

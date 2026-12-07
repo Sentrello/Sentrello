@@ -18,7 +18,7 @@ import {
 } from "@sentrello/db";
 import { baseCurrency } from "@sentrello/db/currency";
 import { dayIn, dayOf } from "@sentrello/db/day";
-import { businessIdentity, moneyLocale } from "@sentrello/db/portal";
+import { businessIdentity, buyerFor, moneyLocale } from "@sentrello/db/portal";
 import { demandDate, timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { calendarDay } from "@sentrello/module-sdk";
@@ -209,8 +209,21 @@ export function statementPage(
     taxIdLabel?: string | null;
     qstNumber?: string | null;
   },
+  /**
+   * The customer's company and its address, as an invoice prints them.
+   *
+   * A statement named the contact and nothing else, so the document a
+   * customer's accounts department reconciles against was addressed to a
+   * person while every invoice on it was addressed to the company.
+   */
+  buyer?: { company: string | null; address: string | null } | null,
 ): string {
   const locale = moneyLocale(business.countryCode);
+  const addressed = [buyer?.company, ...(buyer?.address ?? "").split("\n")]
+    .map((l) => l?.trim())
+    .filter((l): l is string => Boolean(l))
+    .map((l) => `<br>${esc(l)}`)
+    .join("");
   const rows = statement.rows
     .map(
       (row) => `<tr>
@@ -237,7 +250,8 @@ tfoot td{font-weight:600;border-top:1px solid rgba(128,128,128,.5)}
 footer{margin-top:3rem;font-size:.85rem;opacity:.7}
 </style></head><body>
 <h1>Statement of account</h1>
-<p class="muted">${esc(statement.contact.name)} &middot; ${day(statement.from, locale)} to ${day(statement.to, locale)}</p>
+<p class="muted">${day(statement.from, locale)} to ${day(statement.to, locale)}</p>
+<p class="muted">For ${esc(statement.contact.name)}${addressed}</p>
 
 <table>
   <thead><tr><th>Date</th><th>Detail</th><th class="num">Charged</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead>
@@ -464,7 +478,13 @@ export function registerStatements(ctx: ModuleContext) {
       });
 
       if (c.req.query("format") === "html") {
-        return c.html(statementPage(statement, await businessIdentity(orgId)));
+        return c.html(
+          statementPage(
+            statement,
+            await businessIdentity(orgId),
+            await buyerFor(orgId, contactId),
+          ),
+        );
       }
       return c.json({ statement });
     },

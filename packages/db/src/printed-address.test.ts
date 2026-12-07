@@ -88,3 +88,52 @@ test("the identity every document reads carries the whole address", async () => 
     "14 Kennel Lane\nYork\nYO1 7HH\nUnited Kingdom",
   );
 });
+
+/**
+ * The business's own province, between the town and the postcode.
+ *
+ * A Montreal business's invoice said "Montréal H2W 2R2" under its name and
+ * "Montréal QC H3B 1A1" under its customer's: the customer's province was
+ * read from the CRM and the business's own was never passed in.
+ */
+test("a North American address prints its state or province", () => {
+  expect(
+    printedAddress({
+      address: "4100 rue Saint-Denis",
+      city: "Montréal",
+      region: "QC",
+      postcode: "H2W 2R2",
+      countryCode: "CA",
+    }),
+  ).toBe("4100 rue Saint-Denis\nMontréal QC H2W 2R2\nCanada");
+  // Already typed into the street box: once. And "ON" inside "Toronto" is
+  // not Ontario already said.
+  expect(
+    printedAddress({
+      address: "1 King St W, Toronto",
+      city: "Toronto",
+      region: "ON",
+      postcode: "M5H 1A1",
+      countryCode: "CA",
+    }),
+  ).toBe("1 King St W, Toronto\nON M5H 1A1\nCanada");
+  expect(
+    printedAddress({
+      address: "1 Main St\nDenver, CO 80202",
+      city: "Denver",
+      region: "CO",
+      postcode: "80202",
+      countryCode: "US",
+    }),
+  ).toBe("1 Main St\nDenver, CO 80202\nUnited States");
+  // Elsewhere an address carries no region, and none is added.
+  expect(
+    printedAddress({
+      address: "Hauptstr. 1",
+      city: "Berlin",
+      region: "BE",
+      postcode: "10115",
+      countryCode: "DE",
+    }),
+  ).toBe("Hauptstr. 1\n10115 Berlin\nGermany");
+});

@@ -429,12 +429,25 @@ test("the statement opens as a page a customer can read", async () => {
    * so this is the shape worth pinning: a real document, with the lines and
    * the closing figure a person would check against their own records.
    */
+  const [company] = await db
+    .insert(schema.companies)
+    .values({
+      organizationId: orgId,
+      name: "Page Holdings Inc.",
+      address: "800 boul. René-Lévesque O",
+      city: "Montréal",
+      state: "QC",
+      postcode: "H3B 1X9",
+      country: "CA",
+    })
+    .returning();
   const [reader] = await db
     .insert(schema.contacts)
     .values({
       organizationId: orgId,
       name: "Page & Co <Chesham>",
       email: "ap@page.test",
+      companyId: company?.id,
     })
     .returning();
   const who = reader?.id ?? "";
@@ -478,6 +491,11 @@ test("the statement opens as a page a customer can read", async () => {
   // open a tag in a document the business emails out.
   expect(page).toContain("Page &amp; Co &lt;Chesham&gt;");
   expect(page).not.toContain("Page & Co <Chesham>");
+  // Addressed as the invoices on it are: the company and where it is. It
+  // named the contact alone.
+  expect(page).toContain(
+    "<br>Page Holdings Inc.<br>800 boul. René-Lévesque O<br>Montréal QC H3B 1X9<br>Canada",
+  );
   // The invoice line, the payment against it, and what is still owed.
   expect(page).toContain(`Invoice ${invoice.number}`);
   expect(page).toContain(`Payment received, ${invoice.number}`);

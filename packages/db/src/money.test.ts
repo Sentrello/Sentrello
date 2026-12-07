@@ -1027,3 +1027,28 @@ test("the multi-line gross invoice a UK business would actually send", () => {
   expect(t.bands.reduce((sum, b) => sum + b.taxCents, 0)).toBe(t.tax);
   expect(t.bands.find((b) => b.ratePpm === 0)?.taxCents).toBe(0);
 });
+
+/**
+ * The federal tax prints above the provincial one.
+ *
+ * Bands were ordered by rate alone, so an invoice read QST 9.975% then GST
+ * 5% while the till receipt for the same sale read GST first.
+ */
+test("a country's tax is banded above a province's, then by rate", () => {
+  const { bands } = documentTotals([
+    {
+      quantity: 1,
+      unitPrice: 10_000,
+      taxes: [
+        { name: "QST", ratePpm: 99_750, jurisdiction: "CA-QC" },
+        { name: "GST", ratePpm: 50_000, jurisdiction: "CA" },
+      ],
+    },
+    {
+      quantity: 1,
+      unitPrice: 10_000,
+      taxes: [{ name: "Reduced", ratePpm: 20_000 }],
+    },
+  ]);
+  expect(bands.map((b) => b.name)).toEqual(["GST", "QST", "Reduced"]);
+});
