@@ -305,7 +305,7 @@ export default defineModule({
             // arrive pointing at localhost. The proxy's scheme, not ours: behind
             // nginx every request reaches us over http, so an https instance
             // was told its address was wrong on every visit.
-            baseUrlMatchesRequest: base === requestOrigin(c),
+            baseUrlMatchesRequest: sameOrigin(base, requestOrigin(c)),
           },
           email: {
             // Both, because an instance sending through its own SMTP server
@@ -745,3 +745,13 @@ export default defineModule({
     );
   },
 });
+
+/** Both as a URL would read them: case and a default port do not differ. */
+function sameOrigin(a: string, b: string | null): boolean {
+  if (!b) return false;
+  try {
+    return new URL(a).origin === new URL(b).origin;
+  } catch {
+    return false;
+  }
+}

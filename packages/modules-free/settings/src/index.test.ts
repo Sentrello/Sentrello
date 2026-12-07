@@ -1065,6 +1065,12 @@ test("an https address behind a proxy matches the address in use", async () => {
     expect(
       await ask({ host: "app.example.com", "x-forwarded-proto": "https" }),
     ).toBe(true);
+    // Written by hand with capitals and the default port, it is the same.
+    process.env.SENTRELLO_BASE_URL = "https://App.Example.com:443";
+    expect(
+      await ask({ host: "app.example.com", "x-forwarded-proto": "https" }),
+    ).toBe(true);
+    process.env.SENTRELLO_BASE_URL = "https://app.example.com";
     // A different name is still a mismatch.
     expect(
       await ask({ host: "localhost:3000", "x-forwarded-proto": "https" }),
