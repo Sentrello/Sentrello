@@ -428,7 +428,8 @@ export function InvoiceForm({
    * business's default rate instead of falling back to No tax. "Make it the
    * default" saved, and nothing here read it.
    */
-  const fallbackTaxes = defaultTaxIds.join(",");
+  // A sale exempt under a certificate takes nothing, the default included.
+  const fallbackTaxes = exemptionCertificateId ? "" : defaultTaxIds.join(",");
   useEffect(() => {
     const ids = (suggestion || fallbackTaxes).split(",").filter(Boolean);
     setLines((current) =>

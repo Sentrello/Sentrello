@@ -111,6 +111,14 @@ const invoice = {
 
 /** The invoice the edit screen opens; a test may swap in another. */
 let editing: unknown = invoice;
+/** The customer's exemption certificates; none unless a test records one. */
+let certificates: {
+  id: string;
+  companyId: string;
+  number: string;
+  state: string;
+  status: string;
+}[] = [];
 let asked: string[] = [];
 /** What the last save sent, so a test can read the body rather than infer it. */
 let sent: Record<string, unknown> | null = null;
@@ -178,7 +186,7 @@ function serve(url: string): unknown {
     case "/api/invoicing/templates":
       return { templates: [] };
     case "/api/invoicing/exemptions":
-      return { certificates: [] };
+      return { certificates };
     case "/api/invoicing/settings":
       return {
         ...(money ?? {}),
@@ -578,5 +586,44 @@ test("a new invoice's lines start at the default rate", async () => {
     expect(onTexas()).toHaveLength(2);
   } finally {
     texas.isDefault = false;
+  }
+});
+
+/**
+ * An exempt sale takes no tax, the default rate included.
+ *
+ * The default filled any line the customer's rates did not, and an exempt
+ * sale is suggested nothing, so a certificate put the default on every
+ * untouched line instead of clearing them.
+ */
+test("a sale exempt under a certificate leaves an untouched line untaxed", async () => {
+  const texas = taxes[1] as { isDefault: boolean };
+  texas.isDefault = true;
+  certificates = [
+    {
+      id: "cert-1",
+      companyId: buyer.companyId,
+      number: "EX-1",
+      state: "TX",
+      status: "valid",
+    },
+  ];
+  try {
+    const host = mount(<InvoiceForm onDone={() => {}} />);
+    await settle();
+    await pickBuyer(host);
+    const exemption = [...host.querySelectorAll("select")].find((s) =>
+      [...s.options].some((o) => o.value === "cert-1"),
+    );
+    if (!exemption) throw new Error("the form offered no exemption");
+    choose(exemption, "cert-1");
+    await settle();
+    const taxed = [...host.querySelectorAll("select")].filter((s) =>
+      taxes.some((t) => t.id === s.value),
+    );
+    expect(taxed).toHaveLength(0);
+  } finally {
+    texas.isDefault = false;
+    certificates = [];
   }
 });
