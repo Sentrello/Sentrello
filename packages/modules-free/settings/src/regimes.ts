@@ -224,3 +224,29 @@ export function suggestedRegimes(input: {
     return p && s;
   }).map((r) => r.id);
 }
+
+/** The country each place is in. The EU is many, so it isn't here. */
+const PLACE_COUNTRY = new Map([
+  ["us", "US"],
+  ["us-ca", "US"],
+  ["ca", "CA"],
+  ["uk", "GB"],
+]);
+
+/**
+ * The one country a business named by the places it picked, or null.
+ *
+ * Setup asks where a business operates, for compliance, and Settings asks for
+ * its country. United States, or the United States and California, is one
+ * country. Anything with the EU in it, or two countries, isn't: that's left
+ * for Settings, where somebody picks.
+ */
+export function countryFromPlaces(places: readonly string[]): string | null {
+  const countries = new Set<string>();
+  for (const place of places) {
+    const country = PLACE_COUNTRY.get(place);
+    if (!country) return null;
+    countries.add(country);
+  }
+  return countries.size === 1 ? ([...countries][0] ?? null) : null;
+}

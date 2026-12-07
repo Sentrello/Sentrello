@@ -3,7 +3,7 @@ import {
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
-import { and, db, eq, schema } from "@sentrello/db";
+import { and, db, eq, isNull, schema } from "@sentrello/db";
 import {
   asFlag,
   asList,
@@ -17,7 +17,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import { dayFrom } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
-import { REGIMES, suggestedRegimes } from "./regimes";
+import { countryFromPlaces, REGIMES, suggestedRegimes } from "./regimes";
 
 /**
  * HIPAA safeguards, for the businesses that need them.
@@ -193,6 +193,18 @@ export function registerCompliance(ctx: ModuleContext) {
       >;
       const before = await settingsFor(orgId);
 
+      // Setup's places, if sent: a list of words, or a 400 naming them.
+      const places = body.places ?? [];
+      if (
+        !Array.isArray(places) ||
+        places.some((place) => typeof place !== "string")
+      ) {
+        return c.json(
+          { error: "places is a list of the places setup offers" },
+          400,
+        );
+      }
+
       const patch: Record<string, unknown> = { updatedAt: new Date() };
 
       /**
@@ -295,6 +307,26 @@ export function registerCompliance(ctx: ModuleContext) {
       // Switching them on from this screen should take effect immediately, not
       // after the next person waits out a cache.
       forgetHipaaRules(orgId);
+
+      /*
+       * Setup sends the places it asked about. When they name one country and
+       * the business has none yet, that's its country: somebody who just said
+       * "the United States" shouldn't find "Not said" in Settings. A country
+       * already set is never replaced, and the currency is left to Settings,
+       * where it's shown beside the country before anybody keeps it.
+       */
+      const country = countryFromPlaces(places);
+      if (country) {
+        await db
+          .update(schema.organizations)
+          .set({ countryCode: country })
+          .where(
+            and(
+              eq(schema.organizations.id, orgId),
+              isNull(schema.organizations.countryCode),
+            ),
+          );
+      }
 
       /**
        * Turning the safeguards off is itself an event worth recording.

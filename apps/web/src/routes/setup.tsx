@@ -93,7 +93,7 @@ export function Setup({
     try {
       await api("/api/compliance", {
         method: "PUT",
-        body: JSON.stringify({ regimes: picked }),
+        body: JSON.stringify({ regimes: picked, places }),
       });
       onDone();
     } catch (err) {
