@@ -236,6 +236,7 @@ export async function prepareDocument(
       ratePpm: number | null;
       categoryCode: string;
       compound: boolean;
+      jurisdiction: string | null;
     }
   >();
   for (const id of wanted) {
@@ -247,6 +248,7 @@ export async function prepareDocument(
         ratePpm: schema.taxDefinitions.ratePpm,
         categoryCode: schema.taxDefinitions.categoryCode,
         compound: schema.taxDefinitions.compound,
+        jurisdiction: schema.taxDefinitions.jurisdiction,
         active: schema.taxDefinitions.active,
       })
       .from(schema.taxDefinitions)
@@ -321,6 +323,7 @@ export async function prepareDocument(
         ratePpm,
         categoryCode: definition.categoryCode,
         compound: definition.compound,
+        jurisdiction: definition.jurisdiction,
       };
     });
     const first = named[0];

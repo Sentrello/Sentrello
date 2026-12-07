@@ -186,7 +186,11 @@ test("tax that fits no return is warned about inside the warning", async () => {
 test("no Canadian rates says how to make one", async () => {
   answer = { gstHst: null, qst: null, pst: [], unbandedCents: 0, notes: [] };
   const { node, stop } = await draw();
-  expect(node.textContent).toContain("No Canadian tax rates yet.");
+  expect(node.textContent).toContain("No Canadian tax rates yet");
+  // And when each return turns up, which "always there" overstated.
+  expect(node.textContent).toContain(
+    "The federal return appears with your first Canadian rate.",
+  );
   expect(node.textContent).not.toContain("Before you file");
   stop();
 });

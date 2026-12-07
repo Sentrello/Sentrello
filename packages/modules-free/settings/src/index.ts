@@ -271,9 +271,9 @@ export default defineModule({
             // Masked, never the value. See `maskTaxId`.
             taxId: maskTaxId(org?.taxId),
             taxIdLabel: org?.taxIdLabel ?? "",
-            // Printed on every invoice, so not masked: it names a business
-            // registration, never a person.
-            qstNumber: org?.qstNumber ?? "",
+            // Masked as the number above it is. It came back whole, so one
+            // registration number was hidden and the one beside it was not.
+            qstNumber: maskTaxId(org?.qstNumber),
             paymentInstructions: org?.paymentInstructions ?? "",
             /*
              * The structured half of the identity: what a machine reads where
@@ -631,6 +631,9 @@ export default defineModule({
           if (taxId !== null && taxId === maskTaxId(stored.taxId)) {
             taxId = stored.taxId ?? null;
           }
+          if (qstNumber !== null && qstNumber === maskTaxId(stored.qstNumber)) {
+            qstNumber = stored.qstNumber ?? null;
+          }
 
           /*
            * Checked against the ones this machine actually knows, rather than
@@ -789,7 +792,7 @@ export default defineModule({
               address: org?.address ?? "",
               taxId: maskTaxId(org?.taxId),
               taxIdLabel: org?.taxIdLabel ?? "",
-              qstNumber: org?.qstNumber ?? "",
+              qstNumber: maskTaxId(org?.qstNumber),
               paymentInstructions: org?.paymentInstructions ?? "",
               city: org?.city ?? "",
               postcode: org?.postcode ?? "",

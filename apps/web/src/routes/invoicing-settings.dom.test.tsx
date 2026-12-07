@@ -304,6 +304,21 @@ test("rates read as percentages, and a new one is sent in millionths", async () 
   stop();
 });
 
+/**
+ * A default rate can be taken off, not only moved.
+ *
+ * The default rate showed a tick and nothing to press, so the only way to
+ * have no default again was to retire the rate that held it.
+ */
+test("the default rate can be cleared", async () => {
+  const { node, stop } = await draw();
+  await press(button(node, "Clear the default"));
+  expect(sent("/api/invoicing/taxes/tax-vat", "PATCH")).toEqual({
+    isDefault: false,
+  });
+  stop();
+});
+
 test("retired rates and items come back when shown, and can be brought back", async () => {
   const { node, stop } = await draw();
   const show = [...node.querySelectorAll("label")]

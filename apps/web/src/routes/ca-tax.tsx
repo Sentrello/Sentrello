@@ -186,9 +186,14 @@ export function CanadianTax() {
         {report.error ? <ErrorNote error={report.error} /> : null}
         {nothing ? (
           <p className="mt-3 text-sm" style={muted}>
-            No Canadian tax rates yet. Give a rate a Canadian jurisdiction in
-            invoice settings — CA for GST, CA-ON for Ontario's HST, CA-QC for
-            QST, CA-BC for BC's PST — and its return appears here on its own.
+            {/* No return at all, the federal one included: a business with
+                no Canadian rate collects no GST, and a nil return drawn for
+                one that is not registered is a return it does not have. */}
+            No Canadian tax rates yet, so there is no return to show. Give a
+            rate a Canadian jurisdiction in invoice settings: CA for GST, CA-ON
+            for Ontario's HST, CA-QC for QST, CA-BC for BC's PST. The federal
+            return appears with your first Canadian rate. The QST return and a
+            province's appear once you've used their rate.
           </p>
         ) : null}
       </Card>

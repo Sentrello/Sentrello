@@ -504,8 +504,26 @@ function TaxRates({
               </td>
               <td>
                 {tax.isDefault ? (
-                  <span style={{ color: "var(--text-success)" }}>
-                    <Icon name="tick" size={15} />
+                  <span className="flex items-center gap-2">
+                    <span style={{ color: "var(--text-success)" }}>
+                      <Icon name="tick" size={15} />
+                    </span>
+                    {/* A default could be moved to another rate and never
+                        taken off, so a business that stopped wanting one had
+                        to retire the rate to stop new lines starting on it. */}
+                    <MenuItem
+                      needs={{ invoicing: ["update"] }}
+                      className="text-xs link-muted"
+                      aria-label={`Stop using ${tax.name} as the default rate`}
+                      onClick={() =>
+                        change.mutate({
+                          id: tax.id,
+                          patch: { isDefault: false },
+                        })
+                      }
+                    >
+                      Clear the default
+                    </MenuItem>
                   </span>
                 ) : tax.active ? (
                   <MenuItem

@@ -290,6 +290,39 @@ test("the business can record its address, tax number and payment details", asyn
   expect(org?.taxId).toBe("GB 412 7749 02");
 });
 
+/**
+ * The QST number is hidden the way the GST/HST number beside it is.
+ *
+ * One came back as its last four characters and the other whole, on the same
+ * screen. Masked alike, and a mask handed back on a save leaves it stored.
+ */
+test("a QST number comes back masked and survives a save", async () => {
+  const put = (body: Record<string, unknown>) =>
+    app.request("http://localhost/api/settings", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body),
+    });
+  const saved = await put({ qstNumber: "1234567890TQ0001" });
+  expect(saved.status).toBe(200);
+  const shown = ((await saved.json()) as { business: { qstNumber: string } })
+    .business.qstNumber;
+  expect(shown).toBe(maskTaxId("1234567890TQ0001"));
+
+  const read = (await (
+    await app.request("http://localhost/api/settings", { headers })
+  ).json()) as { business: { qstNumber: string } };
+  expect(read.business.qstNumber).toBe(shown);
+
+  expect((await put({ qstNumber: shown })).status).toBe(200);
+  const [org] = await db
+    .select({ qstNumber: schema.organizations.qstNumber })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId));
+  expect(org?.qstNumber).toBe("1234567890TQ0001");
+  await put({ qstNumber: "" });
+});
+
 test("a short tax number is still not handed to the browser whole", () => {
   expect(maskTaxId("12345678")).toBe("\u2022\u2022\u2022\u20225678");
   expect(maskTaxId("")).toBe("");

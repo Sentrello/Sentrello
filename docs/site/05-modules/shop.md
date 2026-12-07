@@ -123,6 +123,14 @@ you have named one. In British Columbia or Quebec that means entering the
 combined figure, 12% or 14.975%, and the money is right to the cent: it is
 what the customer pays and what reaches the books.
 
+One pair is read as two taxes, because it is how the two are usually written
+down: a whole-of-Canada rate of exactly 5% and a rate for British Columbia,
+Manitoba, Quebec or Saskatchewan that is exactly that province's own tax (7%,
+7%, 9.975%, 6%). A sale there is charged both, 14.975% in Quebec. Any other
+figure for a province is charged as you entered it, in place of the
+whole-of-Canada rate. That includes the HST provinces, where the HST is the
+whole tax.
+
 What the shop cannot yet do is tell the two taxes apart afterwards. GST and
 the provincial tax answer to different authorities, and a shop rate is one
 number. Both are percentages of the same consideration, so a bookkeeper can

@@ -120,6 +120,8 @@ let certificates: {
   status: string;
 }[] = [];
 let asked: string[] = [];
+/** Rates the customer's province charges and the business lacks, by name. */
+let missing: string[] = [];
 /** What the last save sent, so a test can read the body rather than infer it. */
 let sent: Record<string, unknown> | null = null;
 /**
@@ -168,6 +170,8 @@ function serve(url: string): unknown {
       // parameters still answer, so this fails on the lookup being impossible
       // rather than on the route having changed shape.
       const contactId = params.get("contactId");
+      if (missing.length)
+        return { source: "place-of-supply", taxes: [], missing };
       const company = contactId
         ? companies.find((c) => c.id === buyer.companyId)
         : companies.find(
@@ -213,6 +217,7 @@ function serve(url: string): unknown {
 const realFetch = globalThis.fetch;
 beforeEach(() => {
   editing = invoice;
+  missing = [];
   money = null;
   sent = null;
   catalogue = [];
@@ -626,4 +631,49 @@ test("a sale exempt under a certificate leaves an untouched line untaxed", async
     texas.isDefault = false;
     certificates = [];
   }
+});
+
+/**
+ * A province's rates are all there or the line is left alone.
+ *
+ * A Quebec customer of a business with GST as its default and no QST got the
+ * default: GST alone, $105.00 where $114.98 was owed, and nothing said so.
+ */
+test("a customer whose province needs a rate the business lacks is not given the default", async () => {
+  const texas = taxes[1] as { isDefault: boolean };
+  texas.isDefault = true;
+  try {
+    const host = mount(<InvoiceForm onDone={() => {}} />);
+    await settle();
+    expect(labelled<HTMLSelectElement>(host, "Line 1 tax 1").value).toBe(
+      "tax-tx",
+    );
+    missing = ["QST 9.975%"];
+    await pickBuyer(host);
+
+    const taxed = [...host.querySelectorAll("select")].filter((s) =>
+      taxes.some((t) => t.id === s.value),
+    );
+    expect(taxed).toHaveLength(0);
+    expect(host.querySelector('[role="status"]')?.textContent).toContain(
+      "QST 9.975%",
+    );
+  } finally {
+    texas.isDefault = false;
+  }
+});
+
+/**
+ * A quote is priced for the same customer in the same place.
+ *
+ * The lookup was switched off for quotes, so the figure a customer accepted
+ * carried no tax and the invoice made from it carried none either.
+ */
+test("a quote gets the customer's rates as an invoice does", async () => {
+  const host = mount(<InvoiceForm asQuote onDone={() => {}} />);
+  await settle();
+  await pickBuyer(host);
+  expect(labelled<HTMLSelectElement>(host, "Line 1 tax 1").value).toBe(
+    "tax-tx",
+  );
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { isNotInstalled } from "./optional-modules";
+import { isNotInstalled, moduleLabel } from "./optional-modules";
 
 /**
  * A bundle that is absent and a bundle that is broken used to look identical,
@@ -29,4 +29,23 @@ test("a module that cannot find what it needs is a failure", () => {
   expect(
     isNotInstalled("@sentrello/pro-core", "SyntaxError: Unexpected token"),
   ).toBe(false);
+});
+
+/**
+ * The till is called the till.
+ *
+ * The Modules screen named each module after its first menu entry, and the
+ * till's kitchen screen sorts above the till itself, so it was listed as
+ * "Pass" beside a menu that calls it the till everywhere else.
+ */
+test("a module is named after its own entry, not whichever sorts first", () => {
+  const nav = [
+    { id: "pos-pass", label: "Pass", moduleId: "pos" },
+    { id: "pos", label: "Till", moduleId: "pos" },
+    { id: "appointments", label: "Booking", moduleId: "scheduling" },
+  ];
+  expect(moduleLabel(nav, "pos")).toBe("Till");
+  // No entry shares the module's id: its first, as before.
+  expect(moduleLabel(nav, "scheduling")).toBe("Booking");
+  expect(moduleLabel(nav, "nothing")).toBe("nothing");
 });

@@ -235,9 +235,11 @@ export function InvoiceForm({
    */
   const localRates = useQuery({
     queryKey: ["us-taxes", customer?.id],
-    enabled: Boolean(customer?.id) && !asQuote,
+    // A quote too: it used to be left out, so the price a customer agreed to
+    // had no tax on it and the invoice made from it did not either.
+    enabled: Boolean(customer?.id),
     queryFn: () =>
-      api<{ taxes: { id: string }[] }>(
+      api<{ taxes: { id: string }[]; missing?: string[] }>(
         `/api/invoicing/us-taxes?contactId=${encodeURIComponent(customer?.id ?? "")}`,
       ),
   });
@@ -428,8 +430,23 @@ export function InvoiceForm({
    * business's default rate instead of falling back to No tax. "Make it the
    * default" saved, and nothing here read it.
    */
+  /*
+   * What the customer's province charges that this business has no rate for.
+   *
+   * The server suggests nothing when a rate is missing, and the default then
+   * filled the line: a Quebec customer, QST absent and GST the default, was
+   * invoiced GST alone, $105.00 for $114.98, on a document that looked
+   * finished. Half the tax is worse than none, so the line is left untaxed
+   * and the hint under the lines says which rate to add.
+   */
+  const missingRates = exemptionCertificateId
+    ? []
+    : (localRates.data?.missing ?? []);
   // A sale exempt under a certificate takes nothing, the default included.
-  const fallbackTaxes = exemptionCertificateId ? "" : defaultTaxIds.join(",");
+  const fallbackTaxes =
+    exemptionCertificateId || missingRates.length > 0
+      ? ""
+      : defaultTaxIds.join(",");
   useEffect(() => {
     const ids = (suggestion || fallbackTaxes).split(",").filter(Boolean);
     setLines((current) =>
@@ -1043,6 +1060,18 @@ export function InvoiceForm({
             </div>
           ))}
         </div>
+        {missingRates.length > 0 ? (
+          <p
+            role="status"
+            className="mt-(--gap-toolbar) text-sm"
+            style={{ color: "var(--text-warning)" }}
+          >
+            This customer's province charges {missingRates.join(" and ")}, and
+            you have no rate for it yet. Lines you haven't set a tax on are left
+            untaxed. Add the rate in Invoice settings, or choose a tax on each
+            line.
+          </p>
+        ) : null}
         <div className="mt-(--gap-toolbar)">
           <Button
             variant="secondary"

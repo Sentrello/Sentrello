@@ -80,7 +80,9 @@ export function caReturnNotes(out: CaReturns): string[] {
 
   notes.push(
     "Which province's tax a sale should carry is decided by the place-of-supply rules, not by where you sit: goods take the province they are delivered to, and services generally take the customer's address (CRA technical bulletin B-103, checked 15 September 2026). These returns report the tax your documents actually charged; the right rate is chosen on the document.",
-    "Beside each ledger figure is the same period's total from the tax bands frozen on your invoices and credit notes. The two agreeing is the check to run before filing; if they disagree, something was posted by hand or outside the documents, and it deserves a look first.",
+    // Till and shop sales are on the documents side since they began counting
+    // there; this still said invoices and credit notes alone.
+    "Beside each ledger figure is the same period's total from your documents: the tax bands frozen on your invoices and credit notes, and your till and shop sales. The two agreeing is the check to run before filing; if they disagree, something was posted by hand or outside the documents, and it deserves a look first.",
   );
   return notes;
 }

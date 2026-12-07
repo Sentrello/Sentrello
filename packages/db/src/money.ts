@@ -453,6 +453,11 @@ export interface LineTax {
    * would disagree on every document in a province that stacks.
    */
   compound?: boolean;
+  /**
+   * Where the tax is owed: "CA" for GST, "CA-QC" for Quebec's QST. Only read
+   * to order the breakdown, a whole country's tax above a part of it.
+   */
+  jurisdiction?: string | null;
 }
 
 export type DocumentLine = TaxedLine & {
@@ -727,6 +732,8 @@ export function documentTotals(
    * `lineCharges` owns that.
    */
   const byBand = new Map<string, TaxBand>();
+  /** The bands a whole country charges, which print above a province's. */
+  const national = new Set<TaxBand>();
   let tax = 0;
   let netAfterDiscount = 0;
   let netBeforeDiscount = 0;
@@ -770,6 +777,7 @@ export function documentTotals(
       band.taxableCents += baseCents;
       band.taxCents += taxCents;
       byBand.set(key, band);
+      if (t.jurisdiction && !t.jurisdiction.includes("-")) national.add(band);
     }
   }
 
@@ -789,7 +797,17 @@ export function documentTotals(
     discount: discountReported,
     tax,
     total: netAfterDiscount + tax,
-    bands: [...byBand.values()].sort((a, b) => b.ratePpm - a.ratePpm),
+    /*
+     * A whole country's tax above a province's or a state's, then the higher
+     * rate first. By rate alone an invoice printed QST above GST while the
+     * till receipt for the same sale printed GST first, which is the order
+     * every Canadian document uses: the federal tax, then the provincial.
+     */
+    bands: [...byBand.values()].sort(
+      (a, b) =>
+        Number(national.has(b)) - Number(national.has(a)) ||
+        b.ratePpm - a.ratePpm,
+    ),
   };
 }
 

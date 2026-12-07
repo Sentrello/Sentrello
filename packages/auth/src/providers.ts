@@ -26,6 +26,21 @@ export interface ProviderCredentials {
   clientSecret: string;
 }
 
+/**
+ * Whether a query failed because its table has not been created yet.
+ *
+ * Postgres's own code for it, 42P01, and nothing wider: a refused connection,
+ * a missing column or a permission error is still a fault somebody has to
+ * read. The driver's error is sometimes wrapped, so the cause is read too.
+ */
+export function isMissingTable(err: unknown): boolean {
+  for (let e = err as { code?: unknown; cause?: unknown } | undefined; e; ) {
+    if (e.code === "42P01") return true;
+    e = e.cause as typeof e;
+  }
+  return false;
+}
+
 /** What is stored, opened, or nothing. Never throws: this runs at boot. */
 export async function storedProvider(
   provider: string,
@@ -42,6 +57,14 @@ export async function storedProvider(
       clientSecret: secrets.open(row.clientSecret),
     };
   } catch (err) {
+    /*
+     * A new install builds authentication before its first migration has
+     * run, so the table is not there yet. Nothing can be stored in a table
+     * that does not exist, so the answer is the true one, and it is not an
+     * error: every fresh install logged a stack trace here on its first boot
+     * and the person installing it had no way to know it meant nothing.
+     */
+    if (isMissingTable(err)) return null;
     /*
      * A database that is not up yet, or a key that cannot open what is
      * stored. Either way this is the first thing that runs, and an instance

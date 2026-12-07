@@ -5,7 +5,10 @@ import {
 } from "@sentrello/auth/hono";
 import { and, db, eq, isNotNull, like, ne, or, schema } from "@sentrello/db";
 import { marketFor } from "@sentrello/db/countries";
-import { canadianRatesFor } from "@sentrello/db/tax-places";
+import {
+  canadianRatesFor,
+  canadianRatesMissing,
+} from "@sentrello/db/tax-places";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { subdivisionCode } from "@sentrello/module-sdk/subdivisions";
 import { US_COUNTRY } from "./us-nexus";
@@ -269,9 +272,11 @@ async function addressOfCustomer(
 async function canadianTaxesForCustomer(
   orgId: string,
   contactId: string,
-): Promise<
-  { id: string; name: string; ratePpm: number; jurisdiction: string }[]
-> {
+): Promise<{
+  taxes: { id: string; name: string; ratePpm: number; jurisdiction: string }[];
+  /** What the customer's province charges and the business has no rate for. */
+  missing: string[];
+}> {
   const [buyer] = await db
     .select({
       country: schema.companies.country,
@@ -294,7 +299,7 @@ async function canadianTaxesForCustomer(
     .limit(1);
   const country = buyer?.country?.trim().toUpperCase() ?? "";
   // Nowhere said is not abroad: no suggestion rather than a zero rate.
-  if (!country) return [];
+  if (!country) return { taxes: [], missing: [] };
   const inCanada = marketFor(country) === "CA";
   const rows = await db
     .select({
@@ -313,22 +318,26 @@ async function canadianTaxesForCustomer(
         ne(schema.taxDefinitions.appliesTo, "purchases"),
       ),
     );
-  return canadianRatesFor(
-    rows.map((row) => ({
-      ...row,
-      ratePpm: row.ratePpm ?? row.rateBp * 100,
-      jurisdiction: row.jurisdiction?.toUpperCase() ?? null,
-    })),
-    {
-      country: inCanada ? "CA" : country,
-      region: inCanada ? subdivisionCode("CA", buyer?.state) : null,
-    },
-  ).map(({ id, name, ratePpm, jurisdiction }) => ({
-    id,
-    name,
-    ratePpm,
-    jurisdiction: jurisdiction ?? "",
+  const onFile = rows.map((row) => ({
+    ...row,
+    ratePpm: row.ratePpm ?? row.rateBp * 100,
+    jurisdiction: row.jurisdiction?.toUpperCase() ?? null,
   }));
+  const place = {
+    country: inCanada ? "CA" : country,
+    region: inCanada ? subdivisionCode("CA", buyer?.state) : null,
+  };
+  return {
+    taxes: canadianRatesFor(onFile, place).map(
+      ({ id, name, ratePpm, jurisdiction }) => ({
+        id,
+        name,
+        ratePpm,
+        jurisdiction: jurisdiction ?? "",
+      }),
+    ),
+    missing: canadianRatesMissing(onFile, place),
+  };
 }
 
 export function registerUsRates(ctx: ModuleContext) {
@@ -357,7 +366,7 @@ export function registerUsRates(ctx: ModuleContext) {
         if (marketFor(business?.country) === "CA") {
           return c.json({
             source: "place-of-supply",
-            taxes: await canadianTaxesForCustomer(orgId, contactId),
+            ...(await canadianTaxesForCustomer(orgId, contactId)),
           });
         }
         const where = await addressOfCustomer(orgId, contactId);

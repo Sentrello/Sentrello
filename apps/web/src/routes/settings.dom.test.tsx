@@ -627,3 +627,25 @@ test("the first regime ticked replaces a fallback nobody chose", async () => {
   await quiet(node);
   expect(sent("PUT", "/api/tax-regimes")).toEqual([{ regimes: ["uk-vat"] }]);
 });
+
+/**
+ * A Canadian business is asked for its GST/HST number by that name.
+ *
+ * The field said "Tax number" above one called "QST number". And the QST
+ * number came back whole while the GST/HST number beside it was hidden.
+ */
+test("a Canadian business's two numbers are named, and both are hidden", async () => {
+  business_({
+    countryCode: "CA",
+    taxId: "\u2022\u2022\u2022\u20220001",
+    qstNumber: "\u2022\u2022\u2022\u20220002",
+  });
+  const node = await draw(<Settings />);
+  expect(box(node, "GST/HST number").value).toBe(
+    "\u2022\u2022\u2022\u20220001",
+  );
+  const qst = box(node, "QST number");
+  expect(qst.closest("label")?.textContent).toContain(
+    "Hidden for safety. Type a new one to replace it.",
+  );
+});

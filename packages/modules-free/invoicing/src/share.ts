@@ -268,7 +268,14 @@ function statusWord(kind: "invoice" | "quote", status: string): string {
           void: "Void",
         }
       : {
-          draft: "Draft",
+          /*
+           * A quote the business has put a link to is waiting on the
+           * customer, whether or not it was also emailed. "Draft" is the
+           * business's word for not emailed yet, and told the customer the
+           * price in front of them was unfinished. An invoice keeps the word:
+           * a draft invoice has not been issued, and that is theirs to know.
+           */
+          draft: "Awaiting reply",
           sent: "Awaiting reply",
           accepted: "Accepted",
           declined: "Declined",

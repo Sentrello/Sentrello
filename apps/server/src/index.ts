@@ -52,6 +52,7 @@ import {
   discoverOptionalModules,
   failedBundles,
   migrateLoadedModules,
+  moduleLabel,
 } from "./optional-modules";
 import { serveWeb } from "./static";
 
@@ -972,7 +973,7 @@ app.get("/api/_meta", requireSession(), async (c) => {
       .filter((id) => optional.has(id))
       .map((id) => ({
         id,
-        label: nav.find((n) => n.moduleId === id)?.label ?? id,
+        label: moduleLabel(nav, id),
         enabled: isEnabled(states, id),
       })),
     ui: uiModules,
