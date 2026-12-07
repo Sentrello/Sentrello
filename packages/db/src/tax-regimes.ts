@@ -137,6 +137,24 @@ export async function taxRegimesFor(orgId: string): Promise<string[]> {
 }
 
 /**
+ * Whether the business has chosen its regimes, or `taxRegimesFor` is answering
+ * with a fallback.
+ *
+ * The screen needs to know. It drew the fallback as ticked boxes, so a UK
+ * business with no country yet saw US sales tax ticked, ticked UK VAT beside
+ * it, and saved both: a fallback nobody picked became a choice, and the 1099
+ * screen came with it.
+ */
+export async function taxRegimesWereChosen(orgId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ chosenAt: schema.ledgerSettings.taxRegimesChosenAt })
+    .from(schema.ledgerSettings)
+    .where(eq(schema.ledgerSettings.organizationId, orgId))
+    .limit(1);
+  return Boolean(row?.chosenAt);
+}
+
+/**
  * Saves the regimes a business has chosen. Never deletes anything else's row.
  *
  * And stamps that somebody chose, which is what tells a choice from the column

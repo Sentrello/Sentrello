@@ -111,6 +111,14 @@ const invoice = {
 
 /** The invoice the edit screen opens; a test may swap in another. */
 let editing: unknown = invoice;
+/** The customer's exemption certificates; none unless a test records one. */
+let certificates: {
+  id: string;
+  companyId: string;
+  number: string;
+  state: string;
+  status: string;
+}[] = [];
 let asked: string[] = [];
 /** What the last save sent, so a test can read the body rather than infer it. */
 let sent: Record<string, unknown> | null = null;
@@ -178,7 +186,7 @@ function serve(url: string): unknown {
     case "/api/invoicing/templates":
       return { templates: [] };
     case "/api/invoicing/exemptions":
-      return { certificates: [] };
+      return { certificates };
     case "/api/invoicing/settings":
       return {
         ...(money ?? {}),
@@ -551,4 +559,71 @@ test("saving a draft untouched keeps its discount and its early-payment offer", 
   expect(sent?.earlyDiscountType).toBe("percent");
   expect(sent?.earlyDiscountValue).toBe(200);
   expect(sent?.earlyDiscountDays).toBe(14);
+});
+
+/**
+ * A new invoice's lines start at the rate the business made its default.
+ *
+ * "Make it the default" saved, and the form never read it, so every line on
+ * every new invoice started at "No tax" and VAT was typed in by hand.
+ */
+test("a new invoice's lines start at the default rate", async () => {
+  const texas = taxes[1] as { isDefault: boolean };
+  texas.isDefault = true;
+  try {
+    const host = mount(<InvoiceForm onDone={() => {}} />);
+    await settle();
+    const onTexas = () =>
+      [...host.querySelectorAll("select")].filter((s) => s.value === "tax-tx");
+    expect(onTexas()).toHaveLength(1);
+
+    const add = [...host.querySelectorAll("button")].find(
+      (b) => b.textContent === "Add a line",
+    );
+    if (!add) throw new Error("no Add a line button");
+    click(add);
+    await settle();
+    expect(onTexas()).toHaveLength(2);
+  } finally {
+    texas.isDefault = false;
+  }
+});
+
+/**
+ * An exempt sale takes no tax, the default rate included.
+ *
+ * The default filled any line the customer's rates did not, and an exempt
+ * sale is suggested nothing, so a certificate put the default on every
+ * untouched line instead of clearing them.
+ */
+test("a sale exempt under a certificate leaves an untouched line untaxed", async () => {
+  const texas = taxes[1] as { isDefault: boolean };
+  texas.isDefault = true;
+  certificates = [
+    {
+      id: "cert-1",
+      companyId: buyer.companyId,
+      number: "EX-1",
+      state: "TX",
+      status: "valid",
+    },
+  ];
+  try {
+    const host = mount(<InvoiceForm onDone={() => {}} />);
+    await settle();
+    await pickBuyer(host);
+    const exemption = [...host.querySelectorAll("select")].find((s) =>
+      [...s.options].some((o) => o.value === "cert-1"),
+    );
+    if (!exemption) throw new Error("the form offered no exemption");
+    choose(exemption, "cert-1");
+    await settle();
+    const taxed = [...host.querySelectorAll("select")].filter((s) =>
+      taxes.some((t) => t.id === s.value),
+    );
+    expect(taxed).toHaveLength(0);
+  } finally {
+    texas.isDefault = false;
+    certificates = [];
+  }
 });

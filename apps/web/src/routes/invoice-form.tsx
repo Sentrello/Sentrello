@@ -131,7 +131,10 @@ interface LineDraft {
   taxChosen?: boolean;
 }
 
-const blankLine = (unit = "piece"): LineDraft => ({
+const blankLine = (
+  unit = "piece",
+  taxDefinitionIds: string[] = [],
+): LineDraft => ({
   key: crypto.randomUUID(),
   billableItemId: null,
   description: "",
@@ -139,7 +142,9 @@ const blankLine = (unit = "piece"): LineDraft => ({
   unitPrice: "",
   // Whatever the business sells by first, so the common case needs no press.
   unit,
-  taxDefinitionIds: [],
+  // The business's default rate, so a VAT business is not typing VAT in on
+  // every line. "Make it the default" saved, and nothing here read it.
+  taxDefinitionIds,
 });
 
 /** "12.50" → 1250. Money is typed in units and stored in cents. */
@@ -345,6 +350,10 @@ export function InvoiceForm({
    * since.
    */
   const [loaded, setLoaded] = useState(false);
+  /** The rate a new line starts with: the one the business made its default. */
+  const defaultTaxIds = (taxes.data?.taxes ?? [])
+    .filter((t) => t.isDefault && t.active)
+    .map((t) => t.id);
   /** The version this screen is editing, claimed back when Save is pressed. */
   const [seenUpdatedAt, setSeenUpdatedAt] = useState<string | null>(null);
   if (documentId && !loaded && existing.data) {
@@ -414,12 +423,19 @@ export function InvoiceForm({
   const suggestion = exemptionCertificateId
     ? ""
     : (localRates.data?.taxes ?? []).map((t) => t.id).join(",");
+  /*
+   * With no customer rates to suggest, a line nobody has chosen for takes the
+   * business's default rate instead of falling back to No tax. "Make it the
+   * default" saved, and nothing here read it.
+   */
+  // A sale exempt under a certificate takes nothing, the default included.
+  const fallbackTaxes = exemptionCertificateId ? "" : defaultTaxIds.join(",");
   useEffect(() => {
-    const ids = suggestion ? suggestion.split(",") : [];
+    const ids = (suggestion || fallbackTaxes).split(",").filter(Boolean);
     setLines((current) =>
       current.map((l) => (l.taxChosen ? l : { ...l, taxDefinitionIds: ids })),
     );
-  }, [suggestion]);
+  }, [suggestion, fallbackTaxes]);
   const catalogue = (items.data?.items ?? []).filter((i) => i.active);
   const terms = billing.data?.settings.paymentTermOptions ?? [];
   const units = billing.data?.settings.units ?? [];
@@ -1033,10 +1049,10 @@ export function InvoiceForm({
             onClick={() =>
               setLines((current) => [
                 ...current,
-                {
-                  ...blankLine(units[0]),
-                  taxDefinitionIds: suggestion ? suggestion.split(",") : [],
-                },
+                blankLine(
+                  units[0],
+                  (suggestion || fallbackTaxes).split(",").filter(Boolean),
+                ),
               ])
             }
           >

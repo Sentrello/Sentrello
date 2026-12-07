@@ -606,6 +606,8 @@ export function Settings() {
 interface TaxRegimesResponse {
   regimes: { id: string; label: string }[];
   chosen: string[];
+  /** False while `chosen` is a stand-in nobody picked. Older servers omit it. */
+  madeChoice?: boolean;
 }
 
 /**
@@ -652,8 +654,12 @@ function TaxRegimesCard() {
     save.mutate(next);
   };
 
+  // A stand-in is not a choice. The first box ticked starts the set, rather
+  // than adding to boxes the business never ticked.
+  const standIn = pending === null && data.madeChoice === false;
   const toggle = (id: string, on: boolean) => {
-    const next = on ? [...chosen, id] : chosen.filter((x) => x !== id);
+    const from = standIn ? [] : chosen;
+    const next = on ? [...from, id] : from.filter((x) => x !== id);
     // Emptying the set entirely is a real choice a business can make — but
     // rarely the one somebody meant by unchecking the last box, so it is
     // asked rather than saved on the spot.
@@ -673,6 +679,12 @@ function TaxRegimesCard() {
         turning one off keeps everything already filed under it, it only hides
         the screen.
       </p>
+      {standIn ? (
+        <p className="mb-3 text-sm" style={muted}>
+          Nobody has chosen yet, so these follow your country. Tick the ones
+          that apply and only those are kept.
+        </p>
+      ) : null}
       {/*
         Turning a regime on or off is `settings:["update"]` on the route, and
         this checkbox asked nothing — the last live write on a screen a reader
