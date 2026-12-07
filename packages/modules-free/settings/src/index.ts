@@ -271,6 +271,9 @@ export default defineModule({
             // Masked, never the value. See `maskTaxId`.
             taxId: maskTaxId(org?.taxId),
             taxIdLabel: org?.taxIdLabel ?? "",
+            // Printed on every invoice, so not masked: it names a business
+            // registration, never a person.
+            qstNumber: org?.qstNumber ?? "",
             paymentInstructions: org?.paymentInstructions ?? "",
             /*
              * The structured half of the identity: what a machine reads where
@@ -549,6 +552,7 @@ export default defineModule({
             address: stored.address,
             taxId: stored.taxId,
             taxIdLabel: stored.taxIdLabel,
+            qstNumber: stored.qstNumber,
             paymentInstructions: stored.paymentInstructions,
             timezone: stored.timezone,
             city: stored.city,
@@ -582,6 +586,7 @@ export default defineModule({
           let address: string | null;
           let taxId: string | null;
           let taxIdLabel: string | null;
+          let qstNumber: string | null;
           let paymentInstructions: string | null;
           let timezone: string | null;
           let city: string | null;
@@ -595,6 +600,7 @@ export default defineModule({
             address = text(body.address, 500, "address");
             taxId = text(body.taxId, 60, "tax number");
             taxIdLabel = text(body.taxIdLabel, 40, "tax number label");
+            qstNumber = text(body.qstNumber, 40, "QST number");
             paymentInstructions = text(
               body.paymentInstructions,
               800,
@@ -763,6 +769,7 @@ export default defineModule({
               address,
               taxId,
               taxIdLabel,
+              qstNumber,
               paymentInstructions,
               timezone,
               city,
@@ -782,6 +789,7 @@ export default defineModule({
               address: org?.address ?? "",
               taxId: maskTaxId(org?.taxId),
               taxIdLabel: org?.taxIdLabel ?? "",
+              qstNumber: org?.qstNumber ?? "",
               paymentInstructions: org?.paymentInstructions ?? "",
               city: org?.city ?? "",
               postcode: org?.postcode ?? "",

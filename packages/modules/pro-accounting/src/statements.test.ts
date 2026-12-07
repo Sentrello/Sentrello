@@ -7,7 +7,7 @@ import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import type { SentrelloModule } from "@sentrello/module-sdk";
 import { createModuleApp, registerForTest } from "@sentrello/module-sdk";
 import proAccounting from "./index";
-import { buildStatement } from "./statements";
+import { buildStatement, statementPage } from "./statements";
 
 /**
  * A statement is arithmetic somebody else checks.
@@ -707,4 +707,30 @@ test("a statement refuses a window it cannot read", async () => {
     );
     expect([query, res.status]).toEqual([query, 400]);
   }
+});
+
+test("a statement writes its dates the way the business's invoices do, and carries both Quebec numbers", () => {
+  const statement = buildStatement({
+    contact: { id: "c", name: "François Côté", email: null },
+    from: new Date("2026-09-08T00:00:00Z"),
+    to: new Date("2026-12-07T00:00:00Z"),
+    currency: "CAD",
+    invoices: [],
+    payments: [],
+    openingCents: 0,
+  });
+  const montreal = statementPage(statement, {
+    name: "Charcuterie",
+    countryCode: "CA",
+    taxId: "123456789RT0001",
+    qstNumber: "1234567890TQ0001",
+  });
+  // Month first in North America, as the invoice prints "Dec 7, 2026".
+  expect(montreal).toContain("Sep 8, 2026");
+  expect(montreal).not.toContain("8 Sept 2026");
+  expect(montreal).toContain("GST/HST: 123456789RT0001");
+  expect(montreal).toContain("QST: 1234567890TQ0001");
+
+  const york = statementPage(statement, { name: "York", countryCode: "GB" });
+  expect(york).toContain("8 Sept 2026");
 });

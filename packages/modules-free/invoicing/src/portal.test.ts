@@ -364,3 +364,27 @@ test("a due date is written the way the business writes it", () => {
   expect(page("de-DE")).toContain("6 Jan 2027");
   expect(page("en-US")).toContain("Jan 6, 2027");
 });
+
+test("the portal names the customer's company and address, and both Quebec numbers", () => {
+  const html = portalPage({
+    businessName: "Charcuterie",
+    business: {
+      name: "Charcuterie",
+      countryCode: "CA",
+      taxId: "123456789RT0001",
+      qstNumber: "1234567890TQ0001",
+    },
+    customerName: "François Côté",
+    buyer: {
+      company: "Charcuterie Côté inc.",
+      address: "1200 rue Sainte-Catherine O\nMontréal QC H3B 1K9",
+    },
+    invoices: [invoice()],
+    now,
+  });
+  expect(html).toContain(
+    "For François Côté<br>Charcuterie Côté inc.<br>1200 rue Sainte-Catherine O<br>Montréal QC H3B 1K9",
+  );
+  expect(html).toContain("GST/HST: 123456789RT0001");
+  expect(html).toContain("QST: 1234567890TQ0001");
+});

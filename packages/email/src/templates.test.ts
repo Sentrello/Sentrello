@@ -263,6 +263,7 @@ test("a customer is told a date they read, not one a machine wrote", () => {
     number: "INV-0001",
     totalCents: 1000,
     currency: "GBP",
+    business: { name: "York", countryCode: "GB" },
     dueDate: new Date("2026-10-25T00:00:00Z"),
   });
   expect(html).toContain("Due 25 Oct 2026");
@@ -280,6 +281,7 @@ test("the month is never a number a reader has to guess at", () => {
     number: "INV-0001",
     totalCents: 1000,
     currency: "GBP",
+    business: { name: "York", countryCode: "GB" },
     dueDate: new Date("2026-03-04T00:00:00Z"),
   });
   expect(html).toContain("4 Mar 2026");
@@ -298,6 +300,7 @@ test("a due date does not slip a day west of UTC", () => {
     number: "INV-0001",
     totalCents: 1000,
     currency: "GBP",
+    business: { name: "York", countryCode: "GB" },
     dueDate: new Date("2026-10-25T00:00:00Z"),
   });
   expect(html).toContain("25 Oct 2026");
@@ -399,4 +402,20 @@ test("a portal link names each currency's debt on its own", () => {
   expect(html).toContain("CA$200.00");
   expect(html).toContain("$100.00");
   expect(html).not.toContain("300.00");
+});
+
+/**
+ * One date rule for a business's documents. The email followed the UK order
+ * for everybody while the invoice it links to followed the business's own, so
+ * a Montreal customer read "25 Oct 2026" above a link to "Oct 25, 2026".
+ */
+test("the email writes a date the way the invoice it links to does", () => {
+  const { html } = invoiceEmail({
+    number: "INV-0001",
+    totalCents: 1000,
+    currency: "CAD",
+    business: { name: "Montréal", countryCode: "CA" },
+    dueDate: new Date("2026-10-25T00:00:00Z"),
+  });
+  expect(html).toContain("Due Oct 25, 2026");
 });

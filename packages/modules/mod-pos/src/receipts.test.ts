@@ -301,7 +301,7 @@ test("a UK receipt is a VAT invoice, and says so when it cannot be", async () =>
   // Name, address, registration number, the rate, the VAT in money and the
   // total. Everything regulation 16A asks for, on the paper.
   expect(out.text).toContain("Manchester M2 1NL");
-  expect(out.text).toContain("VAT number GB 123 4567 89");
+  expect(out.text).toContain("VAT number: GB 123 4567 89");
   expect(out.text).toContain("VAT 20.00%");
   expect(out.document.taxes).toEqual([
     { label: "VAT", ratePpm: 200_000, netCents: 1000, taxCents: 200 },
@@ -359,7 +359,7 @@ test("a Canadian receipt shows GST and PST, adding to the posted cent", async ()
   expect(out.document.totalCents).toBe(1305 + 157);
   expect(out.text).toContain("GST 5.00%");
   expect(out.text).toContain("PST 7.00%");
-  expect(out.text).toContain("GST/HST number 80012 3456 RT0001");
+  expect(out.text).toContain("GST/HST number: 80012 3456 RT0001");
 });
 
 test("Quebec's QST is its own line at 9.975%, not a rounded share", async () => {

@@ -1,3 +1,4 @@
+import { taxNumberLabel } from "@sentrello/module-sdk/money-locale";
 import { SUBDIVISIONS } from "@sentrello/module-sdk/subdivisions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -41,6 +42,7 @@ interface BusinessDetails {
   address: string;
   taxId: string;
   taxIdLabel: string;
+  qstNumber: string;
   paymentInstructions: string;
   city: string;
   postcode: string;
@@ -60,6 +62,8 @@ interface SettingsResponse {
     address: string;
     taxId: string;
     taxIdLabel: string;
+    /** Optional: a server older than this field does not send it. */
+    qstNumber?: string;
     paymentInstructions: string;
     city: string;
     postcode: string;
@@ -224,6 +228,7 @@ export function Settings() {
     address: data.business.address,
     taxId: data.business.taxId,
     taxIdLabel: data.business.taxIdLabel,
+    qstNumber: data.business.qstNumber ?? "",
     paymentInstructions: data.business.paymentInstructions,
     city: data.business.city,
     postcode: data.business.postcode,
@@ -455,10 +460,13 @@ export function Settings() {
             </div>
 
             <div className="grid gap-(--gap-toolbar) sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
-              <Field label="Tax number label" hint="e.g. VAT number, ABN, EIN.">
+              <Field
+                label="Tax number label"
+                hint="What your invoices call it. Left blank, they use the name below."
+              >
                 <Input
                   value={form.taxIdLabel}
-                  placeholder="VAT number"
+                  placeholder={taxNumberLabel(form.countryCode)}
                   onChange={(e) => patch({ taxIdLabel: e.target.value })}
                 />
               </Field>
@@ -479,6 +487,21 @@ export function Settings() {
                 />
               </Field>
             </div>
+
+            {/* Quebec registrants print two numbers on every invoice, the
+              GST/HST one above and this one. */}
+            {form.countryCode === "CA" ? (
+              <Field
+                label="QST number"
+                hint="If you're registered for Quebec sales tax. It prints beside your GST/HST number."
+              >
+                <Input
+                  value={form.qstNumber}
+                  placeholder="1234567890TQ0001"
+                  onChange={(e) => patch({ qstNumber: e.target.value })}
+                />
+              </Field>
+            ) : null}
 
             {/* The machine-readable half of "how to pay": an e-invoice carries
               the account itself, and Germany refuses one without it. Kept as

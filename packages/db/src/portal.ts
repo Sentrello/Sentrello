@@ -215,6 +215,72 @@ export function printedAddress(org: {
 }
 
 /**
+ * Who an invoice is made out to: the person, their company and its address.
+ *
+ * A Montreal invoice read "For François Côté" and nothing else, though his
+ * company and its address were on the record. A business customer files an
+ * invoice by the company's name, and in Canada and Europe a buyer reclaiming
+ * the tax needs the invoice to name it. The address is the company's, since
+ * that is where the CRM keeps one; a person with no company has none.
+ */
+export async function buyerFor(
+  organizationId: string,
+  contactId: string | null,
+): Promise<{
+  name: string;
+  company: string | null;
+  address: string | null;
+} | null> {
+  if (!contactId) return null;
+  const [row] = await db
+    .select({
+      name: schema.contacts.name,
+      company: schema.companies.name,
+      address: schema.companies.address,
+      city: schema.companies.city,
+      state: schema.companies.state,
+      postcode: schema.companies.postcode,
+      country: schema.companies.country,
+    })
+    .from(schema.contacts)
+    // Both sides filtered to the document's own organisation: a foreign id
+    // left on a row must not put a stranger's name on a shared page.
+    .leftJoin(
+      schema.companies,
+      and(
+        eq(schema.companies.id, schema.contacts.companyId),
+        eq(schema.companies.organizationId, organizationId),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.contacts.id, contactId),
+        eq(schema.contacts.organizationId, organizationId),
+      ),
+    )
+    .limit(1);
+  if (!row) return null;
+  const code = (row.country ?? "").trim().toUpperCase();
+  // North America writes the state or province after the town.
+  const city =
+    code === "US" || code === "CA"
+      ? [row.city, row.state].filter((p) => p?.trim()).join(" ")
+      : row.city;
+  return {
+    name: row.name,
+    company: row.company?.trim() || null,
+    address: row.company
+      ? printedAddress({
+          address: row.address,
+          city,
+          postcode: row.postcode,
+          countryCode: row.country,
+        })
+      : null,
+  };
+}
+
+/**
  * The seller's own details, for a document a customer keeps.
  *
  * Lives beside the portal helpers rather than in a module because four places
@@ -235,6 +301,7 @@ export async function businessIdentity(orgId: string) {
     address: org ? printedAddress(org) : undefined,
     taxId: org?.taxId,
     taxIdLabel: org?.taxIdLabel,
+    qstNumber: org?.qstNumber,
     paymentInstructions: org?.paymentInstructions,
     /*
      * How this business writes a number, which is not how every business

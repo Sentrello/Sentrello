@@ -13,13 +13,17 @@ import {
 } from "@sentrello/db/money";
 import {
   businessIdentity,
+  buyerFor,
   deadLinkPage,
   moneyLocale,
 } from "@sentrello/db/portal";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { calendarDay, callerKey, rateLimit } from "@sentrello/module-sdk";
-import { dateLocale } from "@sentrello/module-sdk/money-locale";
+import {
+  dateLocale,
+  registrationNumbers,
+} from "@sentrello/module-sdk/money-locale";
 import { exemptionReasonFor } from "./einvoice";
 import { type Template, templateFor } from "./templates";
 
@@ -68,6 +72,17 @@ function day(value: Date | string | null, locale?: string): string {
     month: "short",
     year: "numeric",
   });
+}
+
+/** The company and address lines under the customer's name. */
+function buyerLines(
+  buyer: { company: string | null; address: string | null } | null | undefined,
+): string {
+  if (!buyer) return "";
+  const lines = [buyer.company, ...(buyer.address ?? "").split("\n")]
+    .map((l) => l?.trim())
+    .filter(Boolean) as string[];
+  return lines.map((l) => `<br>${esc(l)}`).join("");
 }
 
 /** Quantity is stored in thousandths; "1.5" reads better than "1.500". */
@@ -329,6 +344,8 @@ function documentPage(args: {
     address: string | null;
     taxId: string | null;
     taxIdLabel: string | null;
+    qstNumber?: string | null;
+    countryCode?: string | null;
   };
   /**
    * Whose name is at the very foot. Defaults to ours so a caller that never
@@ -336,6 +353,8 @@ function documentPage(args: {
    */
   credit?: Credit | null;
   customer: string | null;
+  /** The customer's company and its address, when the CRM holds them. */
+  buyer?: { company: string | null; address: string | null } | null;
   template: Template | null;
 }): string {
   const brand = branding(args.template);
@@ -499,7 +518,7 @@ function documentPage(args: {
         ? ` · due ${day(args.dueDate, args.locale)}`
         : ""
     }</p>
-    ${args.customer ? `<p class="muted">For ${esc(args.customer)}</p>` : ""}
+    ${args.customer ? `<p class="muted">For ${esc(args.customer)}${buyerLines(args.buyer)}</p>` : ""}
   </div>
   <div><span class="pill">${esc(statusWord(args.kind, args.status))}</span></div>
 </div>
@@ -577,11 +596,9 @@ ${brand.footer}
 <footer>
   <strong>${esc(args.business.name)}</strong>
   ${args.business.address ? `<br>${esc(args.business.address)}` : ""}
-  ${
-    args.business.taxId
-      ? `<br>${esc(args.business.taxIdLabel ?? "Tax ID")}: ${esc(args.business.taxId)}`
-      : ""
-  }
+  ${registrationNumbers(args.business)
+    .map((n) => `<br>${esc(n.label)}: ${esc(n.value)}`)
+    .join("")}
 </footer>
 ${creditFooter(args.credit === undefined ? SENTRELLO_CREDIT : args.credit)}
 </body></html>`;
@@ -714,21 +731,8 @@ export function registerShare(ctx: ModuleContext) {
           (await creditedAgainst(row.organizationId, [row.id])).get(row.id) ??
           0;
       }
-      if (row.contactId) {
-        const [contact] = await db
-          .select({ name: schema.contacts.name })
-          .from(schema.contacts)
-          // Filtered to the document's own organisation: a foreign id left on
-          // the row must not put a stranger's name on a shared page.
-          .where(
-            and(
-              eq(schema.contacts.id, row.contactId),
-              eq(schema.contacts.organizationId, row.organizationId),
-            ),
-          )
-          .limit(1);
-        customer = contact?.name ?? null;
-      }
+      const buyer = await buyerFor(row.organizationId, row.contactId);
+      customer = buyer?.name ?? null;
 
       const invoiceRow = row as typeof schema.invoices.$inferSelect;
       /**
@@ -816,8 +820,11 @@ export function registerShare(ctx: ModuleContext) {
             address: business.address ?? null,
             taxId: business.taxId ?? null,
             taxIdLabel: business.taxIdLabel ?? null,
+            qstNumber: business.qstNumber ?? null,
+            countryCode: business.countryCode ?? null,
           },
           customer,
+          buyer,
           credit: await creditFor(row.organizationId),
           template: await templateFor(
             row.organizationId,

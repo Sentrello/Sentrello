@@ -95,12 +95,38 @@ export const TAX_PRESETS: Record<Regime, TaxPreset[]> = {
       categoryCode: "S",
       jurisdiction: "CA-ON",
     },
+    /*
+     * One "HST 15% (Atlantic)" rate stood for four provinces under Nova
+     * Scotia's code, and Nova Scotia has charged 14% since 1 April 2025.
+     * Each province now has its own rate and its own code.
+     */
     {
-      name: "HST 15% (Atlantic)",
+      name: "HST 14% (Nova Scotia)",
+      ratePpm: 140_000,
+      rateBp: 1400,
+      categoryCode: "S",
+      jurisdiction: "CA-NS",
+    },
+    {
+      name: "HST 15% (New Brunswick)",
       ratePpm: 150_000,
       rateBp: 1500,
       categoryCode: "S",
-      jurisdiction: "CA-NS",
+      jurisdiction: "CA-NB",
+    },
+    {
+      name: "HST 15% (Newfoundland and Labrador)",
+      ratePpm: 150_000,
+      rateBp: 1500,
+      categoryCode: "S",
+      jurisdiction: "CA-NL",
+    },
+    {
+      name: "HST 15% (Prince Edward Island)",
+      ratePpm: 150_000,
+      rateBp: 1500,
+      categoryCode: "S",
+      jurisdiction: "CA-PE",
     },
     {
       name: "QST 9.975%",

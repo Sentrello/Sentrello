@@ -1,4 +1,8 @@
-import { moneyLocale } from "@sentrello/module-sdk/money-locale";
+import {
+  dateLocale,
+  moneyLocale,
+  registrationNumbers,
+} from "@sentrello/module-sdk/money-locale";
 
 /**
  * Plain template functions rather than React Email — three transactional mails
@@ -39,8 +43,10 @@ export const escapeHtml = (s: string) =>
  * them. The locale only picks the order, and either order is unambiguous once
  * the month is spelled.
  */
-function day(value: Date): string {
-  return value.toLocaleDateString("en-GB", {
+function day(value: Date, locale?: string): string {
+  // In the order the invoice it links to uses, from the seller's country.
+  const order = dateLocale(locale);
+  return value.toLocaleDateString(order, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -117,6 +123,7 @@ export interface BusinessIdentity {
   address?: string | null;
   taxId?: string | null;
   taxIdLabel?: string | null;
+  qstNumber?: string | null;
   paymentInstructions?: string | null;
 }
 
@@ -131,10 +138,8 @@ function sellerFooter(b?: BusinessIdentity): string {
   if (!b) return "";
   const parts: string[] = [];
   if (b.address) parts.push(lines(b.address));
-  if (b.taxId) {
-    parts.push(
-      `${escapeHtml(b.taxIdLabel?.trim() || "Tax number")}: ${escapeHtml(b.taxId)}`,
-    );
+  for (const n of registrationNumbers(b)) {
+    parts.push(`${escapeHtml(n.label)}: ${escapeHtml(n.value)}`);
   }
   const pay = b.paymentInstructions
     ? `<p style="color:#666;font-size:12px;margin:12px 0 0"><strong>How to pay</strong><br>${lines(b.paymentInstructions)}</p>`
@@ -242,7 +247,7 @@ export function invoiceEmail(args: {
     formatMoney(cents, args.currency, sellerLocale(args.business));
   const due =
     args.dueDate && owed > 0
-      ? `<p>Due ${escapeHtml(day(args.dueDate))}.</p>`
+      ? `<p>Due ${escapeHtml(day(args.dueDate, sellerLocale(args.business)))}.</p>`
       : "";
   /*
    * A part-paid invoice sent again asked for the whole total, so a customer

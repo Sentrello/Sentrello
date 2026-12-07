@@ -15,6 +15,7 @@ import { asText } from "@sentrello/db/text-columns";
 import { partsIn, timezoneFor } from "@sentrello/db/timezone";
 import { emailAdapter, mailConfigured } from "@sentrello/email";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
+import { registrationNumbers } from "@sentrello/module-sdk/money-locale";
 import { renderSVG } from "uqr";
 import { reliefFor } from "./adjustments";
 import { deliver, receiptPrinterFor } from "./printers";
@@ -221,6 +222,8 @@ export interface ReceiptDocument {
     address: string | null;
     taxId: string | null;
     taxIdLabel: string | null;
+    /** Absent on a receipt issued before the QST number was asked for. */
+    qstNumber?: string | null;
     country: string | null;
     region: string | null;
   };
@@ -233,6 +236,11 @@ export interface ReceiptDocument {
   };
   currency: string;
   lines: ReceiptLine[];
+  /**
+   * Whether the till's prices already contain the tax. Absent on a receipt
+   * issued before it was recorded, which is read as a tax-exclusive till.
+   */
+  pricesIncludeTax?: boolean;
   subtotalCents: number;
   discountCents: number;
   /**
@@ -547,6 +555,7 @@ export async function buildReceipt(
       address: seller.address ?? null,
       taxId: seller.taxId ?? null,
       taxIdLabel: seller.taxIdLabel ?? null,
+      qstNumber: seller.qstNumber ?? null,
       country: salePlace.country,
       region: salePlace.region,
     },
@@ -560,6 +569,7 @@ export async function buildReceipt(
     },
     currency: order?.order.currency ?? settings.currency,
     lines,
+    pricesIncludeTax: settings.pricesIncludeTax,
     subtotalCents,
     discountCents,
     serviceCharge:
@@ -821,12 +831,11 @@ export function renderReceiptText(
   for (const part of (document.seller.address ?? "").split("\n")) {
     if (part.trim()) out.push(centre(part.trim()));
   }
-  if (document.seller.taxId) {
-    out.push(
-      centre(
-        `${document.seller.taxIdLabel ?? "Tax no."} ${document.seller.taxId}`,
-      ),
-    );
+  for (const n of registrationNumbers({
+    ...document.seller,
+    countryCode: document.seller.country,
+  })) {
+    out.push(centre(`${n.label}: ${n.value}`));
   }
   out.push("");
 
@@ -871,7 +880,13 @@ export function renderReceiptText(
   out.push("-".repeat(width));
 
   for (const line of document.lines) {
-    out.push(row(`${line.quantity} x ${line.name}`, cash(line.grossCents)));
+    /*
+     * Before tax where the till adds tax at the end, so the lines add up to
+     * the subtotal under them. A Montreal receipt read "1 x Pâté $114.98"
+     * above "Subtotal $100.00".
+     */
+    const shown = document.pricesIncludeTax ? line.grossCents : line.netCents;
+    out.push(row(`${line.quantity} x ${line.name}`, cash(shown)));
     for (const modifier of line.modifiers) {
       out.push(`   + ${modifier.name}`);
     }

@@ -22,7 +22,10 @@ import {
   customerThemeSwitch,
   themeAttribute,
 } from "@sentrello/module-sdk";
-import { dateLocale } from "@sentrello/module-sdk/money-locale";
+import {
+  dateLocale,
+  registrationNumbers,
+} from "@sentrello/module-sdk/money-locale";
 
 const html = (s: string) =>
   s.replace(
@@ -190,6 +193,8 @@ export interface BusinessIdentity {
   address?: string | null;
   taxId?: string | null;
   taxIdLabel?: string | null;
+  qstNumber?: string | null;
+  countryCode?: string | null;
   paymentInstructions?: string | null;
 }
 
@@ -213,10 +218,8 @@ function businessFooter(b: BusinessIdentity): string {
         .join("<br>")}</div>`,
     );
   }
-  if (b.taxId) {
-    lines.push(
-      `<div>${html(b.taxIdLabel?.trim() || "Tax number")}: ${html(b.taxId)}</div>`,
-    );
+  for (const n of registrationNumbers(b)) {
+    lines.push(`<div>${html(n.label)}: ${html(n.value)}</div>`);
   }
   if (lines.length === 0 && !b.paymentInstructions) return "";
 
@@ -238,6 +241,8 @@ export function portalPage(args: {
   /** the seller's own details, for the foot of the page */
   business?: BusinessIdentity;
   customerName: string;
+  /** The customer's company and its address, when the CRM holds them. */
+  buyer?: { company: string | null; address: string | null } | null;
   /**
    * How this business writes a number — `de-DE`, `en-CA`, `en-US`.
    *
@@ -290,6 +295,7 @@ export function portalPage(args: {
     businessName,
     business,
     customerName,
+    buyer,
     locale,
     invoices,
     quotes = [],
@@ -351,7 +357,14 @@ export function portalPage(args: {
 </head><body><main>
 ${path ? `<div class="page-tools">${customerThemeSwitch(path, theme)}</div>` : ""}
 <h1>${html(businessName)}</h1>
-<p class="sub">For ${html(customerName)}</p>
+<p class="sub">For ${html(customerName)}${[
+    buyer?.company,
+    ...(buyer?.address ?? "").split("\n"),
+  ]
+    .map((l) => l?.trim())
+    .filter(Boolean)
+    .map((l) => `<br>${html(l as string)}`)
+    .join("")}</p>
 ${accountPath ? `<p class="muted"><a href="${html(accountPath)}">See everything you have with us</a></p>` : ""}
 ${quoteSection(quotes, quotePath, locale)}
 ${

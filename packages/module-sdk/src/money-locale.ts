@@ -94,3 +94,42 @@ export function dateLocale(locale?: string | null): string {
   if (locale === "en-CA") return "en-CA";
   return "en-GB";
 }
+
+/**
+ * What a business's tax number is called where it trades, for a label the
+ * business has not typed itself. A Montreal business was offered "VAT
+ * number", which is the one name its number is never given.
+ */
+export function taxNumberLabel(countryCode?: string | null): string {
+  const region = (countryCode ?? "").trim().toUpperCase();
+  if (region === "CA") return "GST/HST";
+  if (region === "US") return "EIN";
+  if (region in LOCALES) return "VAT number";
+  return "Tax number";
+}
+
+/**
+ * Every registration number a customer document prints, label first.
+ *
+ * Quebec asks for two: the GST/HST number and the QST number, each named, on
+ * every invoice and receipt. One list so the invoice, the portal, the
+ * statement, the email and the till cannot print a different pair.
+ */
+export function registrationNumbers(b: {
+  taxId?: string | null;
+  taxIdLabel?: string | null;
+  qstNumber?: string | null;
+  countryCode?: string | null;
+}): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [];
+  const taxId = b.taxId?.trim();
+  if (taxId) {
+    out.push({
+      label: b.taxIdLabel?.trim() || taxNumberLabel(b.countryCode),
+      value: taxId,
+    });
+  }
+  const qst = b.qstNumber?.trim();
+  if (qst) out.push({ label: "QST", value: qst });
+  return out;
+}
