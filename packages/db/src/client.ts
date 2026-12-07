@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
@@ -166,12 +167,97 @@ export const watchQueries: { onQuery?: (query: string) => void } = {};
  * text belongs. See `text-columns.ts` for why the rule cannot live in the
  * routes: it was in 4 of 31 of them.
  */
-export const db = guardWrites(
+const pool = guardWrites(
   drizzle(sql, {
     schema,
     logger: { logQuery: (query) => watchQueries.onQuery?.(query) },
   }),
 );
+
+/**
+ * Inside a transaction, `db` is that transaction.
+ *
+ * A transaction holds one pooled connection until it commits. Anything in its
+ * body that reached for `db` instead of `tx` asked the pool for a second one,
+ * and with as many transactions open at once as the pool has connections,
+ * every one of them waited for a connection the others were holding. Nothing
+ * failed and nothing timed out short of a minute: ten bills entered at once
+ * on a pool of two hung every request on the instance, and on the default
+ * pool of ten it took only a busy moment. A sweep of the test suite found
+ * forty-odd places with that shape, in shop payments, subscription billing,
+ * till receipts, invoicing, and the sign-in library's own queries made from
+ * inside a transaction here, which no `tx` argument can reach.
+ *
+ * So the rule is held here rather than at each call: while a transaction's
+ * body runs, a read or write through `db` joins it, and a `db.transaction`
+ * inside it becomes a savepoint. That is also what each of those places
+ * meant: a read inside sees the rows the transaction has just written, and a
+ * write commits or rolls back with the rest. Once the body has finished,
+ * anything it started and left running goes back to the pool, because the
+ * transaction it would join is gone.
+ */
+type Joined = { tx: unknown; open: boolean };
+const joined = new AsyncLocalStorage<Joined>();
+{
+  const open = (pool as unknown as { transaction: Transaction }).transaction;
+  (pool as unknown as { transaction: Transaction }).transaction = (
+    fn,
+    ...rest
+  ) => {
+    const outer = joined.getStore();
+    if (outer?.open) {
+      return (outer.tx as { transaction: Transaction }).transaction(
+        fn,
+        ...rest,
+      );
+    }
+    return open(
+      (tx) => {
+        const here: Joined = { tx, open: true };
+        return joined.run(here, async () => {
+          try {
+            return await fn(tx);
+          } finally {
+            here.open = false;
+          }
+        });
+      },
+      ...rest,
+    );
+  };
+}
+/**
+ * Run something as if no transaction were open, for a test that holds a lock
+ * in one and needs a second client to arrive while it does. Started inside
+ * the body, that client's queries would otherwise join the transaction
+ * holding the lock instead of waiting on it.
+ */
+export function outsideTransaction<T>(fn: () => T): T {
+  return joined.exit(fn);
+}
+
+type Transaction = (
+  fn: (tx: unknown) => unknown,
+  ...rest: unknown[]
+) => Promise<unknown>;
+
+export const db: typeof pool = new Proxy(pool, {
+  get(target, key) {
+    const here = joined.getStore();
+    // `transaction` stays the pool's own, which sends a nested one to the
+    // savepoint above; everything else goes to the open transaction. The
+    // driver behind `$client` is the pool's, and is a function with methods
+    // of its own that binding would strip.
+    const from =
+      here?.open && key !== "transaction" && key !== "$client"
+        ? (here.tx as typeof pool)
+        : target;
+    const value = Reflect.get(from, key, from);
+    return typeof value === "function" && key !== "$client"
+      ? value.bind(from)
+      : value;
+  },
+});
 export { schema };
 
 /**
