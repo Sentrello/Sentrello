@@ -1477,6 +1477,9 @@ export function Loading({
  * filing a bug.
  */
 export function ErrorNote({ error }: { error: unknown }) {
+  // Nothing failed, so nothing to say. A caller that forgot its own guard
+  // drew "Something went wrong" on a screen that had not been touched.
+  if (!error) return null;
   const status =
     error && typeof error === "object" && "status" in error
       ? (error as { status: number }).status

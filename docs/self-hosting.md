@@ -274,7 +274,13 @@ server {
 }
 ```
 
-Then `certbot --nginx -d app.yourbusiness.com`.
+Then `certbot --nginx -d app.yourbusiness.com`. It leaves out HSTS and HTTP/2,
+so add both to the `server` block it wrote:
+
+```nginx
+add_header Strict-Transport-Security "max-age=63072000" always;
+http2 on;   # nginx 1.25.1 or newer; on Ubuntu 24.04's 1.24, use `listen 443 ssl http2;`
+```
 
 Whatever you use, the address must match `SENTRELLO_BASE_URL` in
 `/opt/sentrello/secrets/.env`. Links in emails and on customer-facing pages are

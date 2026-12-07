@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../lib/api";
 import { AuthShell } from "../lib/auth-shell";
-import { Warning } from "../lib/ui";
+import { ErrorNote, Warning } from "../lib/ui";
 
 /**
  * First run: claim the instance. Shown only while no organization exists, and
@@ -45,6 +45,7 @@ export function Setup({
     { id: string; label: string; when: string; suggested: boolean }[]
   >([]);
   const [picked, setPicked] = useState<string[]>([]);
+  const [saveError, setSaveError] = useState<unknown>(null);
 
   const tick = (
     list: string[],
@@ -80,18 +81,25 @@ export function Setup({
     }
   }
 
+  /*
+   * A refusal is shown, not swallowed. Ticking HIPAA here is always refused,
+   * because it needs a second factor the new owner cannot have yet, and the
+   * screen used to finish anyway with every choice dropped and nothing said.
+   * Skipping is still offered, so setup is never stuck on this step.
+   */
   async function saveRegimes() {
     setBusy(true);
+    setSaveError(null);
     try {
       await api("/api/compliance", {
         method: "PUT",
         body: JSON.stringify({ regimes: picked }),
       });
-    } catch {
-      // Same reasoning as above.
+      onDone();
+    } catch (err) {
+      setSaveError(err);
     } finally {
       setBusy(false);
-      onDone();
     }
   }
 
@@ -192,6 +200,19 @@ export function Setup({
         >
           {busy ? "Saving…" : "Finish"}
         </button>
+        {saveError ? (
+          <>
+            <ErrorNote error={saveError} />
+            <button
+              type="button"
+              className="link-muted text-sm"
+              disabled={busy}
+              onClick={onDone}
+            >
+              Skip, and choose these in Settings later
+            </button>
+          </>
+        ) : null}
       </AuthShell>
     );
   }

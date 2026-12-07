@@ -126,6 +126,26 @@ test("two questions suggest what is likely to apply, and say what is not", async
   expect(shop.notSuggested.every((r) => r.when.length > 10)).toBe(true);
 });
 
+test("a regime asking for a place and a sector needs both", async () => {
+  const ask = async (places: string[], sectors: string[]) =>
+    (
+      await json<{ suggested: { id: string }[] }>(
+        await req("/api/compliance/suggest", {
+          method: "POST",
+          body: JSON.stringify({ places, sectors }),
+        }),
+      )
+    ).suggested.map((r) => r.id);
+  // Every US business was offered HIPAA, and setup then refused it for want
+  // of a second factor the new owner could not have yet.
+  expect(await ask(["us"], [])).not.toContain("hipaa");
+  expect(await ask(["us"], ["retail"])).not.toContain("hipaa");
+  expect(await ask(["us"], ["health"])).toContain("hipaa");
+  expect(await ask(["uk"], ["health"])).not.toContain("hipaa");
+  // Accessibility asks only for a place, so anybody in a market gets it.
+  expect(await ask(["ca"], [])).toContain("accessibility");
+});
+
 test("obligations shown are only the ones that follow from what was chosen", async () => {
   // Nothing chosen: nothing to do. A shop in Texas shown five HIPAA duties
   // learns to scroll past this panel, and then misses the one that did apply.
