@@ -338,6 +338,9 @@ test("with a second factor required and on, it cannot be turned off here", async
   signedIn(true);
   const { node, stop } = await draw();
   await until(node, "On. Signing in asks for a code");
+  // The moment before the requirement is known offers nothing to press.
+  expect(button(node, "Turn off")).toBeFalsy();
+  await until(node, "Your role requires it, so it stays on.");
   expect(node.textContent).not.toContain("Your role requires this.");
   expect(node.textContent).toContain("Your role requires it, so it stays on.");
   expect(button(node, "Turn off")).toBeFalsy();
@@ -348,6 +351,8 @@ test("with a second factor on and not required, turning off needs the password",
   signedIn(true);
   const { node, stop } = await draw();
   await until(node, "On. Signing in asks for a code");
+  // The button waits for the requirement to be known.
+  await until(node, "Turn off");
   expect(button(node, "Turn off")?.disabled).toBe(true);
   type(box(node, "Your password"), "old-secret-1");
   expect(button(node, "Turn off")?.disabled).toBe(false);
@@ -439,6 +444,7 @@ test("turning off sends the password, and a refusal is shown", async () => {
     disable: { data: null, error: { message: "Invalid password" } },
   });
   const { node, stop } = await draw();
+  await until(node, "Turn off");
   type(box(node, "Your password"), "wrong-one");
   await press(node, "Turn off");
   expect(sent[0]).toEqual({

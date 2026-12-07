@@ -605,7 +605,13 @@ export function TwoFactor({ onEnabled }: { onEnabled?: () => void } = {}) {
             Not offered when the business requires it. Turning it off worked,
             and then every screen answered 403 until it was set up again.
           */}
-          {security.data?.twoFactorRequired ? (
+          {/*
+            And not offered before the answer either. "On." comes from the
+            session at once and the requirement from a request after it, so
+            for that moment the button was drawn for somebody whose role
+            requires the factor.
+          */}
+          {!security.data ? null : security.data.twoFactorRequired ? (
             <p className="text-sm" style={muted}>
               Your role requires it, so it stays on.
             </p>
