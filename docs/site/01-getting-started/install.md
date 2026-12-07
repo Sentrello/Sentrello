@@ -154,6 +154,20 @@ Then issue a certificate:
 sudo certbot --nginx -d example.com
 ```
 
+certbot adds the `listen 443 ssl` lines and the redirect from http, but it
+leaves out two things worth having. In the `server` block it wrote, add:
+
+```nginx
+add_header Strict-Transport-Security "max-age=63072000" always;
+http2 on;
+```
+
+The first tells browsers to come back over https without trying http first.
+Sentrello leaves it to the proxy, since only the proxy knows the address is
+served over https. `http2 on;` needs nginx 1.25.1 or newer. Ubuntu 24.04 ships
+1.24, so there, change `listen 443 ssl;` to `listen 443 ssl http2;` instead.
+Then `sudo nginx -t && sudo systemctl reload nginx`.
+
 :::warning[The address has to match]
 `SENTRELLO_BASE_URL` must be exactly the address a browser uses. Say it reads
 `http://localhost` while everyone reaches `https://example.com`: every sign-in

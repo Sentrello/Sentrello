@@ -38,7 +38,10 @@ export interface Regime {
   turnsOn: string[];
   /** What the business must do that no software can do for them. */
   yourJob: { what: string; why: string }[];
-  /** Suggested when the business says it operates here. */
+  /**
+   * Suggested when the business is in one of these places and in one of these
+   * sectors. A list left out matches anybody; both left out, nobody.
+   */
   suggestedFor?: { places?: string[]; sectors?: string[] };
 }
 
@@ -177,7 +180,7 @@ export const REGIMES: Regime[] = [
         why: "We can make the software accessible. We cannot write your product descriptions.",
       },
     ],
-    suggestedFor: { places: ["eu", "uk", "ca", "us"], sectors: ["government"] },
+    suggestedFor: { places: ["eu", "uk", "ca", "us"] },
   },
   {
     id: "soc2",
@@ -211,9 +214,13 @@ export function suggestedRegimes(input: {
 }): string[] {
   const places = new Set(input.places ?? []);
   const sectors = new Set(input.sectors ?? []);
+  // Both, not either: HIPAA is for US and health, and with "or" every US
+  // business was offered it, and refused at setup for lacking a second factor.
   return REGIMES.filter((r) => {
-    const p = r.suggestedFor?.places?.some((x) => places.has(x)) ?? false;
-    const s = r.suggestedFor?.sectors?.some((x) => sectors.has(x)) ?? false;
-    return p || s;
+    const want = r.suggestedFor;
+    if (!want?.places && !want?.sectors) return false;
+    const p = want.places?.some((x) => places.has(x)) ?? true;
+    const s = want.sectors?.some((x) => sectors.has(x)) ?? true;
+    return p && s;
   }).map((r) => r.id);
 }

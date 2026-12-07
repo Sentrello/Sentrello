@@ -131,21 +131,21 @@ function TasksPanel({ tasks }: { tasks: CrmDashboard["tasks"] }) {
       >
         Your tasks
       </SectionHeading>
-      tasks.length ? (
-      <ul>
-        {tasks.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            invalidate={[["crm-dashboard"], ["tasks"]]}
-          />
-        ))}
-      </ul>
+      {tasks.length ? (
+        <ul>
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              invalidate={[["crm-dashboard"], ["tasks"]]}
+            />
+          ))}
+        </ul>
       ) : (
-      <p className="text-sm" style={muted}>
-        Nothing due. Tasks you add to a contact, company or deal appear here.
-      </p>
-      )
+        <p className="text-sm" style={muted}>
+          Nothing due. Tasks you add to a contact, company or deal appear here.
+        </p>
+      )}
       <TaskDialog
         open={adding}
         onClose={() => setAdding(false)}

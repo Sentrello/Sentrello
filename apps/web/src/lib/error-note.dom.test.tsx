@@ -83,3 +83,17 @@ test("a warning that was always there is not an alert", () => {
   expect(host.querySelector('[role="alert"]')).toBeNull();
   expect(host.textContent).toBe("Usage reporting is off.");
 });
+
+/**
+ * And nothing at all when nothing failed.
+ *
+ * The documentation site's empty screen drew its create button's
+ * `ErrorNote` before anybody pressed it, so a fresh instance opened that
+ * module on "Something went wrong" with every request a 200.
+ */
+test("no error draws nothing", () => {
+  for (const error of [null, undefined]) {
+    const host = draw(<ErrorNote error={error} />);
+    expect(host.innerHTML, `ErrorNote drew something for ${error}`).toBe("");
+  }
+});
