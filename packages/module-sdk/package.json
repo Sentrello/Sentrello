@@ -16,6 +16,7 @@
     "./trusted-header": "./src/trusted-header.ts",
     "./money-locale": "./src/money-locale.ts",
     "./csv-read": "./src/csv-read.ts",
+    "./subdivisions": "./src/subdivisions.ts",
     "./csv-separator": "./src/csv-separator.ts",
     "./fresh-rate-limit": "./src/fresh-rate-limit.ts",
     "./server": "./src/server.ts"

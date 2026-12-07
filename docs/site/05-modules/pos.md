@@ -82,6 +82,12 @@ Three things, in this order.
    created and cannot be left empty — so there is nothing here that can be rung
    up at nothing by accident.
 
+In the US or Canada, the till also needs your state or province, because
+that's what decides the tax on a counter sale: Montreal is GST and QST, Calgary
+GST alone. Choose it once under Settings → Your business. A Shop location with
+its own state or province uses that one instead. If neither says, the till
+tells you when it opens, before you quote anybody a price.
+
 Stock is optional. A product with a stock count is limited by it. A product
 with no count is sold without limit, which is right for a coffee made to order
 and wrong for the last loaf on the shelf. See

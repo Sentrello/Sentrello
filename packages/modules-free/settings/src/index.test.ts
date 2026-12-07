@@ -1135,3 +1135,32 @@ test("a first country sent alone sets the currency it implies", async () => {
       .where(eq(schema.organizations.id, orgId));
   }
 });
+
+/**
+ * A Montreal business could say it was in Canada and nothing more.
+ *
+ * In Canada the province decides the tax on a counter sale, and Your business
+ * had no field for it, so the till quoted GST alone.
+ */
+test("a business says its province, kept as the code a rate is filed under", async () => {
+  const put = (body: Record<string, unknown>) =>
+    app.request("http://localhost/api/settings", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body),
+    });
+  const saved = await put({ countryCode: "CA", region: "Quebec" });
+  expect(saved.status).toBe(200);
+  expect(
+    ((await saved.json()) as { business: { region: string } }).business.region,
+  ).toBe("QC");
+
+  const wrong = await put({ countryCode: "CA", region: "Texas" });
+  expect(wrong.status).toBe(400);
+
+  // Moving the business to a country the province is not in drops it.
+  const moved = await put({ countryCode: "GB" });
+  expect(
+    ((await moved.json()) as { business: { region: string } }).business.region,
+  ).toBe("");
+});

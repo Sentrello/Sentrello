@@ -1539,10 +1539,11 @@ export function registerAdjustments(ctx: ModuleContext) {
     requirePermission({ pos: ["read"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
-      const [policy, shopSettings, place] = await Promise.all([
+      const [policy, shopSettings, place, placeProblem] = await Promise.all([
         posSettingsFor(orgId),
         shop().settingsFor(orgId),
         shop().shopPlace(orgId),
+        shop().counterTaxProblem(orgId),
       ]);
       return c.json({
         settings: policy,
@@ -1555,6 +1556,8 @@ export function registerAdjustments(ctx: ModuleContext) {
          * resolve.
          */
         place,
+        /** Why a sale here cannot be taxed yet, said before one is rung up. */
+        placeProblem,
         cashRoundingCents:
           policy.cashRoundingCents ?? defaultRoundingFor(place.country),
         /*

@@ -1,7 +1,12 @@
+import { SUBDIVISIONS } from "@sentrello/module-sdk/subdivisions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Meta } from "../lib/api";
-import { currencyForCountry, postcodeLabel } from "../lib/country-data";
+import {
+  currencyForCountry,
+  postcodeLabel,
+  regionLabel,
+} from "../lib/country-data";
 import {
   Button,
   Card,
@@ -40,6 +45,7 @@ interface BusinessDetails {
   city: string;
   postcode: string;
   countryCode: string;
+  region: string;
   baseCurrency: string;
   email: string;
   phone: string;
@@ -58,6 +64,8 @@ interface SettingsResponse {
     city: string;
     postcode: string;
     countryCode: string;
+    /** Optional: a server older than the field does not send it. */
+    region?: string;
     /**
      * What the books are kept in, and whether that can still be said.
      *
@@ -220,6 +228,7 @@ export function Settings() {
     city: data.business.city,
     postcode: data.business.postcode,
     countryCode: data.business.countryCode,
+    region: data.business.region ?? "",
     // Same reason as `currencyChoices` below: an older server does not send it,
     // and an empty string here would offer a blank option rather than crash.
     baseCurrency: data.business.baseCurrency ?? "",
@@ -326,10 +335,12 @@ export function Settings() {
                     const guess = data.business.baseCurrencyLocked
                       ? null
                       : currencyForCountry(countryCode);
+                    // A province belongs to its country, so a new country
+                    // starts without one.
                     patch(
                       guess
-                        ? { countryCode, baseCurrency: guess }
-                        : { countryCode },
+                        ? { countryCode, region: "", baseCurrency: guess }
+                        : { countryCode, region: "" },
                     );
                   }}
                 />
@@ -383,6 +394,39 @@ export function Settings() {
                       </option>
                     ))}
                 </Select>
+              </Field>
+              {/*
+              The state or province. In the US and Canada the country alone
+              cannot say what a counter sale is taxed at: Montreal is GST and
+              QST, Calgary GST alone. A list where there is one, so it is
+              stored as the code a rate is filed under.
+            */}
+              <Field
+                label={regionLabel(form.countryCode)}
+                hint={
+                  SUBDIVISIONS[form.countryCode]
+                    ? "Decides the tax on a sale at your counter."
+                    : undefined
+                }
+              >
+                {SUBDIVISIONS[form.countryCode] ? (
+                  <Select
+                    value={form.region}
+                    onChange={(e) => patch({ region: e.target.value })}
+                  >
+                    <option value="">Not set</option>
+                    {(SUBDIVISIONS[form.countryCode] ?? []).map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <Input
+                    value={form.region}
+                    onChange={(e) => patch({ region: e.target.value })}
+                  />
+                )}
               </Field>
               <Field label={postcodeLabel(form.countryCode)}>
                 <Input

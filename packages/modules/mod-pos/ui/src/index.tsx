@@ -297,6 +297,12 @@ interface TillSettings {
    * dropped their pennies.
    */
   cashRoundingCents: number;
+  /**
+   * Why a sale at this counter cannot be taxed yet, or null.
+   *
+   * Optional, because a server older than the field does not send it.
+   */
+  placeProblem?: string | null;
 }
 
 function useTillSettings() {
@@ -2791,6 +2797,20 @@ function Pos() {
           ago — and the tap that caused it did nothing visible, which is the
           one thing a till must never do.
         */}
+          {/*
+          Before the first item, not at the tender. A counter that does not
+          know its province quoted a Montreal customer GST alone and only
+          refused once the cash was in hand.
+        */}
+          {till.data?.placeProblem ? (
+            <div className="mb-3">
+              <Warning>
+                {till.data.placeProblem.charAt(0).toUpperCase() +
+                  till.data.placeProblem.slice(1)}
+                .
+              </Warning>
+            </div>
+          ) : null}
           {problem || addLine.error || isRefusal(openTicket.error) ? (
             <div className="sticky top-0 z-30 mb-3 py-1" style={raised}>
               {/* The host's Warning takes no role here, so the wrapper is

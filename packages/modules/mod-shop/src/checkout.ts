@@ -213,13 +213,11 @@ export function ipCountryOf(headers: Headers): string | null {
 /**
  * Where the shop itself stands.
  *
- * Its own locations first — they are the only place a business records a
- * *region*, and the region is the whole answer in the US and in Canada. One
- * a customer may walk into wins over a stockroom they may not, which is the
- * difference between a counter and a warehouse. Failing that, the registered
- * address every invoice is already printed with, which carries a country and
- * no subdivision: enough for VAT in the UK and the EU, and not enough for a
- * US state or a Canadian province.
+ * Its own locations first. One a customer may walk into wins over a
+ * stockroom they may not, which is the difference between a counter and a
+ * warehouse. Failing that, the business's own address from Settings, which
+ * carries a country and, since it has had one, a state or province: the
+ * region is the whole answer in the US and in Canada.
  *
  * Nothing invents a default. A shop that has said nowhere gets nowhere, and
  * the caller refuses rather than charging zero.
@@ -238,22 +236,58 @@ export async function shopPlace(
     .where(eq(shopWarehouses.organizationId, orgId))
     .orderBy(desc(shopWarehouses.collection), asc(shopWarehouses.createdAt));
   const counter = locations.find((l) => l.country);
-  const [org] = counter
-    ? []
-    : await on
-        .select({ country: schema.organizations.countryCode })
-        .from(schema.organizations)
-        .where(eq(schema.organizations.id, orgId))
-        .limit(1);
+  const [org] = await on
+    .select({
+      country: schema.organizations.countryCode,
+      region: schema.organizations.region,
+    })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId))
+    .limit(1);
 
   const country = counter?.country ?? org?.country ?? null;
-  const region = counter?.region ?? null;
+  /*
+   * A location with no province borrows the business's own, when both are in
+   * the same country. A Montreal shop that never filled in its location was
+   * quoted GST alone at the till, and refused only when the cash was in hand.
+   */
+  const region =
+    counter?.region ||
+    (country && country === org?.country ? org?.region : null) ||
+    null;
   return {
     country,
     region,
     basis: country ? "counter" : "none",
     evidence: country ? [{ kind: "shop-location", country, region }] : [],
   };
+}
+
+/** Said by the till before anything is rung up, and again at the tender. */
+export const COUNTER_NO_ADDRESS =
+  "the shop has no address of its own, so the tax on a counter sale cannot be worked out";
+export const COUNTER_PLACE_UNKNOWN =
+  "the shop has not said which state or province it is in, so the tax on a counter sale cannot be worked out. Choose it in Settings under Your business";
+
+/**
+ * Why the till cannot work out the tax on a counter sale yet, or null.
+ *
+ * The same checks the tender makes, asked before the first item is rung up.
+ * A till that quoted $105.00 on a $100 sale in Montreal and only refused when
+ * the cash was handed over had already told the customer the wrong price.
+ */
+export async function counterTaxProblem(
+  orgId: string,
+  on: Executor = db,
+): Promise<string | null> {
+  if (!(await chargesTaxSomewhere(orgId, on))) return null;
+  const place = await shopPlace(orgId, on);
+  if (!place.country) return COUNTER_NO_ADDRESS;
+  if (!(await subdivisionMatters(orgId, place.country, on))) return null;
+  if (!place.region) return COUNTER_PLACE_UNKNOWN;
+  return subdivisionCode(place.country, place.region)
+    ? null
+    : `"${place.region}" is not a state or province we recognize, so the tax cannot be worked out`;
 }
 
 /**
@@ -1030,9 +1064,7 @@ export async function viewCheckout(
    * at the end of the quarter that a whole till's worth of sales carry no VAT.
    */
   if (checkout.inPerson && !place.country && taxed) {
-    problems.push(
-      "the shop has no address of its own, so the tax on a counter sale cannot be worked out",
-    );
+    problems.push(COUNTER_NO_ADDRESS);
   }
   /*
    * Only what needs delivering needs an address — decided by what is in the
@@ -1107,7 +1139,7 @@ export async function viewCheckout(
     } else if (bySubdivision && !place.region) {
       problems.push(
         checkout.inPerson
-          ? "the shop's own location does not say which state or province it is in, so the tax on a counter sale cannot be worked out"
+          ? COUNTER_PLACE_UNKNOWN
           : "the state or province you are in is needed before this can be paid for",
       );
     }

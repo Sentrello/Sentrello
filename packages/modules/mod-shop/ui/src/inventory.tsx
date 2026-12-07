@@ -636,7 +636,17 @@ function PlaceDetail({
 }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState(place);
-  const labels = addressLabels(draft.country);
+  /*
+   * A place with no country of its own stands where the business does, and
+   * the till reads it that way. Labelled from that, so a Canadian business
+   * is asked for a province and a postal code, not a state and a ZIP code.
+   */
+  const business = useQuery({
+    queryKey: ["meta", "business-country"],
+    queryFn: () => api<{ countryCode?: string }>("/api/_meta"),
+    staleTime: 10 * 60 * 1000,
+  });
+  const labels = addressLabels(draft.country || business.data?.countryCode);
 
   const save = useMutation({
     mutationFn: () =>
@@ -709,7 +719,7 @@ function PlaceDetail({
             value={draft.region ?? ""}
             onChange={(region) => setDraft({ ...draft, region })}
             label={labels.region}
-            hint="Decides the tax on a sale made here."
+            hint="Decides the tax on a sale made here. Left empty, your business's own from Settings is used."
           />
           <Field label={labels.postal}>
             <Input

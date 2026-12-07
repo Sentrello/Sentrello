@@ -44,6 +44,8 @@ export {
 export {
   type Checkout,
   checkoutByToken,
+  /** Why a counter sale cannot be taxed yet, asked before anything is rung up. */
+  counterTaxProblem,
   createCheckout,
   type Place,
   setGuests,
