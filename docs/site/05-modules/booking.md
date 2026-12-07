@@ -58,8 +58,10 @@ stay in the diary, and ticking the box again brings it straight back.
 
 Set your working hours per day — several stretches where you want them, so
 nine to twelve and two to five is a lunch break rather than a compromise —
-and block out holidays. The booking page then offers only what is genuinely
-free, because it reads your existing
+and block out holidays. The hours are in your business's time zone, the one
+under **Settings → Your business**, unless you give Booking a zone of its own
+in its settings; the booking page and every confirmation name that zone. The
+booking page then offers only what is genuinely free, because it reads your existing
 bookings before it draws the grid. Two people cannot take the same slot,
 unless you gave the service more than one place under **Places**: a class of
 twelve stays on the page until the twelfth person takes it.
