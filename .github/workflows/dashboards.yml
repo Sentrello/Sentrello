@@ -3,8 +3,15 @@ name: Community dashboards
 # Refreshes the pinned help wanted and community pull request issues. Reads
 # public data and edits issues here, nothing else.
 on:
+  # GitHub runs an hourly schedule every six to nine hours on a quiet
+  # repository, so the boards also refresh when an issue changes. Its own
+  # edits come from the Actions token, which starts no workflow.
   schedule:
     - cron: "23 * * * *"
+  issues:
+    types: [opened, closed, reopened, labeled, unlabeled, assigned, unassigned]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +19,8 @@ permissions:
 
 concurrency:
   group: dashboards
-  cancel-in-progress: false
+  # A burst of label changes needs one refresh, from the newest state.
+  cancel-in-progress: true
 
 jobs:
   refresh:

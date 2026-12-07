@@ -130,7 +130,7 @@ function header(
   intro: string,
 ): string {
   const stamp = now.toISOString().slice(0, 16).replace("T", " ");
-  return `<!-- sentrello-dashboard:${marker} -->\n# ${title}\n\n_Snapshot taken ${stamp} UTC. This issue updates itself every hour, so please don't edit it by hand._\n\n${intro.trim()}\n`;
+  return `<!-- sentrello-dashboard:${marker} -->\n# ${title}\n\n_Snapshot taken ${stamp} UTC. This issue updates itself when an issue changes and every few hours besides, so please don't edit it by hand._\n\n${intro.trim()}\n`;
 }
 
 /** Who has an issue, as display text, or null when it's free. */
@@ -362,6 +362,47 @@ async function search<T>(query: string, fields: string): Promise<T[]> {
   }
 }
 
+/**
+ * Every open pull request, from the repository's own list. Search hid a
+ * first-time contributor's draft from the Actions token while showing it to
+ * a person's, so the board said nobody was waiting when somebody was.
+ */
+async function openPullRequests(): Promise<PullRequest[]> {
+  const [owner, name] = REPO.split("/");
+  const q = `query($owner: String!, $name: String!, $after: String) {
+    repository(owner: $owner, name: $name) {
+      pullRequests(states: OPEN, first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { ${PR_FIELDS} }
+      }
+    }
+  }`;
+  const nodes: PullRequest[] = [];
+  let after: string | null = null;
+  for (;;) {
+    const res = (await github("graphql", {
+      method: "POST",
+      body: { query: q, variables: { owner, name, after } },
+    })) as {
+      data?: {
+        repository: {
+          pullRequests: {
+            pageInfo: { hasNextPage: boolean; endCursor: string };
+            nodes: (PullRequest | null)[];
+          };
+        };
+      };
+      errors?: unknown;
+    };
+    if (res.errors || !res.data)
+      throw new Error(`GraphQL: ${JSON.stringify(res.errors)}`);
+    const page = res.data.repository.pullRequests;
+    nodes.push(...(page.nodes.filter(Boolean) as PullRequest[]));
+    if (!page.pageInfo.hasNextPage) return nodes;
+    after = page.pageInfo.endCursor;
+  }
+}
+
 type RestIssue = {
   number: number;
   body: string | null;
@@ -398,9 +439,7 @@ async function main() {
     `repo:${REPO} is:issue is:open label:${labels}`,
     ISSUE_FIELDS,
   );
-  const prs = (
-    await search<PullRequest>(`repo:${REPO} is:pr is:open`, PR_FIELDS)
-  ).filter(outside);
+  const prs = (await openPullRequests()).filter(outside);
   const boards: [marker: string, title: string, body: string][] = [
     ["help-wanted", "🙋 Help wanted", helpBoard(issues, now)],
     ["pr-triage", "🔀 Community pull requests", prBoard(prs, now)],
