@@ -1046,3 +1046,31 @@ test("business details saved at the same moment by two people both survive", asy
     phone: "0113 496 0000",
   });
 });
+
+test("an https address behind a proxy matches the address in use", async () => {
+  const before = process.env.SENTRELLO_BASE_URL;
+  process.env.SENTRELLO_BASE_URL = "https://app.example.com";
+  try {
+    const ask = async (extra: Record<string, string>) => {
+      const h = new Headers(headers);
+      for (const [k, v] of Object.entries(extra)) h.set(k, v);
+      const res = await app.request("http://app.example.com/api/settings", {
+        headers: h,
+      });
+      return (
+        (await res.json()) as { instance: { baseUrlMatchesRequest: boolean } }
+      ).instance.baseUrlMatchesRequest;
+    };
+    // nginx speaks http to us and says https in X-Forwarded-Proto.
+    expect(
+      await ask({ host: "app.example.com", "x-forwarded-proto": "https" }),
+    ).toBe(true);
+    // A different name is still a mismatch.
+    expect(
+      await ask({ host: "localhost:3000", "x-forwarded-proto": "https" }),
+    ).toBe(false);
+  } finally {
+    if (before === undefined) delete process.env.SENTRELLO_BASE_URL;
+    else process.env.SENTRELLO_BASE_URL = before;
+  }
+});

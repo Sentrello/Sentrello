@@ -14,7 +14,11 @@ import { asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { knownTimezone } from "@sentrello/db/timezone";
 import { mailConfigured } from "@sentrello/email";
-import { defineModule, publicBodyLimit } from "@sentrello/module-sdk";
+import {
+  defineModule,
+  publicBodyLimit,
+  requestOrigin,
+} from "@sentrello/module-sdk";
 import { eq } from "drizzle-orm";
 import { registerCompliance } from "./compliance";
 import { registerEvidence } from "./evidence";
@@ -298,8 +302,10 @@ export default defineModule({
             baseUrl: base,
             // Whether the address the instance thinks it has matches the one
             // being used. A mismatch is why payment links and portal links
-            // arrive pointing at localhost.
-            baseUrlMatchesRequest: base === new URL(c.req.url).origin,
+            // arrive pointing at localhost. The proxy's scheme, not ours: behind
+            // nginx every request reaches us over http, so an https instance
+            // was told its address was wrong on every visit.
+            baseUrlMatchesRequest: base === requestOrigin(c),
           },
           email: {
             // Both, because an instance sending through its own SMTP server
