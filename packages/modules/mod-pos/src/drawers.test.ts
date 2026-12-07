@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
-import { db, eq, schema, sql } from "@sentrello/db";
+import { db, eq, outsideTransaction, schema, sql } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import shopModule from "@sentrello/mod-shop";
 import { registerForTest } from "@sentrello/module-sdk";
@@ -243,11 +243,13 @@ test("a drop that arrives as the shift closes is refused, not written", async ()
     await tx.execute(
       sql`select id from pos.drawers where id = ${drawerId} for update`,
     );
-    sent.answer = post("/api/pos/drawers/movement", {
-      kind: "drop",
-      amountCents: 1000,
-      note: "as it closed",
-    });
+    sent.answer = outsideTransaction(() =>
+      post("/api/pos/drawers/movement", {
+        kind: "drop",
+        amountCents: 1000,
+        note: "as it closed",
+      }),
+    );
     // Long enough for the drop to have found the drawer open.
     await Bun.sleep(300);
     await tx.execute(
@@ -283,9 +285,11 @@ test("money that moves while the shift is closing is in its Z read", async () =>
     await tx.execute(
       sql`select id from pos.drawers where id = ${drawerId} for update`,
     );
-    sent.answer = post(`/api/pos/drawers/${drawerId}/close`, {
-      countedCents: 4000,
-    });
+    sent.answer = outsideTransaction(() =>
+      post(`/api/pos/drawers/${drawerId}/close`, {
+        countedCents: 4000,
+      }),
+    );
     // Long enough for the count to be waiting on the drawer.
     await Bun.sleep(300);
     await tx.execute(

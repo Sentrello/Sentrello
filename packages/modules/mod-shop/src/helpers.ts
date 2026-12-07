@@ -30,20 +30,22 @@ export function asTotal(value: unknown): number {
 }
 
 /**
- * A seat for work that holds a lock on one connection and writes on others.
+ * A seat for work that holds a lock for the whole of what it does.
  *
- * `placeOrder` and `applyPaymentEvent` each open a transaction only to hold an
- * advisory lock, and do their reading and writing on other connections from
- * the same pool. That is one connection held plus two or three borrowed. Ten
- * of them at once — ten shoppers, or one processor delivering ten events —
- * took all ten of the pool's connections holding locks, and every holder then
- * waited for a connection none of them would hand back. Nothing errored; the
- * whole instance answered nothing for a minute, until Postgres killed the
- * idle transactions. Found 10 October 2026 by placing ten orders at once.
+ * `placeOrder` and `applyPaymentEvent` each hold an advisory lock in a
+ * transaction around all of their work. They used to do their reading and
+ * writing on other connections from the same pool: one connection held plus
+ * two or three borrowed. Ten of them at once — ten shoppers, or one processor
+ * delivering ten events — took all ten of the pool's connections holding
+ * locks, and every holder then waited for a connection none of them would
+ * hand back. Nothing errored; the whole instance answered nothing for a
+ * minute, until Postgres killed the idle transactions. Found 10 October 2026 by placing ten orders at once.
  *
- * So the holders take a seat first, and the seats are a quarter of the pool:
- * four connections each at most, and what is left over is always enough for
- * every seated holder to finish. Waiting for a seat holds no connection.
+ * So the holders take a seat first, and the seats are a quarter of the pool.
+ * Their work now runs on the transaction's own connection, because `db`
+ * joins the transaction that is open, so a seated holder needs only the one;
+ * the seats still keep lock holders, which wait on each other, from taking
+ * the whole pool. Waiting for a seat holds no connection.
  *
  * Never nested. A holder that asks for a second seat can wait for itself.
  */

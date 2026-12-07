@@ -36,15 +36,20 @@ export async function record(
   detail?: Record<string, unknown>,
 ): Promise<void> {
   try {
-    await db.insert(bookingEvents).values({
-      organizationId,
-      bookingId,
-      action,
-      // Never blank: "somebody" is not an answer, and an empty column reads as
-      // a bug rather than as the system having done it.
-      actor: actor.trim() || "system",
-      detail: detail ?? null,
-    });
+    // A savepoint inside a caller's transaction: a failed insert would
+    // otherwise abort that transaction behind the catch below, and the
+    // booking it describes would roll back at COMMIT without a word.
+    await db.transaction((tx) =>
+      tx.insert(bookingEvents).values({
+        organizationId,
+        bookingId,
+        action,
+        // Never blank: "somebody" is not an answer, and an empty column reads
+        // as a bug rather than as the system having done it.
+        actor: actor.trim() || "system",
+        detail: detail ?? null,
+      }),
+    );
   } catch (err) {
     console.error(`[booking] history not recorded for ${bookingId}`, err);
   }

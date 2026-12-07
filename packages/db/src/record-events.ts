@@ -144,29 +144,34 @@ export async function recordChanged(change: RecordChange): Promise<void> {
   try {
     const before = readable(change.before);
     const after = readable(change.after);
-    const [written] = await db
-      .insert(recordEvents)
-      .values({
-        organizationId: change.organizationId,
-        entity: change.entity,
-        entityId: change.entityId,
-        action: change.action,
-        changed: changedFields(before, after),
-        before,
-        after,
-        related: change.related
-          ? Object.fromEntries(
-              Object.entries(change.related).map(([table, rows]) => [
-                table,
-                rows.map((row) => withoutCredentials(row)),
-              ]),
-            )
-          : null,
-        actorId: currentActor(),
-        actorKeyId: currentKey()?.id ?? null,
-        causedByRunId: change.causedByRunId ?? null,
-      })
-      .returning();
+    // A savepoint when the change is made inside a transaction, so an insert
+    // that fails rolls back on its own rather than aborting the caller's
+    // transaction behind the catch below.
+    const [written] = await db.transaction((tx) =>
+      tx
+        .insert(recordEvents)
+        .values({
+          organizationId: change.organizationId,
+          entity: change.entity,
+          entityId: change.entityId,
+          action: change.action,
+          changed: changedFields(before, after),
+          before,
+          after,
+          related: change.related
+            ? Object.fromEntries(
+                Object.entries(change.related).map(([table, rows]) => [
+                  table,
+                  rows.map((row) => withoutCredentials(row)),
+                ]),
+              )
+            : null,
+          actorId: currentActor(),
+          actorKeyId: currentKey()?.id ?? null,
+          causedByRunId: change.causedByRunId ?? null,
+        })
+        .returning(),
+    );
 
     if (!written) return;
     for (const listener of listeners) {

@@ -237,6 +237,22 @@ class ResendAdapter implements EmailAdapter {
   }
 }
 
+/**
+ * How long a mail server may keep somebody waiting, in milliseconds.
+ *
+ * nodemailer's own limits are two minutes to connect, thirty seconds for the
+ * greeting and ten minutes of silence on the socket. Mail is sent from
+ * requests and jobs that are waiting on it, and one stuck for ten minutes
+ * holds whatever it was holding for ten minutes. All three are well under
+ * the minute Postgres lets a transaction sit idle, so a send that is still
+ * made inside one fails on its own before the transaction is killed.
+ */
+const SMTP_DEADLINES = {
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 20_000,
+};
+
 class SmtpAdapter implements EmailAdapter {
   // Not judged by mayRelayTo: this host is set in the environment by whoever
   // runs the server, not typed into the app.
@@ -247,6 +263,7 @@ class SmtpAdapter implements EmailAdapter {
     auth: process.env.SMTP_USER
       ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
       : undefined,
+    ...SMTP_DEADLINES,
   });
 
   async send(m: EmailMessage) {
@@ -283,12 +300,20 @@ export interface SmtpConfig {
   pool?: boolean;
   maxConnections?: number;
   connectionTimeout?: number;
+  greetingTimeout?: number;
   socketTimeout?: number;
   tls?: { rejectUnauthorized: boolean };
 }
 
 export function smtpAdapter(config: SmtpConfig): EmailAdapter {
-  const transport = nodemailer.createTransport(config);
+  // A server configured on a screen keeps the limits set there.
+  const transport = nodemailer.createTransport({
+    ...config,
+    connectionTimeout:
+      config.connectionTimeout ?? SMTP_DEADLINES.connectionTimeout,
+    greetingTimeout: config.greetingTimeout ?? SMTP_DEADLINES.greetingTimeout,
+    socketTimeout: config.socketTimeout ?? SMTP_DEADLINES.socketTimeout,
+  });
   return {
     async send(m: EmailMessage) {
       // Through the same two guards as the built-in adapters. This one went

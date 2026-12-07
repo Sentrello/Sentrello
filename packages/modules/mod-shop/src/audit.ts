@@ -134,15 +134,19 @@ export function registerAudit(ctx: ModuleContext) {
       if (!orgId) return;
 
       try {
-        await db.insert(shopAuditLog).values({
-          organizationId: orgId,
-          userId: session?.user?.id ?? null,
-          userEmail: session?.user?.email ?? null,
-          method: c.req.method,
-          path: new URL(c.req.url).pathname,
-          status: c.res.status,
-          detail: body,
-        });
+        // Its own transaction, a savepoint if this ever runs inside one, so a
+        // failed insert cannot abort somebody else's behind the catch below.
+        await db.transaction((tx) =>
+          tx.insert(shopAuditLog).values({
+            organizationId: orgId,
+            userId: session?.user?.id ?? null,
+            userEmail: session?.user?.email ?? null,
+            method: c.req.method,
+            path: new URL(c.req.url).pathname,
+            status: c.res.status,
+            detail: body,
+          }),
+        );
       } catch (err) {
         // A log that cannot be written must not fail the thing it was logging:
         // a shop that stops taking orders because an audit insert failed is

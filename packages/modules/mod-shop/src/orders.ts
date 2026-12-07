@@ -1,4 +1,5 @@
 import {
+  afterCommit,
   and,
   type DbTx,
   db,
@@ -228,19 +229,14 @@ async function placeOrderSeated(
    * both here at once. A bare `select … for update` would not have helped —
    * outside a transaction it is its own statement, and the lock is gone
    * before the next one runs — so this holds one open around everything
-   * below, which is what actually keeps the two from interleaving. It does
-   * not need to *do* the work: the work still runs as ordinary statements
-   * that commit as they go, same as before. It only needs to still be open
-   * when the next attempt asks for the same lock, so that attempt waits.
+   * below, which is what actually keeps the two from interleaving. The work
+   * runs in it too, because `db` joins the transaction that is open: the
+   * earlier order's cancellation, the new order, its lines and its claim on
+   * the stock commit together, and a failure part-way leaves none of them.
    *
    * An advisory lock, not a row lock. The obvious row to lock is the checkout
-   * itself, but nothing below writes it — the writes are to the order this
-   * call creates, on ordinary connections that commit as they go — so a row
-   * lock would cost nothing here. An order lock would not: `applyPaymentEvent`
-   * tried exactly that, on the order it was updating, and deadlocked itself —
-   * the update sat on its own connection waiting for a row lock the
-   * transaction above it was still holding, which was in turn waiting for
-   * that same update to finish. An advisory lock has no row to collide with.
+   * itself, but nothing below writes it, and the order this call creates
+   * does not exist yet to be locked. An advisory lock needs no row.
    *
    * Whichever arrives second then finds the first's order already pending —
    * lines, stock and all — and replaces the whole of it exactly as an
@@ -600,6 +596,13 @@ export function appendAccountLink(
  * So this swallows, and says so in the log. The same contract `signInEvents`
  * makes in Core about writing the audit trail.
  *
+ * And it sends once the transaction it is called from has committed, never
+ * from inside it. A payment is applied in one transaction holding the order
+ * and its discount code; a slow mail server held both for as long as it
+ * took, and past the pool's minute idle in a transaction the session was
+ * killed and the payment rolled back with the email already gone. Any other
+ * rollback did the same, and the processor's retry then sent it twice.
+ *
  * `accountUrl` is only ever set on the payment confirmation — see the call
  * site. A despatch notice already exists to say one thing ("it's on its
  * way"); it does not also need to sell the unified account page.
@@ -609,22 +612,25 @@ export async function tellTheBuyer(
   message: (orderUrl: string | undefined) => { subject: string; html: string },
   accountUrl?: string | null,
 ): Promise<void> {
-  if (!order.email) return;
-  try {
-    if (!mailConfigured()) return;
-    const base = configuredBaseUrl();
-    const orderUrl = base ? `${base}/shop/orders/${order.token}` : undefined;
-    const { subject, html } = message(orderUrl);
-    await emailAdapter().send({
-      to: order.email,
-      subject,
-      html: appendAccountLink(html, accountUrl),
-    });
-  } catch (err) {
-    console.error(
-      `[shop] could not email the buyer about ${order.number}: ${(err as Error).message}`,
-    );
-  }
+  const to = order.email;
+  if (!to) return;
+  await afterCommit(async () => {
+    try {
+      if (!mailConfigured()) return;
+      const base = configuredBaseUrl();
+      const orderUrl = base ? `${base}/shop/orders/${order.token}` : undefined;
+      const { subject, html } = message(orderUrl);
+      await emailAdapter().send({
+        to,
+        subject,
+        html: appendAccountLink(html, accountUrl),
+      });
+    } catch (err) {
+      console.error(
+        `[shop] could not email the buyer about ${order.number}: ${(err as Error).message}`,
+      );
+    }
+  });
 }
 
 /**
@@ -741,13 +747,17 @@ export async function applyPaymentEventSeated(
    * anything: the second delivery waits for the first to commit, then reads
    * the status the first one left behind.
    *
-   * An advisory lock rather than a row lock on the order — everything below
-   * writes that very row from an ordinary, separately-committing connection,
-   * and a row lock held here would make that write wait for this transaction
-   * to end while this transaction waits for that write to finish. Postgres
-   * cannot see that as the deadlock it is, because the two sides are two
-   * different connections; the symptom is just a hang. An advisory lock has
-   * no row to collide with.
+   * Everything below runs in this transaction, because `db` joins the one
+   * that is open: the status, the books, the stock and the record that the
+   * event was applied commit together. A failure anywhere rolls the whole
+   * event back, and the processor's retry does it again from the start. The
+   * buyer's email waits for the commit — see `tellTheBuyer`.
+   *
+   * An advisory lock rather than a row lock on the order. It was chosen when
+   * the writes below ran on other connections, where a row lock held here
+   * made them wait for this transaction while it waited for them; they no
+   * longer do, and the advisory lock is kept because it serialises the same
+   * thing without depending on which statement touches the row first.
    */
   return db.transaction(async (tx) => {
     await tx.execute(
@@ -1046,13 +1056,11 @@ async function applyLockedPaymentEvent(
    * `paid`, so a redelivered refund would apply again and a customer would be
    * paid twice out of a business that is owed the difference.
    *
-   * **Read here, written after the work succeeds**, and the order is the whole
-   * correctness argument. Claiming on the way in looks tidier and is wrong:
-   * everything under this lock writes from an ordinary, separately-committing
-   * connection, so a claim made first survives a consumer that throws — and
-   * the delivery the processor retries would be refused as a duplicate of a
-   * delivery that never happened. The money would be at the processor and the
-   * order would be pending for ever.
+   * **Read here, written after the work succeeds.** Everything under this
+   * lock is one transaction, so the claim and the work commit or roll back
+   * together: a consumer that throws takes the claim back with it, and the
+   * delivery the processor retries does the whole job again rather than
+   * being refused as a duplicate of one that never happened.
    *
    * Nothing races, because the advisory lock above serialises every delivery
    * for this order: the second one waits, then reads the row the first wrote.
