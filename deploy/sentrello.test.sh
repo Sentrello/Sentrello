@@ -211,6 +211,20 @@ contains "whose signature names the release workflow" "$(cat "$HOME_DIR/cosigned
 contains "and GitHub's issuer" "$(cat "$HOME_DIR/cosigned")" \
   "--certificate-oidc-issuer https://token.actions.githubusercontent.com"
 
+# --- already on the newest release: no backup, nothing pulled -----------------
+# A full dump takes minutes on a large database, and someone checking for an
+# update does it every time. So "nothing to do" is decided before the backup.
+# run_update passes --no-backup, which would hide one, so this runs update as
+# a person does, against a database a backup could dump.
+setup "DATABASE_URL=postgres://sentrello:sentrello@postgres:5432/sentrello"
+out="$(cd "$HOME_DIR" && SENTRELLO_HOME="$HOME_DIR" PATH="$HOME_DIR/bin:$PATH" ANSWER=0.5.0 \
+  HEALTH='{"status":"ok","version":"0.5.0"}' bash "$CLI" update 2>&1)"; code=$?
+contains "on the newest release, update has nothing to do" "$out" \
+  "already on 0.5.0, and the newest release is 0.5.0; nothing to do"
+check    "and exits zero"      "$code" "0"
+check    "and takes no backup" "$(find "$HOME_DIR/backups" -type f | wc -l | tr -d ' ')" "0"
+check    "and pulls nothing"   "$(wc -l < "$PULLED" | tr -d ' ')" "0"
+
 # --- a download that is not what the release published ------------------------
 #
 # The command runs as root on every update. One that does not match the
