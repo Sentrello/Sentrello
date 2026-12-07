@@ -82,6 +82,27 @@ export function keyOrganization(key: string): string | null {
     : null;
 }
 
+/**
+ * The files folder could not be written to.
+ *
+ * Missing, read-only or owned by somebody else, it used to reach the person
+ * uploading as "something went wrong", with the reason only in a stack trace.
+ * The message names the configured folder and nothing more, so whoever runs
+ * the server knows what to fix; the real error goes to the log.
+ */
+export class StorageUnavailableError extends Error {
+  readonly status = 503;
+  constructor(readonly root: string) {
+    super(
+      `Files can't be saved: the storage folder ${root} is missing or not writable on the server. Whoever runs this server needs to create it or let Sentrello write to it.`,
+    );
+    this.name = "StorageUnavailableError";
+  }
+}
+
+/** What the system says when a folder is missing or will not take a file. */
+const UNWRITABLE = new Set(["ENOENT", "ENOTDIR", "EACCES", "EPERM", "EROFS"]);
+
 /** Writes bytes under a fresh key and returns it. */
 export async function store(
   organizationId: string,
@@ -106,8 +127,18 @@ export async function store(
    * is a far smaller window than for ever, and the alternative is a second
    * implementation of a streaming write.
    */
-  await Bun.write(path, data as Blob);
-  await chmod(path, 0o600);
+  try {
+    // Bun.write makes any missing folders on the way, so an error here means
+    // the folder could not be made or written: a permissions problem, or a
+    // parent that does not exist and cannot be created.
+    await Bun.write(path, data as Blob);
+    await chmod(path, 0o600);
+  } catch (err) {
+    const code = (err as { code?: unknown }).code;
+    if (typeof code !== "string" || !UNWRITABLE.has(code)) throw err;
+    console.error(`[documents] could not write ${path}:`, err);
+    throw new StorageUnavailableError(filesRoot());
+  }
   return key;
 }
 

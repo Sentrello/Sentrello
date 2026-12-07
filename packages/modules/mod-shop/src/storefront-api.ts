@@ -23,6 +23,7 @@ import {
 } from "./checkout";
 import { freeToSellFor } from "./inventory";
 import { shopLogo } from "./media";
+import { activeAccount } from "./payments";
 import { availability } from "./preorder";
 import { limited, openShop } from "./public-shop";
 import {
@@ -135,6 +136,12 @@ export function registerStorefrontApi(ctx: ModuleContext) {
          * into nothing. Found 2026-09-28.
          */
         hostedStorefront: settings.hostedStorefront,
+        /*
+         * Whether Pay can work at all. A storefront built on this API can
+         * tell a shopper before they fill in a checkout, rather than at the
+         * 503 the pay route answers with no processor connected.
+         */
+        takingPayments: (await activeAccount(allowed.orgId)) !== null,
         categories: categories.filter((r) => r.kind === "category"),
         collections: categories.filter((r) => r.kind === "collection"),
       },

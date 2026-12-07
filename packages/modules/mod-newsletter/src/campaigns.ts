@@ -798,6 +798,26 @@ export function registerCampaigns(
          * the 30th of February rather than rolling it into March.
          */
         const when = demandMomentTyped(body.sendAt, await timezoneFor(orgId));
+        /*
+         * The same question a send now and a test send ask. A campaign
+         * scheduled with no mail to go out through was accepted without a
+         * word, then paused itself at the time it was due, which nobody was
+         * watching for.
+         */
+        const [draft] = await db
+          .select({ fromEmail: campaigns.fromEmail })
+          .from(campaigns)
+          .where(and(eq(campaigns.id, id), eq(campaigns.organizationId, orgId)))
+          .limit(1);
+        if (!draft) return c.json({ error: "not found" }, 404);
+        const from =
+          draft.fromEmail ?? (await settingsFor(orgId)).fromEmail ?? null;
+        if (!(await bulkMail(orgId, from))) {
+          return c.json(
+            { error: "this instance has no email provider configured" },
+            409,
+          );
+        }
         const [scheduled] = await db
           .update(campaigns)
           .set({ status: "scheduled", sendAt: when, updatedAt: new Date() })
