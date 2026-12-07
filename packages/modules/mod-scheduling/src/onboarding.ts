@@ -1,4 +1,5 @@
 import { db, eq } from "@sentrello/db";
+import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { schedules, schedulingSettings, services } from "./schema";
 
@@ -33,15 +34,17 @@ export function registerSchedulingOnboarding(ctx: ModuleContext): void {
         id: "time-zone",
         label: "Set the time zone you work in",
         detail:
-          "It defaults to UTC. Until it is yours, every slot you offer is in somebody else's day and the diary still looks right.",
+          "Booking uses your business's time zone. Until one is set, every slot you offer is in UTC, somebody else's day, and the diary still looks right.",
         opens: "booking-settings",
+        // Done when the business has a zone, or Booking has one of its own.
         done: async (orgId) => {
+          if (await timezoneFor(orgId)) return true;
           const [row] = await db
             .select({ timeZone: schedulingSettings.timeZone })
             .from(schedulingSettings)
             .where(eq(schedulingSettings.organizationId, orgId))
             .limit(1);
-          return Boolean(row?.timeZone) && row?.timeZone !== "UTC";
+          return Boolean(row?.timeZone);
         },
       },
       {

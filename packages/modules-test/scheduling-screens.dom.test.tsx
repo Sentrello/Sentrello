@@ -442,7 +442,10 @@ test("no services yet says what a service is", async () => {
 
 const settings = {
   settings: {
+    // Booking follows the business: no zone of its own.
     timeZone: "America/Denver",
+    ownTimeZone: null,
+    businessTimeZone: "America/Denver",
     leadTimeMinutes: 60,
     horizonDays: 60,
     reminderHoursBefore: 24,
@@ -622,7 +625,9 @@ test("settings send only what changed, and the calendar address is shown", async
     },
   });
   const screen = await draw("booking-settings");
-  expect(field("Timezone").value).toBe("America/Denver");
+  // Empty, because Booking has no zone of its own; the business's is shown.
+  expect(field("Timezone").value).toBe("");
+  expect(field("Timezone").placeholder).toContain("America/Denver");
   expect(button("Save settings", screen.node)?.disabled).toBe(true);
   type(field("Least notice (minutes)"), "120");
   type(
