@@ -218,7 +218,9 @@ export function registerCalendars(ctx: ModuleContext) {
   ctx.app.post(
     "/api/scheduling/calendars",
     requireSession(),
-    requirePermission({ scheduling: ["update"] }),
+    // A secret calendar address is a credential, so storing or removing one
+    // asks settings: update as well.
+    requirePermission({ scheduling: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -265,7 +267,7 @@ export function registerCalendars(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/scheduling/calendars/:id",
     requireSession(),
-    requirePermission({ scheduling: ["update"] }),
+    requirePermission({ scheduling: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const [gone] = await db

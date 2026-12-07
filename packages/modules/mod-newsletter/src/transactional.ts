@@ -308,7 +308,9 @@ export function registerTransactional(ctx: ModuleContext) {
   ctx.app.post(
     "/api/newsletter/transactional-key",
     requireSession(),
-    requirePermission({ newsletter: ["update"] }),
+    // The key lets an outside system send mail as the business, so issuing it
+    // asks settings: update as well.
+    requirePermission({ newsletter: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       /*
        * Not for a platform API key. This key is the module's own and answers

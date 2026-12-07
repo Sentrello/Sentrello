@@ -193,7 +193,9 @@ export function registerSettings(ctx: ModuleContext) {
   ctx.app.put(
     "/api/seo/settings/account",
     requireSession(),
-    requirePermission({ seo: ["update"] }),
+    // The provider login is a credential: settings: update as well as the
+    // module's verb.
+    requirePermission({ seo: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -285,7 +287,7 @@ export function registerSettings(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/seo/settings/account",
     requireSession(),
-    requirePermission({ seo: ["update"] }),
+    requirePermission({ seo: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await db

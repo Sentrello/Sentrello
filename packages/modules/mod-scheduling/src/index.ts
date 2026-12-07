@@ -3020,7 +3020,9 @@ export default defineModule({
     ctx.app.post(
       "/api/scheduling/calendar",
       requireSession(),
-      requirePermission({ scheduling: ["update"] }),
+      // The feed carries every booking out of the instance, so handing out
+      // its address asks settings: update as well.
+      requirePermission({ scheduling: ["update"], settings: ["update"] }),
       async (c) => {
         const orgId = activeOrganizationId(c.get("session"));
         const current = await settingsFor(orgId);

@@ -147,6 +147,20 @@ all.
 Every one of these is yours to change, copy or delete. They are data, not
 something compiled into the product.
 
+### Connections need settings too
+
+Somebody who edits a module's records can't connect that module to anything
+outside. Storing a credential, or pointing your data at another address, also
+needs **update settings**. That covers a module's webhooks, a mail server or
+mailbox, an e-invoicing access point, HMRC, a documentation repository, an SEO
+provider account, a diary's secret address, the bookings feed, and the keys a
+module hands to outside systems. So a marketing assistant can write links all
+day and still can't send every click to an address of their own.
+
+Testing or syncing a connection that's already there doesn't need it, and
+neither do a module's ordinary preferences, such as numbering, wording and
+defaults.
+
 ## Signing in
 
 **Users → Authentication** holds the rules.

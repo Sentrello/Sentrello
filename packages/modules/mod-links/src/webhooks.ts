@@ -271,7 +271,9 @@ export function registerWebhooks(ctx: ModuleContext) {
   ctx.app.post(
     "/api/links/webhooks",
     requireSession(),
-    requirePermission({ links: ["update"] }),
+    // A webhook sends every click somewhere else: settings: update as well,
+    // like the CRM's.
+    requirePermission({ links: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as Record<
@@ -332,7 +334,7 @@ export function registerWebhooks(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/links/webhooks/:id",
     requireSession(),
-    requirePermission({ links: ["update"] }),
+    requirePermission({ links: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const id = c.req.param("id") ?? "";

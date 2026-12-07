@@ -69,7 +69,9 @@ export function registerPeppol(ctx: ModuleContext) {
   ctx.app.put(
     "/api/einvoice/connection",
     requireSession(),
-    requirePermission({ invoicing: ["update"] }),
+    // The access point's key, and where invoices leave from: settings: update
+    // as well, like every connection to an outside service.
+    requirePermission({ invoicing: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       const body = (await c.req.json().catch(() => ({}))) as {
@@ -203,7 +205,7 @@ export function registerPeppol(ctx: ModuleContext) {
   ctx.app.delete(
     "/api/einvoice/connection",
     requireSession(),
-    requirePermission({ invoicing: ["update"] }),
+    requirePermission({ invoicing: ["update"], settings: ["update"] }),
     async (c: RouteContext) => {
       const orgId = activeOrganizationId(c.get("session"));
       await db

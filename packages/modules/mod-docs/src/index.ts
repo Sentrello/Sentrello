@@ -764,7 +764,9 @@ export default defineModule({
     app.put(
       "/api/docs/connection",
       requireSession(),
-      requirePermission({ docs: ["update"] }),
+      // The repository token is a credential, so saving it asks settings:
+      // update as well as the docs verb.
+      requirePermission({ docs: ["update"], settings: ["update"] }),
       async (c) => {
         const organizationId = activeOrganizationId(c.get("session"));
         const body = await c.req.json().catch(() => ({}));

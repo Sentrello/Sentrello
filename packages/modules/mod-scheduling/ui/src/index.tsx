@@ -2873,6 +2873,12 @@ function TimeOffPanel() {
  * titles, no attendees — and the address is a credential, so it is written
  * once and never shown again.
  */
+/**
+ * A diary's secret address and the bookings feed are credentials, which the
+ * server gates on settings as well.
+ */
+const CONNECTS = { scheduling: ["update"], settings: ["update"] };
+
 function Calendars() {
   const qc = useQueryClient();
   const [name, setName] = useState("");
@@ -2927,7 +2933,7 @@ function Calendars() {
     <div className="flex flex-col gap-(--gap-stack)">
       <Card>
         {/* Connecting a calendar asks `scheduling:["update"]`. */}
-        <Writable needs={{ scheduling: ["update"] }}>
+        <Writable needs={CONNECTS}>
           <div className="grid gap-(--gap-toolbar) sm:grid-cols-[minmax(0,1fr)_2fr_minmax(0,1fr)_auto] sm:items-end">
             <Field label="Name">
               <Input
@@ -2959,7 +2965,7 @@ function Calendars() {
               </Select>
             </Field>
             <Button
-              needs={{ scheduling: ["update"] }}
+              needs={CONNECTS}
               onClick={() => connect.mutate()}
               disabled={!name.trim() || !url.trim() || connect.isPending}
             >
@@ -3023,7 +3029,7 @@ function Calendars() {
                       the hours it was blocking go on sale the moment it does.
                     */}
                     <ConfirmButton
-                      needs={{ scheduling: ["update"] }}
+                      needs={CONNECTS}
                       variant="secondary"
                       danger
                       title={`Remove ${feed.name}?`}
@@ -3227,14 +3233,11 @@ function SettingsPanel() {
           disconnects every calendar already subscribed.
         </p>
         <Toolbar className="mt-3">
-          <Button
-            needs={{ scheduling: ["update"] }}
-            onClick={() => calendar.mutate(false)}
-          >
+          <Button needs={CONNECTS} onClick={() => calendar.mutate(false)}>
             {feedUrl ? "Show address" : "Get address"}
           </Button>
           <Button
-            needs={{ scheduling: ["update"] }}
+            needs={CONNECTS}
             variant="secondary"
             onClick={() => calendar.mutate(true)}
           >

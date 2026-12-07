@@ -293,6 +293,9 @@ function ReturnWithoutFiling() {
   );
 }
 
+/** Holding HMRC's tokens is an administrator's call; the server says so too. */
+const CONNECTS_HMRC = { bookkeeping: ["update"], settings: ["update"] };
+
 export function VatFiling() {
   const qc = useQueryClient();
   const [code, setCode] = useState("");
@@ -458,7 +461,7 @@ export function VatFiling() {
             </Button>
             <Button
               variant="secondary"
-              needs={{ bookkeeping: ["update"] }}
+              needs={CONNECTS_HMRC}
               onClick={() => disconnect.mutate()}
               disabled={disconnect.isPending}
             >
@@ -468,7 +471,7 @@ export function VatFiling() {
         ) : (
           <>
             <Button
-              needs={{ bookkeeping: ["update"] }}
+              needs={CONNECTS_HMRC}
               onClick={() => authorise.mutate()}
               disabled={authorise.isPending}
             >
@@ -495,7 +498,7 @@ export function VatFiling() {
                 />
               </Field>
               <Button
-                needs={{ bookkeeping: ["update"] }}
+                needs={CONNECTS_HMRC}
                 disabled={!code.trim() || !vrn.trim() || finish.isPending}
                 onClick={() => finish.mutate()}
               >
