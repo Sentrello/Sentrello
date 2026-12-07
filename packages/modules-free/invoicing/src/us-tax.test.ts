@@ -870,17 +870,33 @@ test("a Canadian business is offered the rates of its customer's province", asyn
       companyId: ontario?.id,
     })
     .returning();
-  const ask = async (id: string) =>
-    (
-      (await (
-        await app.request(
-          `http://localhost/api/invoicing/us-taxes?contactId=${id}`,
-          {
-            headers,
-          },
-        )
-      ).json()) as { taxes: { id: string }[] }
-    ).taxes.map((t) => t.id);
+  const [quebec] = await db
+    .insert(schema.companies)
+    .values({
+      organizationId: orgId,
+      name: "Plateau Inc",
+      country: "CA",
+      state: "QC",
+    })
+    .returning();
+  const [quebecer] = await db
+    .insert(schema.contacts)
+    .values({
+      organizationId: orgId,
+      name: "Sam Quebec",
+      companyId: quebec?.id,
+    })
+    .returning();
+  const answer = async (id: string) =>
+    (await (
+      await app.request(
+        `http://localhost/api/invoicing/us-taxes?contactId=${id}`,
+        {
+          headers,
+        },
+      )
+    ).json()) as { source: string; taxes: { id: string }[]; missing: string[] };
+  const ask = async (id: string) => (await answer(id)).taxes.map((t) => t.id);
 
   try {
     expect(await ask(buyer?.id ?? "")).toEqual([
@@ -888,6 +904,23 @@ test("a Canadian business is offered the rates of its customer's province", asyn
     ]);
     // The Kansas customer from the top of this file: an export.
     expect(await ask(contactId)).toEqual([idOf("Zero-rated") ?? ""]);
+
+    // Quebec with both rates on file is both, and nothing is missing.
+    expect(await answer(quebecer?.id ?? "")).toMatchObject({
+      taxes: [{ id: idOf("GST 5%") }, { id: idOf("QST 9.975%") }],
+      missing: [],
+    });
+    // Without the QST there is no suggestion, and the answer says why: the
+    // form used to fill the gap with the default rate, GST alone.
+    await db
+      .update(schema.taxDefinitions)
+      .set({ active: false })
+      .where(eq(schema.taxDefinitions.id, idOf("QST 9.975%") ?? ""));
+    expect(await answer(quebecer?.id ?? "")).toEqual({
+      source: "place-of-supply",
+      taxes: [],
+      missing: ["QST 9.975%"],
+    });
   } finally {
     await db
       .update(schema.organizations)

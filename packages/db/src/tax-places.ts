@@ -87,20 +87,46 @@ export function canadianRatesFor(
   rates: RateOnFile[],
   buyer: { country: string; region: string | null },
 ): RateOnFile[] {
-  const sales = rates.filter((r) => r.categoryCode !== "Z");
   if (buyer.country !== "CA") {
     const zero = rates.find(
       (r) => r.categoryCode === "Z" && (r.jurisdiction ?? "").startsWith("CA"),
     );
     return zero ? [zero] : [];
   }
-  const province = (buyer.region ?? "").toUpperCase();
-  const parts = CANADA[province];
-  if (!parts) return [];
-  const found: RateOnFile[] = [];
-  for (const part of parts) {
+  const parts = canadianParts(rates, buyer.region);
+  return parts.every((p) => p.rate) ? parts.flatMap((p) => p.rate ?? []) : [];
+}
+
+/**
+ * The rates a Canadian buyer's province charges that the business has not
+ * got, by name: "QST 9.975%".
+ *
+ * All or nothing is right for the suggestion and silent on its own: the
+ * invoice form then filled the line with the business's default rate, so a
+ * Quebec customer was charged GST alone and nothing said the QST was absent.
+ * Empty for a buyer outside Canada or in no province this knows, where there
+ * is nothing to be short of.
+ */
+export function canadianRatesMissing(
+  rates: RateOnFile[],
+  buyer: { country: string; region: string | null },
+): string[] {
+  if (buyer.country !== "CA") return [];
+  return canadianParts(rates, buyer.region)
+    .filter((p) => !p.rate)
+    .map((p) => `${p.label} ${p.ratePpm / 10_000}%`);
+}
+
+/** Each tax a province charges, beside the business's own rate for it. */
+function canadianParts(
+  rates: RateOnFile[],
+  region: string | null,
+): (TaxComponent & { rate: RateOnFile | undefined })[] {
+  const sales = rates.filter((r) => r.categoryCode !== "Z");
+  const province = (region ?? "").toUpperCase();
+  return (CANADA[province] ?? []).map((part) => {
     const own = part.label === "GST" ? "CA" : `CA-${province}`;
-    const match =
+    const rate =
       sales.find((r) => r.jurisdiction === own && r.ratePpm === part.ratePpm) ??
       (part.label === "HST"
         ? sales.find(
@@ -110,10 +136,8 @@ export function canadianRatesFor(
               /\bHST\b/i.test(r.name),
           )
         : undefined);
-    if (!match) return [];
-    found.push(match);
-  }
-  return found;
+    return { ...part, rate };
+  });
 }
 
 /**

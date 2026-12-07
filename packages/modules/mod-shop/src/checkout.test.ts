@@ -387,6 +387,62 @@ test("tax follows the address, and the most specific rate wins", async () => {
   expect(abroad.totals.taxCents).toBe(0);
 });
 
+/**
+ * GST and a provincial tax entered as two rates are both charged.
+ *
+ * Canada 5% and Quebec 9.975% is how somebody who files both returns writes
+ * them down. The most specific rate won, so a $100 sale in Quebec was charged
+ * the QST alone: $109.98 where $114.98 is owed.
+ */
+test("a canadian federal rate and a province's own rate are both charged", async () => {
+  const created = await app.request("http://localhost/api/shop/tax/classes", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ name: `Canada ${suffix}` }),
+  });
+  const { taxClass: cls } = (await created.json()) as {
+    taxClass: { id: string };
+  };
+  for (const rate of [
+    { country: "CA", region: null, ratePpm: 50_000 },
+    { country: "CA", region: "QC", ratePpm: 99_750 },
+    // Harmonized: the HST is the whole tax, and replaces the GST.
+    { country: "CA", region: "ON", ratePpm: 130_000 },
+    // Entered the way the page describes, as one combined figure.
+    { country: "CA", region: "BC", ratePpm: 120_000 },
+  ]) {
+    const put = await app.request("http://localhost/api/shop/tax/rates", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ taxClassId: cls.id, ...rate }),
+    });
+    expect(put.status).toBe(200);
+  }
+  const { variantId } = await published("Taxed in Canada", 10_000, {
+    taxClassId: cls.id,
+  });
+  const basket = await openBasket({ variantId, quantity: 1 });
+  const taxIn = async (region: string) => {
+    const res = await storefront(
+      `/api/shop/storefront/checkout/${basket.token}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          email: "buyer@example.test",
+          shippingAddress: { country: "CA", region },
+        }),
+      },
+    );
+    return ((await res.json()) as { checkout: View }).checkout.totals.taxCents;
+  };
+
+  expect(await taxIn("QC")).toBe(1498);
+  expect(await taxIn("ON")).toBe(1300);
+  expect(await taxIn("BC")).toBe(1200);
+  // No rate of its own: the whole-country one, which is the GST.
+  expect(await taxIn("AB")).toBe(500);
+});
+
 test("a three-decimal rate taxes to the exact cent, and a pre-millionths row reads the same as ever", async () => {
   const created = await app.request("http://localhost/api/shop/tax/classes", {
     method: "POST",

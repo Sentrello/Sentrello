@@ -12,6 +12,7 @@ import {
 } from "@sentrello/db";
 import { dayIn, dayOf } from "@sentrello/db/day";
 import { bpToPpm } from "@sentrello/db/money";
+import { CANADA } from "@sentrello/db/tax-places";
 import { timezoneFor } from "@sentrello/db/timezone";
 import { priceIn } from "./catalogue";
 import type { Executor } from "./executor";
@@ -108,7 +109,8 @@ export async function regionFor(
  *
  * The most specific rate wins: a rate naming the buyer's own subdivision
  * before one naming only their country. The US taxes by state and often by
- * city; Canada has PST and Quebec's QST beside GST/HST. Anywhere with no rate
+ * city; Canada has PST and Quebec's QST beside GST/HST, and the one pair that
+ * is added together rather than chosen between is described where it is done. Anywhere with no rate
  * at all is zero, which is the honest answer for a business not registered
  * there — and not a reason to refuse the sale.
  */
@@ -156,8 +158,30 @@ export async function taxRateFor(
     : undefined;
   // Rows written before the millionths column read as `rateBp × 100`, the
   // identical rate, so nothing already configured changes by a cent.
-  const winner = specific ?? rows.find((r) => r.region === null);
-  return winner ? (winner.ratePpm ?? bpToPpm(winner.rateBp)) : 0;
+  const ppm = (r: (typeof rows)[number]) => r.ratePpm ?? bpToPpm(r.rateBp);
+  const national = rows.find((r) => r.region === null);
+  /*
+   * Canada's federal tax sits under a provincial one, and somebody who knows
+   * that enters them as they know them: Canada 5%, Quebec 9.975%. The most
+   * specific rate then won and a $100 sale rang up $109.98, with the GST
+   * dropped. Only that exact pair is read as two taxes: a whole-country rate
+   * of exactly the GST and a province rate of exactly that province's own
+   * tax, which alone is never what a sale there owes. A province entered as
+   * its combined figure, 14.975%, is charged as entered, and a harmonized
+   * province has one tax, so nothing is added to it.
+   */
+  const [federal, provincial] = (country === "CA" && CANADA[region]) || [];
+  if (
+    specific &&
+    national &&
+    provincial &&
+    ppm(national) === federal?.ratePpm &&
+    ppm(specific) === provincial.ratePpm
+  ) {
+    return federal.ratePpm + provincial.ratePpm;
+  }
+  const winner = specific ?? national;
+  return winner ? ppm(winner) : 0;
 }
 
 /**
