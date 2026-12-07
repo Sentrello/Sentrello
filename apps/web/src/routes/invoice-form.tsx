@@ -2,11 +2,13 @@ import { documentTotals } from "@sentrello/db/money";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Contact } from "../lib/api";
+import { taxWord } from "../lib/country-data";
 import { Icon } from "../lib/icons";
 import { RecordPicker } from "../lib/record-picker";
 import {
   Button,
   border,
+  businessCountry,
   businessToday,
   Card,
   ErrorNote,
@@ -1096,7 +1098,7 @@ export function InvoiceForm({
                 </tr>
               ) : null}
               <tr>
-                <td style={muted}>Tax</td>
+                <td style={muted}>{taxWord(businessCountry())}</td>
                 <td className="money">{formatMoney(preview.tax, shown)}</td>
               </tr>
               <tr className="border-t font-semibold" style={border}>

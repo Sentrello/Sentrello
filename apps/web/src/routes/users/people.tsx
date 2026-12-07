@@ -73,6 +73,8 @@ interface Change {
 interface Policy {
   role: string;
   kind: "user" | "group" | "custom";
+  /** Compiled into the product: `admin` and `customer`. */
+  builtIn?: boolean;
 }
 
 /**
@@ -172,9 +174,21 @@ export function People() {
     queryKey: ["users-policies"],
     queryFn: () => api<{ roles: Policy[] }>("/api/users/roles"),
   });
+  /*
+   * The built-in `customer` is left out: the portal gives it, nobody picks
+   * it, and beside the seeded "Customers" the picker read "Customer" and
+   * "Customers" with nothing to tell them apart. The built-in `admin` stays,
+   * named as built in, for the same reason beside "Admins".
+   */
+  const builtIn = new Set(
+    (policies.data?.roles ?? []).filter((r) => r.builtIn).map((r) => r.role),
+  );
   const roleNames = (policies.data?.roles ?? [])
     .filter((r) => r.kind === "user" || r.kind === "custom")
+    .filter((r) => !(r.builtIn && r.role === "customer"))
     .map((r) => r.role);
+  const roleLabel = (r: string) =>
+    builtIn.has(r) ? `${policyLabel(r)} (built in)` : policyLabel(r);
   /*
    * A business that renamed or deleted the default policy would see a picker
    * showing its first entry while this still said "staff" — and the invitation
@@ -287,7 +301,7 @@ export function People() {
               >
                 {roleNames.map((r) => (
                   <option key={r} value={r}>
-                    {policyLabel(r)}
+                    {roleLabel(r)}
                   </option>
                 ))}
               </Select>
@@ -535,7 +549,7 @@ export function People() {
                   >
                     {[...new Set([p.baseRole, ...roleNames])].map((r) => (
                       <option key={r} value={r}>
-                        {policyLabel(r)}
+                        {roleLabel(r)}
                       </option>
                     ))}
                   </Select>

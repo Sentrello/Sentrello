@@ -344,3 +344,23 @@ test("no account path, no link — never a broken one", () => {
   expect(html).not.toContain("/account/");
   expect(html).not.toContain("See everything you have with us");
 });
+
+/*
+ * The business's order, not the American one. A business in York showed its
+ * customers "Jan 6, 2027" here while the invoice it linked to said "6 Jan
+ * 2027", because this page fell back to month first whatever the country.
+ */
+test("a due date is written the way the business writes it", () => {
+  const due = new Date("2027-01-06T00:00:00Z");
+  const page = (locale?: string) =>
+    portalPage({
+      businessName: "Barker Kennels",
+      customerName: "Marguerite",
+      locale,
+      invoices: [invoice({ dueDate: due })],
+      now,
+    });
+  expect(page("en-GB")).toContain("6 Jan 2027");
+  expect(page("de-DE")).toContain("6 Jan 2027");
+  expect(page("en-US")).toContain("Jan 6, 2027");
+});

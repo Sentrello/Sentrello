@@ -946,6 +946,8 @@ function taxRoutes(over: Record<string, unknown> = {}) {
     "/api/bank-feeds/providers": { providers: [provider] },
     "/api/bank-accounts": { bankAccounts: [accounts[0]] },
     "/api/bills/vendors": { vendors: [{ id: "v1", name: "Kestrel Supplies" }] },
+    // A business in the US, which is who the 1099s are for.
+    "/api/_meta": { countryCode: "US", taxRegimes: ["us-sales-tax"] },
     "/api/contractors": {
       contractors: [
         {
@@ -1030,6 +1032,22 @@ test("tax and currency gathers payments, 1099s, the year end and the rates", asy
   expect(text).toContain("Standard rate");
   expect(text).toContain("the books are kept in USD");
   expect(text).toContain("1.085000");
+  screen.stop();
+});
+
+/*
+ * The 1099s are US paperwork. A business in York was offered them beside
+ * its VAT.
+ */
+test("a UK-only business is not offered the US contractor forms", async () => {
+  server = serve({
+    ...taxRoutes(),
+    "/api/_meta": { countryCode: "GB", taxRegimes: ["uk-vat"] },
+  });
+  const screen = await draw("accounting-tax");
+  const text = screen.text();
+  expect(text).toContain("Closed to");
+  expect(text).not.toContain("Contractors and 1099s");
   screen.stop();
 });
 

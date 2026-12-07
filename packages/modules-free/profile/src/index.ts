@@ -11,6 +11,7 @@ import { type Columns, MAX_LISTS, normalizeColumns } from "./columns";
 import {
   checkPreferences,
   DEFAULTS,
+  defaultsFor,
   normalize,
   type Preferences,
 } from "./preferences";
@@ -74,7 +75,13 @@ async function readPreferences(
       ),
     )
     .limit(1);
-  return row ? normalize(row.value) : DEFAULTS;
+  const [org] = await db
+    .select({ countryCode: schema.organizations.countryCode })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, organizationId))
+    .limit(1);
+  const defaults = defaultsFor(org?.countryCode);
+  return row ? normalize(row.value, defaults) : defaults;
 }
 
 export default defineModule({

@@ -6081,13 +6081,27 @@ export function TaxAndCurrency() {
     },
   });
 
+  const meta = useQuery({
+    queryKey: ["accounting", "business-regimes"],
+    queryFn: () =>
+      api<{ countryCode?: string; taxRegimes?: string[] }>("/api/_meta"),
+  });
+  /*
+   * The 1099s are US paperwork: for a business in the US, or one filing US
+   * sales tax from elsewhere. A business in York was offered them beside its
+   * VAT. Nothing is shown until the answer comes back.
+   */
+  const usBusiness =
+    meta.data?.countryCode === "US" ||
+    Boolean(meta.data?.taxRegimes?.includes("us-sales-tax"));
+
   const rows = (taxes.data?.taxes ?? []).filter((tax) => tax.active);
 
   return (
     <Page>
       <BankPaymentsCard />
 
-      <Contractors />
+      {usBusiness ? <Contractors /> : null}
 
       <YearEnd />
 

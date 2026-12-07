@@ -56,6 +56,7 @@ import {
   deadLinkPage,
   ensurePortalToken,
   moneyLocale,
+  printedAddress,
 } from "@sentrello/db/portal";
 import {
   asFlag,
@@ -2593,7 +2594,7 @@ export default defineModule({
           // thing telling the customer where to send the money.
           business: {
             name: org?.name ?? "Invoices",
-            address: org?.address,
+            address: org ? printedAddress(org) : null,
             taxId: org?.taxId,
             taxIdLabel: org?.taxIdLabel,
             paymentInstructions: org?.paymentInstructions,

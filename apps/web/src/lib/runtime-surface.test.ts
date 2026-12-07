@@ -42,6 +42,9 @@ const UI_HOST_ONLY = [
   // before any module exists to want it. A module wanting a raised surface
   // wants `Card`, which is the same thing with the padding decided.
   "raised",
+  // The business's country, for the host's own invoice editor. A module asks
+  // `/api/_meta`, which carries the country and the tax regimes together.
+  "businessCountry",
 ];
 
 /**

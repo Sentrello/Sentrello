@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { currencyForCountry } from "./country-data";
+import { currencyForCountry, taxWord } from "./country-data";
 
 /**
  * The currency a country keeps its books in, and where there is no answer.
@@ -28,4 +28,12 @@ test("and nothing at all where the EU is not the euro", () => {
   // And for anywhere this product does not serve, rather than a dollar.
   expect(currencyForCountry("JP")).toBeNull();
   expect(currencyForCountry("")).toBeNull();
+});
+
+test("the tax on a document is VAT in the UK and the EU, and Tax elsewhere", () => {
+  expect(taxWord("GB")).toBe("VAT");
+  expect(taxWord("de")).toBe("VAT");
+  expect(taxWord("US")).toBe("Tax");
+  expect(taxWord("CA")).toBe("Tax");
+  expect(taxWord("")).toBe("Tax");
 });

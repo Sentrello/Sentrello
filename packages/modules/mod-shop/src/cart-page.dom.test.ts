@@ -255,6 +255,28 @@ test("the address labels follow the country, and default to American", async () 
   expect(wordsFor("postal")).toBe("Postal code");
 });
 
+/*
+ * A shop in York starts from York. Its customers were asked for a "State"
+ * and a "ZIP code" until they had saved an address, because unset meant
+ * American whatever country the shop was in.
+ */
+test("an unsaved address starts from the shop's own country", async () => {
+  const { window } = await checkout(
+    { needsAddress: true },
+    { homeCountry: "GB" },
+  );
+  const doc = window.document;
+  const wordsFor = (id: string) =>
+    doc.querySelector(`label[for="${id}"]`)?.textContent;
+  expect(wordsFor("region")).toBe("County");
+  expect(wordsFor("postal")).toBe("Postcode");
+  // Read off the markup: happy-dom's `value` on a select drawn through
+  // innerHTML does not honour the `selected` attribute.
+  expect(
+    doc.querySelector("#country option[selected]")?.getAttribute("value"),
+  ).toBe("GB");
+});
+
 /**
  * And no market is left without them.
  *

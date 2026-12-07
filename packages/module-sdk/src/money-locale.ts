@@ -78,3 +78,19 @@ export function moneyLocale(countryCode?: string | null): string {
 
 /** The markets with a convention of their own, for the tests that walk them. */
 export const MONEY_MARKETS = Object.keys(LOCALES);
+
+/**
+ * How a business writes a date on its own documents, from its number locale.
+ *
+ * Always English, because the pages are: `de-DE` would turn "Dec" into
+ * "Dez." on an otherwise English invoice. Only the order follows the
+ * business. The portal wrote "Jan 6, 2027" for a business in York, because
+ * it fell back to the American order, while the invoice it linked to wrote
+ * "7 Dec 2026" for everybody, a business in Denver included. The US and
+ * Canada write the month first; the UK and the EU the day.
+ */
+export function dateLocale(locale?: string | null): string {
+  if (!locale || locale === "en-US") return "en-US";
+  if (locale === "en-CA") return "en-CA";
+  return "en-GB";
+}

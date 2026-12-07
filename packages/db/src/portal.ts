@@ -151,6 +151,70 @@ export async function ensurePortalToken(
 }
 
 /**
+ * The seller's whole address, as one block a document prints line by line.
+ *
+ * The settings screen asks for the street in one box and the city, postcode
+ * and country in their own fields, and every customer document printed only
+ * the first box: "14 Kennel Lane", with no town, no postcode and no country,
+ * on the invoices, the portal and the till receipt of a business whose VAT
+ * receipts must carry its address. The parts are added here, once, so no
+ * document can print half of it again.
+ *
+ * A part already typed into the street box is not printed twice: businesses
+ * filled in the whole address there before the parts existed.
+ */
+export function printedAddress(org: {
+  address?: string | null;
+  city?: string | null;
+  postcode?: string | null;
+  countryCode?: string | null;
+}): string | null {
+  const street = (org.address ?? "").trim();
+  // Only what follows the first line, or the first comma, can already hold
+  // the town: "14 York Road" names a street, not the city of York.
+  const streetLines = street.split("\n");
+  const rest = (
+    streetLines.length > 1
+      ? streetLines.slice(1).join(" ")
+      : street.split(",").slice(1).join(" ")
+  )
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  const missing = (part?: string | null) => {
+    const value = (part ?? "").trim();
+    return value && !rest.includes(value.toLowerCase().replace(/\s+/g, " "))
+      ? value
+      : "";
+  };
+  const city = missing(org.city);
+  const postcode = missing(org.postcode);
+  const code = (org.countryCode ?? "").trim().toUpperCase();
+  let country = "";
+  if (/^[A-Z]{2}$/.test(code)) {
+    try {
+      country = missing(
+        new Intl.DisplayNames("en", { type: "region" }).of(
+          code === "EL" ? "GR" : code,
+        ),
+      );
+    } catch {
+      country = "";
+    }
+  }
+  // Each country orders the town and the postcode its own way: the UK and
+  // Ireland give the postcode a line of its own, North America writes it
+  // after the town, and most of Europe writes it in front.
+  const town =
+    code === "GB" || code === "IE"
+      ? [city, postcode]
+      : code === "US" || code === "CA"
+        ? [[city, postcode].filter(Boolean).join(" ")]
+        : [[postcode, city].filter(Boolean).join(" ")];
+  const lines = [street, ...town, country].filter(Boolean);
+  return lines.length ? lines.join("\n") : null;
+}
+
+/**
  * The seller's own details, for a document a customer keeps.
  *
  * Lives beside the portal helpers rather than in a module because four places
@@ -168,7 +232,7 @@ export async function businessIdentity(orgId: string) {
 
   return {
     name: org?.name ?? "",
-    address: org?.address,
+    address: org ? printedAddress(org) : undefined,
     taxId: org?.taxId,
     taxIdLabel: org?.taxIdLabel,
     paymentInstructions: org?.paymentInstructions,

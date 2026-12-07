@@ -155,7 +155,11 @@ export const TAX_PRESETS: Record<Regime, TaxPreset[]> = {
       name: "VAT 5% (reduced)",
       ratePpm: 50_000,
       rateBp: 500,
-      categoryCode: "AA",
+      // Standard-rated at a lower percentage, as the European e-invoice
+      // standard counts it. "AA" is not in its list of categories, so an
+      // e-invoice carrying it would be refused, and every screen printed the
+      // bare code because no label exists for it.
+      categoryCode: "S",
       jurisdiction: "GB",
     },
     {

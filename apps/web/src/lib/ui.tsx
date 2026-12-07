@@ -286,6 +286,9 @@ const displayCurrency = () =>
 /** `de-DE`, `en-CA`, `en-US` — and `en-US` for a country nobody has given. */
 const numberLocale = () => moneyLocale(formats.countryCode);
 
+/** The business's country, two letters, or empty until it says. */
+export const businessCountry = (): string => formats.countryCode;
+
 export function setFormats(next: Partial<typeof formats>) {
   formats = { ...formats, ...next };
 }

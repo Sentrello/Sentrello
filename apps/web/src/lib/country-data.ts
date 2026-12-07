@@ -147,9 +147,9 @@ export function regionLabel(country: string): string {
  * size smaller. A wrong guess a screen shows beats a wrong default nobody sees,
  * and no guess at all beats both.
  *
- * Here rather than in `@sentrello/db`, which the browser must never import, and
- * only here: the server does not guess a currency, so a second copy would be a
- * second copy of a rule with one caller.
+ * Here rather than in `@sentrello/db`, which the browser must never import.
+ * The settings route makes the same guess for a country said for the first
+ * time without a currency, for the UK and Canada only; keep the two together.
  */
 const EURO = new Set([
   "AT",
@@ -180,4 +180,18 @@ export function currencyForCountry(country: string): string | null {
   if (code === "CA") return "CAD";
   if (code === "GB" || code === "UK") return "GBP";
   return EURO.has(code) ? "EUR" : null;
+}
+
+/**
+ * What the tax on a document is called where the business is.
+ *
+ * "Tax" is the American word, where it is a sales tax with no name of its
+ * own. A business in the UK or the EU charges VAT, and its invoice editor
+ * totalled "Tax" under lines that each said "VAT 20%".
+ */
+export function taxWord(country: string): string {
+  const code = (country ?? "").trim().toUpperCase();
+  return code !== "US" && code !== "CA" && SERVED.includes(code)
+    ? "VAT"
+    : "Tax";
 }

@@ -603,6 +603,12 @@ export function cartPage(
      * be paid for, so the page says so before anything is typed.
      */
     takingPayments?: boolean;
+    /**
+     * The shop's own country, which an address starts from until the shopper
+     * picks another. A shop in York asked its own customers for a "State" and
+     * a "ZIP code" until they had saved an address.
+     */
+    homeCountry?: string | null;
   } = {},
 ): string {
   const takingPayments = opts.takingPayments !== false;
@@ -637,6 +643,7 @@ const SUBDIVISIONS = ${JSON.stringify(SUBDIVISIONS)};
    country select sits below these labels, so they are drawn before anybody has
    said where they are, and the US is the market this is sold into first. */
 const ADDRESS_LABELS = ${JSON.stringify(ADDRESS_LABELS)};
+const HOME_COUNTRY = ${JSON.stringify((opts.homeCountry ?? "").toUpperCase())};
 function addressLabels(country) {
   return ADDRESS_LABELS[(country || "").toUpperCase()] || ADDRESS_LABELS.US;
 }
@@ -673,9 +680,10 @@ async function load() {
 
 function draw(c) {
   const t = c.totals;
-  /* The address is labelled in the shopper's own convention, or America's
+  /* The address is labelled in the shopper's own convention, or the shop's
      until they say otherwise. */
-  const labels = addressLabels((c.shippingAddress||{}).country);
+  const shipTo = (c.shippingAddress||{}).country || HOME_COUNTRY;
+  const labels = addressLabels(shipTo);
   /* The rows have to add up to the figure on the button, and twice they did
      not. A shop quoting gross shows line prices with the tax already inside
      them, and a Tax row underneath added it a second time — a UK cart read
@@ -717,7 +725,7 @@ function draw(c) {
         '<label for="line1">Address</label><input id="line1" value="' + ((c.shippingAddress||{}).line1 || "") + '">' +
         '<label for="city">' + labels.city + '</label><input id="city" value="' + ((c.shippingAddress||{}).city || "") + '">' +
         '<label for="region">' + labels.region + '</label>' +
-        regionControl("region", (c.shippingAddress||{}).country, (c.shippingAddress||{}).region) +
+        regionControl("region", shipTo, (c.shippingAddress||{}).region) +
         '<label for="postal">' + labels.postal + '</label><input id="postal" value="' + ((c.shippingAddress||{}).postalCode || "") + '">' +
         /*
          * A list rather than a box asking for two letters.
@@ -732,7 +740,7 @@ function draw(c) {
         '<option value="">Choose a country</option>' +
         COUNTRIES.map((country) =>
           '<option value="' + country.code + '"' +
-          (((c.shippingAddress||{}).country || "") === country.code ? " selected" : "") +
+          (shipTo === country.code ? " selected" : "") +
           '>' + country.name + '</option>').join("") +
         '</select>' +
         '<p><button type="button" id="save">Save address</button></p>'

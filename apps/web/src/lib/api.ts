@@ -53,6 +53,8 @@ export type Meta = {
   resources?: string[];
   /** The business's own country, and the whole of how it writes a number. */
   countryCode?: string;
+  /** The tax regimes it operates in: "uk-vat", "us-sales-tax". */
+  taxRegimes?: string[];
   /** What its books are kept in, and so what sign goes in front of a figure. */
   baseCurrency?: string;
   /** Where it keeps its days; empty is UTC. `businessToday` reads it. */
