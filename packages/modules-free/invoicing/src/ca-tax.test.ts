@@ -408,6 +408,25 @@ test("an invoice saved with QST above GST is read with GST first, and not rewrit
   expect(page).toContain("QST 9.975%");
   expect(page.indexOf("GST 5%")).toBeLessThan(page.indexOf("QST 9.975%"));
   expect(await stored()).toEqual(before);
+
+  // And a quote written the same way, which the screen that shows one reads
+  // through its own route. Taken away again: later tests count the period.
+  const [quote] = await db
+    .insert(schema.quotes)
+    .values({ organizationId: orgId, number: `QUO-old-${suffix}` })
+    .returning();
+  if (!quote) throw new Error("could not write a quote");
+  for (const { id: _id, ...band } of old) {
+    await db
+      .insert(schema.documentTaxes)
+      .values({ ...band, documentType: "quote", documentId: quote.id });
+  }
+  const quoted = await names(`/api/quotes/${quote.id}`, headers);
+  await db
+    .delete(schema.documentTaxes)
+    .where(eq(schema.documentTaxes.documentId, quote.id));
+  await db.delete(schema.quotes).where(eq(schema.quotes.id, quote.id));
+  expect(quoted).toEqual(["GST 5%", "QST 9.975%"]);
 });
 
 test("input tax credits reduce GST owed; PST paid on a purchase reduces nothing", async () => {

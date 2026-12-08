@@ -1876,6 +1876,83 @@ test("converting a quote produces an invoice that can be chased", async () => {
   expect(days).toBe(-30);
 });
 
+/**
+ * One quote, read to be looked at rather than edited.
+ *
+ * The screen that shows a quote needs three things the editor never did: who
+ * it is made out to as their copy prints it, whether its last day has gone,
+ * and what it became. Each is answered by the server, so the screen and the
+ * list agree and no browser clock decides what day it is.
+ */
+test("a quote read on its own says who it is for, whether it lapsed, and what it became", async () => {
+  const [company] = await db
+    .insert(schema.companies)
+    .values({
+      organizationId: orgId,
+      name: "Côté Menuiserie",
+      address: "12 rue Saint-Paul",
+      city: "Montréal",
+      state: "QC",
+      postcode: "H2Y 1G1",
+      country: "CA",
+    })
+    .returning();
+  const [person] = await db
+    .insert(schema.contacts)
+    .values({
+      organizationId: orgId,
+      name: "François Côté",
+      companyId: company?.id,
+    })
+    .returning();
+
+  const day = 86_400_000;
+  const raise = async (validUntil: Date) => {
+    const res = await app.request("http://localhost/api/quotes", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        contactId: person?.id,
+        currency: "USD",
+        validUntil: validUntil.toISOString().slice(0, 10),
+        lines: [{ description: "Shelving", quantity: 1, unitPrice: 40000 }],
+      }),
+    });
+    return ((await res.json()) as { quote: { id: string } }).quote.id;
+  };
+  const read = async (id: string) =>
+    (await (
+      await app.request(`http://localhost/api/quotes/${id}`, { headers })
+    ).json()) as {
+      buyer: { name: string; company: string | null; address: string | null };
+      expired: boolean;
+      invoice: { id: string; number: string } | null;
+    };
+
+  // The organization has no zone set, so its day is the UTC day.
+  const today = new Date();
+  const endsToday = await read(await raise(today));
+  expect(endsToday.buyer.name).toBe("François Côté");
+  expect(endsToday.buyer.company).toBe("Côté Menuiserie");
+  expect(endsToday.buyer.address).toContain("12 rue Saint-Paul");
+  // Valid until today means today: expired only from the day after.
+  expect(endsToday.expired).toBe(false);
+  expect(endsToday.invoice).toBeNull();
+
+  const lapsedId = await raise(new Date(today.getTime() - day));
+  expect((await read(lapsedId)).expired).toBe(true);
+
+  const converted = await app.request(
+    `http://localhost/api/quotes/${lapsedId}/convert`,
+    { method: "POST", headers },
+  );
+  const { invoice } = (await converted.json()) as {
+    invoice: { id: string; number: string };
+  };
+  const after = await read(lapsedId);
+  expect(after.invoice).toEqual({ id: invoice.id, number: invoice.number });
+});
+
 // ---------------------------------------------------------------------------
 // Drafts, discounts and the banded tax
 // ---------------------------------------------------------------------------

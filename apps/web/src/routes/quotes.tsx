@@ -34,6 +34,7 @@ import {
   Toolbar,
 } from "../lib/ui";
 import { InvoiceForm } from "./invoice-form";
+import { QuoteDetail, statusOf } from "./quote-detail";
 
 /**
  * What has been offered, and what came of it.
@@ -74,32 +75,14 @@ const TABS: { id: string; label: string }[] = [
   { id: "deleted", label: "Deleted" },
 ];
 
-function statusOf(quote: QuoteRow): { label: string; tone: string } {
-  if (quote.deletedAt) return { label: "Deleted", tone: "var(--text-muted)" };
-  if (quote.convertedInvoiceId) {
-    return { label: "Invoiced", tone: "var(--text-success)" };
-  }
-  switch (quote.status) {
-    case "accepted":
-      return { label: "Accepted", tone: "var(--text-success)" };
-    case "declined":
-      return { label: "Declined", tone: "var(--text-danger)" };
-    case "draft":
-      return { label: "Draft", tone: "var(--text-muted)" };
-    default:
-      // Expired is about today, not about the column.
-      return quote.expired
-        ? { label: "Expired", tone: "var(--text-warning)" }
-        : { label: "Sent", tone: "var(--text-info)" };
-  }
-}
-
 export function Quotes() {
   const qc = useQueryClient();
   const { open } = useNavigation();
   const [tab, setTab] = useState("all");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  /** The quote being looked at. Pressing its number reads it; Edit is a choice. */
+  const [viewing, setViewing] = useState<string | null>(null);
   /** The quote whose instalment schedule is being written, if any. */
   const [splitting, setSplitting] = useState<QuoteRow | null>(null);
 
@@ -134,6 +117,8 @@ export function Quotes() {
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["quotes"] });
+    // And the one on screen, which an edit has just changed.
+    qc.invalidateQueries({ queryKey: ["quote"] });
     qc.invalidateQueries({ queryKey: ["quote-counts"] });
   };
 
@@ -151,6 +136,17 @@ export function Quotes() {
           setEditing(null);
           refresh();
         }}
+      />
+    );
+  }
+
+  if (viewing) {
+    return (
+      <QuoteDetail
+        quoteId={viewing}
+        onEdit={() => setEditing(viewing)}
+        onBack={() => setViewing(null)}
+        onChanged={refresh}
       />
     );
   }
@@ -278,7 +274,7 @@ export function Quotes() {
                       <button
                         type="button"
                         className="link"
-                        onClick={() => setEditing(quote.id)}
+                        onClick={() => setViewing(quote.id)}
                       >
                         {quote.number}
                       </button>
