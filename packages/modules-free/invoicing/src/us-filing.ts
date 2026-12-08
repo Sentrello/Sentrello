@@ -15,6 +15,7 @@ import {
   or,
   schema,
 } from "@sentrello/db";
+import { type CaUnplacedRate, unplacedRatesIn } from "@sentrello/db/ca-tax";
 import { RATE_SCALE, toBaseCents } from "@sentrello/db/currency";
 import {
   entryDayWithin,
@@ -80,6 +81,18 @@ export interface UsFilingReport {
    * filing short.
    */
   unbandedCents: number;
+  /**
+   * Sales tax collected under a rate that names no jurisdiction.
+   *
+   * A rate added by hand with the jurisdiction left blank posts to its own
+   * account like any other, and a line here is found by jurisdiction: so its
+   * tax was on no line, and not in `unbandedCents` either, which reads the
+   * shared account only. Listed rate by rate, net of credit notes, and in no
+   * figure above: a name is not a state. Giving the rate its jurisdiction
+   * moves all it collected onto that line, past periods included, because
+   * the account does not change. Found on 7 December 2026.
+   */
+  unplacedRates: CaUnplacedRate[];
 }
 
 export async function usFilingReport(
@@ -332,8 +345,29 @@ export async function usFilingReport(
    * separately and named. Not folded into a jurisdiction: guessing which one
    * it belongs to would be worse than saying so. Found 2026-09-28.
    */
-  const unbandedCents = unbandedSalesTaxCents(
-    await ledgerRows(orgId, { from, to }),
+  const rows = await ledgerRows(orgId, { from, to });
+  const unbandedCents = unbandedSalesTaxCents(rows);
+
+  /*
+   * And tax under a rate that names no jurisdiction: on its own account, so
+   * neither a line above nor the shared account's figure. No regime, or
+   * marked US with the jurisdiction since cleared; a rate that says it is
+   * Canadian or VAT is another screen's to place.
+   */
+  const everyRate = await db
+    .select({
+      id: schema.taxDefinitions.id,
+      name: schema.taxDefinitions.name,
+      jurisdiction: schema.taxDefinitions.jurisdiction,
+      regime: schema.taxDefinitions.regime,
+    })
+    .from(schema.taxDefinitions)
+    .where(eq(schema.taxDefinitions.organizationId, orgId));
+  const unplacedRates = unplacedRatesIn(
+    rows,
+    everyRate.filter(
+      (d) => !d.jurisdiction?.trim() && (!d.regime || d.regime === "us"),
+    ),
   );
 
   return {
@@ -348,6 +382,7 @@ export async function usFilingReport(
     ),
     /** Sales tax on the shared account, which names no jurisdiction. */
     unbandedCents,
+    unplacedRates,
   };
 }
 

@@ -213,6 +213,38 @@ test("filing figures flag tax that reached no state", async () => {
   stop();
 });
 
+/**
+ * Tax taken under a rate with no jurisdiction is said, with the rate's name.
+ *
+ * Charged beside another rate it sits on its own account, so it was on no
+ * line and not in the warning about the shared account either: a business
+ * that typed its city's rate by hand saw the state's figure and filed short.
+ */
+test("tax under a rate with no jurisdiction is named, even with no line", async () => {
+  nexus = quiet;
+  filing = {
+    jurisdictions: [],
+    exempt: [],
+    unbandedCents: 0,
+    unplacedRates: [
+      { definitionId: "city", name: "Austin city 2%", collectedCents: 160 },
+      { definitionId: "county", name: "Travis county", collectedCents: 40 },
+    ],
+  };
+  certificates = [];
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("$2.00 of sales tax was collected");
+  expect(text).toContain("Austin city 2%: $1.60");
+  expect(text).toContain("Travis county: $0.40");
+  expect(text).toContain("If it is a US sales tax");
+  expect(text).toContain("US-TX for Texas");
+  // Not under a sentence saying none was collected.
+  expect(text).not.toContain("No US sales tax collected in this period.");
+  expect(node.querySelector("p p")).toBeNull();
+  stop();
+});
+
 test("a certificate is recorded against the chosen company", async () => {
   nexus = quiet;
   filing = { jurisdictions: [], exempt: [], unbandedCents: 0 };
