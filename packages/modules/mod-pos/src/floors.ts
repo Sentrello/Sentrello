@@ -16,6 +16,7 @@ import {
   asTextOrNothing,
   asWholeNumber,
   asWholeNumberOrNothing,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
@@ -354,7 +355,10 @@ export function registerFloors(ctx: ModuleContext): void {
           name,
           position:
             // Refused when unreadable, not sent to the end of the row.
-            asWholeNumber(body.position, "position", 99),
+            noughtOrMore(
+              asWholeNumber(body.position, "position", 99),
+              "position",
+            ),
         })
         .onConflictDoNothing()
         .returning();
@@ -383,8 +387,12 @@ export function registerFloors(ctx: ModuleContext): void {
         throw new RequestFieldError("name", "name cannot be empty");
       }
       if (name) patch.name = name;
-      const position = asNumberOrNothing(body.position, "position");
-      if (position !== null) patch.position = Math.trunc(position);
+      // A whole place in the row, as the create asks: 2.5 was saved as 2.
+      const position = noughtOrMore(
+        asWholeNumberOrNothing(body.position, "position"),
+        "position",
+      );
+      if (position !== null) patch.position = position;
       if (body.active !== undefined)
         patch.active = asFlag(body.active, "active");
       if (Object.keys(patch).length === 0) {
@@ -570,7 +578,7 @@ export function registerFloors(ctx: ModuleContext): void {
           name,
           // Absent, null or "" is no count; anything else is at least one seat.
           seats: ((n) => (n === null ? null : Math.max(1, n)))(
-            asWholeNumberOrNothing(body.seats, "seats"),
+            noughtOrMore(asWholeNumberOrNothing(body.seats, "seats"), "seats"),
           ),
           x: x ?? spot.x,
           y: y ?? spot.y,
@@ -773,7 +781,10 @@ export function registerFloors(ctx: ModuleContext): void {
         throw new RequestFieldError("name", "name cannot be empty");
       }
       if (name) patch.name = name;
-      const seats = asWholeNumberOrNothing(body.seats, "seats");
+      const seats = noughtOrMore(
+        asWholeNumberOrNothing(body.seats, "seats"),
+        "seats",
+      );
       if (body.seats === null) patch.seats = null;
       else if (seats !== null) patch.seats = Math.max(1, seats);
       if (body.active !== undefined)

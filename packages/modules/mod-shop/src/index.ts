@@ -22,6 +22,7 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
@@ -268,7 +269,10 @@ function registerCatalogue(ctx: ModuleContext) {
         patch.description =
           asText(body.description, "description").trim() || null;
       }
-      const position = asWholeNumberOrNothing(body.position, "position");
+      const position = noughtOrMore(
+        asWholeNumberOrNothing(body.position, "position"),
+        "position",
+      );
       if (position !== null) patch.position = position;
       if (Object.keys(patch).length === 0) {
         return c.json({ error: "nothing to change" }, 400);
@@ -631,12 +635,20 @@ function registerCatalogue(ctx: ModuleContext) {
         body.productTypeId,
         "productTypeId",
       );
-      const weightGrams = asWholeNumberOrNothing(
-        body.weightGrams,
+      // None of the three goes under nought: a cost of minus four dollars
+      // made every sale of it look like profit nobody had earned.
+      const weightGrams = noughtOrMore(
+        asWholeNumberOrNothing(body.weightGrams, "weightGrams"),
         "weightGrams",
       );
-      const costCents = asStoredCentsOrNothing(body.costCents, "costCents");
-      const stockQty = asWholeNumberOrNothing(body.stockQty, "stockQty");
+      const costCents = noughtOrMore(
+        asStoredCentsOrNothing(body.costCents, "costCents"),
+        "costCents",
+      );
+      const stockQty = noughtOrMore(
+        asWholeNumberOrNothing(body.stockQty, "stockQty"),
+        "stockQty",
+      );
       if (stockQty !== null) fits(stockQty, "stockQty");
 
       const [product] = await db
@@ -791,7 +803,10 @@ function registerCatalogue(ctx: ModuleContext) {
         patch.weightGrams =
           body.weightGrams === null || body.weightGrams === ""
             ? null
-            : asWholeNumber(body.weightGrams, "weightGrams");
+            : noughtOrMore(
+                asWholeNumber(body.weightGrams, "weightGrams"),
+                "weightGrams",
+              );
       }
       if (body.seoTitle !== undefined) {
         patch.seoTitle = asText(body.seoTitle, "seoTitle").trim() || null;
@@ -1168,8 +1183,13 @@ function registerCatalogue(ctx: ModuleContext) {
         "lowStockThreshold",
         "weightGrams",
       ] as const) {
-        // Each kept in a 32-bit column, so one past it is refused by name.
-        const value = asWholeNumberOrNothing(body[field], field);
+        // Each kept in a 32-bit column, so one past it is refused by name —
+        // and one under nought too: this is the route that sets the price,
+        // and it took minus five dollars with a 200.
+        const value = noughtOrMore(
+          asWholeNumberOrNothing(body[field], field),
+          field,
+        );
         if (body[field] === null) set[field] = null;
         else if (value !== null) set[field] = fits(value, field);
       }
@@ -1300,8 +1320,8 @@ function registerCatalogue(ctx: ModuleContext) {
       if (priceCents < 0) {
         return c.json({ error: "priceCents must be integer cents" }, 400);
       }
-      const compareAtCents = asStoredCentsOrNothing(
-        body.compareAtCents,
+      const compareAtCents = noughtOrMore(
+        asStoredCentsOrNothing(body.compareAtCents, "compareAtCents"),
         "compareAtCents",
       );
 

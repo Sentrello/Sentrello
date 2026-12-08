@@ -21,6 +21,7 @@ import {
   asWholeNumberOrNothing,
   fits,
   MOST_A_COLUMN_HOLDS,
+  noughtOrMore,
   RequestFieldError,
 } from "./request-values";
 
@@ -170,4 +171,14 @@ test("stored cents read like a whole number and stop at the ceiling", () => {
   expect(() => asStoredCentsOrNothing(3_000_000_000, "amountCents")).toThrow(
     RequestFieldError,
   );
+});
+
+test("a figure under nought is refused by name, and nothing is not a figure", () => {
+  expect(noughtOrMore(0, "priceCents")).toBe(0);
+  expect(noughtOrMore(1250, "priceCents")).toBe(1250);
+  expect(noughtOrMore(null, "costCents")).toBeNull();
+  expect(() => noughtOrMore(-1, "priceCents")).toThrow(
+    "priceCents cannot be less than nought, and what arrived was -1.",
+  );
+  expect(() => noughtOrMore(-0.5, "priceCents")).toThrow(RequestFieldError);
 });

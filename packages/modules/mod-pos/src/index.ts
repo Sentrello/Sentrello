@@ -16,6 +16,7 @@ import {
   asTextOrNothing,
   asWholeNumber,
   asWholeNumberOrNothing,
+  noughtOrMore,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import { momentAt, partsIn, timezoneFor } from "@sentrello/db/timezone";
@@ -176,7 +177,10 @@ function registerModifiers(ctx: ModuleContext) {
           prompt: asText(body.prompt, "prompt").trim() || null,
           minChoices: min,
           maxChoices: max,
-          position: asWholeNumber(body.position, "position", 0),
+          position: noughtOrMore(
+            asWholeNumber(body.position, "position", 0),
+            "position",
+          ),
         })
         .returning();
 
@@ -225,13 +229,15 @@ function registerModifiers(ctx: ModuleContext) {
           groupId,
           name,
           priceCents,
-          multiplierPct: asWholeNumber(
-            body.multiplierPct,
+          multiplierPct: noughtOrMore(
+            asWholeNumber(body.multiplierPct, "multiplierPct", 100),
             "multiplierPct",
-            100,
           ),
           preselected: asFlag(body.preselected, "preselected", false),
-          position: asWholeNumber(body.position, "position", 0),
+          position: noughtOrMore(
+            asWholeNumber(body.position, "position", 0),
+            "position",
+          ),
         })
         .returning();
 
@@ -304,7 +310,10 @@ function registerModifiers(ctx: ModuleContext) {
           organizationId: orgId,
           productId,
           groupId,
-          position: asWholeNumber(body.position, "position", 0),
+          position: noughtOrMore(
+            asWholeNumber(body.position, "position", 0),
+            "position",
+          ),
         })
         .onConflictDoNothing()
         .returning();
@@ -397,7 +406,10 @@ function registerTickets(ctx: ModuleContext) {
        * where somebody sat down, and how many of them did is what a per-head
        * figure and a course fire are both built on.
        */
-      const guestsAsked = asWholeNumberOrNothing(body.guests, "guests");
+      const guestsAsked = noughtOrMore(
+        asWholeNumberOrNothing(body.guests, "guests"),
+        "guests",
+      );
       const guests =
         orderTypeRow.showsGuestCount && guestsAsked !== null
           ? Math.max(1, guestsAsked)
@@ -857,13 +869,24 @@ export function registerModifierEdits(ctx: ModuleContext) {
       if (name) patch.name = name;
       const prompt = asTextOrNothing(body.prompt, "prompt");
       if (prompt !== null) patch.prompt = prompt.trim() || null;
-      const minChoices = asWholeNumberOrNothing(body.minChoices, "minChoices");
+      // The create's rule, which the edit did not have: a group could be
+      // changed to demand minus one choice and allow nought.
+      const minChoices = noughtOrMore(
+        asWholeNumberOrNothing(body.minChoices, "minChoices"),
+        "minChoices",
+      );
       if (minChoices !== null) patch.minChoices = minChoices;
       const maxChoices = asWholeNumberOrNothing(body.maxChoices, "maxChoices");
+      if (maxChoices !== null && maxChoices < 1) {
+        return c.json({ error: "choice counts must make sense" }, 400);
+      }
       if (body.maxChoices === null || maxChoices !== null) {
         patch.maxChoices = maxChoices;
       }
-      const position = asWholeNumberOrNothing(body.position, "position");
+      const position = noughtOrMore(
+        asWholeNumberOrNothing(body.position, "position"),
+        "position",
+      );
       if (position !== null) patch.position = position;
       if (Object.keys(patch).length === 0) {
         return c.json({ error: "nothing to change" }, 400);

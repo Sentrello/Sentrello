@@ -14,6 +14,7 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
@@ -448,28 +449,28 @@ export function registerSellingAdmin(ctx: ModuleContext) {
         body.taxClassId,
         "taxClassId",
       );
-      const minWeightGrams = asWholeNumberOrNothing(
-        body.minWeightGrams,
+      const minWeightGrams = noughtOrMore(
+        asWholeNumberOrNothing(body.minWeightGrams, "minWeightGrams"),
         "minWeightGrams",
       );
-      const maxWeightGrams = asWholeNumberOrNothing(
-        body.maxWeightGrams,
+      const maxWeightGrams = noughtOrMore(
+        asWholeNumberOrNothing(body.maxWeightGrams, "maxWeightGrams"),
         "maxWeightGrams",
       );
-      const minOrderCents = asStoredCentsOrNothing(
-        body.minOrderCents,
+      const minOrderCents = noughtOrMore(
+        asStoredCentsOrNothing(body.minOrderCents, "minOrderCents"),
         "minOrderCents",
       );
-      const maxOrderCents = asStoredCentsOrNothing(
-        body.maxOrderCents,
+      const maxOrderCents = noughtOrMore(
+        asStoredCentsOrNothing(body.maxOrderCents, "maxOrderCents"),
         "maxOrderCents",
       );
-      const minDeliveryDays = asWholeNumberOrNothing(
-        body.minDeliveryDays,
+      const minDeliveryDays = noughtOrMore(
+        asWholeNumberOrNothing(body.minDeliveryDays, "minDeliveryDays"),
         "minDeliveryDays",
       );
-      const maxDeliveryDays = asWholeNumberOrNothing(
-        body.maxDeliveryDays,
+      const maxDeliveryDays = noughtOrMore(
+        asWholeNumberOrNothing(body.maxDeliveryDays, "maxDeliveryDays"),
         "maxDeliveryDays",
       );
 
@@ -812,17 +813,19 @@ export function registerSellingAdmin(ctx: ModuleContext) {
        * as no product — so a code meant for one thing over $25 took money off
        * everything — and a cap that was not a number as no cap at all.
        */
-      const minSubtotalCents = asStoredCents(
-        body.minSubtotalCents,
+      const minSubtotalCents = noughtOrMore(
+        asStoredCents(body.minSubtotalCents, "minSubtotalCents", 0),
         "minSubtotalCents",
-        0,
       );
       const maxRedemptions =
         body.maxRedemptions === undefined ||
         body.maxRedemptions === null ||
         body.maxRedemptions === ""
           ? null
-          : asWholeNumber(body.maxRedemptions, "maxRedemptions");
+          : noughtOrMore(
+              asWholeNumber(body.maxRedemptions, "maxRedemptions"),
+              "maxRedemptions",
+            );
       // Ours, or refused: a discount on another business's product is one
       // that never applies, and it cannot be edited once made.
       const productId = await ownedIdOrNothing(
@@ -923,7 +926,10 @@ export function registerSellingAdmin(ctx: ModuleContext) {
         set.maxRedemptions =
           body.maxRedemptions === null
             ? null
-            : asWholeNumber(body.maxRedemptions, "maxRedemptions");
+            : noughtOrMore(
+                asWholeNumber(body.maxRedemptions, "maxRedemptions"),
+                "maxRedemptions",
+              );
       }
       // A body with nothing this route writes was a 200 saying nought.
       if (Object.keys(set).length === 0) {

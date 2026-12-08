@@ -4,6 +4,7 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { and, asc, db, eq } from "@sentrello/db";
+import { asWholeNumber, noughtOrMore } from "@sentrello/db/request-values";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { posSettingsFor, reliefFor } from "./adjustments";
 import { oneAtATime } from "./helpers";
@@ -139,8 +140,23 @@ export function registerSplit(ctx: ModuleContext): void {
            */
           const weights =
             Array.isArray(body.weights) && body.weights.length > 0
-              ? body.weights.map((w) => Math.max(0, Math.trunc(w)))
-              : Array.from({ length: Math.trunc(body.ways ?? 0) }, () => 1);
+              ? // Whole and nought or more, or refused by name: a weight of
+                // -3 was a share of nothing and 2.5 a share of 2, both a 200.
+                body.weights.map((w, i) =>
+                  noughtOrMore(
+                    asWholeNumber(w, `weights[${i}]`),
+                    `weights[${i}]`,
+                  ),
+                )
+              : Array.from(
+                  {
+                    length: noughtOrMore(
+                      asWholeNumber(body.ways, "ways", 0),
+                      "ways",
+                    ),
+                  },
+                  () => 1,
+                );
 
           if (weights.length < 2) {
             return c.json({ error: "a split is two ways or more" }, 400);

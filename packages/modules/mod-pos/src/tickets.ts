@@ -7,6 +7,7 @@ import { and, asc, db, eq, schema } from "@sentrello/db";
 import {
   asStoredCentsOrNothing,
   asWholeNumber,
+  noughtOrMore,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
@@ -673,15 +674,21 @@ export function registerTender(ctx: ModuleContext) {
           }
           // Each kept in a 32-bit column, so a slip of the keypad past it is
           // a 400 naming the figure rather than the database's 500.
-          const cardAsked = asStoredCentsOrNothing(body.cardCents, "cardCents");
-          const tenderedAsked = asStoredCentsOrNothing(
-            body.tenderedCents,
+          // And none of them under nought: a tip of minus two dollars was
+          // quietly a tip of nothing, and the till was told it had worked.
+          const cardAsked = noughtOrMore(
+            asStoredCentsOrNothing(body.cardCents, "cardCents"),
+            "cardCents",
+          );
+          const tenderedAsked = noughtOrMore(
+            asStoredCentsOrNothing(body.tenderedCents, "tenderedCents"),
             "tenderedCents",
           );
-          const tipAsked = Math.max(
-            0,
-            asStoredCentsOrNothing(body.card?.tipCents, "card.tipCents") ?? 0,
-          );
+          const tipAsked =
+            noughtOrMore(
+              asStoredCentsOrNothing(body.card?.tipCents, "card.tipCents"),
+              "card.tipCents",
+            ) ?? 0;
 
           /*
            * The one that must never happen twice.

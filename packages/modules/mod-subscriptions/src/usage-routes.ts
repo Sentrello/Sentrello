@@ -24,6 +24,7 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  noughtOrMore,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import {
@@ -85,9 +86,9 @@ function tiersFrom(
   };
   // A number or a 400 naming it: `Number([])` was a tier priced at nought.
   const whole = (value: unknown, fallback: number, field: string) =>
-    Math.trunc(asNumber(value, field, fallback));
+    Math.trunc(noughtOrMore(asNumber(value, field, fallback), field));
   const open = (value: unknown, field: string) => {
-    const n = asNumberOrNothing(value, field);
+    const n = noughtOrMore(asNumberOrNothing(value, field), field);
     return n === null ? null : Math.trunc(n);
   };
 
@@ -400,13 +401,13 @@ export function registerUsage(ctx: ModuleContext) {
 
       /*
        * The three that decide when a period is worth invoicing at all, read as
-       * whole numbers and floored at nought: a negative allowance would charge
-       * for usage nobody had, and a negative minimum is a minimum of nothing
-       * written the long way round.
+       * whole numbers and refused under nought: a negative allowance would
+       * charge for usage nobody had, and a negative minimum saved as nothing
+       * told whoever typed it that it had been kept.
        */
       // A number or a 400 naming it: `Number([])` was an allowance of nought.
       const whole = (value: unknown, field: string, fallback = 0) =>
-        Math.max(0, Math.trunc(asNumber(value, field, fallback)));
+        Math.trunc(noughtOrMore(asNumber(value, field, fallback), field));
       // One of the intervals, or a 400: a typo was billed with the plan.
       const billEvery = asChoice(
         body.billEvery,

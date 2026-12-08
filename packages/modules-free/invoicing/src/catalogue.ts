@@ -14,6 +14,7 @@ import {
   asWholeNumber,
   asWholeNumberOrNothing,
   fits,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText, checkedText, notText } from "@sentrello/db/text-columns";
@@ -827,7 +828,11 @@ export function registerBillingRules(ctx: ModuleContext) {
           0,
           Math.min(
             365,
-            asWholeNumber(body.defaultDueDays, "defaultDueDays", 30),
+            // Refused under nought, not saved as "due on receipt".
+            noughtOrMore(
+              asWholeNumber(body.defaultDueDays, "defaultDueDays", 30),
+              "defaultDueDays",
+            ),
           ),
         );
 
@@ -890,7 +895,10 @@ export function registerBillingRules(ctx: ModuleContext) {
             0,
             Math.min(
               180,
-              asWholeNumber(body.lateFeeGraceDays, "lateFeeGraceDays", 7),
+              noughtOrMore(
+                asWholeNumber(body.lateFeeGraceDays, "lateFeeGraceDays", 7),
+                "lateFeeGraceDays",
+              ),
             ),
           ),
           overpaymentPolicy,
