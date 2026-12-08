@@ -78,7 +78,12 @@ function detail(over: Record<string, unknown> = {}) {
       { id: "b-gst", name: "GST", rateBp: 500, taxCents: 5_000 },
       { id: "b-qst", name: "QST", rateBp: 998, taxCents: 9_975 },
     ],
-    contact: { id: "c1", name: "François Côté", companyId: "co1" },
+    contact: {
+      id: "c1",
+      name: "François Côté",
+      email: "francois@cote.test" as string | null,
+      companyId: "co1",
+    },
     buyer: {
       name: "François Côté",
       company: "Côté Menuiserie",
@@ -91,23 +96,32 @@ function detail(over: Record<string, unknown> = {}) {
 
 let one = detail();
 let calls: { url: string; method: string }[] = [];
+let refuse = "";
 
 const realFetch = globalThis.fetch;
 beforeEach(() => {
   one = detail();
   calls = [];
+  refuse = "";
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push({ url, method: init?.method ?? "GET" });
     const path = url.split("?")[0] ?? "";
     let body: unknown = {};
-    if (path === "/api/quotes") body = { quotes: [one.quote], total: 1 };
+    let status = 200;
+    if (refuse && path === refuse) {
+      status = 409;
+      body = { error: "The books are closed for that day." };
+    } else if (path === "/api/quotes/q1/convert") {
+      body = { invoice: { id: "inv-9", number: "INV-0009" } };
+    } else if (path === "/api/quotes") body = { quotes: [one.quote], total: 1 };
     else if (path === "/api/quotes/counts") body = { counts: { all: 1 } };
     else if (path === "/api/quotes/q1") body = one;
     // The one answer the editor cannot draw without.
     else if (path === "/api/invoicing/settings")
       body = { settings: { paymentTermOptions: [], units: ["piece"] } };
     return new Response(JSON.stringify(body), {
+      status,
       headers: { "content-type": "application/json" },
     });
   }) as typeof fetch;
@@ -236,4 +250,114 @@ test("a quote past its last day says so", async () => {
   one.expired = true;
   const node = await opened();
   expect(node.textContent).toContain("Expired");
+});
+
+/**
+ * A quote that was emailed says so.
+ *
+ * The email carried a link and this screen said "No link sent": it reads
+ * whether the quote's own page is up, and sending did not put it up. Sending
+ * does now, so a sent quote reads "Not opened yet" and can be printed; one
+ * sent before then says it was sent, and how to get the copy that prints.
+ */
+test("a sent quote never says no link was sent", async () => {
+  one = detail({ status: "sent", published: true, shareToken: "tok123" });
+  let node = await opened();
+  expect(node.textContent).toContain("Not opened yet");
+  expect(node.textContent).not.toContain("No link sent");
+  const print = [...node.querySelectorAll("a")].find(
+    (a) => a.textContent === "Print or save as PDF",
+  );
+  expect(print?.getAttribute("href")).toBe("/share/quote/tok123");
+  expect(node.querySelector("[data-print-hint]")).toBeNull();
+  for (const undo of left.splice(0)) undo();
+
+  // Emailed by an earlier version: sent, with no page of its own.
+  one = detail({ status: "sent" });
+  node = await opened();
+  expect(node.textContent).toContain("Sent by email");
+  expect(node.textContent).not.toContain("No link sent");
+  expect(node.querySelector("[data-print-hint]")?.textContent).toContain(
+    "copy a link first",
+  );
+  for (const undo of left.splice(0)) undo();
+
+  // A draft has gone nowhere, and that is still what it says.
+  one = detail();
+  node = await opened();
+  expect(node.textContent).toContain("No link sent");
+});
+
+/**
+ * Sending and converting ask first.
+ *
+ * "Send it" emailed the customer on one press, and "Turn into an invoice"
+ * put an open invoice in the books on one press. Each says what it will do,
+ * to whom and for how much, and does nothing until that is confirmed.
+ */
+test("sending a quote asks first, naming the address it goes to", async () => {
+  const node = await opened();
+  const posts = () => calls.filter((call) => call.method === "POST");
+  await act(async () => button(node, "Send it")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]");
+  expect(posts()).toEqual([]);
+  expect(dialog?.textContent).toContain("Send QUO-0001?");
+  expect(dialog?.textContent).toContain("CA$1,149.75");
+  expect(dialog?.textContent).toContain(
+    "to François Côté at francois@cote.test",
+  );
+  await act(async () => button(dialog as Element, "Send it")?.click());
+  await settle();
+  expect(posts().map((call) => call.url)).toEqual(["/api/quotes/q1/send"]);
+  expect(document.querySelector("dialog[open]")).toBeNull();
+});
+
+test("a quote for somebody with no address cannot be confirmed for sending", async () => {
+  one = detail();
+  one.contact.email = null;
+  const node = await opened();
+  await act(async () => button(node, "Send it")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]") as Element;
+  expect(dialog.textContent).toContain(
+    "There is no email address on file for François Côté.",
+  );
+  expect(button(dialog, "Send it")?.disabled).toBe(true);
+});
+
+test("turning a quote into an invoice asks first, and says when it has expired", async () => {
+  one = detail({ status: "sent" });
+  one.expired = true;
+  const node = await opened();
+  const posts = () => calls.filter((call) => call.method === "POST");
+  // Still offered: a business does convert a quote after its last day.
+  await act(async () => button(node, "Turn into an invoice")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]") as Element;
+  expect(posts()).toEqual([]);
+  expect(dialog.textContent).toContain("Turn QUO-0001 into an invoice?");
+  expect(dialog.textContent).toContain(", to François Côté, for CA$1,149.75");
+  expect(dialog.textContent).toContain("goes into your books straight away");
+  expect(dialog.querySelector("[data-expired-note]")?.textContent).toContain(
+    "This quote expired on Dec 2, 2026.",
+  );
+  await act(async () => button(dialog, "Raise the invoice")?.click());
+  await settle();
+  expect(posts().map((call) => call.url)).toEqual(["/api/quotes/q1/convert"]);
+  expect(at).toMatchObject({ moduleId: "invoicing", recordId: "inv-9" });
+});
+
+test("a quote still in date is converted with no word about expiry, and a refusal stays in the dialog", async () => {
+  refuse = "/api/quotes/q1/convert";
+  const node = await opened();
+  await act(async () => button(node, "Turn into an invoice")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]") as Element;
+  expect(dialog.querySelector("[data-expired-note]")).toBeNull();
+  await act(async () => button(dialog, "Raise the invoice")?.click());
+  await settle();
+  expect(document.querySelector("dialog[open]")?.textContent).toContain(
+    "The books are closed for that day.",
+  );
 });

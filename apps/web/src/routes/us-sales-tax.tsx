@@ -3,6 +3,11 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import { RecordPicker } from "../lib/record-picker";
 import {
+  AlsoListed,
+  type OtherScreen,
+  TaxOnOtherScreens,
+} from "../lib/tax-screens";
+import {
   Button,
   businessToday,
   Card,
@@ -195,6 +200,8 @@ function FilingCard() {
           definitionId: string;
           name: string;
           collectedCents: number;
+          /** The Canadian screen lists this same amount. */
+          alsoOn?: "ca";
         }[];
         /** The part of `unbandedCents` a since-placed rate collected alone. */
         unbandedRates?: {
@@ -203,6 +210,9 @@ function FilingCard() {
           jurisdiction: string;
           collectedCents: number;
         }[];
+        /** Tax under rates another screen files, and the accounts' total. */
+        otherScreens?: OtherScreen[];
+        taxAccountsCents?: number;
       }>(`/api/invoicing/us-filing?from=${from}&to=${to}`),
   });
   /*
@@ -389,8 +399,14 @@ function FilingCard() {
             Everything it has collected then moves onto the right line, past
             periods included.
           </span>
+          <AlsoListed rates={report.data.unplacedRates} />
         </Warning>
       ) : null}
+      <TaxOnOtherScreens
+        otherScreens={report.data?.otherScreens}
+        accountsCents={report.data?.taxAccountsCents}
+        currency={currency}
+      />
     </Card>
   );
 }

@@ -49,6 +49,24 @@ the document is what you can do next: **Edit**, **Send it** while it is a
 draft, **Copy a link**, and **Turn into an invoice**. Once you have shared a
 quote, **Print or save as PDF** opens the customer's page, which prints.
 
+**Send it** and **Turn into an invoice** ask before they act, here and in the
+list's row menu. Sending names the quote, its total and the email address it
+is about to go to, and can't be confirmed for a customer with no address on
+file. Turning a quote into an invoice names the customer and the amount, and
+says the invoice is issued and posted to your books at once. You can still
+convert a quote after its valid until date: the question then says the day it
+expired, so billing it late is a decision.
+
+Sending a quote also puts its own page up, the same page **Copy a link**
+gives you. The email takes your customer to their page with you, where the
+quote is listed with an **Accept** button, and the quote's number there opens
+the quote itself, lines and taxes included. So a quote you have sent reads
+**Not opened yet** until they open it, then **Opened** with the date, and
+**Print or save as PDF** is there from the moment it goes. A quote emailed
+before version 2.0.10 reads **Sent by email**: press **Copy a link** once to
+put its page up. **Stop sharing** takes the page down again, and the number
+on the customer's page goes back to plain text.
+
 You can edit a quote until it becomes an invoice. After that the quote shows
 **Invoiced as** with the invoice's number, which opens the invoice, and Edit
 is no longer offered. A quote reads **Expired** from the day after its valid
@@ -93,7 +111,11 @@ moved.
   credit everything that is left. Several part credits can stand against one
   invoice, up to its total and no further. The tax comes back off the accounts
   the invoice put it on, whatever you have changed on the tax rate since, and
-  an invoice credited in parts gives back the tax it charged to the cent.
+  an invoice credited in parts gives back the tax it charged to the cent. Type
+  more than is left, or zero or less, and the dialog says so and won't raise
+  it. If the server refuses a credit note, for a closed period for instance,
+  the reason appears in the dialog and your amount stays where you typed it.
+  Once an invoice is credited in full the button is dimmed and says why.
 - **Duplicate** copies an invoice into a new draft, with a new number and
   today's date. It is the quick way to bill the same work again, or to reissue
   one you voided with the mistake fixed.
@@ -246,6 +268,13 @@ warning's figure falls, while the line stays as it was.
 Every cent is on the report once. The lines, the rates with no jurisdiction
 and the warning's figure add up to the sales tax in your books for the period.
 
+If you also charge Canadian tax, or VAT, that tax is on its own screen and on
+no line here. The report says so in one line under the figures: the amount,
+which screen it is on, and the total on your sales tax accounts for the
+period, which the figures here and that amount add up to. A rate with no
+jurisdiction and no regime could belong to either country, so both screens
+list it. Each says the other does: it is one amount, and you file it once.
+
 Figures are in the currency your books are kept in. A state's threshold in
 the table above the report is always in US dollars.
 
@@ -318,7 +347,9 @@ On the document, the federal tax prints first and the provincial one under it:
 GST, then QST. That holds for an invoice or quote saved before 2.0.6 as well,
 which used to list them by rate: the order is decided when the document is
 read, and nothing saved on it changes. A quote opened to be read lists them
-the same way. Opening one of those in the editor shows each line's taxes the
+the same way. A rate typed in with no jurisdiction is placed by its name, in
+English or French: one called GST, TPS, HST or TVH prints first, so "TPS 5 %"
+sits above "TVQ 9,975 %". Opening one of those in the editor shows each line's taxes the
 same way, GST in the first box, and saving it keeps the same taxes and the
 same total.
 
@@ -344,10 +375,17 @@ periods included: that money was always on the rate's own account. On an
 invoice where it was the only tax, its tax went to the shared account instead,
 and stays in the screen's "no named tax" note. It is in neither column of the
 rate's row, so the two columns still agree, and the note says how much of its
-figure came from those invoices and which rate they carried. Add that amount
-to the rate's return by hand. A credit note against one of those invoices
-comes off the note's figure too, not off the rate's row, even when you raise
-it after the rate has its jurisdiction.
+figure came from those invoices, which rate they carried and the line it
+belongs on, line 205 of the QST return for a Quebec rate. Add that amount
+there by hand. A credit note against one of those invoices comes off the
+note's figure too, not off the rate's row, even when you raise it after the
+rate has its jurisdiction. A rate still waiting for its jurisdiction is listed
+with the line it would go on where its name says which tax it is: "TVQ 9,975 %"
+reads "Line 205 of the QST return, if it is QST."
+
+These amounts are said once, above **Before you file**. The list under that
+heading covers what the returns can't know: installments, rebates,
+self-assessed tax, the provinces' commissions.
 
 The same note holds till and shop sales whose tax could not be named. One kind
 is worth knowing: a sale at the Canada-wide 5% made before version 2.0.8
@@ -358,6 +396,13 @@ federal return themselves.
 The returns, the rates with no jurisdiction and the note's figure add up to
 the sales tax in your books for the period, each cent once. Figures are in the
 currency your books are kept in.
+
+If you also charge US sales tax, that tax is on the US sales tax screen and
+in no return here. One line under the returns says so: the amount, the screen
+it is on, and the total on your sales tax accounts for the period, which the
+figures here and that amount add up to. A rate with no jurisdiction and no
+regime is listed on both screens, and each says the other lists it too. It is
+one amount: give the rate its jurisdiction and file it once.
 
 **Your numbers on the invoice.** Put your GST/HST number in **GST/HST number**
 on the **Your business** settings page. Registered for QST as well? Once your country is

@@ -17,7 +17,11 @@ import {
 } from "@sentrello/db";
 import {
   type CaUnplacedRate,
+  isCanadianRate,
   sharedAccountDocuments,
+  type TaxElsewhere,
+  taxAccountsCents,
+  taxOnOtherScreens,
   unplacedRatesIn,
 } from "@sentrello/db/ca-tax";
 import { RATE_SCALE, toBaseCents } from "@sentrello/db/currency";
@@ -104,6 +108,15 @@ export interface UsFilingReport {
    * is counted twice; named so it is added to the right line by hand.
    */
   unbandedRates: (CaUnplacedRate & { jurisdiction: string })[];
+  /**
+   * Sales tax in the period under rates that are another screen's to file:
+   * a business that also charges GST has it on the Canadian screen, and it
+   * is on no line here. One amount per screen, so the lines, the two figures
+   * above and these add up to `taxAccountsCents`.
+   */
+  otherScreens: TaxElsewhere[];
+  /** The period's movement on every sales tax account, shared and own. */
+  taxAccountsCents: number;
 }
 
 export async function usFilingReport(
@@ -402,11 +415,20 @@ export async function usFilingReport(
     })
     .from(schema.taxDefinitions)
     .where(eq(schema.taxDefinitions.organizationId, orgId));
-  const unplacedRates = unplacedRatesIn(
-    rows,
-    everyRate.filter(
-      (d) => !d.jurisdiction?.trim() && (!d.regime || d.regime === "us"),
-    ),
+  const noPlace = everyRate.filter(
+    (d) => !d.jurisdiction?.trim() && (!d.regime || d.regime === "us"),
+  );
+  /*
+   * A rate with no regime is on the Canadian screen's list too. Said of a
+   * business that has Canadian rates, so one amount is not read as owed to
+   * two governments; no use to a business that has never opened that screen.
+   */
+  const alsoCanadian = everyRate.some(isCanadianRate);
+  const regimeOf = new Map(noPlace.map((d) => [d.id, d.regime]));
+  const unplacedRates = unplacedRatesIn(rows, noPlace).map((r) =>
+    alsoCanadian && !regimeOf.get(r.definitionId)
+      ? { ...r, alsoOn: "ca" as const }
+      : r,
   );
 
   return {
@@ -425,6 +447,12 @@ export async function usFilingReport(
     unbandedRates: [...sharedByRate.values()].filter(
       (r) => r.collectedCents !== 0,
     ),
+    otherScreens: taxOnOtherScreens(
+      rows,
+      everyRate,
+      new Set([...usDefinitions, ...noPlace].map((d) => d.id)),
+    ),
+    taxAccountsCents: taxAccountsCents(rows),
   };
 }
 

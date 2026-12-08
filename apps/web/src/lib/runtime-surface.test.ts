@@ -45,6 +45,9 @@ const UI_HOST_ONLY = [
   // The business's country, for the host's own invoice editor. A module asks
   // `/api/_meta`, which carries the country and the tax regimes together.
   "businessCountry",
+  // The question `ConfirmButton` asks, for the host's quotes list, whose row
+  // menu closes as an item is pressed. A module asks with `ConfirmButton`.
+  "ConfirmDialog",
 ];
 
 /**

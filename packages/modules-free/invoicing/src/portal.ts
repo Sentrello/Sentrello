@@ -110,6 +110,9 @@ export interface PortalQuote {
   status: string;
   currency: string;
   totalCents: number;
+  /** Its own page, where the lines are: linked while it is shared. */
+  shareToken?: string | null;
+  published?: boolean;
 }
 
 export interface PortalInvoice {
@@ -145,7 +148,12 @@ function quoteSection(
   const rows = open
     .map(
       (q) => `<tr>
-  <td>${html(q.number)}</td>
+  <td>${
+    // Something to read before accepting: the quote itself, lines and all.
+    q.published && q.shareToken
+      ? `<a href="/share/quote/${html(q.shareToken)}">${html(q.number)}</a>`
+      : html(q.number)
+  }</td>
   <td class="num">${html(money(q.totalCents, q.currency, locale))}</td>
   <td class="num">${
     quotePath

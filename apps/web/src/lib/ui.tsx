@@ -1059,6 +1059,8 @@ export function ConfirmButton({
   label,
   needs,
   variant,
+  unavailable,
+  refusal,
   onConfirm,
 }: {
   children: ReactNode;
@@ -1068,6 +1070,14 @@ export function ConfirmButton({
   danger?: boolean;
   disabled?: boolean;
   className?: string;
+  /**
+   * Why this cannot be done at all, when it cannot: the trigger is disabled
+   * and says so. A fully credited invoice went on offering a credit note,
+   * and the question it opened was about "the full $0.00".
+   */
+  unavailable?: string;
+  /** Why what is in the dialog cannot be confirmed: see `ConfirmDialog`. */
+  refusal?: string;
   /**
    * The permission the route behind this asks for. Without it the trigger is
    * disabled and the dialog never opens — being asked to confirm something
@@ -1097,30 +1107,38 @@ export function ConfirmButton({
   label?: string;
   /** Set to render a full Button rather than the small inline link. */
   variant?: "primary" | "secondary" | "danger";
-  onConfirm: () => void;
+  /** May answer with a promise, which the dialog waits for. */
+  onConfirm: () => unknown;
 }) {
   const [asking, setAsking] = useState(false);
-  const blocked = blockedBy(needs);
+  const blocked = blockedBy(needs) ?? unavailable;
   const stopped = disabled || blocked !== undefined;
   const reason = useBlockedReason(blocked);
+  const ask = () => setAsking(true);
 
   return (
     <>
       {variant ? (
         // `needs` rather than the computed `blocked`: the full button already
         // knows how to be refused, and saying it twice is how the two drift.
-        <Button
-          variant={variant}
-          needs={needs}
-          disabled={disabled}
-          // A full button carries its own words, and three of them on one
-          // screen carry the same ones. `label` was read only by the
-          // inline trigger; it belongs here too.
-          aria-label={label}
-          onClick={() => setAsking(true)}
-        >
-          {children}
-        </Button>
+        <>
+          <Button
+            variant={variant}
+            needs={needs}
+            disabled={disabled || unavailable !== undefined}
+            title={unavailable}
+            // A full button carries its own words, and three of them on one
+            // screen carry the same ones. `label` was read only by the
+            // inline trigger; it belongs here too.
+            aria-label={label}
+            {...(unavailable ? reason.describedBy : undefined)}
+            onClick={ask}
+          >
+            {children}
+          </Button>
+          {/* Button says a missing permission itself; this is the other reason. */}
+          {unavailable && !blockedBy(needs) ? reason.note : null}
+        </>
       ) : (
         <>
           <button
@@ -1131,33 +1149,103 @@ export function ConfirmButton({
             {...reason.describedBy}
             className={className ?? "text-xs link-muted"}
             style={danger ? { color: "var(--text-danger)" } : undefined}
-            onClick={() => setAsking(true)}
+            onClick={ask}
           >
             {children}
           </button>
           {reason.note}
         </>
       )}
-      <Dialog title={title} open={asking} onClose={() => setAsking(false)}>
-        <div className="flex flex-col gap-(--gap-stack)">
-          <p className="text-sm">{message}</p>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setAsking(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant={danger ? "danger" : "primary"}
-              onClick={() => {
-                setAsking(false);
-                onConfirm();
-              }}
-            >
-              {confirmLabel}
-            </Button>
-          </div>
-        </div>
-      </Dialog>
+      <ConfirmDialog
+        title={title}
+        message={message}
+        confirmLabel={confirmLabel}
+        danger={danger}
+        refusal={refusal}
+        open={asking}
+        onClose={() => setAsking(false)}
+        onConfirm={onConfirm}
+      />
     </>
+  );
+}
+
+/**
+ * The question itself, for a caller that opens it from somewhere other than
+ * a button of its own: an item in a row's menu, which closes as it is pressed.
+ */
+export function ConfirmDialog({
+  title,
+  message,
+  confirmLabel = "Yes, do it",
+  danger = false,
+  refusal,
+  needs,
+  open,
+  onClose,
+  onConfirm,
+}: {
+  title: string;
+  message: ReactNode;
+  confirmLabel?: string;
+  danger?: boolean;
+  /** The permission the route behind the confirm button asks for. */
+  needs?: Needs;
+  /**
+   * Why what is in the dialog cannot be confirmed as it stands. The confirm
+   * button is disabled and the reason is written above it, so an amount the
+   * server will refuse is refused where it was typed.
+   */
+  refusal?: string;
+  open: boolean;
+  onClose: () => void;
+  /**
+   * Answer with a promise and the dialog waits for it: closed once it is
+   * kept, left open with the reason if it is not. The dialog used to close
+   * on the press, so a refusal arrived on the page behind it, after the
+   * amount that caused it had gone.
+   */
+  onConfirm: () => unknown;
+}) {
+  const [waiting, setWaiting] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
+  const refusalId = useId();
+  // Asked afresh each time: the last refusal is not this question's.
+  useEffect(() => {
+    if (open) setFailed(null);
+  }, [open]);
+  return (
+    <Dialog title={title} open={open} onClose={onClose}>
+      <div className="flex flex-col gap-(--gap-stack)">
+        <p className="text-sm">{message}</p>
+        {refusal ? (
+          <Warning>
+            <span id={refusalId}>{refusal}</span>
+          </Warning>
+        ) : null}
+        {failed ? <ErrorNote error={failed} /> : null}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant={danger ? "danger" : "primary"}
+            needs={needs}
+            disabled={refusal !== undefined || waiting}
+            aria-describedby={refusal ? refusalId : undefined}
+            onClick={() => {
+              const done = onConfirm();
+              if (!(done instanceof Promise)) return onClose();
+              setFailed(null);
+              setWaiting(true);
+              done.then(onClose, setFailed).finally(() => setWaiting(false));
+            }}
+          >
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 

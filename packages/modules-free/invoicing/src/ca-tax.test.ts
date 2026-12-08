@@ -800,3 +800,46 @@ test("tax collected under a rate with no jurisdiction is on the screen, named", 
       (before.qst?.line205CollectedCents ?? 0),
   ).toBe(998);
 });
+
+/**
+ * Rates typed by hand, in French, with the jurisdiction left blank.
+ *
+ * Neither names a country, so the two were ordered by rate: "TPS 5 %" picked
+ * first printed under "TVQ 9,975 %" on the invoice. The name is read where
+ * the jurisdiction is blank, the way a blank rate is matched to a province's
+ * tax, and the saved bands are read back in the same order.
+ */
+test("a blank TPS prints above a blank TVQ, on the invoice and read back", async () => {
+  const [contact] = await db
+    .insert(schema.contacts)
+    .values({ organizationId: otherOrgId, name: "Tremblay", email: "t@t.test" })
+    .returning();
+  if (!contact) throw new Error("could not create test contact");
+  const tps = await makeTax({ name: "TPS 5 %", ratePpm: 50_000 }, otherHeaders);
+  const tvq = await makeTax(
+    { name: "TVQ 9,975 %", ratePpm: 99_750 },
+    otherHeaders,
+  );
+  expect(tps.jurisdiction).toBeNull();
+  const invoice = await invoiceOf(
+    [
+      {
+        description: "Toilettage",
+        quantity: 1,
+        unitPrice: 10_000,
+        taxDefinitionIds: [tps.id, tvq.id],
+      },
+    ],
+    otherHeaders,
+    contact.id,
+  );
+  const read = (await (
+    await app.request(`http://localhost/api/invoices/${invoice.id}`, {
+      headers: otherHeaders,
+    })
+  ).json()) as { bands: { name: string; taxCents: number }[] };
+  expect(read.bands.map((b) => [b.name, b.taxCents])).toEqual([
+    ["TPS 5 %", 500],
+    ["TVQ 9,975 %", 998],
+  ]);
+});

@@ -65,6 +65,11 @@ beforeEach(() => {
       body = { quotes: rows, total: rows.length };
     } else if (path === "/api/quotes/counts") {
       body = { counts: { all: rows.length, sent: 1 } };
+    } else if (path === "/api/quotes/q1") {
+      // The address a send would go to, asked for when sending is.
+      body = {
+        contact: { name: "Harbour Bakery", email: "hello@harbour.test" },
+      };
     } else if (path.endsWith("/convert")) {
       body = {
         invoice: { id: "inv-1", number: "INV-0001" },
@@ -181,6 +186,14 @@ test("turning a quote into an invoice posts to its convert route", async () => {
   openMenu(node, "QUO-0001");
   await act(async () => button(document.body, "Turn into an invoice")?.click());
   await settle();
+  // Asked first: it is an open invoice in the books the moment it is raised.
+  const dialog = document.querySelector("dialog[open]") as Element;
+  expect(calls.some((c) => c.method === "POST")).toBe(false);
+  expect(dialog.textContent).toContain("Turn QUO-0001 into an invoice?");
+  expect(dialog.textContent).toContain(", to Harbour Bakery, for $900.00");
+  expect(dialog.querySelector("[data-expired-note]")).toBeNull();
+  await act(async () => button(dialog, "Raise the invoice")?.click());
+  await settle();
   expect(calls).toContainEqual({
     url: "/api/quotes/q1/convert",
     method: "POST",
@@ -194,6 +207,14 @@ test("a draft can be sent; a sent one is not offered sending again", async () =>
   const { node, stop } = await draw();
   openMenu(node, "QUO-0001");
   await act(async () => button(document.body, "Send it")?.click());
+  await settle();
+  // Asked first, with the address it is about to go to.
+  const dialog = document.querySelector("dialog[open]") as Element;
+  expect(calls.some((c) => c.method === "POST")).toBe(false);
+  expect(dialog.textContent).toContain(
+    "to Harbour Bakery at hello@harbour.test",
+  );
+  await act(async () => button(dialog, "Send it")?.click());
   await settle();
   expect(calls.some((c) => c.url === "/api/quotes/q1/send")).toBe(true);
   stop();
@@ -257,5 +278,19 @@ test("an amount typed for an installment becomes its share of the quote", async 
     '[aria-label="Installment 1 percentage"]',
   );
   expect(share?.value).toBe("33.33");
+  stop();
+});
+
+/** Late is allowed, and said: the date it lapsed is in the question. */
+test("converting an expired quote from the list says when it expired", async () => {
+  rows = [quote({ expired: true })];
+  const { node, stop } = await draw();
+  openMenu(node, "QUO-0001");
+  await act(async () => button(document.body, "Turn into an invoice")?.click());
+  await settle();
+  expect(
+    document.querySelector("dialog[open] [data-expired-note]")?.textContent,
+  ).toContain("This quote expired on Dec 2, 2026.");
+  expect(calls.some((c) => c.method === "POST")).toBe(false);
   stop();
 });

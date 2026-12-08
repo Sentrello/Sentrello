@@ -1,6 +1,12 @@
+import { canadianTaxNamed } from "@sentrello/db/money";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api";
+import {
+  AlsoListed,
+  type OtherScreen,
+  TaxOnOtherScreens,
+} from "../lib/tax-screens";
 import {
   businessToday,
   Card,
@@ -63,7 +69,12 @@ interface CaReturnsPayload {
     definitionId: string;
     name: string;
     collectedCents: number;
+    /** The US screen lists this same amount. */
+    alsoOn?: "us";
   }[];
+  /** Tax under rates another screen files, and the accounts' total. */
+  otherScreens?: OtherScreen[];
+  taxAccountsCents?: number;
   /** The part of `unbandedCents` a since-placed rate collected alone. */
   unbandedRates?: {
     definitionId: string;
@@ -91,6 +102,34 @@ function currentQuarter(): { from: string; to: string } {
     from: from.toISOString().slice(0, 10),
     to: to.toISOString().slice(0, 10),
   };
+}
+
+/**
+ * The line a tax goes on, from what a rate with no jurisdiction is called.
+ *
+ * "If it is", because a name is not a jurisdiction: the rate goes on no
+ * return until it is given one, and this says which that would be.
+ */
+const LINE_IF_NAMED: Record<string, string> = {
+  GST: "Line 105 of the GST/HST return, if it is GST.",
+  HST: "Line 105 of the GST/HST return, if it is HST.",
+  QST: "Line 205 of the QST return, if it is QST.",
+  PST: "Tax collected on sales, on the province's own return, if it is PST.",
+  RST: "Tax collected on sales, on the province's own return, if it is RST.",
+};
+
+/** The line a placed rate's tax is on: the return its row is drawn in. */
+function lineOf(data: CaReturnsPayload, definitionId: string): string {
+  const has = (taxes: ReturnLine[]) =>
+    taxes.some((t) => t.definitionId === definitionId);
+  if (data.gstHst && has(data.gstHst.taxes)) {
+    return "line 105 of the GST/HST return";
+  }
+  if (data.qst && has(data.qst.taxes)) return "line 205 of the QST return";
+  const province = data.pst.find((p) => has(p.taxes));
+  return province
+    ? `the ${province.jurisdiction.replace("CA-", "")} return, under tax collected on sales`
+    : "that rate's return";
 }
 
 /** A return's lines as the form shows them: label, then the figure. */
@@ -328,8 +367,8 @@ export function CanadianTax() {
             <span key={r.definitionId} className="mt-2 block">
               {formatMoney(r.collectedCents, currency)} of it is from invoices
               whose only tax was {r.name}, raised before that rate had a
-              jurisdiction. It belongs on that rate's return: add it there by
-              hand.
+              jurisdiction. It belongs on {lineOf(data, r.definitionId)}: add it
+              there by hand.
             </span>
           ))}
           {/*
@@ -372,6 +411,10 @@ export function CanadianTax() {
           {data.unplacedRates.map((r) => (
             <span key={r.definitionId} className="block">
               {r.name}: {formatMoney(r.collectedCents, currency)}
+              {/* Which line, where the name says which tax it is. */}
+              {LINE_IF_NAMED[canadianTaxNamed(r.name) ?? ""]
+                ? `. ${LINE_IF_NAMED[canadianTaxNamed(r.name) ?? ""]}`
+                : null}
             </span>
           ))}
           <span className="mt-2 block">
@@ -382,8 +425,15 @@ export function CanadianTax() {
             Ontario's HST, CA-BC for BC's PST. Everything it has collected then
             moves onto the right return.
           </span>
+          <AlsoListed rates={data.unplacedRates} />
         </Warning>
       ) : null}
+
+      <TaxOnOtherScreens
+        otherScreens={data?.otherScreens}
+        accountsCents={data?.taxAccountsCents}
+        currency={currency}
+      />
 
       {data && !nothing ? (
         <Card>

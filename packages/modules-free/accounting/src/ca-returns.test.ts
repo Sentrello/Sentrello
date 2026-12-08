@@ -199,44 +199,31 @@ test("the returns the definitions call for appear, dated notes beside them", asy
 });
 
 /**
- * The note that changes what somebody signs comes first.
+ * Tax no return can place is said once, and not in these notes.
  *
- * Canadian returns are read from each tax definition's own account, because
- * the country is three returns and a cent has to know which it belongs on.
- * The Shop has no tax definitions — one blended rate per place — so its tax
- * lands on the shared account and no return can see it. Found 2026-09-28.
- *
- * Reported rather than distributed: nothing here can know whether a blended
- * 12% is five points federal and seven provincial, and a guess would put a
- * wrong figure on a legal declaration.
+ * The screen says it above the returns, by amount and by rate. The notes
+ * said it again under "Before you file", so one paragraph was on the screen
+ * twice and read as two amounts.
  */
-test("unplaced tax is the first thing the notes say", () => {
-  const silent = caReturnNotes({
-    currency: "CAD",
-    gstHst: null,
-    qst: null,
-    pst: [],
-    unbandedCents: 0,
-    unplacedRates: [],
-    unbandedRates: [],
-  });
-  expect(silent.some((n) => n.includes("no named tax"))).toBe(false);
-
-  const short = caReturnNotes({
+test("the notes do not repeat what the screen says above the returns", () => {
+  const notes = caReturnNotes({
     currency: "CAD",
     gstHst: null,
     qst: null,
     pst: [],
     unbandedCents: 1_200,
-    unplacedRates: [],
+    unplacedRates: [
+      { definitionId: "x", name: "TVQ 9,975 %", collectedCents: 998 },
+    ],
     unbandedRates: [],
-  });
-  // First, not buried: a reader who stops after one line has read this one.
-  expect(short[0]).toContain("no named tax");
-  // Written as money, as the warning above it on the screen writes it.
-  expect(short[0]).toStartWith("$12.00 of sales tax");
-  // And it says what to do about it rather than only that it happened.
-  expect(short[0]).toContain("before you file");
+    otherScreens: [],
+    taxAccountsCents: 2_198,
+  }).join(" ");
+  expect(notes).not.toContain("no named tax, and is in none");
+  expect(notes).not.toContain("TVQ");
+  expect(notes).not.toContain("$12.00");
+  // What the reconciliation column leaves out is still explained.
+  expect(notes).toContain("is in neither column");
 });
 
 /**
@@ -255,75 +242,9 @@ test("the reconciliation note says till and shop sales are counted", () => {
     unbandedCents: 0,
     unplacedRates: [],
     unbandedRates: [],
+    otherScreens: [],
+    taxAccountsCents: 0,
   });
   expect(notes.at(-1)).toContain("invoices and credit notes");
   expect(notes.at(-1)).toContain("till and shop sales");
-});
-
-/**
- * A rate with no jurisdiction is named in the notes, first, with what to do.
- */
-test("tax under a rate with no jurisdiction leads the notes, by name", () => {
-  const notes = caReturnNotes({
-    currency: "CAD",
-    gstHst: null,
-    qst: null,
-    pst: [],
-    unbandedCents: 0,
-    unplacedRates: [
-      { definitionId: "x", name: "TVQ 9,975 %", collectedCents: 998 },
-    ],
-    unbandedRates: [],
-  });
-  expect(notes[0]).toStartWith('$9.98 under "TVQ 9,975 %"');
-  expect(notes[0]).toContain("CA-QC for QST");
-});
-
-/**
- * The no-named-tax note says what the amount is, where that can be known.
- *
- * A Quebec invoice whose only tax was a blank "TVQ" posted $19.95 to the
- * shared account, and the note called it "usually a shop or till sale". And
- * a till sale at the Canada-wide 5% posted there until 2.0.8: that is GST,
- * and nothing said so to the person about to file.
- */
-test("the no-named-tax note names an invoice's rate, and a 5% till sale as GST", () => {
-  const base = {
-    currency: "CAD",
-    gstHst: null,
-    qst: null,
-    pst: [],
-    unplacedRates: [],
-  };
-  const tvq = { definitionId: "x", name: "TVQ 9,975 %", collectedCents: 1_995 };
-
-  const [all] = caReturnNotes({
-    ...base,
-    unbandedCents: 1_995,
-    unbandedRates: [tvq],
-  });
-  expect(all).toStartWith("$19.95 of sales tax");
-  expect(all).toContain(
-    '$19.95 of it is from invoices whose only tax was "TVQ 9,975 %"',
-  );
-  // All of it is named, so nothing is left to guess at.
-  expect(all).not.toContain("usually");
-  expect(all).not.toContain("till");
-
-  const [some] = caReturnNotes({
-    ...base,
-    unbandedCents: 2_495,
-    unbandedRates: [tvq],
-  });
-  expect(some).toContain("The rest is usually one of three things");
-  expect(some).toContain("that is GST, and belongs on line 105");
-
-  const [none] = caReturnNotes({
-    ...base,
-    unbandedCents: 500,
-    unbandedRates: [],
-  });
-  expect(none).toContain("It is usually one of three things");
-  expect(none).toContain("before version 2.0.8");
-  expect(none).toContain("An invoice whose only tax was a rate with no");
 });

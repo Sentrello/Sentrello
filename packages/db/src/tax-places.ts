@@ -1,7 +1,7 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db, schema } from "./index";
 import { ensureAccount } from "./ledger";
-import { nationalFirst } from "./money";
+import { CANADIAN_TAX_NAMES, nationalFirst, printsFirst } from "./money";
 
 /**
  * Which named taxes a sale at a place, at a rate, was.
@@ -147,14 +147,8 @@ export function canadianRatesToAdd(
     }));
 }
 
-/** What each tax is called on a rate typed by hand, in either language. */
-const NAMES: Record<string, string> = {
-  GST: "GST|TPS",
-  HST: "HST|TVH",
-  QST: "QST|TVQ",
-  PST: "PST|TVP",
-  RST: "RST|TVD",
-};
+// What each tax is called on a rate typed by hand, in either language.
+const NAMES = CANADIAN_TAX_NAMES;
 
 /**
  * The business's own rate for a tax, typed by hand with no jurisdiction.
@@ -492,6 +486,7 @@ export async function bandsAsPrinted<
             .select({
               id: schema.taxDefinitions.id,
               jurisdiction: schema.taxDefinitions.jurisdiction,
+              name: schema.taxDefinitions.name,
             })
             .from(schema.taxDefinitions)
             .where(
@@ -501,7 +496,7 @@ export async function bandsAsPrinted<
               ),
             )
         )
-          .filter((d) => d.jurisdiction && !d.jurisdiction.includes("-"))
+          .filter(printsFirst)
           .map((d) => d.id),
   );
   const order = nationalFirst<{ ratePpm: number; band: T }>(({ band }) =>

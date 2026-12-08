@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   bpToPpm,
+  canadianTaxNamed,
   documentTotals,
   earlyPaymentTerms,
   invoiceState,
@@ -11,6 +12,7 @@ import {
   MoneyError,
   parseAmountToCents,
   percentFromPpm,
+  printsFirst,
 } from "./money";
 
 test("basis points convert to millionths without loss", () => {
@@ -1051,4 +1053,33 @@ test("a country's tax is banded above a province's, then by rate", () => {
     },
   ]);
   expect(bands.map((b) => b.name)).toEqual(["GST", "QST", "Reduced"]);
+});
+
+/**
+ * A rate with no jurisdiction is placed by its name, in either language.
+ *
+ * "TPS 5 %" and "TVQ 9,975 %", both typed by hand with the box left blank,
+ * were ordered by rate, so the provincial tax printed first.
+ */
+test("a blank rate named for the federal tax is banded first", () => {
+  const order = (names: string[]) =>
+    documentTotals([
+      {
+        quantity: 1,
+        unitPrice: 10_000,
+        taxes: names.map((name) => ({
+          name,
+          ratePpm: /TVQ|QST|PST/.test(name) ? 99_750 : 50_000,
+        })),
+      },
+    ]).bands.map((b) => b.name);
+  expect(order(["TPS 5 %", "TVQ 9,975 %"])).toEqual(["TPS 5 %", "TVQ 9,975 %"]);
+  expect(order(["QST", "GST"])).toEqual(["GST", "QST"]);
+  // A name that only contains the letters is not the tax.
+  expect(printsFirst({ name: "Angst levy" })).toBe(false);
+  expect(printsFirst({ name: "TVH 13 %" })).toBe(true);
+  // A jurisdiction, where there is one, is what decides.
+  expect(printsFirst({ name: "GST", jurisdiction: "CA-QC" })).toBe(false);
+  expect(canadianTaxNamed("tvq 9,975 %")).toBe("QST");
+  expect(canadianTaxNamed("Sales tax")).toBeUndefined();
 });

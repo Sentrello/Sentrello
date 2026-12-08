@@ -15,6 +15,7 @@ import { SavedViews } from "../lib/saved-views";
 import {
   Button,
   Card,
+  ConfirmDialog,
   Empty,
   ErrorNote,
   Field,
@@ -588,7 +589,25 @@ function QuoteActions({
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  /*
+   * Sending and converting ask first, here as on the quote's own screen: one
+   * press in this menu emailed a customer, or put an open invoice in the
+   * books. The menu closes as an item is pressed, so the question is drawn
+   * beside it rather than inside it.
+   */
+  const [asking, setAsking] = useState<"send" | "convert" | null>(null);
+  // Where it would go: the row has the customer's name and not the address.
+  const sendTo = useQuery({
+    queryKey: ["quote", quote.id],
+    queryFn: () =>
+      api<{ contact: { name: string; email: string | null } | null }>(
+        `/api/quotes/${quote.id}`,
+      ),
+    enabled: asking === "send",
+  });
+  const total = formatMoney(quote.totalCents, quote.currency);
 
+  // ui-drift-ignore: awaited by its confirmation, which shows the refusal
   const send = useMutation({
     mutationFn: () => api(`/api/quotes/${quote.id}/send`, { method: "POST" }),
     onSuccess: () => {
@@ -597,6 +616,7 @@ function QuoteActions({
     },
   });
 
+  // ui-drift-ignore: awaited by its confirmation, which shows the refusal
   const convert = useMutation({
     mutationFn: () =>
       api<{ invoice: { id: string; number: string } }>(
@@ -672,7 +692,10 @@ function QuoteActions({
             {quote.status === "draft" ? (
               <MenuItem
                 needs={{ invoicing: ["send"] }}
-                onClick={() => send.mutate()}
+                onClick={() => {
+                  setOpen(false);
+                  setAsking("send");
+                }}
                 disabled={send.isPending}
               >
                 Send it
@@ -713,7 +736,10 @@ function QuoteActions({
               <>
                 <MenuItem
                   needs={{ invoicing: ["create"] }}
-                  onClick={() => convert.mutate()}
+                  onClick={() => {
+                    setOpen(false);
+                    setAsking("convert");
+                  }}
                   disabled={convert.isPending}
                 >
                   Turn into an invoice
@@ -757,10 +783,62 @@ function QuoteActions({
           </>
         )}
       </RowMenu>
-      {convert.error ? <ErrorNote error={convert.error} /> : null}
-      {send.error ? <ErrorNote error={send.error} /> : null}
+      <ConfirmDialog
+        open={asking === "send"}
+        onClose={() => setAsking(null)}
+        title={`Send ${quote.number}?`}
+        confirmLabel="Send it"
+        message={
+          <>
+            This emails quote {quote.number}, for <strong>{total}</strong>, to{" "}
+            {quote.contactName ?? "its customer"}
+            {sendTo.data?.contact?.email ? (
+              <>
+                {" "}
+                at <strong>{sendTo.data.contact.email}</strong>
+              </>
+            ) : null}
+            , with a link to read and accept it.
+          </>
+        }
+        refusal={
+          sendTo.isPending
+            ? "Looking up the address it would go to."
+            : sendTo.data && !sendTo.data.contact
+              ? "This quote has no customer, so there is nobody to send it to."
+              : sendTo.data && !sendTo.data.contact?.email
+                ? `There is no email address on file for ${sendTo.data.contact?.name}. Add one to their contact first.`
+                : undefined
+        }
+        onConfirm={() => send.mutateAsync()}
+        needs={{ invoicing: ["send"] }}
+      />
+      <ConfirmDialog
+        open={asking === "convert"}
+        onClose={() => setAsking(null)}
+        title={`Turn ${quote.number} into an invoice?`}
+        confirmLabel="Raise the invoice"
+        message={
+          <>
+            This raises an invoice from quote {quote.number}
+            {quote.contactName ? `, to ${quote.contactName}` : ""}, for{" "}
+            <strong>{total}</strong>. It is issued and goes into your books
+            straight away, tax included, and takes the next number in your
+            series.
+            {quote.expired && quote.validUntil ? (
+              <span className="mt-2 block" data-expired-note>
+                This quote expired on {formatDate(quote.validUntil)}. Raising
+                the invoice now bills it at the quoted price all the same.
+              </span>
+            ) : null}
+          </>
+        }
+        onConfirm={() => convert.mutateAsync()}
+        needs={{ invoicing: ["create"] }}
+      />
       {/* Every one of these closes the menu on the way, so a refusal has
-          nowhere else left to appear. */}
+          nowhere else left to appear. Sending and converting say theirs in
+          the question above, which stays open. */}
       {share.error ? <ErrorNote error={share.error} /> : null}
       {unshare.error ? <ErrorNote error={unshare.error} /> : null}
       {restore.error ? <ErrorNote error={restore.error} /> : null}

@@ -1169,6 +1169,41 @@ test("sending a quote marks it sent, which is what the customer can see", async 
     .where(eq(schema.quotes.id, quoteId));
   expect(quote?.status).toBe("sent");
 
+  /*
+   * And it has a page to read. The email says "Read and accept this quote"
+   * and opens the customer's page, which had the number, the total and an
+   * Accept button; the business's own screen said "No link sent" of a quote
+   * it had just emailed, because nothing published it.
+   */
+  expect(quote?.published).toBe(true);
+  expect(quote?.shareToken).toBeTruthy();
+  const page = await app.request(
+    `http://localhost/share/quote/${quote?.shareToken}`,
+  );
+  expect(page.status).toBe(200);
+  expect(await page.text()).toContain(quote?.number ?? "no number");
+  const [customer] = await db
+    .select({ portalToken: schema.contacts.portalToken })
+    .from(schema.contacts)
+    .where(eq(schema.contacts.id, contactId));
+  const portal = await app.request(
+    `http://localhost/portal/${customer?.portalToken}`,
+  );
+  expect(await portal.text()).toContain(
+    `<a href="/share/quote/${quote?.shareToken}">${quote?.number}</a>`,
+  );
+
+  // Sent a second time, it keeps the address it was first sent with.
+  await app.request(`http://localhost/api/quotes/${quoteId}/send`, {
+    method: "POST",
+    headers,
+  });
+  const [again] = await db
+    .select({ shareToken: schema.quotes.shareToken })
+    .from(schema.quotes)
+    .where(eq(schema.quotes.id, quoteId));
+  expect(again?.shareToken).toBe(quote?.shareToken ?? null);
+
   const timeline = await db
     .select()
     .from(schema.activities)

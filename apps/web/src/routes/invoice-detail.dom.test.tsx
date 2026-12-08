@@ -424,13 +424,88 @@ test("a credit note asks first, says how much and to whom, and takes a part", as
     amountCents: 1_250,
   });
 
-  // More than is left is refused here, before it is sent.
-  const third = await ask();
-  type(third.box, "999999");
+  stop();
+});
+
+/**
+ * An amount the route will refuse is refused in the dialog it was typed in.
+ *
+ * $300.00 against $219.95 left, and -5, were both previewed as "This raises
+ * a credit note for…" with the button live. Pressing it closed the dialog,
+ * and the refusal arrived on the page behind it.
+ */
+test("a credit note for too much, or for less than nothing, cannot be confirmed", async () => {
+  served = detail({ creditedCents: 10_405 });
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Credit note")?.click());
   await settle();
-  await confirm();
-  expect(credits().length).toBe(2);
-  expect(node.textContent).toContain("at most");
+  const dialog = () => document.querySelector("dialog[open]");
+  const box = dialog()?.querySelector("input");
+  if (!box) throw new Error("no question was asked");
+  const confirm = () => button(document.body, "Raise the credit note");
+  expect(confirm()?.disabled).toBe(false);
+
+  for (const [typed, why] of [
+    ["300", "That is more than the $219.95 left to credit on INV-0042."],
+    ["-5", "A credit note is for an amount above zero."],
+    ["0", "A credit note is for an amount above zero."],
+  ] as const) {
+    type(box, typed);
+    await settle();
+    expect(dialog()?.textContent).toContain(why);
+    // Not announced as though it were about to happen.
+    expect(dialog()?.textContent).not.toContain("credit note for");
+    expect(confirm()?.disabled).toBe(true);
+    await act(async () => confirm()?.click());
+  }
+  expect(calls.some((c) => c.url.endsWith("/credit"))).toBe(false);
+  expect(dialog()).not.toBeNull();
+
+  // And what is left, to the cent, is taken.
+  type(box, "219.95");
+  await settle();
+  expect(dialog()?.textContent).toContain("credit note for $219.95");
+  expect(confirm()?.disabled).toBe(false);
+  stop();
+});
+
+/** The server's own refusal is read where the amount still is. */
+test("a credit note the server refuses leaves the dialog open, with the reason", async () => {
+  refuse = "/api/invoices/inv-1/credit";
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Credit note")?.click());
+  await settle();
+  await act(async () =>
+    button(document.body, "Raise the credit note")?.click(),
+  );
+  await settle();
+  const dialog = document.querySelector("dialog[open]");
+  expect(dialog?.textContent).toContain("The books are closed for that day.");
+  expect(dialog?.querySelector("input")).not.toBeNull();
+  stop();
+});
+
+/**
+ * Nothing left to credit, nothing offered.
+ *
+ * A fully credited invoice went on offering Credit note, and the dialog it
+ * opened asked about "the full $0.00".
+ */
+test("a fully credited invoice does not offer another credit note", async () => {
+  served = detail({ creditedCents: 32_400, computedStatus: "credited" });
+  const { node, stop } = await draw();
+  const offer = button(node, "Credit note");
+  expect(offer?.disabled).toBe(true);
+  expect(offer?.title).toBe(
+    "INV-0042 is credited in full, so there is nothing left to credit.",
+  );
+  // Said to a screen reader as well as on hover.
+  const said = document.getElementById(
+    offer?.getAttribute("aria-describedby") ?? "none",
+  );
+  expect(said?.textContent).toContain("credited in full");
+  await act(async () => offer?.click());
+  expect(document.querySelector("dialog[open]")).toBeNull();
   stop();
 });
 
