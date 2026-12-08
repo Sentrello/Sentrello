@@ -55,6 +55,14 @@ export function canadianComponents(
   region: string | null | undefined,
   ratePpm: number,
 ): TaxComponent[] | null {
+  /*
+   * Exactly the federal rate is the federal tax, whichever province the sale
+   * was in. A shop with a Canada-wide 5% and no rate for Quebec charges a
+   * Quebec sale that 5%: it is GST, short of the QST, and it was reported as
+   * tax against no named tax because 5% is not what Quebec's two add up to.
+   * No province's own tax is 5%, and GST and HST share one return.
+   */
+  if (ratePpm === GST.ratePpm) return [GST];
   const province = CANADA[(region ?? "").toUpperCase()];
   if (!province) return null;
   const sum = province.reduce((n, c) => n + c.ratePpm, 0);
@@ -137,6 +145,37 @@ export function canadianRatesToAdd(
       ratePpm: p.ratePpm,
       jurisdiction: p.label === "GST" ? "CA" : `CA-${province}`,
     }));
+}
+
+/** What each tax is called on a rate typed by hand, in either language. */
+const NAMES: Record<string, string> = {
+  GST: "GST|TPS",
+  HST: "HST|TVH",
+  QST: "QST|TVQ",
+  PST: "PST|TVP",
+  RST: "RST|TVD",
+};
+
+/**
+ * The business's own rate for a tax, typed by hand with no jurisdiction.
+ *
+ * The same figure, a sales rate, and the tax's name in its own: "QST 9.975%",
+ * or "TVQ 9,975 %" as a Quebec business writes it. Only ever asked about a
+ * tax a customer's province is known to charge. Matching a rate with no
+ * jurisdiction on every invoice would be a guess about what somebody meant.
+ */
+export function unfiledRateFor<T extends RateOnFile>(
+  rates: T[],
+  want: { label: string; ratePpm: number },
+): T | undefined {
+  const named = new RegExp(`\\b(${NAMES[want.label] ?? want.label})\\b`, "i");
+  return rates.find(
+    (r) =>
+      r.ratePpm === want.ratePpm &&
+      r.categoryCode !== "Z" &&
+      !r.jurisdiction &&
+      named.test(r.name),
+  );
 }
 
 /** Each tax a province charges, beside the business's own rate for it. */

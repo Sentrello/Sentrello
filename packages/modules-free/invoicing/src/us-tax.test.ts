@@ -989,6 +989,54 @@ test("a Canadian business is offered the rates of its customer's province", asyn
     expect(fresh[0]).toMatchObject({ active: true, jurisdiction: "CA-QC" });
     made.push({ id: fresh[0]?.id ?? "", name: "added" });
     expect((await answer(quebecer?.id ?? "")).taxes).toHaveLength(2);
+
+    /*
+     * A QST it retired, and the one in use: "TVQ 9,975 %", typed by hand with
+     * no jurisdiction. The press brought the retired one back and left the
+     * one on the invoices blank, so the business had the same tax twice and
+     * the one it charged with was still on no return.
+     */
+    const retired = fresh[0]?.id ?? "";
+    await db
+      .update(schema.taxDefinitions)
+      .set({ active: false })
+      .where(eq(schema.taxDefinitions.id, retired));
+    const [tvq] = await db
+      .insert(schema.taxDefinitions)
+      .values({
+        organizationId: orgId,
+        name: "TVQ 9,975 %",
+        rateBp: 998,
+        ratePpm: 99_750,
+      })
+      .returning({ id: schema.taxDefinitions.id });
+    made.push({ id: tvq?.id ?? "", name: "typed" });
+    // The answer says the rate is on file and filed nowhere.
+    expect((await answer(quebecer?.id ?? "")).missingRates).toEqual([
+      {
+        name: "QST 9.975%",
+        ratePpm: 99_750,
+        jurisdiction: "CA-QC",
+        unfiled: "TVQ 9,975 %",
+      },
+    ]);
+    expect(await press()).toEqual({ added: 1 });
+    const both = await named();
+    // The one in use gains its jurisdiction; the retired one stays retired.
+    expect(both.find((r) => r.id === tvq?.id)).toEqual({
+      id: tvq?.id ?? "",
+      active: true,
+      jurisdiction: "CA-QC",
+    });
+    expect(both.find((r) => r.id === retired)?.active).toBe(false);
+    // One QST to charge, never two.
+    expect(both.filter((r) => r.active)).toHaveLength(1);
+    const after = await answer(quebecer?.id ?? "");
+    expect(after.missing).toEqual([]);
+    expect(after.taxes.map((t) => t.id)).toEqual([
+      idOf("GST 5%") ?? "",
+      tvq?.id ?? "",
+    ]);
   } finally {
     await db
       .update(schema.organizations)

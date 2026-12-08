@@ -84,6 +84,25 @@ export function caReturnNotes(out: CaReturns): string[] {
     );
   }
 
+  /*
+   * And tax taken under a rate that names no jurisdiction, rate by rate. It
+   * is on its own account, so the figure above never counted it, and a return
+   * is found by jurisdiction, so no return did either. Above everything else:
+   * it is the one note that says a return is short.
+   */
+  if (out.unplacedRates.length > 0) {
+    const money = new Intl.NumberFormat("en-CA", {
+      style: "currency",
+      currency: out.currency,
+    });
+    const each = out.unplacedRates
+      .map((r) => `${money.format(r.collectedCents / 100)} under "${r.name}"`)
+      .join(", ");
+    notes.unshift(
+      `${each}: collected in this period under a tax rate with no jurisdiction, and in none of the figures above. If it is a Canadian tax, give the rate its jurisdiction in Invoice settings (CA for GST, CA-QC for QST, CA-ON for Ontario's HST, CA-BC for BC's PST) and everything it has collected moves onto the right return.`,
+    );
+  }
+
   notes.push(
     "Which province's tax a sale should carry is decided by the place-of-supply rules, not by where you sit: goods take the province they are delivered to, and services generally take the customer's address (CRA technical bulletin B-103, checked 15 September 2026). These returns report the tax your documents actually charged; the right rate is chosen on the document.",
     // Till and shop sales are on the documents side since they began counting
