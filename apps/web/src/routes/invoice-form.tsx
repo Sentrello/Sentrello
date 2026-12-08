@@ -174,6 +174,10 @@ const and = (words: string[]) => words.join(" and ");
  * said as what it is. And the line is untaxed until then, the taxes the
  * business does have included: said outright, since a line on No tax beside
  * a GST rate on file looks like a mistake.
+ *
+ * "Jurisdiction", not "province": the rate with nowhere to belong can be
+ * GST, whose jurisdiction is CA, and that was told to set its province. And
+ * two of them are "them".
  */
 function missingRatesHint(
   names: string[],
@@ -194,16 +198,16 @@ function missingRatesHint(
   }
   const own = and(unfiled.map((r) => `"${r.unfiled}"`));
   const one = unfiled.length === 1;
-  const onFile = `Your ${own} ${one ? "rate is" : "rates are"} on file with no province set, so ${one ? "it" : "they"} can't be matched to this customer`;
+  const onFile = `Your ${own} ${one ? "rate is" : "rates are"} on file with no jurisdiction set, so ${one ? "it" : "they"} can't be matched to this customer`;
   if (absent.length === 0) {
     return {
-      text: `${charges}. ${onFile}. Until ${one ? "it has" : "they have"} one, ${untaxed}. Set it here, or in Invoice settings with ${where}, or choose a tax on each line.`,
-      button: `Set the province on ${and(unfiled.map((r) => r.unfiled ?? ""))}`,
+      text: `${charges}. ${onFile}. Until ${one ? "it has" : "they have"} one, ${untaxed}. Set ${one ? "it" : "them"} here, or in Invoice settings with ${where}, or choose a tax on each line.`,
+      button: `Set the jurisdiction on ${and(unfiled.map((r) => r.unfiled ?? ""))}`,
     };
   }
   return {
     text: `${charges}. You have no rate for ${and(absent.map((r) => r.name))} yet. ${onFile}. Until both are put right, ${untaxed}. Do it here, or in Invoice settings with ${where}, or choose a tax on each line.`,
-    button: `Add ${and(absent.map((r) => r.name))} and set the province`,
+    button: `Add ${and(absent.map((r) => r.name))} and set the jurisdiction`,
   };
 }
 

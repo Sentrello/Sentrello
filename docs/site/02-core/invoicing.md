@@ -274,8 +274,8 @@ and fills the lines in.
 
 The button reuses a rate you already have before it adds one. If you typed the
 rate in yourself with no jurisdiction, "TVQ 9,975 %" for instance, the note
-says the rate is on file with no province set, and the button gives that rate
-its jurisdiction. That comes first, even when you also have a retired rate for
+says the rate is on file with no jurisdiction set, and the button gives that
+rate its jurisdiction. That comes first, even when you also have a retired rate for
 the same tax: the rate you are using is the one put right, the retired one
 stays retired, and you end up with one QST to pick rather than two. With no
 such rate, a retired one comes back. Only then is a new rate added.
