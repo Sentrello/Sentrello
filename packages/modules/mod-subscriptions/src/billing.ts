@@ -1,7 +1,11 @@
 import { and, db, eq, lte, schema } from "@sentrello/db";
 import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { dayIn, dayOf } from "@sentrello/db/day";
-import { invoiceDefaultsFor, raiseInvoice } from "@sentrello/db/documents";
+import {
+  invoiceDefaultsFor,
+  raiseInvoice,
+  shareToken,
+} from "@sentrello/db/documents";
 import { closedThrough } from "@sentrello/db/ledger";
 import { businessIdentity, ensurePortalToken } from "@sentrello/db/portal";
 import { timezoneFor } from "@sentrello/db/timezone";
@@ -735,7 +739,12 @@ async function deliver(
 
   await db
     .update(schema.invoices)
-    .set({ published: true })
+    // With an address: published and no token is a page nobody can open,
+    // and the customer's page links the number only where there is one.
+    .set({
+      published: true,
+      shareToken: invoice.shareToken ?? shareToken(),
+    })
     .where(
       and(
         eq(schema.invoices.id, invoice.id),

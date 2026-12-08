@@ -1031,6 +1031,54 @@ test("sending an invoice records it on the timeline and links the portal", async
     .where(eq(schema.contacts.id, contactId));
   expect(contact?.portalToken).toBeTruthy();
 
+  /*
+   * And it has a page to read. The email says "View and pay this invoice"
+   * and opens the customer's page, which had the number and what is owed;
+   * the business's own screen said "No link sent" of an invoice it had just
+   * emailed, because nothing published it.
+   */
+  const [sent] = await db
+    .select()
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, invoice.id));
+  expect(sent?.published).toBe(true);
+  expect(sent?.shareToken).toBeTruthy();
+  const page = await app.request(
+    `http://localhost/share/invoice/${sent?.shareToken}`,
+  );
+  expect(page.status).toBe(200);
+  const read = await page.text();
+  expect(read).toContain(invoice.number);
+  expect(read).toContain("Sent work");
+  const portal = await app.request(
+    `http://localhost/portal/${contact?.portalToken}`,
+  );
+  expect(await portal.text()).toContain(
+    `<a href="/share/invoice/${sent?.shareToken}">${invoice.number}</a>`,
+  );
+
+  // Sent a second time, it keeps the address it was first sent with.
+  await app.request(`http://localhost/api/invoices/${invoice.id}/send`, {
+    method: "POST",
+    headers,
+  });
+  const [again] = await db
+    .select({ shareToken: schema.invoices.shareToken })
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, invoice.id));
+  expect(again?.shareToken).toBe(sent?.shareToken ?? null);
+
+  // Taken down, the number on the customer's page is plain text again.
+  await app.request(`http://localhost/api/invoices/${invoice.id}/unshare`, {
+    method: "POST",
+    headers,
+  });
+  const after = await (
+    await app.request(`http://localhost/portal/${contact?.portalToken}`)
+  ).text();
+  expect(after).toContain(`<td>${invoice.number}</td>`);
+  expect(after).not.toContain("/share/invoice/");
+
   const timeline = await db
     .select()
     .from(schema.activities)
@@ -1074,6 +1122,31 @@ test("a part-paid invoice asks for what is left, and a void one is not sent", as
     headers,
   });
   expect(voided.status).toBe(409);
+
+  /*
+   * Nor a draft. The email says "View and pay this invoice" and opens a page
+   * that does not list a draft: the customer was asked to pay for something
+   * in nobody's books. Nothing is mailed and its page stays down.
+   */
+  await db
+    .update(schema.invoices)
+    .set({ status: "draft", published: false })
+    .where(eq(schema.invoices.id, id));
+  const before = mailed.length;
+  const draft = await app.request(`http://localhost/api/invoices/${id}/send`, {
+    method: "POST",
+    headers,
+  });
+  expect(draft.status).toBe(409);
+  expect(((await draft.json()) as { error: string }).error).toContain(
+    "Issue it first",
+  );
+  expect(mailed.length).toBe(before);
+  const [unsent] = await db
+    .select({ published: schema.invoices.published })
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, id));
+  expect(unsent?.published).toBe(false);
 });
 
 test("an invoice with no customer, or a customer with no address, cannot be sent", async () => {

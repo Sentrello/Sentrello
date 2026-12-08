@@ -160,6 +160,17 @@ export function InvoiceDetail() {
     },
   });
 
+  /*
+   * The email. The route has sent an invoice since the first packet, and no
+   * screen called it: the only invoices that reached a customer by email
+   * were the ones a schedule sent.
+   */
+  // ui-drift-ignore: awaited by its confirmation, which shows the refusal
+  const send = useMutation({
+    mutationFn: () => api(`/api/invoices/${id}/send`, { method: "POST" }),
+    onSuccess: refresh,
+  });
+
   const share = useMutation({
     mutationFn: () =>
       api<{ url: string }>(`/api/invoices/${id}/share`, { method: "POST" }),
@@ -388,8 +399,18 @@ export function InvoiceDetail() {
                       : ""}
                   </p>
                 </>
-              ) : invoice.published ? (
+              ) : invoice.published && invoice.shareToken ? (
                 <p>Not opened yet</p>
+              ) : invoice.published ? (
+                /*
+                 * Emailed by a schedule or a subscription before sending gave
+                 * the invoice's page an address: marked shared, with no link
+                 * anybody could open. It read "Not opened yet" for ever.
+                 */
+                <>
+                  <p>Sent by email</p>
+                  <p className="text-xs">Its own page is not shared</p>
+                </>
               ) : (
                 <p>No link sent</p>
               )}
@@ -538,6 +559,54 @@ export function InvoiceDetail() {
                 Issue it
               </Button>
             ) : null}
+            {/*
+              Asked first: it emails a customer. Offered wherever the route
+              sends, which is anything issued and not void; a credit note is
+              not a bill, and the email is one. A draft is dimmed, and says
+              to issue it first. "Send again" once its page is up, which
+              is what sending leaves behind.
+            */}
+            {!isVoid && !isCredit ? (
+              <ConfirmButton
+                variant="secondary"
+                disabled={send.isPending}
+                // The route refuses a draft: the email asks to be paid.
+                unavailable={
+                  isDraft ? "Issue it first, then send it" : undefined
+                }
+                title={`Send ${invoice.number}?`}
+                confirmLabel={invoice.published ? "Send again" : "Send it"}
+                message={
+                  <>
+                    This emails invoice {invoice.number}, for{" "}
+                    <strong>
+                      {formatMoney(invoice.totalCents, invoice.currency)}
+                    </strong>
+                    , to {contact?.name ?? "its customer"}
+                    {contact?.email ? (
+                      <>
+                        {" "}
+                        at <strong>{contact.email}</strong>
+                      </>
+                    ) : null}
+                    , with a link to view and pay it.
+                  </>
+                }
+                // The route refuses these too; said before the press.
+                refusal={
+                  !contact
+                    ? "This invoice has no customer, so there is nobody to send it to."
+                    : !contact.email
+                      ? `There is no email address on file for ${contact.name}. Add one to their contact first.`
+                      : undefined
+                }
+                onConfirm={() => send.mutateAsync()}
+                // Under the handler, where the permission guard reads it.
+                needs={{ invoicing: ["send"] }}
+              >
+                {invoice.published ? "Send again" : "Send it"}
+              </ConfirmButton>
+            ) : null}
             <Button
               variant="secondary"
               needs={{ invoicing: ["send"] }}
@@ -553,7 +622,8 @@ export function InvoiceDetail() {
               looked reached because a generic action caller beside it matches
               any word in that position.
             */}
-            {invoice.published ? (
+            {/* Nothing to stop where the page never had an address. */}
+            {invoice.published && invoice.shareToken ? (
               <Button
                 variant="secondary"
                 needs={{ invoicing: ["send"] }}
@@ -759,6 +829,18 @@ export function InvoiceDetail() {
                 As a German XRechnung it still needs:{" "}
                 {eInvoice.data.xrechnung.missing.join("; ")}.
               </p>
+            ) : null}
+            {/* The customer's own page is the copy that prints, and it has
+                the Save as PDF button. It answers only while shared. */}
+            {invoice.published && invoice.shareToken ? (
+              <a
+                className="link self-center text-sm"
+                href={`/share/invoice/${invoice.shareToken}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Print or save as PDF
+              </a>
             ) : null}
             <button
               type="button"

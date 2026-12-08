@@ -1904,9 +1904,14 @@ export { PageActions, PageSubtitle } from "./page-header";
 export function MenuItem({
   children,
   needs,
+  unavailable,
   ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { needs?: Needs }) {
-  const blocked = blockedBy(needs);
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  needs?: Needs;
+  /** Why this cannot be done at all, when it cannot: dimmed, and says so. */
+  unavailable?: string;
+}) {
+  const blocked = blockedBy(needs) ?? unavailable;
   const reason = useBlockedReason(blocked);
   const inMenu = useContext(InsideRowMenu);
   return (

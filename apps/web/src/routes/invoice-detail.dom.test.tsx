@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { setGrants } from "../lib/api";
 import { NavigationProvider } from "../lib/navigation";
 import { type } from "../lib/typing";
 import { InvoiceDetail } from "./invoice-detail";
@@ -148,6 +149,7 @@ const left: (() => void)[] = [];
 afterEach(() => {
   for (const undo of left.splice(0)) undo();
   globalThis.fetch = realFetch;
+  setGrants(undefined);
 });
 
 async function settle() {
@@ -521,6 +523,138 @@ test("sharing and the portal link both post, and say they copied", async () => {
   await settle();
   expect(calls.map((c) => c.url)).toContain("/api/invoices/inv-1/unshare");
   stop();
+});
+
+/**
+ * An invoice a schedule or a subscription emailed before sending gave its
+ * page an address: marked shared, with no link anybody could open. It read
+ * "Not opened yet" for ever, and offered to stop sharing what was not shared.
+ */
+test("an invoice emailed before its page had an address says so", async () => {
+  served = detail({
+    invoice: { published: true, shareToken: null, firstViewedAt: null },
+  });
+  const { node, stop } = await draw();
+  expect(node.textContent).toContain("Sent by email");
+  expect(node.textContent).toContain("Its own page is not shared");
+  expect(node.textContent).not.toContain("Not opened yet");
+  expect(button(node, "Stop sharing")).toBeUndefined();
+  // The way to put it up is still there.
+  expect(button(node, "Copy a link")).toBeDefined();
+  stop();
+
+  // Sent since, it has an address and waits to be opened.
+  served = detail({ invoice: { firstViewedAt: null } });
+  const now = await draw();
+  expect(now.node.textContent).toContain("Not opened yet");
+  expect(button(now.node, "Stop sharing")).toBeDefined();
+  now.stop();
+});
+
+/**
+ * An invoice can be emailed from its own screen.
+ *
+ * The route has sent one since the first packet and no screen called it. It
+ * asks first, as a quote does: who it goes to, at what address, for how much.
+ */
+const withAddress = {
+  id: "c1",
+  name: "Harbour Bakery",
+  email: "ap@harbour.test",
+};
+const sends = () =>
+  calls.filter((c) => c.method === "POST" && c.url.endsWith("/send"));
+
+test("sending an invoice asks first, naming the address it goes to", async () => {
+  served = detail({
+    contact: withAddress,
+    invoice: { published: false, shareToken: null, firstViewedAt: null },
+  });
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Send it")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]") as Element;
+  expect(sends()).toEqual([]);
+  expect(dialog.textContent).toContain("Send INV-0042?");
+  expect(dialog.textContent).toContain("$324.00");
+  expect(dialog.textContent).toContain("to Harbour Bakery at ap@harbour.test");
+  // Issued, so nothing about a draft.
+  expect(dialog.querySelector("[data-draft-note]")).toBeNull();
+  await act(async () => button(dialog, "Send it")?.click());
+  await settle();
+  expect(sends().map((c) => c.url)).toEqual(["/api/invoices/inv-1/send"]);
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  stop();
+});
+
+test("an invoice for somebody with no address cannot be confirmed for sending", async () => {
+  served = detail({ invoice: { published: false, shareToken: null } });
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Send it")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]") as Element;
+  expect(dialog.textContent).toContain(
+    "There is no email address on file for Harbour Bakery.",
+  );
+  expect(button(dialog, "Send it")?.disabled).toBe(true);
+  await act(async () => button(dialog, "Send it")?.click());
+  expect(sends()).toEqual([]);
+  stop();
+});
+
+test("somebody who may not send sees the button dimmed, and nothing is asked", async () => {
+  setGrants({ invoicing: ["read"] }, ["invoicing"]);
+  served = detail({
+    contact: withAddress,
+    invoice: { published: false, shareToken: null },
+  });
+  const { node, stop } = await draw();
+  const send = button(node, "Send it");
+  expect(send?.disabled).toBe(true);
+  await act(async () => send?.click());
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  expect(calls.every((c) => c.method === "GET")).toBe(true);
+  stop();
+});
+
+test("a shared invoice is sent again and prints; a void one is not sent", async () => {
+  served = detail({ contact: withAddress });
+  const { node, stop } = await draw();
+  expect(button(node, "Send it")).toBeUndefined();
+  expect(button(node, "Send again")).toBeDefined();
+  // The customer's page is the copy that prints.
+  const print = [...node.querySelectorAll("a")].find(
+    (a) => a.textContent === "Print or save as PDF",
+  );
+  expect(print?.getAttribute("href")).toBe("/share/invoice/tok");
+  stop();
+
+  // Not shared, so no page to print. And a draft is not sent: the route
+  // refuses it, so the button is dimmed and says what to do first.
+  served = detail({
+    contact: withAddress,
+    invoice: { status: "draft", published: false, shareToken: null },
+  });
+  const draft = await draw();
+  expect(draft.node.textContent).not.toContain("Print or save as PDF");
+  const dimmed = button(draft.node, "Send it");
+  expect(dimmed?.disabled).toBe(true);
+  expect(
+    document.getElementById(dimmed?.getAttribute("aria-describedby") ?? "none")
+      ?.textContent,
+  ).toBe("Issue it first, then send it");
+  await act(async () => dimmed?.click());
+  await settle();
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  expect(sends()).toEqual([]);
+  draft.stop();
+
+  // The route refuses a void invoice, so it is not offered.
+  served = detail({ contact: withAddress, invoice: { status: "void" } });
+  const gone = await draw();
+  expect(button(gone.node, "Send it")).toBeUndefined();
+  expect(button(gone.node, "Send again")).toBeUndefined();
+  gone.stop();
 });
 
 test("a ready document offers the structured downloads", async () => {

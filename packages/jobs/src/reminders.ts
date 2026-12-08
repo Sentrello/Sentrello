@@ -1,7 +1,7 @@
 import { chunks, db, schema } from "@sentrello/db";
 import { configuredBaseUrl } from "@sentrello/db/base-url";
 import { dayIn, daysLate } from "@sentrello/db/day";
-import { creditedAgainst } from "@sentrello/db/documents";
+import { creditedAgainst, shareToken } from "@sentrello/db/documents";
 import {
   CORE_ACCOUNTS,
   ensureAccount,
@@ -70,6 +70,26 @@ export function rulesDue(
   return rules
     .filter((rule) => overdueBy >= rule.daysOffset)
     .sort((a, b) => a.daysOffset - b.daysOffset);
+}
+
+/**
+ * The invoice's own page, put up for one that has never had one.
+ *
+ * A chase links the customer's page, which lists the invoice by number and
+ * what is owed; the lines are on the invoice. Only where no link was ever
+ * made: one the business stopped sharing keeps its token and stays down,
+ * because a chase is not somebody deciding to share it again.
+ */
+async function pageUp(invoiceId: string): Promise<void> {
+  await db
+    .update(schema.invoices)
+    .set({ shareToken: shareToken(), published: true })
+    .where(
+      and(
+        eq(schema.invoices.id, invoiceId),
+        isNull(schema.invoices.shareToken),
+      ),
+    );
 }
 
 /**
@@ -545,6 +565,7 @@ export async function runReminders(
           );
         continue;
       }
+      if (portalUrl) await pageUp(invoice.id);
       sent += 1;
       continue;
     }
@@ -676,6 +697,7 @@ export async function runReminders(
       .update(schema.invoices)
       .set({ lastReminderAt: now, updatedAt: now })
       .where(eq(schema.invoices.id, invoice.id));
+    if (portalUrl) await pageUp(invoice.id);
     sent += 1;
   }
 

@@ -128,6 +128,9 @@ export interface PortalInvoice {
   /** Debt given up for paying early. It settles the invoice; no money moved. */
   earlyDiscountTakenCents?: number | null;
   dueDate: Date | string | null;
+  /** Its own page, where the lines are: linked while it is shared. */
+  shareToken?: string | null;
+  published?: boolean;
 }
 
 /**
@@ -346,7 +349,12 @@ export function portalPage(args: {
        <button class="pay" type="submit">Pay</button></form>`
                 : "";
             return `<tr>
-  <td>${html(i.number)}</td>
+  <td>${
+    // What they are being asked to pay for: the invoice itself, lines and all.
+    i.published && i.shareToken
+      ? `<a href="/share/invoice/${html(i.shareToken)}">${html(i.number)}</a>`
+      : html(i.number)
+  }</td>
   <td>${html(day(i.dueDate, locale))}</td>
   <td class="${cls}">${html(badge)}</td>
   <td class="num">${html(money(balance || i.totalCents, i.currency, locale))}</td>

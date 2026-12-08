@@ -94,6 +94,27 @@ It creates a balanced journal entry: income, and the amount owed to you. There
 is no separate bookkeeping to do, and the two cannot disagree.
 :::
 
+### Sending an invoice
+
+Open an invoice and press **Send it**, or pick it from the row's menu in the
+list. It asks before it acts: the question names the invoice, its total and
+the email address it is about to go to, and can't be confirmed for a customer
+with no address on file. Sending needs an instance that can send email, and a
+void invoice or a credit note is not offered it. A draft can't be sent: the
+button is dimmed and says to issue it first, because the email asks your
+customer to pay and a draft is not yet in your books.
+
+The email takes your customer to their page with you, where the invoice is
+listed with what is owed, and a **Pay** button once a card processor is
+connected. Sending also puts the invoice's own page up, the same page **Copy a
+link** gives you, so the number on the customer's page opens the invoice
+itself, lines and taxes included. From then on the invoice reads **Not opened
+yet** until they open it, the button reads **Send again**, and **Print or
+save as PDF** opens the page, which prints. **Stop sharing** takes the page
+down, and the number on the customer's page goes back to plain text.
+
+A button your role does not allow is dimmed and says so.
+
 ## Correcting an invoice
 
 Once an invoice is issued it is in the books, and it cannot be edited. That is
@@ -180,6 +201,12 @@ under Settings → Your business.
 Reminders carry a small "Sent by Sentrello" line at the foot, like every email
 an instance sends.
 
+A reminder's link opens your customer's page, which lists the invoice by number
+and what is owed. If the invoice has never been shared, the reminder puts its
+own page up as it goes, and the number on the customer's page opens the invoice
+itself, lines and taxes included. An invoice you took down with **Stop
+sharing** stays down: a reminder never shares again what you withdrew.
+
 **Before you chase, look at whether they opened it.** Every invoice says so on
 its own page: when it was first opened, how many times, and when they last
 opened it. "I never received it" is the most common sentence on that call, and
@@ -199,6 +226,14 @@ after** ends it; leave that empty to run until you stop it.
 Each new invoice is raised and posted to the books by itself. Tick **Send it as
 well** and it is emailed to the customer too, if the instance can send mail and
 the customer has an email address.
+
+An invoice emailed this way has its own page put up with it, the same page
+**Copy a link** gives you. The email takes your customer to their page with
+you, and the invoice's number there opens the invoice itself. On your side it
+reads **Not opened yet** until they open it, then **Opened** with the date. An
+invoice a schedule emailed before version 2.0.10 reads **Sent by email**, with
+**Its own page is not shared** beneath it: press **Copy a link** once to put
+its page up.
 
 ## Customer statements
 

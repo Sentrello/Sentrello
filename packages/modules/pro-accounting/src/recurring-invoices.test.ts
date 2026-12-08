@@ -402,6 +402,50 @@ test("an auto-send profile still raises the invoice when no mail is set up", asy
   expect(result.sent).toBe(outbox.length);
 });
 
+/**
+ * Sent by a schedule, the invoice was marked shared and given no address: a
+ * page nobody could open, which the business's screen called "Not opened
+ * yet" for ever and the customer's page could not link.
+ */
+test("an invoice a schedule sends has a page with an address", async () => {
+  const before = process.env.RESEND_API_KEY;
+  // Only so the run reaches delivery; the mailer below is what is used.
+  process.env.RESEND_API_KEY = "test-key-for-recurring";
+  try {
+    await db
+      .update(schema.contacts)
+      .set({ email: "ap@monthly.test" })
+      .where(eq(schema.contacts.id, contactId));
+    await db.insert(schema.recurringProfiles).values({
+      organizationId: orgId,
+      contactId,
+      interval: "monthly",
+      nextRunAt: yesterday(),
+      autoSend: true,
+      templateJson: {
+        lines: [
+          { description: "Sent", quantity: 1, unitPrice: 7_778, taxRateBp: 0 },
+        ],
+      },
+    });
+    const result = await runRecurringInvoices(new Date(), {
+      organizationId: orgId,
+      mailer: { send: async () => {} },
+    });
+    expect(result.sent).toBeGreaterThanOrEqual(1);
+
+    const [raised] = await db
+      .select()
+      .from(schema.invoices)
+      .where(eq(schema.invoices.totalCents, 7_778));
+    expect(raised?.published).toBe(true);
+    expect(raised?.shareToken).toBeTruthy();
+  } finally {
+    if (before === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = before;
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Subscriptions belong to the subscriptions module
 // ---------------------------------------------------------------------------

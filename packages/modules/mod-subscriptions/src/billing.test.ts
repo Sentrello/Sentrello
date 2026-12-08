@@ -852,6 +852,8 @@ test("an auto-send subscription mails its invoice, and a quiet one does not", as
 
   const sent = await invoiceFor(loud.id, new Date("2027-07-01"));
   expect(sent?.published).toBe(true);
+  // At an address: marked shared with no token was a page nobody could open.
+  expect(sent?.shareToken).toBeTruthy();
   const held = await invoiceFor(quiet.id, new Date("2027-07-01"));
   expect(held?.published).toBe(false);
 });
