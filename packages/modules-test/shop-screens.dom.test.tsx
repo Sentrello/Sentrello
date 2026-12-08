@@ -1281,6 +1281,8 @@ const selling = {
             region: "QC",
             rateBp: 0,
             ratePpm: 99_750,
+            // As the server words it; the screen prints it under the rates.
+            warning: "A sale in QC will be charged 9.975%, not what you meant.",
           },
           {
             id: "tr2",
@@ -1375,6 +1377,10 @@ test("a tax rate is sent in millionths, and a region narrows it", async () => {
     "DELETE /api/shop/tax/rates/tr2": {},
   });
   const screen = await draw("shop-selling");
+  // A rate that will not charge what it looks like says so on the screen.
+  expect(screen.node.querySelector('[role="status"]')?.textContent).toBe(
+    "A sale in QC will be charged 9.975%, not what you meant.",
+  );
   choose(field<HTMLSelectElement>("Country", screen.node), "CA");
   choose(field<HTMLSelectElement>("State or province", screen.node), "ON");
   type(field("Rate %", screen.node), "13");

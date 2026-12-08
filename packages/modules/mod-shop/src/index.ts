@@ -1484,6 +1484,10 @@ function registerCatalogue(ctx: ModuleContext) {
             ? current.name
             : asText(body.name, "name").trim() || null,
         currency,
+        // A different one is a choice. The same one is the screen sending
+        // the whole row back, which chooses nothing: the shop goes on
+        // following the business until it sells or somebody picks.
+        currencyChosen: current.currencyChosen || currency !== current.currency,
         pricesIncludeTax:
           body.pricesIncludeTax !== undefined
             ? asFlag(body.pricesIncludeTax, "pricesIncludeTax")

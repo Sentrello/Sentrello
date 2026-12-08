@@ -19,6 +19,7 @@ import {
 import { asText } from "@sentrello/db/text-columns";
 import { demandDay } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
+import { canadianRateWarnings } from "./checkout";
 import { refuseUnwritable } from "./helpers";
 import {
   shopCategories,
@@ -540,10 +541,19 @@ export function registerSellingAdmin(ctx: ModuleContext) {
         .orderBy(asc(shopTaxRates.country));
 
       return c.json({
-        classes: classes.map((cls) => ({
-          ...cls,
-          rates: rates.filter((r) => r.taxClassId === cls.id),
-        })),
+        classes: classes.map((cls) => {
+          const own = rates.filter((r) => r.taxClassId === cls.id);
+          // What the rates as entered will charge, where that is probably
+          // not what was meant. See `canadianRateWarnings`.
+          const warnings = canadianRateWarnings(own);
+          return {
+            ...cls,
+            rates: own.map((r) => ({
+              ...r,
+              ...(warnings.has(r.id) ? { warning: warnings.get(r.id) } : {}),
+            })),
+          };
+        }),
       });
     },
   );

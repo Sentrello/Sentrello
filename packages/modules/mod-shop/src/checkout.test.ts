@@ -441,6 +441,45 @@ test("a canadian federal rate and a province's own rate are both charged", async
   expect(await taxIn("BC")).toBe(1200);
   // No rate of its own: the whole-country one, which is the GST.
   expect(await taxIn("AB")).toBe(500);
+
+  /*
+   * A near miss is charged as entered, and the rates screen says so.
+   *
+   * The pair is exact, so Quebec at 9.5% beside Canada 5% is not it: the
+   * sale is charged 9.5%, $109.50, and the GST is gone. The pair stays as
+   * narrow as it was; what changes is that the list of rates names the
+   * figure, on the row it belongs to and on no other.
+   */
+  const warned = async () => {
+    const res = await app.request("http://localhost/api/shop/tax", { headers });
+    const { classes } = (await res.json()) as {
+      classes: {
+        id: string;
+        rates: { region: string | null; warning?: string }[];
+      }[];
+    };
+    return Object.fromEntries(
+      (classes.find((c) => c.id === cls.id)?.rates ?? [])
+        .filter((r) => r.warning)
+        .map((r) => [r.region, r.warning]),
+    );
+  };
+  // The pair, a harmonized province and a combined figure: nothing to say.
+  expect(await warned()).toEqual({});
+  await app.request("http://localhost/api/shop/tax/rates", {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({
+      taxClassId: cls.id,
+      country: "CA",
+      region: "QC",
+      ratePpm: 95_000,
+    }),
+  });
+  expect(await taxIn("QC")).toBe(950);
+  expect(await warned()).toEqual({
+    QC: "A sale in QC will be charged 9.5%, not 14.5%: this rate replaces the whole-of-Canada 5% rather than adding to it. QC's QST is 9.975%. Enter exactly that to charge both taxes, or the two together as 14.975%.",
+  });
 });
 
 test("a three-decimal rate taxes to the exact cent, and a pre-millionths row reads the same as ever", async () => {

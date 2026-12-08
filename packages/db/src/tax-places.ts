@@ -1,6 +1,7 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db, schema } from "./index";
 import { ensureAccount } from "./ledger";
+import { nationalFirst } from "./money";
 
 /**
  * Which named taxes a sale at a place, at a rate, was.
@@ -111,10 +112,31 @@ export function canadianRatesMissing(
   rates: RateOnFile[],
   buyer: { country: string; region: string | null },
 ): string[] {
+  return canadianRatesToAdd(rates, buyer).map((r) => r.name);
+}
+
+/**
+ * The same, as rates that could be added: the name, the figure and the
+ * jurisdiction it has to carry to count.
+ *
+ * The name alone sent somebody to the settings screen to add "QST 9.975%",
+ * which they did, with no jurisdiction — and only "CA-QC" is matched, so the
+ * hint stayed and the rate they had just made was never offered.
+ */
+export function canadianRatesToAdd(
+  rates: RateOnFile[],
+  buyer: { country: string; region: string | null },
+): { label: string; name: string; ratePpm: number; jurisdiction: string }[] {
   if (buyer.country !== "CA") return [];
+  const province = (buyer.region ?? "").toUpperCase();
   return canadianParts(rates, buyer.region)
     .filter((p) => !p.rate)
-    .map((p) => `${p.label} ${p.ratePpm / 10_000}%`);
+    .map((p) => ({
+      label: p.label,
+      name: `${p.label} ${p.ratePpm / 10_000}%`,
+      ratePpm: p.ratePpm,
+      jurisdiction: p.label === "GST" ? "CA" : `CA-${province}`,
+    }));
 }
 
 /** Each tax a province charges, beside the business's own rate for it. */
@@ -389,4 +411,66 @@ export async function taxAccountsOf(
       ratePpm: rateOf(r.code),
     }))
     .filter((r) => r.cents !== 0);
+}
+
+/**
+ * A saved document's tax bands, in the order a document prints them.
+ *
+ * The bands are rows with no order of their own; they came back in the order
+ * they were written, which before 2.0.6 was by rate. So an invoice saved
+ * before then went on printing QST above GST beside newer ones that print
+ * the federal tax first. The order is only ever a way of reading the rows:
+ * sorted here, by the same rule a new document is totalled with, and nothing
+ * stored — no amount, no rate, no row — is rewritten.
+ *
+ * Which bands are a whole country's is read from the tax definition as it
+ * stands today. A band whose definition has gone keeps its place by rate.
+ */
+export async function bandsAsPrinted<
+  T extends {
+    taxDefinitionId: string | null;
+    ratePpm: number | null;
+    rateBp: number;
+  },
+>(
+  organizationId: string,
+  bands: T[],
+  conn: Pick<typeof db, "select"> = db,
+): Promise<T[]> {
+  if (bands.length < 2) return bands;
+  const ids = [
+    ...new Set(
+      bands.flatMap((band) =>
+        band.taxDefinitionId ? [band.taxDefinitionId] : [],
+      ),
+    ),
+  ];
+  const national = new Set(
+    ids.length === 0
+      ? []
+      : (
+          await conn
+            .select({
+              id: schema.taxDefinitions.id,
+              jurisdiction: schema.taxDefinitions.jurisdiction,
+            })
+            .from(schema.taxDefinitions)
+            .where(
+              and(
+                eq(schema.taxDefinitions.organizationId, organizationId),
+                inArray(schema.taxDefinitions.id, ids),
+              ),
+            )
+        )
+          .filter((d) => d.jurisdiction && !d.jurisdiction.includes("-"))
+          .map((d) => d.id),
+  );
+  const order = nationalFirst<{ ratePpm: number; band: T }>(({ band }) =>
+    national.has(band.taxDefinitionId ?? ""),
+  );
+  // Stable, so two bands the rule cannot tell apart stay as they were stored.
+  return bands
+    .map((band) => ({ band, ratePpm: band.ratePpm ?? band.rateBp * 100 }))
+    .sort(order)
+    .map(({ band }) => band);
 }

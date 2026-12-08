@@ -948,9 +948,20 @@ test("an emptied order prefix is refused, not quietly kept", async () => {
   const read = (await (
     await app.request("http://localhost/api/shop/settings", { headers })
   ).json()) as { settings: Record<string, unknown> };
+  const saved = await call("/api/shop/settings", "PATCH", read.settings);
+  expect(saved.status).toBe(200);
+  // And chooses no currency by sending back the one that was there: the
+  // shop goes on following the business until somebody picks another.
+  const chose = async (res: Response) =>
+    ((await res.json()) as { settings: { currencyChosen: boolean } }).settings
+      .currencyChosen;
+  expect(await chose(saved)).toBe(read.settings.currencyChosen as boolean);
+  const was = read.settings.currency as string;
+  const other = was === "EUR" ? "GBP" : "EUR";
   expect(
-    (await call("/api/shop/settings", "PATCH", read.settings)).status,
-  ).toBe(200);
+    await chose(await call("/api/shop/settings", "PATCH", { currency: other })),
+  ).toBe(true);
+  await call("/api/shop/settings", "PATCH", { currency: was });
 });
 
 /**

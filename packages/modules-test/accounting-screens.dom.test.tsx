@@ -1095,6 +1095,37 @@ test("somebody who may not send payments is told who does", async () => {
   screen.stop();
 });
 
+/**
+ * A retired rate is on the screen, with its way back.
+ *
+ * Only rates in use were listed, so one retired by mistake looked deleted and
+ * "Add these rates" would not add it again.
+ */
+test("a retired rate is listed and can be brought back", async () => {
+  server = serve({
+    ...taxRoutes({
+      "/api/invoicing/taxes": {
+        taxes: [
+          purchaseTax,
+          { ...purchaseTax, id: "tx2", name: "QST 9.975%", active: false },
+        ],
+      },
+    }),
+    "PATCH /api/invoicing/taxes/tx2": {},
+  });
+  const screen = await draw("accounting-tax");
+  expect(screen.text()).toContain("Retired rates");
+  const back = screen.node.querySelector<HTMLElement>(
+    '[aria-label="Bring back the QST 9.975% rate"]',
+  );
+  await act(async () => back?.click());
+  const sent = server.calls.find(
+    (c) => c.method === "PATCH" && c.path === "/api/invoicing/taxes/tx2",
+  );
+  expect(JSON.parse(sent?.body ?? "{}")).toEqual({ active: true });
+  screen.stop();
+});
+
 test("a regime's rates, a currency rate and the closing date each send what was set", async () => {
   server = serve({
     ...taxRoutes({ "/api/accounting/period": { closedThrough: null } }),

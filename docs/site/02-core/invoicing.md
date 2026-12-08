@@ -242,13 +242,30 @@ left it.
 If the province charges a rate you haven't added, those lines are left with no
 tax and a note under them names the missing rate, QST 9.975% for example. Your
 default rate isn't used in its place, because GST alone on a Quebec sale looks
-finished and is short. Add the rate under **Money → Settings → Invoice
-settings**, or choose a tax on each line yourself. With no customer chosen, or
-a customer whose company has no country, a line still starts at your default
+finished and is short. The note has a button, **Add QST 9.975%**, that puts the
+rate on your list with the right jurisdiction and fills the lines in. If you
+retired that rate, the button brings it back; if you typed it in yourself with
+no jurisdiction, it gives your rate the jurisdiction rather than adding a twin.
+You can also choose a tax on each line yourself. With no customer chosen, or a
+customer whose company has no country, a line still starts at your default
 rate.
 
+Adding one by hand, under **Money → Settings → Invoice settings**, works too,
+and the **Jurisdiction** box is the part that matters: `CA` for GST, and the
+province for its own tax, `CA-QC` for QST or `CA-ON` for Ontario's HST. A
+Canadian rate with the box left empty is a rate no province is matched to, so
+it is never suggested. The note names the jurisdiction it is waiting for.
+
+**A rate you retired** is not gone. On Invoice settings, tick **Show retired
+ones** and press **Bring back** on its row. Money → Settings → Tax and currency
+lists retired rates under the ones in use, with the same button, and **Add
+these rates** there brings back any of a regime's rates you had retired as
+well as adding the ones you never had.
+
 On the document, the federal tax prints first and the provincial one under it:
-GST, then QST.
+GST, then QST. That holds for an invoice or quote saved before 2.0.6 as well,
+which used to list them by rate: the order is decided when the document is
+read, and nothing saved on it changes.
 
 **Filing.** Money → Tax → Canadian tax shows, for any period, one card per
 government you collect for: the CRA's return with its own line numbers, the QST

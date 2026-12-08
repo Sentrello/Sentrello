@@ -152,13 +152,35 @@ export async function taxRateFor(
     );
   if (rows.length === 0) return 0;
 
-  const region = (place.region ?? "").toUpperCase();
+  return rateAmong(country, (place.region ?? "").toUpperCase(), rows);
+}
+
+/** A stored rate, as much of it as choosing between rates reads. */
+interface StoredRate {
+  region: string | null;
+  rateBp: number;
+  ratePpm: number | null;
+}
+
+// Rows written before the millionths column read as `rateBp × 100`, the
+// identical rate, so nothing already configured changes by a cent.
+const ppmOf = (r: StoredRate) => r.ratePpm ?? bpToPpm(r.rateBp);
+
+/**
+ * What one country's rates charge in one of its regions.
+ *
+ * Apart from the query so the rates screen can ask the same question of the
+ * rows it is about to draw: a warning worked out by a second copy of this
+ * would be a warning about some other rule.
+ */
+function rateAmong(
+  country: string,
+  region: string,
+  rows: StoredRate[],
+): number {
   const specific = region
     ? rows.find((r) => (r.region ?? "").toUpperCase() === region)
     : undefined;
-  // Rows written before the millionths column read as `rateBp × 100`, the
-  // identical rate, so nothing already configured changes by a cent.
-  const ppm = (r: (typeof rows)[number]) => r.ratePpm ?? bpToPpm(r.rateBp);
   const national = rows.find((r) => r.region === null);
   /*
    * Canada's federal tax sits under a provincial one, and somebody who knows
@@ -175,13 +197,58 @@ export async function taxRateFor(
     specific &&
     national &&
     provincial &&
-    ppm(national) === federal?.ratePpm &&
-    ppm(specific) === provincial.ratePpm
+    ppmOf(national) === federal?.ratePpm &&
+    ppmOf(specific) === provincial.ratePpm
   ) {
     return federal.ratePpm + provincial.ratePpm;
   }
   const winner = specific ?? national;
-  return winner ? ppm(winner) : 0;
+  return winner ? ppmOf(winner) : 0;
+}
+
+/**
+ * A province's rate that will quietly take the place of the federal one.
+ *
+ * The pair above is exact on purpose, and a near miss falls outside it:
+ * Canada 5% beside Quebec 9.5% charges 9.5%, $109.50 on a $100 sale, with
+ * the GST gone. Widening the pair would be guessing which tax a wrong figure
+ * was meant to be, so the screen says what the rates as entered will charge
+ * and what would charge both. Nothing is said about a province entered as
+ * its whole tax — 14.975% for Quebec, 13% for Ontario — because replacing
+ * the federal rate is what that figure is for.
+ *
+ * `rows` is one class's rates; the answer is keyed by rate.
+ */
+export function canadianRateWarnings(
+  rows: (StoredRate & { id: string; country: string })[],
+): Map<string, string> {
+  const out = new Map<string, string>();
+  const canada = rows.filter((r) => r.country.toUpperCase() === "CA");
+  const national = canada.find((r) => r.region === null);
+  if (!national) return out;
+  const pct = (ppm: number) => `${ppm / 10_000}%`;
+  for (const rate of canada) {
+    const region = (rate.region ?? "").toUpperCase();
+    if (!region) continue;
+    const own = ppmOf(rate);
+    // Charged as more than itself: the recognised pair, read as both taxes.
+    if (rateAmong("CA", region, canada) !== own) continue;
+    const parts = CANADA[region] ?? [];
+    const whole = parts.reduce((n, part) => n + part.ratePpm, 0);
+    if (parts.length > 0 && own === whole) continue;
+    const provincial = parts[1];
+    out.set(
+      rate.id,
+      `A sale in ${region} will be charged ${pct(own)}, not ${pct(own + ppmOf(national))}: this rate replaces the whole-of-Canada ${pct(ppmOf(national))} rather than adding to it.${
+        provincial
+          ? ` ${region}'s ${provincial.label} is ${pct(provincial.ratePpm)}. Enter exactly that to charge both taxes, or the two together as ${pct(whole)}.`
+          : parts.length > 0
+            ? ` The tax in ${region} is ${pct(whole)}.`
+            : ""
+      }`,
+    );
+  }
+  return out;
 }
 
 /**

@@ -171,7 +171,16 @@ function serve(url: string): unknown {
       // rather than on the route having changed shape.
       const contactId = params.get("contactId");
       if (missing.length)
-        return { source: "place-of-supply", taxes: [], missing };
+        return {
+          source: "place-of-supply",
+          taxes: [],
+          missing,
+          missingRates: missing.map((name) => ({
+            name,
+            ratePpm: 99_750,
+            jurisdiction: "CA-QC",
+          })),
+        };
       const company = contactId
         ? companies.find((c) => c.id === buyer.companyId)
         : companies.find(
@@ -181,6 +190,10 @@ function serve(url: string): unknown {
       const applies = company.state === "TX" ? "tax-tx" : "tax-ca";
       return { source: "manual", taxes: taxes.filter((t) => t.id === applies) };
     }
+    case "/api/invoicing/us-taxes/missing":
+      // The press added it, so the next ask finds nothing missing.
+      missing = [];
+      return { added: 1 };
     case "/api/invoices/inv-1":
       return editing;
     case "/api/invoicing/taxes":
@@ -655,9 +668,19 @@ test("a customer whose province needs a rate the business lacks is not given the
       taxes.some((t) => t.id === s.value),
     );
     expect(taxed).toHaveLength(0);
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(
-      "QST 9.975%",
+    const hint = host.querySelector('[role="status"]');
+    expect(hint?.textContent).toContain("QST 9.975%");
+    // Where it has to be filed to count, for anybody adding it by hand —
+    expect(hint?.textContent).toContain("jurisdiction CA-QC");
+    // — and a button that does it, so nobody has to.
+    const add = [...host.querySelectorAll("button")].find(
+      (b) => b.textContent === "Add QST 9.975%",
     );
+    await act(async () => add?.click());
+    await settle();
+    expect(sent).toEqual({ contactId: buyer.id });
+    expect(asked).toContain("/api/invoicing/us-taxes/missing");
+    expect(host.querySelector('[role="status"]')).toBeNull();
   } finally {
     texas.isDefault = false;
   }

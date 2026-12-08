@@ -610,7 +610,10 @@ function TaxRates({
         </Field>
         <Field
           label="Jurisdiction"
-          hint="US sales tax only: US-TX, or US-TX-Austin for a city's share. Leave it blank elsewhere."
+          // It said "US sales tax only… leave it blank elsewhere", and a
+          // Canadian rate with no jurisdiction is never offered for any
+          // province: the invoice form matches CA-QC, not the name.
+          hint="Who collects it. US sales tax: US-TX, or US-TX-Austin for a city's share. Canada: CA for GST, and the province for its own tax, such as CA-QC for QST or CA-ON for HST. Leave it blank elsewhere."
         >
           <Input
             value={jurisdiction}

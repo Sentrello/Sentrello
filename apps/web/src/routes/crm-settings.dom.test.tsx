@@ -458,3 +458,53 @@ test("without the settings grant the pipeline is read-only from the start", asyn
     setGrants(undefined);
   }
 });
+
+/**
+ * The screen and the server say the same thing about tags.
+ *
+ * Tags sit under the CRM's verbs, not the settings one: the seeded Staff
+ * policy holds `crm: create, update` and no settings grant. The sentence at
+ * the top said the whole screen was read-only while the tag box at the bottom
+ * took a name and kept it.
+ */
+test("staff are told tags are theirs, and the box and button agree", async () => {
+  setGrants({ crm: ["read", "create", "update"] }, ["crm", "settings"]);
+  try {
+    const { node, stop } = await draw();
+    expect(node.textContent).toContain(
+      "Tags are the exception: yours to add and recolour.",
+    );
+    const box = node.querySelector(
+      'input[placeholder="Repeat customer"]',
+    ) as HTMLInputElement;
+    expect(box.disabled).toBe(false);
+    await type(box, "Trade");
+    const add = labelled(node, "Add a tag") as HTMLButtonElement;
+    expect(add.disabled).toBe(false);
+    await press(add);
+    expect(
+      calls.some((c) => c.url === "/api/tags" && c.method === "POST"),
+    ).toBe(true);
+    stop();
+  } finally {
+    setGrants(undefined);
+  }
+});
+
+test("without crm create the tag box is off, like its button", async () => {
+  setGrants({ crm: ["read"] }, ["crm", "settings"]);
+  try {
+    const { node, stop } = await draw();
+    expect(node.textContent).not.toContain("Tags are the exception");
+    const box = node.querySelector(
+      'input[placeholder="Repeat customer"]',
+    ) as HTMLInputElement;
+    expect(box.disabled).toBe(true);
+    expect((labelled(node, "Add a tag") as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    stop();
+  } finally {
+    setGrants(undefined);
+  }
+});

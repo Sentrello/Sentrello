@@ -3,14 +3,25 @@ import {
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
-import { and, db, eq, isNotNull, like, ne, or, schema } from "@sentrello/db";
-import { marketFor } from "@sentrello/db/countries";
 import {
-  canadianRatesFor,
-  canadianRatesMissing,
-} from "@sentrello/db/tax-places";
+  and,
+  type DbTx,
+  db,
+  eq,
+  isNotNull,
+  isUuid,
+  like,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@sentrello/db";
+import { marketFor } from "@sentrello/db/countries";
+import { canadianRatesFor, canadianRatesToAdd } from "@sentrello/db/tax-places";
+import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { subdivisionCode } from "@sentrello/module-sdk/subdivisions";
+import { parseTaxDefinition } from "./catalogue";
 import { US_COUNTRY } from "./us-nexus";
 import { usStateCode } from "./us-nexus-thresholds";
 
@@ -269,14 +280,11 @@ async function addressOfCustomer(
  * customer used to leave every line on No tax, because this route only ever
  * answered for the US.
  */
-async function canadianTaxesForCustomer(
+/** Where a customer is, as the Canadian place-of-supply rules read it. */
+async function canadianPlaceOf(
   orgId: string,
   contactId: string,
-): Promise<{
-  taxes: { id: string; name: string; ratePpm: number; jurisdiction: string }[];
-  /** What the customer's province charges and the business has no rate for. */
-  missing: string[];
-}> {
+): Promise<{ country: string; region: string | null } | null> {
   const [buyer] = await db
     .select({
       country: schema.companies.country,
@@ -299,9 +307,21 @@ async function canadianTaxesForCustomer(
     .limit(1);
   const country = buyer?.country?.trim().toUpperCase() ?? "";
   // Nowhere said is not abroad: no suggestion rather than a zero rate.
-  if (!country) return { taxes: [], missing: [] };
+  if (!country) return null;
   const inCanada = marketFor(country) === "CA";
-  const rows = await db
+  return {
+    country: inCanada ? "CA" : country,
+    region: inCanada ? subdivisionCode("CA", buyer?.state) : null,
+  };
+}
+
+/** The business's rates for sales, retired ones only when asked for. */
+async function salesRatesOnFile(
+  orgId: string,
+  withRetired = false,
+  q: DbTx | typeof db = db,
+) {
+  const rows = await q
     .select({
       id: schema.taxDefinitions.id,
       name: schema.taxDefinitions.name,
@@ -309,24 +329,37 @@ async function canadianTaxesForCustomer(
       ratePpm: schema.taxDefinitions.ratePpm,
       jurisdiction: schema.taxDefinitions.jurisdiction,
       categoryCode: schema.taxDefinitions.categoryCode,
+      active: schema.taxDefinitions.active,
     })
     .from(schema.taxDefinitions)
     .where(
       and(
         eq(schema.taxDefinitions.organizationId, orgId),
-        eq(schema.taxDefinitions.active, true),
+        withRetired ? undefined : eq(schema.taxDefinitions.active, true),
         ne(schema.taxDefinitions.appliesTo, "purchases"),
       ),
     );
-  const onFile = rows.map((row) => ({
+  return rows.map((row) => ({
     ...row,
     ratePpm: row.ratePpm ?? row.rateBp * 100,
     jurisdiction: row.jurisdiction?.toUpperCase() ?? null,
   }));
-  const place = {
-    country: inCanada ? "CA" : country,
-    region: inCanada ? subdivisionCode("CA", buyer?.state) : null,
-  };
+}
+
+async function canadianTaxesForCustomer(
+  orgId: string,
+  contactId: string,
+): Promise<{
+  taxes: { id: string; name: string; ratePpm: number; jurisdiction: string }[];
+  /** What the customer's province charges and the business has no rate for. */
+  missing: string[];
+  /** The same, with the jurisdiction each has to carry to be matched. */
+  missingRates: { name: string; ratePpm: number; jurisdiction: string }[];
+}> {
+  const place = await canadianPlaceOf(orgId, contactId);
+  if (!place) return { taxes: [], missing: [], missingRates: [] };
+  const onFile = await salesRatesOnFile(orgId);
+  const toAdd = canadianRatesToAdd(onFile, place);
   return {
     taxes: canadianRatesFor(onFile, place).map(
       ({ id, name, ratePpm, jurisdiction }) => ({
@@ -336,8 +369,89 @@ async function canadianTaxesForCustomer(
         jurisdiction: jurisdiction ?? "",
       }),
     ),
-    missing: canadianRatesMissing(onFile, place),
+    missing: toAdd.map((r) => r.name),
+    missingRates: toAdd.map(({ name, ratePpm, jurisdiction }) => ({
+      name,
+      ratePpm,
+      jurisdiction,
+    })),
   };
+}
+
+/**
+ * Puts the rates a customer's province charges onto the business's list.
+ *
+ * The hint named the rate and left the rest to the person, and the rest is
+ * where it went wrong: a jurisdiction nobody outside this file would guess.
+ * So the hint's own button does it, and prefers a rate the business already
+ * has over a second one by the same name:
+ *
+ * - one it retired comes back;
+ * - one it typed by hand with no jurisdiction — same figure, the tax's name in
+ *   its own — is given the jurisdiction, which is all it lacked;
+ * - otherwise the rate is added.
+ *
+ * The middle case only happens here, on a press that names the rate. Matching
+ * a rate with no jurisdiction on every invoice would be a guess about what
+ * somebody meant by "QST".
+ */
+async function addMissingCanadianRates(orgId: string, contactId: string) {
+  const place = await canadianPlaceOf(orgId, contactId);
+  if (!place) return 0;
+  return await db.transaction(async (tx) => {
+    // One press at a time per business, or two presses add the rate twice.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`place-rates:${orgId}`}))`,
+    );
+    const all = await salesRatesOnFile(orgId, true, tx);
+    const toAdd = canadianRatesToAdd(
+      all.filter((r) => r.active),
+      place,
+    );
+    for (const rate of toAdd) {
+      const wanted = parseTaxDefinition({
+        name: rate.name,
+        ratePpm: rate.ratePpm,
+        categoryCode: "S",
+        jurisdiction: rate.jurisdiction,
+      });
+      const same = (r: (typeof all)[number]) =>
+        r.ratePpm === rate.ratePpm && r.categoryCode !== "Z";
+      const own =
+        all.find(
+          (r) => !r.active && same(r) && r.jurisdiction === rate.jurisdiction,
+        ) ??
+        all.find(
+          (r) =>
+            same(r) &&
+            !r.jurisdiction &&
+            new RegExp(`\\b${rate.label}\\b`, "i").test(r.name),
+        );
+      if (own) {
+        await tx
+          .update(schema.taxDefinitions)
+          .set({
+            active: true,
+            jurisdiction: wanted.jurisdiction,
+            regime: wanted.regime,
+            ...(wanted.recoverable === undefined
+              ? {}
+              : { recoverable: wanted.recoverable }),
+          })
+          .where(
+            and(
+              eq(schema.taxDefinitions.id, own.id),
+              eq(schema.taxDefinitions.organizationId, orgId),
+            ),
+          );
+      } else {
+        await tx
+          .insert(schema.taxDefinitions)
+          .values({ organizationId: orgId, ...wanted });
+      }
+    }
+    return toAdd.length;
+  });
 }
 
 export function registerUsRates(ctx: ModuleContext) {
@@ -390,6 +504,29 @@ export function registerUsRates(ctx: ModuleContext) {
         postcode: c.req.query("postcode") ?? null,
       });
       return c.json(result);
+    },
+  );
+
+  ctx.app.post(
+    "/api/invoicing/us-taxes/missing",
+    requireSession(),
+    requirePermission({ invoicing: ["update"] }),
+    async (c) => {
+      const orgId = activeOrganizationId(c.get("session"));
+      const body = await c.req.json().catch(() => ({}));
+      const contactId = asText(body.contactId, "contactId");
+      if (!isUuid(contactId)) return c.json({ error: "not found" }, 404);
+      const [business] = await db
+        .select({ country: schema.organizations.countryCode })
+        .from(schema.organizations)
+        .where(eq(schema.organizations.id, orgId))
+        .limit(1);
+      // Only Canada has a table to add from; a US rate comes from a lookup.
+      const added =
+        marketFor(business?.country) === "CA"
+          ? await addMissingCanadianRates(orgId, contactId)
+          : 0;
+      return c.json({ added });
     },
   );
 }

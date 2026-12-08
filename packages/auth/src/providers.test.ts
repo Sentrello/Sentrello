@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { db } from "@sentrello/db";
 import { sql } from "drizzle-orm";
-import { isMissingTable } from "./providers";
+import { isMissingTable, storedProvider } from "./providers";
 
 /**
  * A fresh install's first boot is not an error.
@@ -33,4 +33,25 @@ test("a table that is not there yet is told apart from a real fault", async () =
   ).toBe(false);
   expect(isMissingTable(new Error("connect ECONNREFUSED"))).toBe(false);
   expect(isMissingTable(undefined)).toBe(false);
+});
+
+/**
+ * And the database's log stays clean too.
+ *
+ * Catching the error silenced the application and not Postgres, which writes
+ * an ERROR line for every failed statement whoever catches it. So the table
+ * is asked after first, and where it is absent the read is never sent.
+ *
+ * Proved by what a failed statement does to its transaction: it aborts it,
+ * caught or not. A search path with no tables on it is a database before its
+ * first migration, and the transaction is still usable afterwards only if
+ * nothing in it failed.
+ */
+test("a table that is not there yet is not read", async () => {
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`set local search_path to pg_catalog`);
+    expect(await storedProvider("google")).toBeNull();
+    const [row] = await tx.execute(sql`select 1 as ok`);
+    expect(row?.ok).toBe(1);
+  });
 });

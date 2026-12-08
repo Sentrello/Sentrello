@@ -804,11 +804,23 @@ export function documentTotals(
      * every Canadian document uses: the federal tax, then the provincial.
      */
     bands: [...byBand.values()].sort(
-      (a, b) =>
-        Number(national.has(b)) - Number(national.has(a)) ||
-        b.ratePpm - a.ratePpm,
+      nationalFirst((band) => national.has(band)),
     ),
   };
+}
+
+/**
+ * The order tax bands print in: a whole country's, then the higher rate.
+ *
+ * One comparator for the two places that order bands — a document as it is
+ * totalled, and a saved one as it is read back — so a document saved before
+ * this order existed prints the way one saved today does.
+ */
+export function nationalFirst<T extends { ratePpm: number }>(
+  national: (band: T) => boolean,
+): (a: T, b: T) => number {
+  return (a, b) =>
+    Number(national(b)) - Number(national(a)) || b.ratePpm - a.ratePpm;
 }
 
 /**

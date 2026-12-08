@@ -6043,6 +6043,23 @@ export function TaxAndCurrency() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["invoicing-taxes"] }),
   });
 
+  /**
+   * A retired rate, back in use.
+   *
+   * This screen listed only the rates in use and nothing else here said a
+   * retired one existed, so a rate retired by mistake looked deleted. The
+   * switch is invoicing's — it decides what a line may pick — so this asks
+   * its route and its permission.
+   */
+  const bringBack = useMutation({
+    mutationFn: (id: string) =>
+      api(`/api/invoicing/taxes/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ active: true }),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["invoicing-taxes"] }),
+  });
+
   const addRate = useMutation({
     mutationFn: () =>
       api("/api/accounting/currencies", {
@@ -6104,6 +6121,7 @@ export function TaxAndCurrency() {
   const regime = picked ?? regimeOf(meta.data?.countryCode);
 
   const rows = (taxes.data?.taxes ?? []).filter((tax) => tax.active);
+  const retired = (taxes.data?.taxes ?? []).filter((tax) => !tax.active);
 
   return (
     <Page>
@@ -6183,7 +6201,8 @@ export function TaxAndCurrency() {
 
         <p className="mt-2 text-xs" style={muted}>
           Rates move, so these are a starting point you edit — nothing is ever
-          added twice, and US sales tax has no national figure to ship.
+          added twice, one you retired comes back, and US sales tax has no
+          national figure to ship.
         </p>
         {install.error ? <ErrorNote error={install.error} /> : null}
       </Card>
@@ -6281,6 +6300,36 @@ export function TaxAndCurrency() {
           ))}
         </Table>
       )}
+      {retired.length > 0 ? (
+        <Card>
+          <SectionHeading>Retired rates</SectionHeading>
+          <p className="mb-2 text-sm" style={muted}>
+            Off the line editor, kept for the documents that used them. Bring
+            one back and it is offered again.
+          </p>
+          <ul className="text-sm">
+            {retired.map((tax) => (
+              <li key={tax.id} className="flex items-center gap-3 py-1">
+                <span>
+                  {tax.name}{" "}
+                  <span style={muted}>
+                    {asPercentPpm(tax.ratePpm ?? tax.rateBp * 100)}
+                  </span>
+                </span>
+                <MenuItem
+                  needs={{ invoicing: ["update"] }}
+                  className="text-sm link-muted"
+                  aria-label={`Bring back the ${tax.name} rate`}
+                  onClick={() => bringBack.mutate(tax.id)}
+                >
+                  Bring back
+                </MenuItem>
+              </li>
+            ))}
+          </ul>
+          {bringBack.error ? <ErrorNote error={bringBack.error} /> : null}
+        </Card>
+      ) : null}
       <p className="text-xs" style={muted}>
         "Comes back" is what separates VAT and GST from US sales tax: tax you
         reclaim on a purchase is a debit against what you owe, and tax you

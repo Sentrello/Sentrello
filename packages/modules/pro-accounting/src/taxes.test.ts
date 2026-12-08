@@ -183,6 +183,30 @@ test("a regime's rates install once", async () => {
   expect(rows.filter((row) => row.name === "VAT 20%")).toHaveLength(1);
 });
 
+/**
+ * A retired preset is brought back by the press that would have added it.
+ *
+ * Skipped as already named, it stayed retired, and the screen that holds the
+ * button lists only rates in use — so the press did nothing anybody could see.
+ */
+test("a regime's retired rate comes back, as the business left it", async () => {
+  await post("/api/accounting/taxes/presets", { regime: "uk" });
+  const vat = and(
+    eq(schema.taxDefinitions.organizationId, orgId),
+    eq(schema.taxDefinitions.name, "VAT 20%"),
+  );
+  await db
+    .update(schema.taxDefinitions)
+    .set({ active: false, description: "ours" })
+    .where(vat);
+
+  const res = await post("/api/accounting/taxes/presets", { regime: "uk" });
+  expect(await res.json()).toMatchObject({ added: 0, restored: 1 });
+  const rows = await db.select().from(schema.taxDefinitions).where(vat);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ active: true, description: "ours" });
+});
+
 test("a regime we do not sell into is refused", async () => {
   const res = await post("/api/accounting/taxes/presets", { regime: "au" });
   expect(res.status).toBe(400);

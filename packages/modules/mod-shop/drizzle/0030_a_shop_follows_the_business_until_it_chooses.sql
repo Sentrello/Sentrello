@@ -1,0 +1,1 @@
+ALTER TABLE "shop"."settings" ADD COLUMN "currency_chosen" boolean DEFAULT false NOT NULL;
