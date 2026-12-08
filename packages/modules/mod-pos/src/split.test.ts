@@ -177,6 +177,26 @@ test("a split of one is not a split", async () => {
   expect((await split(id, { ways: 1 })).status).toBe(400);
 });
 
+/*
+ * A weight of -3 was read as nought and 2.5 as 2, so the bill split, with a
+ * 200, into shares nobody had asked for. Refused by name instead.
+ */
+test("a weight under nought, or in halves, is refused rather than rounded", async () => {
+  const id = await aBill(2);
+  for (const weights of [
+    [3, -1],
+    [2.5, 1],
+  ]) {
+    const res = await split(id, { weights });
+    expect(res.status).toBe(400);
+    const { error } = await json<{ error: string }>(res);
+    expect(error).toContain("weights[");
+  }
+  expect((await split(id, { ways: -2 })).status).toBe(400);
+  // And nothing was split on the way to saying so.
+  expect((await split(id, { weights: [3, 1] })).status).toBeLessThan(300);
+});
+
 test("a business that does not split bills is obeyed", async () => {
   await app.request("http://localhost/api/pos/settings", {
     method: "PATCH",

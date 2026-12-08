@@ -12,6 +12,7 @@ import {
   asIdOrNothing,
   asTextOrNothing,
   asWholeNumberOrNothing,
+  noughtOrMore,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
@@ -72,7 +73,10 @@ const TASK_UNWRITABLE = {
  * It was read by truthiness, so `false` cleared an estimate and said so.
  */
 function estimateFrom(value: unknown): number | null {
-  const minutes = asWholeNumberOrNothing(value, "estimateMinutes");
+  const minutes = noughtOrMore(
+    asWholeNumberOrNothing(value, "estimateMinutes"),
+    "estimateMinutes",
+  );
   return minutes ? fits(minutes, "estimateMinutes") : null;
 }
 
@@ -476,7 +480,10 @@ export function registerTasks(ctx: ModuleContext) {
       const durationDays =
         type === "milestone"
           ? null
-          : asStoredWhole(body.durationDays, "durationDays", 1) || 1;
+          : noughtOrMore(
+              asStoredWhole(body.durationDays, "durationDays", 1),
+              "durationDays",
+            ) || 1;
       const endsOn = startsOn
         ? type === "milestone"
           ? startsOn
@@ -505,7 +512,10 @@ export function registerTasks(ctx: ModuleContext) {
           description: asTextOrNothing(body.description, "description"),
           type,
           statusId,
-          priority: asStoredWhole(body.priority, "priority", 2),
+          priority: noughtOrMore(
+            asStoredWhole(body.priority, "priority", 2),
+            "priority",
+          ),
           assigneeId,
           parentId,
           startsOn,
@@ -566,7 +576,10 @@ export function registerTasks(ctx: ModuleContext) {
       if (body.description !== undefined)
         patch.description = asTextOrNothing(body.description, "description");
       if (body.priority !== undefined)
-        patch.priority = asStoredWhole(body.priority, "priority");
+        patch.priority = noughtOrMore(
+          asStoredWhole(body.priority, "priority"),
+          "priority",
+        );
       if (body.estimateMinutes !== undefined) {
         patch.estimateMinutes = estimateFrom(body.estimateMinutes);
       }
@@ -705,10 +718,13 @@ export function registerTasks(ctx: ModuleContext) {
         const duration =
           existing.type === "milestone"
             ? null
-            : asStoredWhole(
-                body.durationDays,
+            : noughtOrMore(
+                asStoredWhole(
+                  body.durationDays,
+                  "durationDays",
+                  existing.durationDays ?? 1,
+                ),
                 "durationDays",
-                existing.durationDays ?? 1,
               ) || 1;
         patch.startsOn = startsOn;
         patch.durationDays = duration;
@@ -790,7 +806,10 @@ export function registerTasks(ctx: ModuleContext) {
         }
       }
       if (body.position !== undefined)
-        patch.position = asStoredWhole(body.position, "position");
+        patch.position = noughtOrMore(
+          asStoredWhole(body.position, "position"),
+          "position",
+        );
 
       const [row] = await db
         .update(task)

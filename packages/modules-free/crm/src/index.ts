@@ -34,6 +34,7 @@ import { recordChanged } from "@sentrello/db/record-events";
 import {
   asNumberOrNothing,
   asTextOrNothing,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText, checkedText, notText } from "@sentrello/db/text-columns";
@@ -652,6 +653,13 @@ function crud<T extends keyof typeof tables>(
             : null;
         }
       }
+      // What a deal is worth is nought or more; the column takes either.
+      if (
+        resource === "deals" &&
+        typeof parsed.value.amountCents === "number"
+      ) {
+        noughtOrMore(parsed.value.amountCents, "amountCents");
+      }
       const shaped = checkedText(table, parsed.value);
       if (!shaped.ok) {
         return c.json({ error: notText(shaped.field) }, 400);
@@ -782,6 +790,13 @@ function crud<T extends keyof typeof tables>(
             ? dayIn(new Date(), await timezoneFor(orgId))
             : null;
         }
+      }
+      // What a deal is worth is nought or more; the column takes either.
+      if (
+        resource === "deals" &&
+        typeof parsed.value.amountCents === "number"
+      ) {
+        noughtOrMore(parsed.value.amountCents, "amountCents");
       }
       const shaped = checkedText(table, parsed.value);
       if (!shaped.ok) {

@@ -47,6 +47,7 @@ import {
   asTextOrNothing,
   asWholeNumber,
   asWholeNumberOrNothing,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
@@ -320,6 +321,14 @@ const LOCATION_KINDS = ["in_person", "phone", "video", "customer"] as const;
  * stored most of them as sent. Both answered 2xx, and the booking page then
  * offered times worked out from them.
  */
+/** A length of time somebody books: a minute or more, or refused by name. */
+function atLeastOne(n: number, field: string): number {
+  if (n < 1) {
+    throw new RequestFieldError(field, `${field} has to be one or more.`);
+  }
+  return n;
+}
+
 async function serviceFieldsFrom(body: Record<string, unknown>, orgId: string) {
   const out: Record<string, unknown> = {};
   const day = (value: unknown, field: string) => {
@@ -335,19 +344,26 @@ async function serviceFieldsFrom(body: Record<string, unknown>, orgId: string) {
   const readers: Record<string, (value: unknown, field: string) => unknown> = {
     name: (v, f) => asText(v, f).trim(),
     description: (v, f) => asTextOrNothing(v, f),
-    durationMinutes: (v, f) => asWholeNumber(v, f),
-    bufferMinutes: (v, f) => asWholeNumber(v, f, 0),
-    bufferBeforeMinutes: (v, f) => asWholeNumber(v, f, 0),
-    stepMinutes: (v, f) => asWholeNumberOrNothing(v, f),
+    /*
+     * None of these goes under nought. The create checked the length and
+     * nothing else, and the edit checked none of them: a service could be
+     * priced at minus $25, or given a buffer of minus ten minutes that let
+     * the next booking start before this one had finished.
+     */
+    durationMinutes: (v, f) => atLeastOne(asWholeNumber(v, f), f),
+    bufferMinutes: (v, f) => noughtOrMore(asWholeNumber(v, f, 0), f),
+    bufferBeforeMinutes: (v, f) => noughtOrMore(asWholeNumber(v, f, 0), f),
+    stepMinutes: (v, f) => noughtOrMore(asWholeNumberOrNothing(v, f), f),
     // Kept in a 32-bit column: past it is a 400 naming it, not a 500.
-    priceCents: (v, f) => asStoredCents(v, f, 0),
+    priceCents: (v, f) => noughtOrMore(asStoredCents(v, f, 0), f),
     seats: (v, f) => asWholeNumber(v, f, 1),
     paymentMode: (v, f) => asChoice(v, f, ["none", "invoice"], "none"),
     taxDefinitionId: (v, f) => asIdOrNothing(v, f),
     publicBookable: (v, f) => asFlag(v, f, true),
     scheduleId: (v, f) => asIdOrNothing(v, f),
-    minimumNoticeMinutes: (v, f) => asWholeNumberOrNothing(v, f),
-    rollingDays: (v, f) => asWholeNumberOrNothing(v, f),
+    minimumNoticeMinutes: (v, f) =>
+      noughtOrMore(asWholeNumberOrNothing(v, f), f),
+    rollingDays: (v, f) => noughtOrMore(asWholeNumberOrNothing(v, f), f),
     windowStartsOn: day,
     windowEndsOn: day,
     requiresConfirmation: (v, f) => asFlag(v, f, false),

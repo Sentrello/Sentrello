@@ -11,6 +11,7 @@ import {
   asIdOrNothing,
   asStoredCentsOrNothing,
   asTextOrNothing,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
@@ -439,7 +440,10 @@ export function registerProductTypes(ctx: ModuleContext) {
         );
       }
 
-      const priceCents = asStoredCentsOrNothing(body.priceCents, "priceCents");
+      const priceCents = noughtOrMore(
+        asStoredCentsOrNothing(body.priceCents, "priceCents"),
+        "priceCents",
+      );
 
       // What is already here, by the combination each one stands for.
       const before = await db

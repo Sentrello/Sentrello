@@ -4,7 +4,11 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { and, asc, db, eq } from "@sentrello/db";
-import { asFlag, asWholeNumber } from "@sentrello/db/request-values";
+import {
+  asFlag,
+  asWholeNumber,
+  noughtOrMore,
+} from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { type OrderType, orderTypes } from "./schema";
@@ -255,7 +259,10 @@ export function registerOrderTypes(ctx: ModuleContext): void {
           name,
           position:
             // Refused when unreadable, not sent to the end of the row.
-            asWholeNumber(body.position, "position", 99),
+            noughtOrMore(
+              asWholeNumber(body.position, "position", 99),
+              "position",
+            ),
           ...flags,
         })
         .onConflictDoNothing()
@@ -288,7 +295,10 @@ export function registerOrderTypes(ctx: ModuleContext): void {
         patch.name = name;
       }
       if (body.position !== undefined) {
-        patch.position = asWholeNumber(body.position, "position");
+        patch.position = noughtOrMore(
+          asWholeNumber(body.position, "position"),
+          "position",
+        );
       }
       if (body.active !== undefined)
         patch.active = asFlag(body.active, "active");

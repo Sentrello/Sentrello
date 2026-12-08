@@ -8,6 +8,7 @@ import {
   asFlag,
   asList,
   asWholeNumber,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
@@ -404,7 +405,7 @@ export function registerCalendarSettings(ctx: ModuleContext) {
                 .orderBy(desc(taskStatus.position))
                 .limit(1)
             )[0]?.position ?? -1) + 1
-          : asStoredWhole(body.position, "position");
+          : noughtOrMore(asStoredWhole(body.position, "position"), "position");
 
       const [row] = await db
         .insert(taskStatus)
@@ -438,7 +439,10 @@ export function registerCalendarSettings(ctx: ModuleContext) {
         patch.label = label;
       }
       if (body.position !== undefined)
-        patch.position = asStoredWhole(body.position, "position");
+        patch.position = noughtOrMore(
+          asStoredWhole(body.position, "position"),
+          "position",
+        );
       if (body.isClosed !== undefined)
         patch.isClosed = asFlag(body.isClosed, "isClosed", false);
       /**

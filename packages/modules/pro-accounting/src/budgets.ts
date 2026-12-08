@@ -9,7 +9,11 @@ import {
   ownedAccount,
   totalsByAccount,
 } from "@sentrello/db/ledger";
-import { asTextOrNothing, asWholeNumber } from "@sentrello/db/request-values";
+import {
+  asTextOrNothing,
+  asWholeNumber,
+  noughtOrMore,
+} from "@sentrello/db/request-values";
 import { apportion } from "@sentrello/db/tax-places";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
@@ -200,10 +204,10 @@ export function registerBudgets(ctx: ModuleContext) {
         const accountId =
           asTextOrNothing(raw?.accountId, `${at}.accountId`) ?? "";
         const month = asWholeNumber(raw?.month, `${at}.month`, 0);
-        const amountCents = asWholeNumber(
-          raw?.amountCents,
+        // Nought or more: a plan to spend less than nothing is a typo.
+        const amountCents = noughtOrMore(
+          asWholeNumber(raw?.amountCents, `${at}.amountCents`, 0),
           `${at}.amountCents`,
-          0,
         );
         if (!(await ownedAccount(orgId, accountId))) {
           return c.json({ error: `line ${i + 1}: unknown account` }, 400);

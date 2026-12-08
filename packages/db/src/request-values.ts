@@ -283,6 +283,26 @@ export function asNumberOrNothing(
   return asNumber(value, field);
 }
 
+/**
+ * `n`, or a refusal naming `field` when it is below nought. Nothing (null)
+ * passes, so it wraps either kind of reader.
+ *
+ * A price, a cost, a count of seats: none of them has a meaning under nought,
+ * and the browser's `min="0"` was the only thing saying so. A typed "-5" then
+ * became a product that paid the customer to take it, saved with a 200.
+ * Where a figure may rightly be negative — a statement that closes overdrawn,
+ * a smaller portion for less — the route simply does not ask this.
+ */
+export function noughtOrMore<T extends number | null>(n: T, field: string): T {
+  if (n !== null && n < 0) {
+    throw new RequestFieldError(
+      field,
+      `${field} cannot be less than nought, and what arrived was ${n}.`,
+    );
+  }
+  return n;
+}
+
 /** What the caller sent, said in words rather than printed back at them. */
 function describe(value: unknown): string {
   if (Array.isArray(value)) return "a list";
