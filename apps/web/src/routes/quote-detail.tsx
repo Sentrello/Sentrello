@@ -7,6 +7,7 @@ import {
   Button,
   border,
   Card,
+  ConfirmButton,
   ErrorNote,
   formatDate,
   formatMoney,
@@ -58,7 +59,7 @@ interface Detail {
   }[];
   /** Already in printing order: the server puts the federal tax first. */
   bands: { id: string; name: string; taxCents: number }[];
-  contact: { id: string; name: string } | null;
+  contact: { id: string; name: string; email?: string | null } | null;
   /** Who it is made out to, as the customer's own copy prints them. */
   buyer: {
     name: string;
@@ -150,6 +151,7 @@ export function QuoteDetail({
     },
   });
 
+  // ui-drift-ignore: awaited by its confirmation, which shows the refusal
   const convert = useMutation({
     mutationFn: () =>
       api<{ invoice: { id: string; number: string } }>(
@@ -251,6 +253,16 @@ export function QuoteDetail({
                 </>
               ) : quote.published ? (
                 <p>Not opened yet</p>
+              ) : quote.status !== "draft" ? (
+                /*
+                 * Sent, and its own page is not up: emailed before sending
+                 * put the page up with it, or taken down since. "No link
+                 * sent" was said of a quote the customer had an email about.
+                 */
+                <>
+                  <p>Sent by email</p>
+                  <p className="text-xs">Its own page is not shared</p>
+                </>
               ) : (
                 <p>No link sent</p>
               )}
@@ -339,15 +351,44 @@ export function QuoteDetail({
                 Edit
               </Button>
             ) : null}
+            {/*
+              Asked first, both of these. One press emailed a customer, and
+              one press put an open invoice in the books; each now says what
+              it is about to do, to whom and for how much.
+            */}
             {onOffer && quote.status === "draft" ? (
-              <Button
+              <ConfirmButton
                 variant="secondary"
                 needs={{ invoicing: ["send"] }}
-                onClick={() => act.mutate("send")}
                 disabled={act.isPending}
+                title={`Send ${quote.number}?`}
+                confirmLabel="Send it"
+                message={
+                  <>
+                    This emails quote {quote.number}, for{" "}
+                    <strong>{money(quote.totalCents)}</strong>, to{" "}
+                    {contact?.name ?? "its customer"}
+                    {contact?.email ? (
+                      <>
+                        {" "}
+                        at <strong>{contact.email}</strong>
+                      </>
+                    ) : null}
+                    , with a link to read and accept it.
+                  </>
+                }
+                // The route refuses these too; said before the press.
+                refusal={
+                  !contact
+                    ? "This quote has no customer, so there is nobody to send it to."
+                    : !contact.email
+                      ? `There is no email address on file for ${contact.name}. Add one to their contact first.`
+                      : undefined
+                }
+                onConfirm={() => act.mutateAsync("send")}
               >
                 Send it
-              </Button>
+              </ConfirmButton>
             ) : null}
             {!quote.deletedAt ? (
               <Button
@@ -371,14 +412,35 @@ export function QuoteDetail({
             ) : null}
             {/* Once, and only once: a second conversion is a second bill. */}
             {onOffer ? (
-              <Button
+              <ConfirmButton
                 variant="secondary"
-                needs={{ invoicing: ["create"] }}
-                onClick={() => convert.mutate()}
                 disabled={convert.isPending}
+                title={`Turn ${quote.number} into an invoice?`}
+                confirmLabel="Raise the invoice"
+                message={
+                  <>
+                    This raises an invoice from quote {quote.number}
+                    {contact ? `, to ${contact.name}` : ""}, for{" "}
+                    <strong>{money(quote.totalCents)}</strong>. It is issued and
+                    goes into your books straight away, tax included, and takes
+                    the next number in your series.
+                    {/* Still offered: a business does convert a late quote.
+                        Said, so it is a decision and not an oversight. */}
+                    {data.expired && quote.validUntil ? (
+                      <span className="mt-2 block" data-expired-note>
+                        This quote expired on {formatDate(quote.validUntil)}.
+                        Raising the invoice now bills it at the quoted price all
+                        the same.
+                      </span>
+                    ) : null}
+                  </>
+                }
+                onConfirm={() => convert.mutateAsync()}
+                // Under the handler, where the permission guard reads it.
+                needs={{ invoicing: ["create"] }}
               >
                 Turn into an invoice
-              </Button>
+              </ConfirmButton>
             ) : null}
             {/* The customer's own page is the copy that prints, and it has
                 the Save as PDF button. It answers only while shared. */}
@@ -400,9 +462,20 @@ export function QuoteDetail({
               Back to the list
             </button>
           </div>
-          {act.error ? <ErrorNote error={act.error} /> : null}
+          {/* The copy that prints is the quote's own page, which answers
+              only while it is shared: said, where Print would have been. */}
+          {!quote.published && !quote.deletedAt ? (
+            <p className="mt-2 text-xs" style={muted} data-print-hint>
+              To print it or save it as a PDF, copy a link first: that puts its
+              page up, and the page is the copy that prints.
+            </p>
+          ) : null}
+          {/* Sending and converting say why they were refused in their own
+              dialogs, which stay open; unsharing has none. */}
+          {act.error && act.variables === "unshare" ? (
+            <ErrorNote error={act.error} />
+          ) : null}
           {share.error ? <ErrorNote error={share.error} /> : null}
-          {convert.error ? <ErrorNote error={convert.error} /> : null}
         </Card>
       </div>
     </div>

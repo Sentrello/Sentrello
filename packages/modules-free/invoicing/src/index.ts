@@ -100,6 +100,7 @@ import {
   prepareDocument,
   quotesGross,
   readLines,
+  shareToken,
   taxesOnLines,
   unsavedOnAnEdit,
   writeTaxBands,
@@ -1407,10 +1408,24 @@ export default defineModule({
           return c.json({ error: "could not send it" }, 502);
         }
 
-        // Only now: a quote the customer can see is one that actually went.
+        /*
+         * Only now: a quote the customer can see is one that actually went.
+         *
+         * And its own page goes up with it. The email's link opens the
+         * customer's page, which lists the quote by number and total and has
+         * the Accept button; the lines are on the quote's own page, which
+         * answered nobody, so "Read and accept this quote" had nothing to
+         * read. And the business's screen, which reads `published`, said "No
+         * link sent" of a quote it had just emailed, with nothing to print.
+         */
         const [updated] = await db
           .update(schema.quotes)
-          .set({ status: "sent", updatedAt: new Date() })
+          .set({
+            status: "sent",
+            shareToken: quote.shareToken ?? shareToken(),
+            published: true,
+            updatedAt: new Date(),
+          })
           .where(
             and(
               eq(schema.quotes.id, quote.id),

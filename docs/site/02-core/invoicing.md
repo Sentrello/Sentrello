@@ -49,6 +49,24 @@ the document is what you can do next: **Edit**, **Send it** while it is a
 draft, **Copy a link**, and **Turn into an invoice**. Once you have shared a
 quote, **Print or save as PDF** opens the customer's page, which prints.
 
+**Send it** and **Turn into an invoice** ask before they act, here and in the
+list's row menu. Sending names the quote, its total and the email address it
+is about to go to, and can't be confirmed for a customer with no address on
+file. Turning a quote into an invoice names the customer and the amount, and
+says the invoice is issued and posted to your books at once. You can still
+convert a quote after its valid until date: the question then says the day it
+expired, so billing it late is a decision.
+
+Sending a quote also puts its own page up, the same page **Copy a link**
+gives you. The email takes your customer to their page with you, where the
+quote is listed with an **Accept** button, and the quote's number there opens
+the quote itself, lines and taxes included. So a quote you have sent reads
+**Not opened yet** until they open it, then **Opened** with the date, and
+**Print or save as PDF** is there from the moment it goes. A quote emailed
+before version 2.0.10 reads **Sent by email**: press **Copy a link** once to
+put its page up. **Stop sharing** takes the page down again, and the number
+on the customer's page goes back to plain text.
+
 You can edit a quote until it becomes an invoice. After that the quote shows
 **Invoiced as** with the invoice's number, which opens the invoice, and Edit
 is no longer offered. A quote reads **Expired** from the day after its valid
