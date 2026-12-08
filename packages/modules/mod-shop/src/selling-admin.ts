@@ -793,9 +793,10 @@ export function registerSellingAdmin(ctx: ModuleContext) {
         return c.json(
           {
             error:
+              // Read by a person when a form lets it through: no units.
               kind === "fixed"
-                ? "value must be integer cents"
-                : "value must be basis points (1000 is 10%)",
+                ? "enter an amount to take off, more than zero"
+                : "enter a percentage to take off, more than zero",
           },
           400,
         );

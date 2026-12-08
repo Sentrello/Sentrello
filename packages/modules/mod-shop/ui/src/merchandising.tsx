@@ -314,28 +314,44 @@ export function Discounts() {
     qc.invalidateQueries({ queryKey: ["shop", "discounts"] });
 
   const create = useMutation({
-    mutationFn: (asSale?: boolean) =>
-      api("/api/shop/discounts", {
+    mutationFn: (asSale?: boolean) => {
+      // Basis points for a percentage, cents for an amount: the same rule
+      // as every other rate and amount in the platform.
+      const stored =
+        kind === "percent"
+          ? Math.round(Number(value || 0) * 100)
+          : kind === "fixed"
+            ? money.toCents(value)
+            : 0;
+      /*
+       * Said here, in the form's words. A sale started with the box empty
+       * went to the server and came back "value must be basis points (1000
+       * is 10%)": the stored unit, to somebody who had typed nothing.
+       */
+      const said =
+        kind === "shipping" || stored > 0
+          ? kind === "percent" && stored > 10_000
+            ? "A percentage can't be more than 100."
+            : null
+          : kind === "percent"
+            ? "Enter a percentage."
+            : "Enter an amount.";
+      if (said) throw Object.assign(new Error(said), { serverMessage: said });
+      return api("/api/shop/discounts", {
         method: "POST",
         body: JSON.stringify({
           // Null is the whole difference between the two: a sale applies to
           // whoever turns up, a code has to be known.
           code: asSale ? null : code,
           kind,
-          // Basis points for a percentage, cents for an amount: the same rule
-          // as every other rate and amount in the platform.
-          value:
-            kind === "percent"
-              ? Math.round(Number(value || 0) * 100)
-              : kind === "fixed"
-                ? money.toCents(value)
-                : 0,
+          value: stored,
           minSubtotalCents: minSubtotal ? money.toCents(minSubtotal) : 0,
           collectionId: collectionId || undefined,
           endsAt: endsAt ? new Date(endsAt).toISOString() : undefined,
           maxRedemptions: maxRedemptions ? Number(maxRedemptions) : undefined,
         }),
-      }),
+      });
+    },
     onSuccess: () => {
       setCode("");
       setValue("");
