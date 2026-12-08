@@ -554,19 +554,8 @@ export function parseEarlyPayment(body: {
   };
 }
 
-/**
- * A token for a link somebody can open without an account.
- *
- * The whole credential is in the URL, so it is long and random rather than
- * guessable. Twenty-four bytes: enough that guessing is not a strategy, short
- * enough to survive being pasted into an email client.
- */
-export function shareToken(): string {
-  const bytes = new Uint8Array(24);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
+// Lives beside the documents themselves, so the bundles and the jobs that
+// email an invoice can put its page up as this module does.
 /**
  * What has been credited against each invoice lives in the data layer now —
  * the overdue and reminder jobs need the same sum as the routes here, and a
@@ -588,4 +577,8 @@ export function shareToken(): string {
  * second copy of this query is the shape that eventually answers differently
  * from the first.
  */
-export { creditedAgainst, quotesGross } from "@sentrello/db/documents";
+export {
+  creditedAgainst,
+  quotesGross,
+  shareToken,
+} from "@sentrello/db/documents";

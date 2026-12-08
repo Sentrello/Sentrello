@@ -2961,6 +2961,28 @@ export default defineModule({
           return c.json({ error: "could not send it" }, 502);
         }
 
+        /*
+         * Its own page goes up with it, as a quote's does. The email's link
+         * opens the customer's page, which lists the invoice by number and
+         * what is owed; the lines are on the invoice's own page, which
+         * answered nobody. And the business's screen, which reads
+         * `published`, said "No link sent" of an invoice it had just emailed.
+         * The address it already had is kept: a link sent once keeps working.
+         */
+        await db
+          .update(schema.invoices)
+          .set({
+            shareToken: invoice.shareToken ?? shareToken(),
+            published: true,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(schema.invoices.id, invoice.id),
+              eq(schema.invoices.organizationId, orgId),
+            ),
+          );
+
         // What was sent, and when, belongs on the customer's timeline: it is
         // the answer to "did we ever actually invoice them?"
         await db.insert(schema.activities).values({

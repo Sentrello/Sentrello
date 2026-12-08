@@ -26,6 +26,19 @@ import * as schema from "./schema";
 import { demandDay, timezoneFor } from "./timezone";
 
 /**
+ * A token for a link somebody can open without an account.
+ *
+ * The whole credential is in the URL, so it is long and random rather than
+ * guessable. Twenty-four bytes: enough that guessing is not a strategy, short
+ * enough to survive being pasted into an email client.
+ */
+export function shareToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
  * A quote becomes an invoice.
  *
  * Lifted out of the invoicing route because a second caller arrived: Make

@@ -523,6 +523,32 @@ test("sharing and the portal link both post, and say they copied", async () => {
   stop();
 });
 
+/**
+ * An invoice a schedule or a subscription emailed before sending gave its
+ * page an address: marked shared, with no link anybody could open. It read
+ * "Not opened yet" for ever, and offered to stop sharing what was not shared.
+ */
+test("an invoice emailed before its page had an address says so", async () => {
+  served = detail({
+    invoice: { published: true, shareToken: null, firstViewedAt: null },
+  });
+  const { node, stop } = await draw();
+  expect(node.textContent).toContain("Sent by email");
+  expect(node.textContent).toContain("Its own page is not shared");
+  expect(node.textContent).not.toContain("Not opened yet");
+  expect(button(node, "Stop sharing")).toBeUndefined();
+  // The way to put it up is still there.
+  expect(button(node, "Copy a link")).toBeDefined();
+  stop();
+
+  // Sent since, it has an address and waits to be opened.
+  served = detail({ invoice: { firstViewedAt: null } });
+  const now = await draw();
+  expect(now.node.textContent).toContain("Not opened yet");
+  expect(button(now.node, "Stop sharing")).toBeDefined();
+  now.stop();
+});
+
 test("a ready document offers the structured downloads", async () => {
   ready = { ...ready, ready: true, missing: [] };
   const { node, stop } = await draw();

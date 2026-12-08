@@ -180,6 +180,12 @@ under Settings → Your business.
 Reminders carry a small "Sent by Sentrello" line at the foot, like every email
 an instance sends.
 
+A reminder's link opens your customer's page, which lists the invoice by number
+and what is owed. If the invoice has never been shared, the reminder puts its
+own page up as it goes, and the number on the customer's page opens the invoice
+itself, lines and taxes included. An invoice you took down with **Stop
+sharing** stays down: a reminder never shares again what you withdrew.
+
 **Before you chase, look at whether they opened it.** Every invoice says so on
 its own page: when it was first opened, how many times, and when they last
 opened it. "I never received it" is the most common sentence on that call, and
@@ -199,6 +205,14 @@ after** ends it; leave that empty to run until you stop it.
 Each new invoice is raised and posted to the books by itself. Tick **Send it as
 well** and it is emailed to the customer too, if the instance can send mail and
 the customer has an email address.
+
+An invoice emailed this way has its own page put up with it, the same page
+**Copy a link** gives you. The email takes your customer to their page with
+you, and the invoice's number there opens the invoice itself. On your side it
+reads **Not opened yet** until they open it, then **Opened** with the date. An
+invoice a schedule emailed before version 2.0.10 reads **Sent by email**, with
+**Its own page is not shared** beneath it: press **Copy a link** once to put
+its page up.
 
 ## Customer statements
 

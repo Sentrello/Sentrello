@@ -388,8 +388,18 @@ export function InvoiceDetail() {
                       : ""}
                   </p>
                 </>
-              ) : invoice.published ? (
+              ) : invoice.published && invoice.shareToken ? (
                 <p>Not opened yet</p>
+              ) : invoice.published ? (
+                /*
+                 * Emailed by a schedule or a subscription before sending gave
+                 * the invoice's page an address: marked shared, with no link
+                 * anybody could open. It read "Not opened yet" for ever.
+                 */
+                <>
+                  <p>Sent by email</p>
+                  <p className="text-xs">Its own page is not shared</p>
+                </>
               ) : (
                 <p>No link sent</p>
               )}
@@ -553,7 +563,8 @@ export function InvoiceDetail() {
               looked reached because a generic action caller beside it matches
               any word in that position.
             */}
-            {invoice.published ? (
+            {/* Nothing to stop where the page never had an address. */}
+            {invoice.published && invoice.shareToken ? (
               <Button
                 variant="secondary"
                 needs={{ invoicing: ["send"] }}

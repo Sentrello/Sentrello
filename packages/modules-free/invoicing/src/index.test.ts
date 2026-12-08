@@ -1031,6 +1031,54 @@ test("sending an invoice records it on the timeline and links the portal", async
     .where(eq(schema.contacts.id, contactId));
   expect(contact?.portalToken).toBeTruthy();
 
+  /*
+   * And it has a page to read. The email says "View and pay this invoice"
+   * and opens the customer's page, which had the number and what is owed;
+   * the business's own screen said "No link sent" of an invoice it had just
+   * emailed, because nothing published it.
+   */
+  const [sent] = await db
+    .select()
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, invoice.id));
+  expect(sent?.published).toBe(true);
+  expect(sent?.shareToken).toBeTruthy();
+  const page = await app.request(
+    `http://localhost/share/invoice/${sent?.shareToken}`,
+  );
+  expect(page.status).toBe(200);
+  const read = await page.text();
+  expect(read).toContain(invoice.number);
+  expect(read).toContain("Sent work");
+  const portal = await app.request(
+    `http://localhost/portal/${contact?.portalToken}`,
+  );
+  expect(await portal.text()).toContain(
+    `<a href="/share/invoice/${sent?.shareToken}">${invoice.number}</a>`,
+  );
+
+  // Sent a second time, it keeps the address it was first sent with.
+  await app.request(`http://localhost/api/invoices/${invoice.id}/send`, {
+    method: "POST",
+    headers,
+  });
+  const [again] = await db
+    .select({ shareToken: schema.invoices.shareToken })
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, invoice.id));
+  expect(again?.shareToken).toBe(sent?.shareToken ?? null);
+
+  // Taken down, the number on the customer's page is plain text again.
+  await app.request(`http://localhost/api/invoices/${invoice.id}/unshare`, {
+    method: "POST",
+    headers,
+  });
+  const after = await (
+    await app.request(`http://localhost/portal/${contact?.portalToken}`)
+  ).text();
+  expect(after).toContain(`<td>${invoice.number}</td>`);
+  expect(after).not.toContain("/share/invoice/");
+
   const timeline = await db
     .select()
     .from(schema.activities)

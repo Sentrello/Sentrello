@@ -177,6 +177,15 @@ test("a rule chases once, and a rerun sends nothing", async () => {
   expect(logged).toHaveLength(1);
   expect(logged[0]?.sentTo).toBe("priya@example.test");
 
+  // The chase links the customer's page, so the invoice it is about has a
+  // page of its own to read: it had never been shared.
+  const [chased] = await db
+    .select()
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, invoiceId));
+  expect(chased?.published).toBe(true);
+  expect(chased?.shareToken).toBeTruthy();
+
   // Run it again: the rule has already fired for this invoice.
   const second = await runReminders(businessMorning(), { mailer });
   const stillLogged = await db
@@ -209,6 +218,12 @@ test("a second rule fires on the next run, not all at once", async () => {
     },
   ]);
 
+  // Taken down since the first chase put its page up: stopped by somebody.
+  await db
+    .update(schema.invoices)
+    .set({ published: false })
+    .where(eq(schema.invoices.id, invoiceId));
+
   const run = await runReminders(businessMorning(), { mailer });
   expect(run.sent).toBe(1);
 
@@ -217,6 +232,13 @@ test("a second rule fires on the next run, not all at once", async () => {
     .from(schema.reminderLog)
     .where(eq(schema.reminderLog.invoiceId, invoiceId));
   expect(logged).toHaveLength(2);
+
+  // And a chase does not share again what the business withdrew.
+  const [withdrawn] = await db
+    .select({ published: schema.invoices.published })
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, invoiceId));
+  expect(withdrawn?.published).toBe(false);
 });
 
 test("a late fee is applied once, after the grace period", async () => {
