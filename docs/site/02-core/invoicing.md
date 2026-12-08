@@ -295,8 +295,10 @@ Tax collected under a rate with no jurisdiction can't be put on a return,
 because the jurisdiction is how a return is found. The screen lists it under
 the returns, by the rate's name and to the cent, and it is in none of the
 figures above it. Give the rate its jurisdiction on Invoice settings and
-everything it has collected moves onto the right return, past periods
-included: the money was always on that rate's own account.
+what it collected beside your other rates moves onto the right return, past
+periods included: that money was always on the rate's own account. On an
+invoice where it was the only tax, its tax went to the shared account instead,
+and stays in the screen's "no named tax" note.
 
 **Your numbers on the invoice.** Put your GST/HST number in **GST/HST number**
 on the **Your business** settings page. Registered for QST as well? Once your country is
