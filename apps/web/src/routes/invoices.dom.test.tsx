@@ -384,6 +384,29 @@ test("an invoice is sent from its row, after being asked; a void one is not", as
   expect(document.body.textContent).not.toContain("Send again");
   expect(document.body.textContent).not.toContain("Send it");
   gone.stop();
+
+  // A draft is dimmed, and says to issue it first: the route refuses it.
+  calls = [];
+  rows = [
+    invoice({ id: "a", number: "INV-0001", status: "draft", published: false }),
+  ];
+  const draft = await draw();
+  act(() =>
+    draft.node
+      .querySelector<HTMLButtonElement>('[aria-label="More for INV-0001"]')
+      ?.click(),
+  );
+  const dimmed = button(document.body, "Send it");
+  expect(dimmed?.disabled).toBe(true);
+  expect(
+    document.getElementById(dimmed?.getAttribute("aria-describedby") ?? "none")
+      ?.textContent,
+  ).toBe("Issue it first, then send it");
+  await act(async () => dimmed?.click());
+  await settle();
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  expect(calls.some((c) => c.method === "POST")).toBe(false);
+  draft.stop();
 });
 
 test("a paid invoice is credited, never voided", async () => {

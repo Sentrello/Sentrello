@@ -788,6 +788,10 @@ function InvoiceActions({
                   setAsking(true);
                 }}
                 disabled={send.isPending}
+                // The route refuses a draft: the email asks to be paid.
+                unavailable={
+                  isDraft ? "Issue it first, then send it" : undefined
+                }
               >
                 {invoice.published ? "Send again" : "Send it"}
               </MenuItem>
@@ -851,12 +855,6 @@ function InvoiceActions({
               </>
             ) : null}
             , with a link to view and pay it.
-            {isDraft ? (
-              <span className="mt-2 block" data-draft-note>
-                It is still a draft. Sending it does not issue it or put it in
-                your books.
-              </span>
-            ) : null}
           </>
         }
         refusal={

@@ -629,18 +629,24 @@ test("a shared invoice is sent again and prints; a void one is not sent", async 
   expect(print?.getAttribute("href")).toBe("/share/invoice/tok");
   stop();
 
-  // Not shared, so no page to print; a draft is said to be one.
+  // Not shared, so no page to print. And a draft is not sent: the route
+  // refuses it, so the button is dimmed and says what to do first.
   served = detail({
     contact: withAddress,
     invoice: { status: "draft", published: false, shareToken: null },
   });
   const draft = await draw();
   expect(draft.node.textContent).not.toContain("Print or save as PDF");
-  await act(async () => button(draft.node, "Send it")?.click());
-  await settle();
+  const dimmed = button(draft.node, "Send it");
+  expect(dimmed?.disabled).toBe(true);
   expect(
-    document.querySelector("dialog[open] [data-draft-note]")?.textContent,
-  ).toContain("still a draft");
+    document.getElementById(dimmed?.getAttribute("aria-describedby") ?? "none")
+      ?.textContent,
+  ).toBe("Issue it first, then send it");
+  await act(async () => dimmed?.click());
+  await settle();
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  expect(sends()).toEqual([]);
   draft.stop();
 
   // The route refuses a void invoice, so it is not offered.

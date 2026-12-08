@@ -100,8 +100,9 @@ Open an invoice and press **Send it**, or pick it from the row's menu in the
 list. It asks before it acts: the question names the invoice, its total and
 the email address it is about to go to, and can't be confirmed for a customer
 with no address on file. Sending needs an instance that can send email, and a
-void invoice or a credit note is not offered it. A draft can be sent, and the
-question says so: sending does not issue it or post it to your books.
+void invoice or a credit note is not offered it. A draft can't be sent: the
+button is dimmed and says to issue it first, because the email asks your
+customer to pay and a draft is not yet in your books.
 
 The email takes your customer to their page with you, where the invoice is
 listed with what is owed, and a **Pay** button once a card processor is

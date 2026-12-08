@@ -2888,6 +2888,19 @@ export default defineModule({
             409,
           );
         }
+        // Nor a draft. The email says "View and pay this invoice", and the
+        // customer's page it opens does not list a draft at all: they were
+        // asked to pay something that is in nobody's books and not on the
+        // page they were sent to.
+        if (invoice.status === "draft") {
+          return c.json(
+            {
+              error:
+                "Issue it first: a draft isn't in your books, and the email asks the customer to pay it.",
+            },
+            409,
+          );
+        }
         // Refused out loud rather than dropped: with no mail server the
         // adapter is a no-op, and "sent" would write a delivery that never
         // happened onto the customer's timeline.

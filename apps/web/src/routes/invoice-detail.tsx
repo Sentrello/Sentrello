@@ -561,14 +561,19 @@ export function InvoiceDetail() {
             ) : null}
             {/*
               Asked first: it emails a customer. Offered wherever the route
-              sends, which is anything not void; a credit note is not a bill,
-              and the email is one. "Send again" once its page is up, which
+              sends, which is anything issued and not void; a credit note is
+              not a bill, and the email is one. A draft is dimmed, and says
+              to issue it first. "Send again" once its page is up, which
               is what sending leaves behind.
             */}
             {!isVoid && !isCredit ? (
               <ConfirmButton
                 variant="secondary"
                 disabled={send.isPending}
+                // The route refuses a draft: the email asks to be paid.
+                unavailable={
+                  isDraft ? "Issue it first, then send it" : undefined
+                }
                 title={`Send ${invoice.number}?`}
                 confirmLabel={invoice.published ? "Send again" : "Send it"}
                 message={
@@ -585,12 +590,6 @@ export function InvoiceDetail() {
                       </>
                     ) : null}
                     , with a link to view and pay it.
-                    {isDraft ? (
-                      <span className="mt-2 block" data-draft-note>
-                        It is still a draft. Sending it does not issue it or put
-                        it in your books.
-                      </span>
-                    ) : null}
                   </>
                 }
                 // The route refuses these too; said before the press.

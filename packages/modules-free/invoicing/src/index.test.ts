@@ -1122,6 +1122,31 @@ test("a part-paid invoice asks for what is left, and a void one is not sent", as
     headers,
   });
   expect(voided.status).toBe(409);
+
+  /*
+   * Nor a draft. The email says "View and pay this invoice" and opens a page
+   * that does not list a draft: the customer was asked to pay for something
+   * in nobody's books. Nothing is mailed and its page stays down.
+   */
+  await db
+    .update(schema.invoices)
+    .set({ status: "draft", published: false })
+    .where(eq(schema.invoices.id, id));
+  const before = mailed.length;
+  const draft = await app.request(`http://localhost/api/invoices/${id}/send`, {
+    method: "POST",
+    headers,
+  });
+  expect(draft.status).toBe(409);
+  expect(((await draft.json()) as { error: string }).error).toContain(
+    "Issue it first",
+  );
+  expect(mailed.length).toBe(before);
+  const [unsent] = await db
+    .select({ published: schema.invoices.published })
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, id));
+  expect(unsent?.published).toBe(false);
 });
 
 test("an invoice with no customer, or a customer with no address, cannot be sent", async () => {
