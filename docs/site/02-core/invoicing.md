@@ -42,6 +42,19 @@ its lines, tax and customer intact.
 
 ![The quotes list, showing what is out for decision, until when, and what each is worth](https://raw.githubusercontent.com/Sentrello/Sentrello/main/docs/images/quotes.png)
 
+Press a quote's number on the list to read it: who it is for, with their
+company and its address, the dates, the lines, each tax and the total, as the
+customer's copy shows them. Nothing on that screen can be typed into. Beside
+the document is what you can do next: **Edit**, **Send it** while it is a
+draft, **Copy a link**, and **Turn into an invoice**. Once you have shared a
+quote, **Print or save as PDF** opens the customer's page, which prints.
+
+You can edit a quote until it becomes an invoice. After that the quote shows
+**Invoiced as** with the invoice's number, which opens the invoice, and Edit
+is no longer offered. A quote reads **Expired** from the day after its valid
+until date, in your business's time zone. A button your role does not allow
+is dimmed and says so.
+
 A quote can also be split into **installments**, a deposit and two stages, say.
 That produces several invoices scheduled across the work rather than one large
 one at the end.
@@ -286,9 +299,10 @@ well as adding the ones you never had.
 On the document, the federal tax prints first and the provincial one under it:
 GST, then QST. That holds for an invoice or quote saved before 2.0.6 as well,
 which used to list them by rate: the order is decided when the document is
-read, and nothing saved on it changes. Opening one of those in the editor
-shows each line's taxes the same way, GST in the first box, and saving it
-keeps the same taxes and the same total.
+read, and nothing saved on it changes. A quote opened to be read lists them
+the same way. Opening one of those in the editor shows each line's taxes the
+same way, GST in the first box, and saving it keeps the same taxes and the
+same total.
 
 **Filing.** Money → Tax → Canadian tax shows, for any period, one card per
 government you collect for: the CRA's return with its own line numbers, the QST

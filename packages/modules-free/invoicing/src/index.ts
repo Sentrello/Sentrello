@@ -2047,12 +2047,42 @@ export default defineModule({
             : Promise.resolve([]),
         ]);
 
+        // What it became, by number: a screen that shows a converted quote
+        // links to the invoice, and a link reading as an id is no link.
+        const [invoice] = quote.convertedInvoiceId
+          ? await db
+              .select({
+                id: schema.invoices.id,
+                number: schema.invoices.number,
+              })
+              .from(schema.invoices)
+              .where(
+                and(
+                  eq(schema.invoices.id, quote.convertedInvoiceId),
+                  eq(schema.invoices.organizationId, orgId),
+                ),
+              )
+              .limit(1)
+          : [];
+
         return c.json({
           quote,
           lines,
           // Federal tax first, as a quote saved today prints it.
           bands: await bandsAsPrinted(orgId, bands),
           contact: contact[0] ?? null,
+          // Company and address, as the customer's own copy prints them.
+          buyer: await buyerFor(orgId, quote.contactId),
+          invoice: invoice ?? null,
+          /*
+           * Lapsed, on the business's own day and by the list's own rule: a
+           * quote still on offer whose last day has gone. Answered here so the
+           * screen and the list cannot disagree, and the browser's clock is
+           * never asked what day it is.
+           */
+          expired:
+            SENDABLE_QUOTE.includes(quote.status) &&
+            !stillStanding(quote.validUntil, await timezoneFor(orgId)),
         });
       },
     );
