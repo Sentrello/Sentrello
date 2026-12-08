@@ -42,6 +42,22 @@ const {
 /** Minutes are how the module stores effort; hours are how people say it. */
 const hours = (minutes: number) => `${(minutes / 60).toFixed(1)}h`;
 
+/**
+ * Hours as somebody typed them, in minutes, or nothing when they cannot be
+ * read. Read as hundredths of an hour and rounded once: "1,5" read as a
+ * float was not a number, and was sent as no estimate at all.
+ */
+const typedMinutes = (typed: string): number | undefined => {
+  const got = money.read(typed, "quantity", 2);
+  return "value" in got ? Math.round((got.value * 60) / 100) : undefined;
+};
+
+/** A typed whole number, a count of days or minutes, or nothing. */
+const typedWhole = (typed: string): number | undefined => {
+  const got = money.read(typed, "quantity", 0);
+  return "value" in got ? got.value : undefined;
+};
+
 /** 1 low, 2 normal, 3 high, 4 urgent — the column's own order. */
 const PRIORITY_WORDS: [number, string][] = [
   [1, "Low"],
@@ -672,8 +688,12 @@ function ProjectCosts({ projectId }: { projectId: string }) {
   const [position, setPosition] = useState<BudgetPosition | null>(null);
 
   const add = useMutation({
-    mutationFn: () =>
-      api<{
+    mutationFn: () => {
+      // Thousandths, so half a day of scaffold is exact rather than 0.5.
+      // Read as that whole number, and refused rather than sent as none.
+      const units = money.read(form.units || "0", "quantity");
+      if ("reason" in units) throw new Error(units.reason);
+      return api<{
         budget: {
           plannedCents: number;
           actualCents: number;
@@ -685,10 +705,10 @@ function ProjectCosts({ projectId }: { projectId: string }) {
           projectId,
           costTypeId: form.costTypeId,
           spentOn: form.spentOn || ui.businessToday(),
-          // Thousandths, so half a day of scaffold is exact rather than 0.5.
-          unitsMilli: Math.round(Number(form.units || "0") * 1000),
+          unitsMilli: units.value,
         }),
-      }),
+      });
+    },
     onSuccess: (result) => {
       setForm({ ...form, units: "1" });
       setPosition(result.budget);
@@ -748,7 +768,7 @@ function ProjectCosts({ projectId }: { projectId: string }) {
           </Field>
           <Field label="How many">
             <Input
-              inputMode="decimal"
+              figure="quantity"
               value={form.units}
               onChange={(e) =>
                 setForm({ ...form, units: e.currentTarget.value })
@@ -767,7 +787,10 @@ function ProjectCosts({ projectId }: { projectId: string }) {
           <Button
             needs={{ projects: ["log-time"] }}
             onClick={() => add.mutate()}
-            disabled={!form.costTypeId}
+            disabled={
+              !form.costTypeId ||
+              money.problem(form.units, "quantity") !== undefined
+            }
           >
             Record it
           </Button>
@@ -2359,9 +2382,7 @@ function Dependencies({
         body: JSON.stringify({
           kind,
           toTaskId: t.id,
-          ...(kind === "precedes"
-            ? { lagDays: Math.trunc(Number(lag)) || 0 }
-            : {}),
+          ...(kind === "precedes" ? { lagDays: typedWhole(lag) ?? 0 } : {}),
         }),
       }),
     onSuccess: () => {
@@ -2466,7 +2487,8 @@ function Dependencies({
                 hint="Below zero lets this start before the other finishes."
               >
                 <Input
-                  inputMode="numeric"
+                  figure="quantity"
+                  figureDecimals={0}
                   value={lag}
                   onChange={(e) => setLag(e.currentTarget.value)}
                 />
@@ -2507,6 +2529,10 @@ function Dependencies({
                    */}
                   <Button
                     needs={{ projects: ["update"] }}
+                    disabled={
+                      kind === "precedes" &&
+                      money.problem(lag, "quantity", 0) !== undefined
+                    }
                     onClick={() => add.mutate(hit.id)}
                   >
                     Wait on this
@@ -2882,7 +2908,7 @@ function PlanScreen() {
               : Math.max(1, Number(draft.durationDays) || 1),
           parentId: draft.parentId || null,
           estimateMinutes: draft.estimateHours
-            ? Math.round(Number(draft.estimateHours) * 60)
+            ? (typedMinutes(draft.estimateHours) ?? null)
             : null,
         }),
       }),
@@ -2980,7 +3006,8 @@ function PlanScreen() {
               </Field>
               <Field label="Hours expected" hint="Optional; drives progress.">
                 <Input
-                  inputMode="decimal"
+                  figure="quantity"
+                  figureDecimals={2}
                   value={draft.estimateHours}
                   onChange={(e) =>
                     setDraft({ ...draft, estimateHours: e.currentTarget.value })
@@ -3012,7 +3039,14 @@ function PlanScreen() {
               Cancel
             </Button>
             <Button
-              disabled={!draft.subject.trim() || add.isPending}
+              disabled={
+                !draft.subject.trim() ||
+                add.isPending ||
+                // A milestone has no hours box, so nothing in it can stop one.
+                (draft.type !== "milestone" &&
+                  money.problem(draft.estimateHours, "quantity", 2) !==
+                    undefined)
+              }
               needs={{ projects: ["create"] }}
               onClick={() => add.mutate()}
             >
@@ -3597,6 +3631,17 @@ function TimeScreen() {
    * correction and refuses only where it must — an hour already on an invoice
    * is not editable, and says to credit the invoice instead.
    */
+  /**
+   * The row whose hours could not be read, and why.
+   *
+   * The hours box on a row saves when it is left and keeps its own text, so
+   * it cannot say this itself the way a box on a form does. "1,5" in it was
+   * not a number and was dropped without a word.
+   */
+  const [unread, setUnread] = useState<{ id: string; reason: string } | null>(
+    null,
+  );
+
   const amend = useMutation({
     mutationFn: (input: {
       id: string;
@@ -3622,8 +3667,11 @@ function TimeScreen() {
   });
 
   const log = useMutation({
-    mutationFn: () =>
-      api<{ budget?: BudgetPosition; unpriced?: boolean }>(
+    mutationFn: () => {
+      // Whole minutes, read strictly: "1e2" was a hundred of them.
+      const minutes = money.read(form.minutes, "quantity", 0);
+      if ("reason" in minutes) throw new Error(minutes.reason);
+      return api<{ budget?: BudgetPosition; unpriced?: boolean }>(
         "/api/projects/time",
         {
           method: "POST",
@@ -3632,11 +3680,12 @@ function TimeScreen() {
             ...(form.taskId ? { taskId: form.taskId } : {}),
             spentOn: form.spentOn || today,
             comment: form.comment,
-            minutes: Number(form.minutes),
+            minutes: minutes.value,
             ...(canBookForOthers && form.userId ? { userId: form.userId } : {}),
           }),
         },
-      ),
+      );
+    },
     onSuccess: (result) => {
       setForm({ ...form, minutes: "", comment: "" });
       setPosition(result.budget ?? null);
@@ -3766,7 +3815,8 @@ function TimeScreen() {
             </Field>
             <Field label="Minutes">
               <Input
-                inputMode="numeric"
+                figure="quantity"
+                figureDecimals={0}
                 value={form.minutes}
                 onChange={(e) =>
                   setForm({ ...form, minutes: e.currentTarget.value })
@@ -3783,6 +3833,10 @@ function TimeScreen() {
             </Field>
             <Button
               needs={{ projects: ["log-time"] }}
+              disabled={
+                !form.minutes.trim() ||
+                money.problem(form.minutes, "quantity", 0) !== undefined
+              }
               onClick={() => log.mutate()}
             >
               Log it
@@ -3896,16 +3950,20 @@ function TimeScreen() {
                 <td>
                   <Input
                     className="w-20 text-xs"
-                    inputMode="decimal"
+                    figure="quantity"
+                    figureDecimals={2}
                     aria-label={`Hours on ${formatDate(r.entry.spentOn)}`}
+                    aria-invalid={unread?.id === r.entry.id || undefined}
                     defaultValue={(r.entry.minutes / 60).toFixed(2)}
                     disabled={!may("projects", "log-time")}
                     title={may("projects", "log-time") ? undefined : REFUSED}
                     onBlur={(e) => {
-                      const asHours = Number(e.currentTarget.value);
-                      const minutes = Math.round(asHours * 60);
+                      const typed = e.currentTarget.value;
+                      const reason = money.problem(typed, "quantity", 2);
+                      setUnread(reason ? { id: r.entry.id, reason } : null);
+                      const minutes = typedMinutes(typed);
                       if (
-                        Number.isFinite(asHours) &&
+                        minutes !== undefined &&
                         minutes > 0 &&
                         minutes !== r.entry.minutes
                       ) {
@@ -3913,6 +3971,15 @@ function TimeScreen() {
                       }
                     }}
                   />
+                  {unread?.id === r.entry.id ? (
+                    <span
+                      role="alert"
+                      className="mt-1 block text-xs"
+                      style={{ color: "var(--text-danger)" }}
+                    >
+                      {unread.reason}
+                    </span>
+                  ) : null}
                 </td>
                 <td>
                   <Button
@@ -4047,12 +4114,28 @@ function BudgetFor({
    */
   const [correcting, setCorrecting] = useState<string | null>(null);
 
+  /**
+   * What a line's box holds, in what the server counts: minutes of somebody's
+   * time, thousandths of a cost. Nothing when it cannot be read.
+   */
+  const stored = (l: { kind: string; quantity: string }) => {
+    if (l.kind === "labour") return typedMinutes(l.quantity);
+    const units = money.read(l.quantity, "quantity");
+    return "value" in units ? units.value : undefined;
+  };
+  // Hours are kept to hundredths and a count to thousandths.
+  const unreadable = lines.some(
+    (l) =>
+      money.problem(l.quantity, "quantity", l.kind === "labour" ? 2 : 3) !==
+      undefined,
+  );
+
   const body = () =>
     JSON.stringify({
       name,
       pricedOn,
       lines: lines
-        .filter((l) => Number(l.quantity) > 0)
+        .filter((l) => (stored(l) ?? 0) > 0)
         .map((l) =>
           l.kind === "labour"
             ? {
@@ -4062,7 +4145,7 @@ function BudgetFor({
                 // sending the typed number straight through priced forty
                 // hours of work at twenty-six pounds.
                 kind: "labour",
-                quantity: Math.round(Number(l.quantity) * 60),
+                quantity: stored(l),
                 userId: l.userId,
               }
             : {
@@ -4072,7 +4155,7 @@ function BudgetFor({
                 // units at fifty dollars budgeted fifty cents and 2.5 was
                 // refused as not a whole number.
                 kind: "units",
-                quantity: Math.round(Number(l.quantity) * 1000),
+                quantity: stored(l),
                 costTypeId: l.costTypeId,
               },
         ),
@@ -4131,11 +4214,17 @@ function BudgetFor({
         ? b.lines.map((l) => ({
             kind: l.kind,
             // Stored in minutes or thousandths, typed in hours or units —
-            // the same conversion the save does, run the other way.
+            // the same conversion the save does, run the other way, and
+            // written so the save can read it back: hours to the hundredth,
+            // a count the way this business writes a number.
             quantity:
               l.kind === "labour"
-                ? String(l.quantity / 60)
-                : String(l.quantity / 1000),
+                ? money.shown(
+                    Math.round((l.quantity * 100) / 60),
+                    "quantity",
+                    2,
+                  )
+                : money.shown(l.quantity, "quantity"),
             userId: l.userId ?? "*",
             costTypeId: l.costTypeId ?? "",
           }))
@@ -4301,18 +4390,24 @@ function BudgetFor({
                 ))}
               </Select>
             )}
-            <Input
-              inputMode="decimal"
-              placeholder={line.kind === "labour" ? "hours" : "how many"}
-              title={
-                line.kind === "labour"
-                  ? "Hours. Priced from the rate card on the date above."
-                  : "How many, at this cost type's own rate."
-              }
-              aria-label={`Line ${i + 1} quantity`}
-              value={line.quantity}
-              onChange={(e) => setLine(i, { quantity: e.currentTarget.value })}
-            />
+            {/* In one cell, so the reason it prints stays under its own box. */}
+            <div>
+              <Input
+                figure="quantity"
+                figureDecimals={line.kind === "labour" ? 2 : 3}
+                placeholder={line.kind === "labour" ? "hours" : "how many"}
+                title={
+                  line.kind === "labour"
+                    ? "Hours. Priced from the rate card on the date above."
+                    : "How many, at this cost type's own rate."
+                }
+                aria-label={`Line ${i + 1} quantity`}
+                value={line.quantity}
+                onChange={(e) =>
+                  setLine(i, { quantity: e.currentTarget.value })
+                }
+              />
+            </div>
           </div>
         ))}
 
@@ -4355,7 +4450,8 @@ function BudgetFor({
             disabled={
               save.isPending ||
               replace.isPending ||
-              !lines.some((l) => Number(l.quantity) > 0)
+              unreadable ||
+              !lines.some((l) => (stored(l) ?? 0) > 0)
             }
             needs={{ projects: ["budget"] }}
             onClick={() =>
@@ -4855,7 +4951,7 @@ function RateCard() {
           </Field>
           <Field label="Cost / hour">
             <Input
-              inputMode="decimal"
+              figure="money"
               value={form.cost}
               onChange={(e) =>
                 setForm({ ...form, cost: e.currentTarget.value })
@@ -4864,7 +4960,7 @@ function RateCard() {
           </Field>
           <Field label="Charged / hour">
             <Input
-              inputMode="decimal"
+              figure="money"
               value={form.charge}
               onChange={(e) =>
                 setForm({ ...form, charge: e.currentTarget.value })
@@ -4873,6 +4969,7 @@ function RateCard() {
           </Field>
           <Button
             needs={{ projects: ["budget"] }}
+            disabled={money.anyProblem(form.cost, form.charge) !== undefined}
             onClick={() => save.mutate()}
           >
             Set the rate
@@ -5035,7 +5132,7 @@ function CostTypes() {
           </Field>
           <Field label="Cost">
             <Input
-              inputMode="decimal"
+              figure="money"
               value={form.cost}
               onChange={(e) =>
                 setForm({ ...form, cost: e.currentTarget.value })
@@ -5044,7 +5141,7 @@ function CostTypes() {
           </Field>
           <Field label="Charged">
             <Input
-              inputMode="decimal"
+              figure="money"
               value={form.charge}
               onChange={(e) =>
                 setForm({ ...form, charge: e.currentTarget.value })
@@ -5053,6 +5150,7 @@ function CostTypes() {
           </Field>
           <Button
             needs={{ projects: ["budget"] }}
+            disabled={money.anyProblem(form.cost, form.charge) !== undefined}
             onClick={() => save.mutate()}
           >
             Add it

@@ -137,7 +137,7 @@ test("the screens ask for what the routes already do", async () => {
     "save.mutate({ billable: e.currentTarget.checked })",
     '<option value="blocks">',
     '<option value="relates">',
-    "lagDays: Math.trunc(Number(lag))",
+    "lagDays: typedWhole(lag)",
     "...(form.taskId ? { taskId: form.taskId } : {})",
     "setPosition(result.budget ?? null)",
     "edit.mutate({ parentId: e.currentTarget.value || null })",

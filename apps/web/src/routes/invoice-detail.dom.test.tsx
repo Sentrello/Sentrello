@@ -488,6 +488,131 @@ test("a credit note the server refuses leaves the dialog open, with the reason",
 });
 
 /**
+ * What is typed is what is credited, or nothing is.
+ *
+ * "1,50" was read as one dollar, and a credit note for 100 cents went into
+ * the books. "1.999" was two dollars, "1,234.56" one, "1e2" a hundred and
+ * "5 dollars" five: the box read a float and kept whatever it understood.
+ */
+test("a credit amount that cannot be read exactly is refused in the dialog", async () => {
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Credit note")?.click());
+  await settle();
+  const dialog = () => document.querySelector("dialog[open]");
+  const box = dialog()?.querySelector("input");
+  if (!box) throw new Error("no question was asked");
+  const confirm = () => button(document.body, "Raise the credit note");
+
+  for (const [typed, why] of [
+    ["1.999", "An amount has at most two decimal places."],
+    ["1e2", "An amount is figures only"],
+    ["5 dollars", "An amount is figures only"],
+    ["1,2345", "could be read two ways"],
+  ] as const) {
+    type(box, typed);
+    await settle();
+    expect(dialog()?.textContent).toContain(why);
+    expect(dialog()?.textContent).not.toContain("credit note for");
+    expect(confirm()?.disabled).toBe(true);
+    await act(async () => confirm()?.click());
+  }
+  expect(calls.some((c) => c.url.endsWith("/credit"))).toBe(false);
+
+  // A grouped amount is the amount, and a decimal comma is a decimal.
+  type(box, "1,234.56");
+  await settle();
+  expect(dialog()?.textContent).toContain("more than the $324.00 left");
+  type(box, "1,50");
+  await settle();
+  expect(dialog()?.textContent).toContain("credit note for $1.50");
+  await act(async () => confirm()?.click());
+  await settle();
+  const sent = calls.filter((c) => c.url.endsWith("/credit"));
+  expect(sent.map((c) => JSON.parse(c.body ?? "{}"))).toEqual([
+    { amountCents: 150 },
+  ]);
+  stop();
+});
+
+/**
+ * After the server says no, the dialog is still the place to put it right.
+ *
+ * The refusal stayed above an amount that had since been changed, the hint
+ * went on offering to credit what was left before the refusal, and focus had
+ * gone to the page behind the modal.
+ */
+test("after a refusal the dialog rereads the invoice, keeps focus and drops the old reason", async () => {
+  refuse = "/api/invoices/inv-1/credit";
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Credit note")?.click());
+  await settle();
+  const dialog = () => document.querySelector("dialog[open]");
+  const box = dialog()?.querySelector("input");
+  if (!box) throw new Error("no question was asked");
+  expect(dialog()?.textContent).toContain("credit all $324.00");
+  type(box, "300");
+  // Somebody else credited part of it while this dialog was open.
+  served = detail({ creditedCents: 10_405 });
+  (document.activeElement as HTMLElement | null)?.blur();
+  await act(async () =>
+    button(document.body, "Raise the credit note")?.click(),
+  );
+  await settle();
+  expect(dialog()?.textContent).toContain("The books are closed for that day.");
+  expect(dialog()?.textContent).toContain("credit all $219.95");
+  expect(dialog()?.contains(document.activeElement)).toBe(true);
+  expect(document.activeElement).toBe(box);
+
+  type(box, "20");
+  await settle();
+  expect(dialog()?.textContent).not.toContain("The books are closed");
+  stop();
+});
+
+/** The payment box read the same way: "1,50" was a hundred and fifty. */
+test("a payment amount that cannot be read exactly is not recorded", async () => {
+  const { node, stop } = await draw();
+  const amount = node.querySelector<HTMLInputElement>(
+    '[aria-label="Amount received"]',
+  );
+  if (!amount) throw new Error("no payment form");
+  const posted = () =>
+    calls.filter((c) => c.url.endsWith("/payments") && c.method === "POST");
+  for (const typed of ["1e2", "5 dollars", "1.999", "0"]) {
+    type(amount, typed);
+    await settle();
+    expect(button(node, "Record it")?.disabled).toBe(true);
+    expect(node.querySelector('[role="alert"]')?.textContent).toBeTruthy();
+    await act(async () => button(node, "Record it")?.click());
+  }
+  expect(posted()).toEqual([]);
+
+  type(amount, "1,50");
+  await settle();
+  await act(async () => button(node, "Record it")?.click());
+  await settle();
+  expect(JSON.parse(posted()[0]?.body ?? "{}").amountCents).toBe(150);
+  stop();
+});
+
+/** A credited invoice can still be sent, and the question does not say "pay". */
+test("sending an invoice with nothing due offers a link to view, not to pay", async () => {
+  served = detail({
+    creditedCents: 32_400,
+    balanceDue: 0,
+    computedStatus: "credited",
+  });
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Send again")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]");
+  expect(dialog?.textContent).toContain("with a link to view it");
+  expect(dialog?.textContent).toContain("Nothing is due on it");
+  expect(dialog?.textContent).not.toContain("view and pay");
+  stop();
+});
+
+/**
  * Nothing left to credit, nothing offered.
  *
  * A fully credited invoice went on offering Credit note, and the dialog it

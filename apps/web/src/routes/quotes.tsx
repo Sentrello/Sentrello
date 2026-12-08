@@ -10,6 +10,7 @@ import {
   useColumns,
   useListState,
 } from "../lib/list-ui";
+import { problem, read, shown } from "../lib/money";
 import { useNavigation } from "../lib/navigation";
 import { SavedViews } from "../lib/saved-views";
 import {
@@ -376,10 +377,16 @@ function InstalmentPlanner({
     { key: crypto.randomUUID(), percent: "50", days: "30", label: "" },
   ]);
 
-  const bpOf = (percent: string) =>
-    Math.round((Number.parseFloat(percent || "0") || 0) * 100);
+  // Hundredths of a percent, or zero for a share that cannot be read: and
+  // then nothing is split, since "abc" beside 100 came to 100%.
+  const bpOf = (percent: string) => {
+    const got = read(percent, "percent", 2);
+    return "value" in got ? got.value : 0;
+  };
   const totalBp = parts.reduce((sum, part) => sum + bpOf(part.percent), 0);
-  const balanced = totalBp === 10_000;
+  const balanced =
+    totalBp === 10_000 &&
+    !parts.some((part) => problem(part.percent, "percent", 2));
 
   const set = (index: number, patch: Partial<(typeof parts)[number]>) =>
     setParts((current) =>
@@ -476,7 +483,8 @@ function InstalmentPlanner({
             <Field label={i === 0 ? "Share" : ""}>
               <Input
                 value={part.percent}
-                inputMode="decimal"
+                figure="percent"
+                figureDecimals={2}
                 aria-label={`Installment ${i + 1} percentage`}
                 onChange={(e) => set(i, { percent: e.target.value })}
               />
@@ -489,12 +497,16 @@ function InstalmentPlanner({
                 inputMode="decimal"
                 aria-label={`Installment ${i + 1} amount`}
                 onChange={(e) => {
-                  const cents = Math.round(
-                    (Number.parseFloat(e.target.value || "0") || 0) * 100,
-                  );
-                  if (quote.totalCents > 0) {
+                  // A sum for the share beside it, which is what is sent.
+                  // An amount that cannot be read leaves the share alone.
+                  const got = read(e.target.value);
+                  if ("value" in got && quote.totalCents > 0) {
                     set(i, {
-                      percent: ((cents / quote.totalCents) * 100).toFixed(2),
+                      percent: shown(
+                        Math.round((got.value * 10_000) / quote.totalCents),
+                        "percent",
+                        2,
+                      ),
                     });
                   }
                 }}

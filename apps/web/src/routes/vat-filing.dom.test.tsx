@@ -11,6 +11,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { NavigationProvider } from "../lib/navigation";
 import { type } from "../lib/typing";
+import { setFormats } from "../lib/ui";
 import { VatFiling } from "./vat-filing";
 
 // After a beat: on a slow machine, work React scheduled before the last
@@ -49,7 +50,8 @@ const scheme = {
 
 let currency = "GBP";
 const figures = {
-  boxes: { vatDueSales: 2469.13, totalValueSalesExVAT: 12345.67 },
+  // As the books hold them, in pence; below, in the units HMRC takes.
+  boxes: { vatDueSales: 246_913, totalValueSalesExVAT: 1_234_567 },
   asSubmitted: { vatDueSales: 2469.13, totalValueSalesExVAT: 12345 },
   notCovered: ["Imports under postponed accounting are not included."],
 };
@@ -182,8 +184,10 @@ test("books kept in euros show the return in euros, on both tables", async () =>
   currency = "EUR";
   status = { available: false };
   const byHand = await draw();
-  expect(byHand.node.textContent).toContain("€12,345.00");
-  expect(byHand.node.textContent).not.toContain("£12,345.00");
+  // Exact: whole pounds rounded down is HMRC's rule for pounds, and these
+  // are euros still to be converted.
+  expect(byHand.node.textContent).toContain("€12,345.67");
+  expect(byHand.node.textContent).not.toContain("12,345.00");
   // And nothing says "whole pounds" of figures that are not pounds.
   expect(byHand.node.textContent).not.toContain("are whole pounds");
   expect(byHand.node.textContent).toContain("These figures are in EUR");
@@ -209,6 +213,8 @@ test("books kept in euros show the return in euros, on both tables", async () =>
   await press(filing.node, "Prepare it");
   expect(filing.node.textContent).toContain("€2,469.13");
   expect(filing.node.textContent).not.toContain("£2,469.13");
+  expect(filing.node.textContent).toContain("€12,345.67");
+  expect(filing.node.textContent).not.toContain("12,345.00");
 
   // Euros cannot go to HMRC as pounds: the button is off, with the reason,
   // and stays off once the declaration is ticked.
@@ -225,6 +231,43 @@ test("books kept in euros show the return in euros, on both tables", async () =>
   expect(file?.title).toContain("your books are kept in EUR");
   expect(calls.some((c) => c.url === "/api/accounting/mtd/submit")).toBe(false);
   filing.stop();
+});
+
+/**
+ * The return is there before the connection is.
+ *
+ * With HMRC's application credentials set and nobody signed in yet, the
+ * screen was the scheme and "Your HMRC connection": no boxes anywhere.
+ */
+test("not connected yet, the return is still there to copy by hand", async () => {
+  status = { available: true, connected: false, sandbox: false };
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("Sign in at HMRC");
+  expect(text).toContain("Until this instance is connected to HMRC");
+  expect(text).toContain("VAT due on sales");
+  expect(text).toContain("£2,469.13");
+  expect(text).toContain("£12,345.00");
+  stop();
+});
+
+/** Books in euros are never filed from here, so theirs is always to copy. */
+test("books not in pounds keep the copy-by-hand return once connected", async () => {
+  currency = "EUR";
+  setFormats({ businessCurrency: "EUR" });
+  status = { available: true, connected: true, sandbox: false, vrn: "1" };
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  setFormats({ businessCurrency: "" });
+  expect(text).toContain("Your books are kept in EUR");
+  expect(text).toContain("€12,345.67");
+  stop();
+
+  // In pounds and connected, the return comes from what HMRC says is due.
+  currency = "GBP";
+  const sterling = await draw();
+  expect(sterling.node.textContent).not.toContain("Your VAT return");
+  sterling.stop();
 });
 
 test("connecting sends the code and the VAT number, trimmed", async () => {

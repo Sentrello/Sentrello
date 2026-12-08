@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api";
 import { hmrcClientContext } from "../lib/hmrc-client";
+import { read, shown } from "../lib/money";
 import {
   Button,
+  booksCurrency,
   businessToday,
   Card,
   Empty,
@@ -92,8 +94,12 @@ function SchemeCard({
   const [scheme, setScheme] = useState<VatScheme["scheme"]>(current.scheme);
   const [basis, setBasis] = useState<VatScheme["basis"]>(current.basis);
   const [percent, setPercent] = useState(
-    current.flatRatePpm === null ? "" : String(current.flatRatePpm / 10_000),
+    current.flatRatePpm === null ? "" : shown(current.flatRatePpm, "percent"),
   );
+  // Entered as a percentage, carried in millionths. Null while it is empty
+  // or cannot be read, and then Save is shut: "14,5" was fourteen percent.
+  const typedRate = read(percent, "percent");
+  const flatRatePpm = "value" in typedRate ? typedRate.value : null;
 
   const save = useMutation({
     mutationFn: () =>
@@ -103,10 +109,7 @@ function SchemeCard({
           scheme,
           basis,
           // Entered as a percentage, carried in millionths: 14.5% is 145000.
-          flatRatePpm:
-            scheme === "flat-rate"
-              ? Math.round(Number.parseFloat(percent) * 10_000)
-              : null,
+          flatRatePpm: scheme === "flat-rate" ? flatRatePpm : null,
         }),
       }),
     onSuccess: onSaved,
@@ -151,6 +154,7 @@ function SchemeCard({
           >
             <Input
               value={percent}
+              figure="percent"
               placeholder="14.5"
               onChange={(e) => setPercent(e.currentTarget.value)}
             />
@@ -160,9 +164,7 @@ function SchemeCard({
           needs={{ bookkeeping: ["update"] }}
           onClick={() => save.mutate()}
           disabled={
-            save.isPending ||
-            (scheme === "flat-rate" &&
-              !Number.isFinite(Number.parseFloat(percent)))
+            save.isPending || (scheme === "flat-rate" && flatRatePpm === null)
           }
         >
           Save
@@ -229,13 +231,34 @@ const inPounds = (currency: string | undefined) =>
 function NotInPounds({ currency }: { currency: string }) {
   return (
     <p className="text-xs" style={muted}>
-      These figures are in {currency}, the currency your books are kept in, and
-      nothing here converts them. HMRC takes a return in pounds, with boxes 6 to
-      9 as whole pounds rounded down. Convert each box to pounds before you
-      enter it in HMRC's online service.
+      These figures are in {currency}, the currency your books are kept in, to
+      the cent, and nothing here converts them. HMRC takes a return in pounds,
+      with boxes 6 to 9 as whole pounds rounded down. Convert each box to pounds
+      before you enter it in HMRC's online service, and round those four then.
     </p>
   );
 }
+
+type Figures = {
+  /** The nine boxes as the books hold them, in the smallest unit. */
+  boxes?: Record<string, number>;
+  /** The same in the units HMRC takes: boxes 6 to 9 whole, rounded down. */
+  asSubmitted: Record<string, number>;
+  currency?: string;
+};
+
+/**
+ * What a box shows, in the smallest unit of the books' currency.
+ *
+ * In pounds it is what HMRC receives, so boxes 6 to 9 are rounded down. That
+ * rule is about pounds. Books kept in euros had €12,345.67 of sales shown as
+ * €12,345.00, and a figure rounded before it is converted is converted wrong:
+ * those show what the books hold, and are rounded once they are pounds.
+ */
+const boxCents = (figures: Figures | undefined, key: string): number =>
+  inPounds(figures?.currency) || !figures?.boxes
+    ? Math.round((figures?.asSubmitted[key] ?? 0) * 100)
+    : Math.round(figures.boxes[key] ?? 0);
 
 /**
  * The return itself, for an instance that cannot file it.
@@ -248,80 +271,92 @@ function NotInPounds({ currency }: { currency: string }) {
  * says, and can copy them into HMRC's own service.
  */
 function ReturnWithoutFiling() {
+  return (
+    <Page>
+      <ReturnByHand
+        why={
+          "This instance is not registered with HMRC, so it cannot file the return for you: copy these figures into HMRC's online service, or ask whoever runs this server to register it."
+        }
+      />
+    </Page>
+  );
+}
+
+/**
+ * The nine boxes for a period somebody chooses, to copy by hand.
+ *
+ * Also shown on an instance that could file and is not connected yet. That
+ * state had the scheme and a "Sign in at HMRC" button and no figures at all:
+ * the return was behind a connection that books kept in euros have no use
+ * for, and that anybody else may not have made yet.
+ */
+function ReturnByHand({ why }: { why: string }) {
   const [period, setPeriod] = useState(lastQuarter);
   const figures = useQuery({
     queryKey: ["vat-return", period.from, period.to],
     enabled: Boolean(period.from && period.to),
     queryFn: () =>
-      api<{
-        asSubmitted: Record<string, number>;
-        /** The books' currency, which the boxes are in. */
-        currency?: string;
-        notCovered: string[];
-      }>(`/api/accounting/vat-return?from=${period.from}&to=${period.to}`),
+      api<Figures & { notCovered: string[] }>(
+        `/api/accounting/vat-return?from=${period.from}&to=${period.to}`,
+      ),
   });
   return (
-    <Page>
-      <Card>
-        <SectionHeading>Your VAT return</SectionHeading>
-        <p className="text-sm" style={muted}>
-          Worked out from your books for the period you choose. This instance is
-          not registered with HMRC, so it cannot file the return for you: copy
-          these figures into HMRC's online service, or ask whoever runs this
-          server to register it.
-        </p>
-        <Toolbar>
-          <Field label="From">
-            <Input
-              type="date"
-              value={period.from}
-              onChange={(e) => setPeriod({ ...period, from: e.target.value })}
-            />
-          </Field>
-          <Field label="To">
-            <Input
-              type="date"
-              value={period.to}
-              onChange={(e) => setPeriod({ ...period, to: e.target.value })}
-            />
-          </Field>
-        </Toolbar>
-        {figures.isLoading ? <Loading /> : null}
-        {figures.error ? <ErrorNote error={figures.error} /> : null}
-        {figures.data ? (
-          <>
-            <Table
-              headers={["Box", "What it is", { label: "Amount", money: true }]}
-            >
-              {VAT_BOXES.map(([box, label, key]) => (
-                <Row key={box}>
-                  <td style={muted}>{box}</td>
-                  <td>{label}</td>
-                  <td className="money">
-                    {formatMoney(
-                      Math.round((figures.data?.asSubmitted[key] ?? 0) * 100),
-                      figures.data?.currency,
-                    )}
-                  </td>
-                </Row>
-              ))}
-            </Table>
-            {inPounds(figures.data.currency) ? (
-              <p className="text-xs" style={muted}>
-                Boxes 6 to 9 are whole pounds, rounded down, as HMRC takes them.
-              </p>
-            ) : (
-              <NotInPounds currency={figures.data.currency ?? ""} />
-            )}
-            {figures.data.notCovered.map((note) => (
-              <p key={note} className="text-xs" style={muted}>
-                {note}
-              </p>
+    <Card>
+      <SectionHeading>Your VAT return</SectionHeading>
+      <p className="text-sm" style={muted}>
+        Worked out from your books for the period you choose. {why}
+      </p>
+      <Toolbar>
+        <Field label="From">
+          <Input
+            type="date"
+            value={period.from}
+            onChange={(e) => setPeriod({ ...period, from: e.target.value })}
+          />
+        </Field>
+        <Field label="To">
+          <Input
+            type="date"
+            value={period.to}
+            onChange={(e) => setPeriod({ ...period, to: e.target.value })}
+          />
+        </Field>
+      </Toolbar>
+      {figures.isLoading ? <Loading /> : null}
+      {figures.error ? <ErrorNote error={figures.error} /> : null}
+      {figures.data ? (
+        <>
+          <Table
+            headers={["Box", "What it is", { label: "Amount", money: true }]}
+          >
+            {VAT_BOXES.map(([box, label, key]) => (
+              <Row key={box}>
+                <td style={muted}>{box}</td>
+                <td>{label}</td>
+                <td className="money">
+                  {formatMoney(
+                    boxCents(figures.data, key),
+                    figures.data?.currency,
+                  )}
+                </td>
+              </Row>
             ))}
-          </>
-        ) : null}
-      </Card>
-    </Page>
+          </Table>
+          {inPounds(figures.data.currency) ? (
+            <p className="text-xs" style={muted}>
+              Boxes 6 to 9 are whole pounds, rounded down, as HMRC takes them.
+            </p>
+          ) : (
+            <NotInPounds currency={figures.data.currency ?? ""} />
+          )}
+          {figures.data.notCovered.map((note) => (
+            <p key={note} className="text-xs" style={muted}>
+              {note}
+            </p>
+          ))}
+        </>
+      ) : null}
+    </Card>
   );
 }
 
@@ -554,6 +589,22 @@ export function VatFiling() {
         {disconnect.error ? <ErrorNote error={disconnect.error} /> : null}
       </Card>
 
+      {/*
+        The return, before any connection and wherever one is no use. Not
+        connected, this screen was a scheme and a sign-in button. And books
+        kept in anything but pounds are never filed from here, so theirs is
+        always the one to copy.
+      */}
+      {!status.data.connected || !inPounds(booksCurrency() || undefined) ? (
+        <ReturnByHand
+          why={
+            inPounds(booksCurrency() || undefined)
+              ? "Until this instance is connected to HMRC, copy these figures into HMRC's online service."
+              : `Your books are kept in ${booksCurrency()} and HMRC takes a return in pounds, so this one is not filed from here: convert these figures and enter them in HMRC's online service.`
+          }
+        />
+      ) : null}
+
       {obligations.data ? (
         <Card>
           <SectionHeading>What HMRC says is due</SectionHeading>
@@ -620,9 +671,10 @@ export function VatFiling() {
                         one before it.
                       */}
                       {formatMoney(
-                        Math.round(
-                          (preview.data?.asSubmitted[String(key)] ?? 0) * 100,
-                        ),
+                        // Exact where the books are not in pounds: that
+                        // return is not sent, and HMRC's rounding is for
+                        // pounds.
+                        boxCents(preview.data, String(key)),
                         // The currency the report names, which is the
                         // books': the boxes are ledger figures and nothing
                         // converts them, so "GBP" here printed £ on the euros

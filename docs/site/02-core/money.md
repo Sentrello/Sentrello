@@ -29,6 +29,29 @@ integers the whole way through. Tax is applied **per line** rather than to the
 invoice total, because a bill with two lines at different rates has two answers
 and only one of them is right.
 
+## What you type is what is read
+
+A box that takes an amount, a percentage, a quantity or an exchange rate reads
+exactly what you typed, or does not save. That holds on an invoice line, a
+journal entry, an expense, a refund, a price in the shop and the cash counted
+at a till alike.
+
+- Figures, one decimal separator, and no more decimals than the box keeps: two
+  for money, three for a quantity, up to four for a percentage.
+- A comma or a point is read the way your country writes numbers. `1.500` is
+  fifteen hundred on German books and one and a half on American ones.
+- The other mark is taken as a decimal only where it can be nothing else.
+  `1,50` on American books is one and a half, because no thousands group is
+  two figures long. `1,500` is fifteen hundred.
+- A thousands separator has to group in threes. `1,234.56` is read; `12,34.5`
+  is not.
+- A percentage may end in a percent sign. `12,5 %` is twelve and a half.
+
+Anything else is refused: a letter, a currency sign, `1e2`, a third decimal on
+an amount. The reason appears under the box, with an example written the way
+your country writes it, and the button stays shut until the box reads. Nothing
+is rounded, trimmed or guessed on the way in.
+
 ## Bookkeeping is double-entry
 
 Every financial event posts a **balanced journal entry**, or it throws. No path

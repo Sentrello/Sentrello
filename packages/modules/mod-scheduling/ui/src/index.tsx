@@ -1177,9 +1177,7 @@ function ServiceEditor({
         </Field>
         <Field label="Price">
           <Input
-            type="number"
-            step="0.01"
-            min="0"
+            figure="money"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
           />
@@ -1457,7 +1455,7 @@ function ServiceEditor({
         <Button
           needs={{ scheduling: ["update"] }}
           onClick={() => save.mutate()}
-          disabled={save.isPending}
+          disabled={save.isPending || money.problem(price) !== undefined}
         >
           Save
         </Button>
@@ -1567,9 +1565,7 @@ function Services() {
             </Field>
             <Field label="Price">
               <Input
-                type="number"
-                step="0.01"
-                min="0"
+                figure="money"
                 placeholder="0.00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
@@ -1589,7 +1585,11 @@ function Services() {
               <Button
                 needs={{ scheduling: ["create"] }}
                 onClick={() => add.mutate()}
-                disabled={add.isPending || !name.trim()}
+                disabled={
+                  add.isPending ||
+                  !name.trim() ||
+                  money.problem(price) !== undefined
+                }
               >
                 Add
               </Button>
@@ -1601,10 +1601,10 @@ function Services() {
             <input
               type="checkbox"
               checked={charges}
-              disabled={!(Number(price) > 0)}
+              disabled={!(money.toCents(price) > 0)}
               // Dimmed until there is a price, which it never said.
               title={
-                Number(price) > 0
+                money.toCents(price) > 0
                   ? undefined
                   : "Give it a price first: there is nothing to invoice."
               }

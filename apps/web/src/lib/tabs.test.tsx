@@ -69,8 +69,8 @@ test("a tab can carry a count beside its label", () => {
  * plain to look at, and nothing at all to anybody not looking. `aria-current`
  * rather than `role="tab"` and `aria-selected`, because that role promises a
  * keyboard model — arrows, Home, End — this does not implement, and a role
- * that lies is worse than no role. The same reasoning took `role="menu"` off
- * the row menu the same afternoon.
+ * that lies is worse than no role. The row menu went without `role="menu"`
+ * on the same reasoning, until it was given the keys.
  */
 test("the selected tab says so, and the others do not", () => {
   const html = renderToStaticMarkup(

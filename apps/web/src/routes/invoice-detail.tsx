@@ -1,9 +1,8 @@
 import { lineAmountCents } from "@sentrello/db/money";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { announce } from "../lib/announce";
 import { api, hasModule } from "../lib/api";
-import { toCents } from "../lib/money";
 import { RelatedLink, useNavigation, useRecordTitle } from "../lib/navigation";
 import { type TagChip, TagChips } from "../lib/tags";
 import {
@@ -23,6 +22,7 @@ import {
   SectionHeading,
   Select,
   Table,
+  typedMoney,
 } from "../lib/ui";
 
 /**
@@ -141,7 +141,10 @@ export function InvoiceDetail() {
   // ui-drift-ignore: awaited by its confirmation, which shows the refusal
   const credit = useMutation({
     mutationFn: (leftCents: number) => {
-      const cents = creditAmount.trim() ? toCents(creditAmount) : leftCents;
+      const read = creditAmount.trim()
+        ? typedMoney(creditAmount)
+        : { cents: leftCents };
+      const cents = "cents" in read ? read.cents : 0;
       if (!(cents > 0) || cents > leftCents) {
         const said =
           leftCents > 0
@@ -158,6 +161,9 @@ export function InvoiceDetail() {
       setCreditAmount("");
       refresh();
     },
+    // A refusal usually means the invoice moved under the dialog: somebody
+    // else credited it. Read it again, so "credit all" names what is left.
+    onError: refresh,
   });
 
   /*
@@ -295,14 +301,21 @@ export function InvoiceDetail() {
    * holds: more than nothing, and no more than is left.
    */
   const creditTyped = creditAmount.trim();
-  const creditCents = creditTyped ? toCents(creditTyped) : creditLeftCents;
+  const creditRead = creditTyped
+    ? typedMoney(creditTyped)
+    : { cents: creditLeftCents };
+  const creditCents = "cents" in creditRead ? creditRead.cents : 0;
   const creditRefusal = !creditTyped
     ? undefined
-    : !(creditCents > 0)
-      ? "A credit note is for an amount above zero."
-      : creditCents > creditLeftCents
-        ? `That is more than the ${formatMoney(creditLeftCents)} left to credit on ${invoice.number}.`
-        : undefined;
+    : "reason" in creditRead
+      ? // "1,50" was read as one dollar and raised as one. Nothing is
+        // guessed now: what cannot be read is said, and the button waits.
+        creditRead.reason
+      : !(creditCents > 0)
+        ? "A credit note is for an amount above zero."
+        : creditCents > creditLeftCents
+          ? `That is more than the ${formatMoney(creditLeftCents)} left to credit on ${invoice.number}.`
+          : undefined;
   const isDraft = invoice.status === "draft";
   const isVoid = invoice.status === "void";
   const isCredit = invoice.kind === "credit_note";
@@ -418,7 +431,7 @@ export function InvoiceDetail() {
           </div>
         </Card>
 
-        <Card className="table-inset p-0">
+        <Card className="table-inset document-lines p-0">
           <Table
             headers={[
               "Description",
@@ -429,7 +442,20 @@ export function InvoiceDetail() {
           >
             {lines.map((line) => (
               <Row key={line.id}>
-                <td className="py-2">{line.description}</td>
+                <td className="py-2">
+                  {line.description}
+                  {/*
+                    The quantity and price again, for a phone: the stylesheet
+                    shows this and hides those two columns under 30rem, so
+                    only one of the two is ever on the screen or read out.
+                  */}
+                  <span className="line-sum text-xs" style={muted}>
+                    {quantity(line.quantityMilli)}
+                    {line.unit && line.unit !== "piece" ? ` ${line.unit}` : ""}
+                    {" × "}
+                    {formatMoney(line.unitPriceCents)}
+                  </span>
+                </td>
                 <td className="money">
                   {quantity(line.quantityMilli)}
                   {line.unit && line.unit !== "piece" ? (
@@ -589,7 +615,10 @@ export function InvoiceDetail() {
                         at <strong>{contact.email}</strong>
                       </>
                     ) : null}
-                    , with a link to view and pay it.
+                    {/* The email asks for nothing when nothing is due. */}
+                    {data.balanceDue > 0
+                      ? ", with a link to view and pay it."
+                      : ", with a link to view it. Nothing is due on it, and the email says so."}
                   </>
                 }
                 // The route refuses these too; said before the press.
@@ -679,6 +708,7 @@ export function InvoiceDetail() {
                     : `${invoice.number} is credited in full, so there is nothing left to credit.`
                 }
                 refusal={creditRefusal}
+                about={creditAmount}
                 title={`Credit ${invoice.number}?`}
                 confirmLabel="Raise the credit note"
                 message={
@@ -941,6 +971,20 @@ function Payments({
   const canTakeDiscount =
     Boolean(earlyPayment.deadline) && earlyPayment.open && !alreadyTaken;
 
+  /*
+   * Read strictly. This box took the commas out and then read a float, so
+   * "1,50" was recorded as a payment of a hundred and fifty, and "1e2" as a
+   * hundred. What cannot be read is said under the box and nothing is sent.
+   */
+  const amountSaysId = useId();
+  const read = typedMoney(amount);
+  const unreadable =
+    amount.trim() && "reason" in read
+      ? read.reason
+      : amount.trim() && "cents" in read && !(read.cents > 0)
+        ? "A payment is an amount above zero."
+        : undefined;
+
   const record = useMutation({
     mutationFn: () =>
       api<{ creditGrantedCents: number }>(
@@ -948,9 +992,7 @@ function Payments({
         {
           method: "POST",
           body: JSON.stringify({
-            amountCents: Math.round(
-              Number.parseFloat(amount.replace(/,/g, "") || "0") * 100,
-            ),
+            amountCents: "cents" in read ? read.cents : 0,
             method,
             // Blank means today, which is the common case; a cheque that
             // cleared on Friday and is entered on Monday belongs to Friday.
@@ -1054,8 +1096,20 @@ function Payments({
                 inputMode="decimal"
                 placeholder={(balanceDue / 100).toFixed(2)}
                 aria-label="Amount received"
+                aria-invalid={unreadable ? true : undefined}
+                aria-describedby={unreadable ? amountSaysId : undefined}
                 onChange={(e) => setAmount(e.target.value)}
               />
+              {unreadable ? (
+                <span
+                  id={amountSaysId}
+                  role="alert"
+                  className="mt-1 block text-xs"
+                  style={{ color: "var(--text-danger)" }}
+                >
+                  {unreadable}
+                </span>
+              ) : null}
             </Field>
             <Field label="How">
               {/* Recorded because a business reconciling a bank statement
@@ -1127,7 +1181,7 @@ function Payments({
             <Button
               needs={{ invoicing: ["update"] }}
               onClick={() => record.mutate()}
-              disabled={record.isPending || !amount.trim()}
+              disabled={record.isPending || !amount.trim() || !!unreadable}
             >
               {record.isPending ? "Recording…" : "Record it"}
             </Button>

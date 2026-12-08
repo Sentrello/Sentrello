@@ -808,3 +808,18 @@ test("tax under a rate with no jurisdiction is listed, then moves to its line", 
   expect(line(placed, "US-TX-AUSTIN")?.ledgerTaxCents).toBe(160);
   expect(line(placed, "US-TX")?.taxCents).toBe(500);
 });
+
+test("a credit that is not a whole number of cents is refused, not rounded", async () => {
+  // The screen sends integer cents; this is the route holding the same line
+  // for anything else that calls it.
+  const invoice = await invoiceOf([
+    { description: "Signage", quantity: 1, unitPrice: 5000, taxRatePpm: 0 },
+  ]);
+  for (const amountCents of [150.5, "150", 0, -1]) {
+    const refused = await app.request(
+      `http://localhost/api/invoices/${invoice.id}/credit`,
+      { method: "POST", headers, body: JSON.stringify({ amountCents }) },
+    );
+    expect(refused.status).toBe(400);
+  }
+});

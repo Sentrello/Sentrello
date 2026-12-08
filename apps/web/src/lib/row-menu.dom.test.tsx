@@ -92,25 +92,97 @@ test("the panel is portalled to the body, not left inside the scrolling table", 
 });
 
 /**
- * Not a menu, and no longer claiming to be one.
+ * A menu, with the keys a menu has.
  *
- * `role="menu"` was on the panel and `aria-haspopup="menu"` on the trigger for
- * months. Axe calls the result **critical**: a `menu` may only contain
- * `menuitem`, and every item here is a `<button>`. The screen walk never saw
- * it because it never opens a menu — 234 screens green over a critical
- * violation on the most-used control in the product.
- *
- * Relabelling the buttons `menuitem` would satisfy the rule and leave a
- * screen-reader user worse off: the role promises arrows, Home, End and
- * typeahead that this does not implement, and takes the items out of the tab
- * sequence to pay for it. `MenuItem` is used outside a menu on half a dozen
- * screens too, where a `menuitem` with no menu around it is a critical
- * violation of its own.
+ * `role="menu"` was on the panel for months with plain buttons inside, which
+ * axe calls **critical**: a `menu` may only contain `menuitem`. It was then
+ * taken off, rightly, because the role promises arrows, Home and End and none
+ * were there. That left a screen reader with an unnamed run of buttons and no
+ * word that anything had opened. Now every control in the panel is a
+ * `menuitem`, whoever drew it, and the keys work.
  */
-test("the panel does not claim a keyboard model it has not got", () => {
-  openMenu();
+test("the panel is a menu, and everything in it is a menu item", () => {
+  const { trigger } = openMenu();
   const panel = document.querySelector(".menu-panel");
-  expect(panel?.getAttribute("role")).toBeNull();
+  expect(panel?.getAttribute("role")).toBe("menu");
+  expect(panel?.getAttribute("aria-label")).toBe("More for Contact us");
+  expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+  const controls = [...(panel?.querySelectorAll("button, a") ?? [])];
+  expect(controls.length).toBeGreaterThan(0);
+  // The fixture's item is a plain button, as a module's may be.
+  for (const control of controls) {
+    expect(control.getAttribute("role")).toBe("menuitem");
+  }
+});
+
+test("arrows, Home, End and a letter move through the items, and wrap", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  mounted.push(root);
+  act(() => {
+    root.render(
+      <RowMenu label="INV-0042">
+        {() => (
+          <>
+            <MenuItem>Send it</MenuItem>
+            <MenuItem unavailable="Nothing is owed on it">Void</MenuItem>
+            <MenuItem>Copy</MenuItem>
+            <MenuItem>Delete</MenuItem>
+          </>
+        )}
+      </RowMenu>,
+    );
+  });
+  act(() =>
+    document
+      .querySelector<HTMLButtonElement>('[aria-label="More for INV-0042"]')
+      ?.click(),
+  );
+  const at = () => document.activeElement?.textContent;
+  const press = (key: string) => {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      document.dispatchEvent(event);
+    });
+    return event.defaultPrevented;
+  };
+  expect(at()).toBe("Send it");
+  // Past the dimmed one, and the page does not scroll under the key.
+  expect(press("ArrowDown")).toBe(true);
+  expect(at()).toBe("Copy");
+  press("ArrowDown");
+  expect(at()).toBe("Delete");
+  press("ArrowDown");
+  expect(at()).toBe("Send it");
+  press("ArrowUp");
+  expect(at()).toBe("Delete");
+  press("Home");
+  expect(at()).toBe("Send it");
+  press("End");
+  expect(at()).toBe("Delete");
+  press("c");
+  expect(at()).toBe("Copy");
+  // A key that is nothing here is left to the browser.
+  expect(press("x")).toBe(false);
+  expect(at()).toBe("Copy");
+  expect(document.querySelector(".menu-panel")).not.toBeNull();
+});
+
+/** Outside a menu the same component is a plain inline action. */
+test("a menu item outside a menu claims no menu role", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  mounted.push(root);
+  act(() => {
+    root.render(<MenuItem>Retire</MenuItem>);
+  });
+  expect(host.querySelector("button")?.getAttribute("role")).toBeNull();
 });
 
 /**
@@ -157,8 +229,7 @@ test("opening it moves focus into the panel", () => {
 test("the trigger says whether it is open, and the items can close it", () => {
   const { trigger } = openMenu();
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
-  // `true`, not `menu` — there is no menu behind it, only buttons.
-  expect(trigger.getAttribute("aria-haspopup")).toBe("true");
+  expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
 
   const item = document.querySelector<HTMLButtonElement>(".menu-item");
   if (!item) throw new Error("no item rendered");

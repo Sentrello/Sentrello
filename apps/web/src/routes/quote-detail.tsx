@@ -270,7 +270,7 @@ export function QuoteDetail({
           </div>
         </Card>
 
-        <Card className="table-inset p-0">
+        <Card className="table-inset document-lines p-0">
           <Table
             headers={[
               "Description",
@@ -281,7 +281,20 @@ export function QuoteDetail({
           >
             {lines.map((line) => (
               <Row key={line.id}>
-                <td className="py-2">{line.description}</td>
+                <td className="py-2">
+                  {line.description}
+                  {/*
+                    The quantity and price again, for a phone: the stylesheet
+                    shows this and hides those two columns under 30rem, so
+                    only one of the two is ever on the screen or read out.
+                  */}
+                  <span className="line-sum text-xs" style={muted}>
+                    {quantity(line.quantityMilli)}
+                    {line.unit && line.unit !== "piece" ? ` ${line.unit}` : ""}
+                    {" × "}
+                    {money(line.unitPriceCents)}
+                  </span>
+                </td>
                 <td className="money">
                   {quantity(line.quantityMilli)}
                   {line.unit && line.unit !== "piece" ? (

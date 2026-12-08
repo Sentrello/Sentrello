@@ -232,6 +232,8 @@ export function invoiceEmail(args: {
    * Left out, the whole total is due.
    */
   owedCents?: number;
+  /** Nothing is owed because credit notes took the whole of it off. */
+  creditedInFull?: boolean;
   currency: string;
   dueDate?: Date | null;
   businessName?: string;
@@ -258,12 +260,20 @@ export function invoiceEmail(args: {
     owed === args.totalCents
       ? `<p>Amount due: <strong>${money(owed)}</strong></p>`
       : owed <= 0
-        ? `<p>Total: ${money(args.totalCents)}. <strong>Paid in full</strong>, nothing more is due.</p>`
+        ? // Credited is not paid: no money came, and the customer knows it.
+          args.creditedInFull
+          ? `<p>Total: ${money(args.totalCents)}. <strong>Credited in full</strong>, nothing is due.</p>`
+          : `<p>Total: ${money(args.totalCents)}. <strong>Paid in full</strong>, nothing more is due.</p>`
         : `<p>Total: ${money(args.totalCents)}. Amount due: <strong>${money(owed)}</strong></p>`;
   // The link is the point of the email: an invoice a customer has to reply to
   // in order to pay is an invoice that waits.
+  /*
+   * Nothing to pay, nothing asked for. A fully credited invoice sent again
+   * said "Paid in full, nothing more is due" and, under it, "View and pay
+   * this invoice". Sent as a record, the link is to look at.
+   */
   const link = args.portalUrl
-    ? `<p><a href="${escapeHtml(args.portalUrl)}">View and pay this invoice</a></p>
+    ? `<p><a href="${escapeHtml(args.portalUrl)}">${owed > 0 ? "View and pay this invoice" : "View this invoice"}</a></p>
 <p style="color:#666;font-size:12px">This link is private to you — treat it
 like a bill in the post.</p>`
     : "";

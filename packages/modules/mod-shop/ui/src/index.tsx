@@ -578,6 +578,7 @@ function NewProduct({ onDone }: { onDone: () => void }) {
         </Field>
         <Field label="Price">
           <Input
+            figure="money"
             value={price}
             placeholder="19.99"
             onChange={(e) => setPrice(e.target.value)}
@@ -588,8 +589,8 @@ function NewProduct({ onDone }: { onDone: () => void }) {
           hint="Optional. What one costs you, for your margin and stock value."
         >
           <Input
+            figure="money"
             value={cost}
-            inputMode="decimal"
             placeholder="8.50"
             onChange={(e) => setCost(e.target.value)}
           />
@@ -635,7 +636,12 @@ function NewProduct({ onDone }: { onDone: () => void }) {
         <Button
           needs={{ shop: ["create"] }}
           onClick={() => create.mutate()}
-          disabled={create.isPending || !name.trim() || !price.trim()}
+          disabled={
+            create.isPending ||
+            !name.trim() ||
+            !price.trim() ||
+            money.anyProblem(price, cost) !== undefined
+          }
         >
           {create.isPending ? "Saving…" : "Create as draft"}
         </Button>
@@ -943,7 +949,10 @@ function OrderDetail({ id, onClose }: { id: string; onClose: () => void }) {
     mutationFn: (amountCents?: number) =>
       api(`/api/shop/orders/${id}/refund`, {
         method: "POST",
-        body: JSON.stringify(amountCents ? { amountCents } : {}),
+        // No amount is the whole of it, and only no amount: a zero used to
+        // read as "all of it" here, which is what a part refund nobody could
+        // read arrived as.
+        body: JSON.stringify(amountCents === undefined ? {} : { amountCents }),
       }),
     onSuccess: () => {
       setRefundAmount("");
@@ -1156,7 +1165,7 @@ function OrderDetail({ id, onClose }: { id: string; onClose: () => void }) {
             >
               <Input
                 className="w-32"
-                inputMode="decimal"
+                figure="money"
                 placeholder="0.00"
                 value={refundAmount}
                 onChange={(e) => setRefundAmount(e.target.value)}
@@ -1178,7 +1187,13 @@ function OrderDetail({ id, onClose }: { id: string; onClose: () => void }) {
             <ConfirmButton
               needs={{ shop: ["update"] }}
               variant="secondary"
-              disabled={refund.isPending}
+              // A part that cannot be read, or reads as nothing, is not a
+              // refund of the whole: the box is corrected or emptied first.
+              disabled={
+                refund.isPending ||
+                money.problem(refundAmount) !== undefined ||
+                (refundAmount.trim() !== "" && money.toCents(refundAmount) <= 0)
+              }
               title="Refund this order?"
               message={
                 refundAmount.trim()
@@ -1187,11 +1202,15 @@ function OrderDetail({ id, onClose }: { id: string; onClose: () => void }) {
               }
               confirmLabel="Refund it"
               danger
-              onConfirm={() =>
-                refund.mutate(
-                  refundAmount.trim() ? money.toCents(refundAmount) : undefined,
-                )
-              }
+              onConfirm={() => {
+                if (!refundAmount.trim()) return refund.mutate(undefined);
+                // Asked again here, so no way into this sends a part it
+                // could not read.
+                const part = money.read(refundAmount);
+                if ("value" in part && part.value > 0) {
+                  refund.mutate(part.value);
+                }
+              }}
             >
               {refund.isPending ? "Refunding…" : "Refund"}
             </ConfirmButton>
@@ -1811,6 +1830,16 @@ function TaxClasses() {
   );
 }
 
+/**
+ * A typed percentage as millionths, read as figures and never as a float.
+ * Refuses what it cannot read, so a rate nobody typed is never the one saved.
+ */
+function ppm(typed: string): number {
+  const got = money.read(typed, "percent");
+  if ("reason" in got) throw new Error(got.reason);
+  return got.value;
+}
+
 function TaxRates({
   taxClass,
   onChanged,
@@ -1834,7 +1863,7 @@ function TaxRates({
           // rate that arrived as 0.08875 would tax somebody a fraction of
           // what is owed, so the conversion happens once, here — and in this
           // unit, because basis points cannot say 9.975%.
-          ratePpm: Math.round(Number(percent) * 10_000),
+          ratePpm: ppm(percent),
         }),
       }),
     onSuccess: () => {
@@ -1915,10 +1944,7 @@ function TaxRates({
           <RegionField country={country} value={region} onChange={setRegion} />
           <Field label="Rate %">
             <Input
-              type="number"
-              step="0.01"
-              min="0"
-              max="100"
+              figure="percent"
               value={percent}
               placeholder="8.75"
               onChange={(e) => setPercent(e.target.value)}
@@ -1928,7 +1954,10 @@ function TaxRates({
             needs={{ shop: ["update"] }}
             onClick={() => save.mutate()}
             disabled={
-              country.trim().length !== 2 || percent === "" || save.isPending
+              country.trim().length !== 2 ||
+              !percent.trim() ||
+              money.problem(percent, "percent") !== undefined ||
+              save.isPending
             }
           >
             {save.isPending ? "Saving…" : "Set rate"}
@@ -1939,6 +1968,14 @@ function TaxRates({
       {remove.error ? <ErrorNote error={remove.error} /> : null}
     </div>
   );
+}
+
+/** A whole number typed into a box, or nothing for an empty one. */
+function whole(typed: string): number | undefined {
+  if (!typed.trim()) return undefined;
+  const got = money.read(typed, "quantity", 0);
+  if ("reason" in got) throw new Error(got.reason);
+  return got.value;
 }
 
 function Rates({ zone }: { zone: Zone }) {
@@ -1988,12 +2025,12 @@ function Rates({ zone }: { zone: Zone }) {
            */
           kind: "flat",
           priceCents: money.toCents(price || "0"),
-          minOrderCents: minSpend ? money.toCents(minSpend) : undefined,
-          maxOrderCents: maxSpend ? money.toCents(maxSpend) : undefined,
-          minWeightGrams: minWeight ? Number(minWeight) : undefined,
-          maxWeightGrams: maxWeight ? Number(maxWeight) : undefined,
-          minDeliveryDays: minDays ? Number(minDays) : undefined,
-          maxDeliveryDays: maxDays ? Number(maxDays) : undefined,
+          minOrderCents: minSpend.trim() ? money.toCents(minSpend) : undefined,
+          maxOrderCents: maxSpend.trim() ? money.toCents(maxSpend) : undefined,
+          minWeightGrams: whole(minWeight),
+          maxWeightGrams: whole(maxWeight),
+          minDeliveryDays: whole(minDays),
+          maxDeliveryDays: whole(maxDays),
           // Only meaningful on a collection option, and the route ignores it
           // otherwise — but sending it regardless would store an address
           // against a courier, which reads as a mistake to whoever finds it.
@@ -2088,6 +2125,7 @@ function Rates({ zone }: { zone: Zone }) {
           </Field>
           <Field label="Price">
             <Input
+              figure="money"
               value={price}
               placeholder="4.95"
               onChange={(e) => setPrice(e.target.value)}
@@ -2098,6 +2136,7 @@ function Rates({ zone }: { zone: Zone }) {
             hint="Leave empty for any. Use with 'to' for free delivery over a figure."
           >
             <Input
+              figure="money"
               value={minSpend}
               placeholder="50.00"
               onChange={(e) => setMinSpend(e.target.value)}
@@ -2105,6 +2144,7 @@ function Rates({ zone }: { zone: Zone }) {
           </Field>
           <Field label="Cart up to">
             <Input
+              figure="money"
               value={maxSpend}
               placeholder="49.99"
               onChange={(e) => setMaxSpend(e.target.value)}
@@ -2112,6 +2152,8 @@ function Rates({ zone }: { zone: Zone }) {
           </Field>
           <Field label="Weight from (g)">
             <Input
+              figure="quantity"
+              figureDecimals={0}
               value={minWeight}
               placeholder="0"
               onChange={(e) => setMinWeight(e.target.value)}
@@ -2119,6 +2161,8 @@ function Rates({ zone }: { zone: Zone }) {
           </Field>
           <Field label="Weight up to (g)">
             <Input
+              figure="quantity"
+              figureDecimals={0}
               value={maxWeight}
               placeholder="2000"
               onChange={(e) => setMaxWeight(e.target.value)}
@@ -2129,6 +2173,8 @@ function Rates({ zone }: { zone: Zone }) {
             hint="Shown at checkout. The question a shopper actually has."
           >
             <Input
+              figure="quantity"
+              figureDecimals={0}
               value={minDays}
               placeholder="2"
               onChange={(e) => setMinDays(e.target.value)}
@@ -2136,6 +2182,8 @@ function Rates({ zone }: { zone: Zone }) {
           </Field>
           <Field label="Arrives in (days, to)">
             <Input
+              figure="quantity"
+              figureDecimals={0}
               value={maxDays}
               placeholder="4"
               onChange={(e) => setMaxDays(e.target.value)}
@@ -2155,7 +2203,14 @@ function Rates({ zone }: { zone: Zone }) {
             <Button
               needs={{ shop: ["create"] }}
               onClick={() => add.mutate()}
-              disabled={add.isPending || !name.trim()}
+              disabled={
+                add.isPending ||
+                !name.trim() ||
+                money.anyProblem(price, minSpend, maxSpend) !== undefined ||
+                [minWeight, maxWeight, minDays, maxDays].some(
+                  (typed) => money.problem(typed, "quantity", 0) !== undefined,
+                )
+              }
             >
               Add
             </Button>

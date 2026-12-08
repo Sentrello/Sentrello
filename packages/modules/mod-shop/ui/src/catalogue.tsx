@@ -928,9 +928,7 @@ export function ProductDetail({
           taxClassId: draft.taxClassId || null,
           externalCheckoutUrl: draft.externalCheckoutUrl || null,
           // Grams, as a number, or nothing at all — never the string "".
-          weightGrams: draft.weightGrams.trim()
-            ? Math.round(Number(draft.weightGrams))
-            : null,
+          weightGrams: grams(draft.weightGrams),
           /*
            * Sent as a whole list, like the collections are.
            *
@@ -982,9 +980,10 @@ export function ProductDetail({
   const dirty =
     JSON.stringify(draft) !== JSON.stringify(detailsOf(product)) ||
     attributesChanged;
+  // Whole grams, read as figures: "1e3" and "0x10" passed for numbers here.
   const weightWrong =
-    draft.weightGrams.trim() !== "" &&
-    !(Number(draft.weightGrams) >= 0 && Number.isFinite(+draft.weightGrams));
+    money.problem(draft.weightGrams, "quantity", 0) !== undefined ||
+    (grams(draft.weightGrams) ?? 0) < 0;
 
   return (
     <Page>
@@ -1140,7 +1139,8 @@ export function ProductDetail({
             hint="Only needed where a delivery rate is priced by weight."
           >
             <Input
-              inputMode="numeric"
+              figure="quantity"
+              figureDecimals={0}
               aria-invalid={weightWrong || undefined}
               aria-describedby={weightWrong ? weightError : undefined}
               value={draft.weightGrams}
@@ -1325,7 +1325,7 @@ function VariantBuilder({
         method: "POST",
         body: JSON.stringify({
           attributes: rows,
-          priceCents: price ? money.toCents(price) : undefined,
+          priceCents: price.trim() ? money.toCents(price) : undefined,
         }),
       }),
     onSuccess: onDone,
@@ -1385,6 +1385,7 @@ function VariantBuilder({
       <div className="grid gap-(--gap-toolbar) sm:grid-cols-2">
         <Field label="Price for new ones" hint="Existing variants keep theirs.">
           <Input
+            figure="money"
             value={price}
             placeholder="24.00"
             onChange={(e) => setPrice(e.target.value)}
@@ -1396,7 +1397,9 @@ function VariantBuilder({
         <Button
           needs={{ shop: ["update"] }}
           onClick={() => build.mutate()}
-          disabled={total === 0 || build.isPending}
+          disabled={
+            total === 0 || build.isPending || money.problem(price) !== undefined
+          }
         >
           {build.isPending ? "Building…" : "Build variants"}
         </Button>
@@ -1503,9 +1506,7 @@ function OtherCurrencies({
         </Field>
         <Field label="Price">
           <Input
-            type="number"
-            step="0.01"
-            min="0"
+            figure="money"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
           />
@@ -1515,9 +1516,7 @@ function OtherCurrencies({
           hint="Shown struck through. Leave empty if it is not on sale."
         >
           <Input
-            type="number"
-            step="0.01"
-            min="0"
+            figure="money"
             value={wasPrice}
             onChange={(e) => setWasPrice(e.target.value)}
           />
@@ -1531,16 +1530,70 @@ function OtherCurrencies({
               // Cleared when emptied, rather than left behind: a shop that ends
               // a sale must stop advertising a discount against a price nobody
               // is charging.
-              compareAtCents: wasPrice ? money.toCents(wasPrice) : null,
+              compareAtCents: wasPrice.trim() ? money.toCents(wasPrice) : null,
             })
           }
-          disabled={currency.trim().length !== 3 || !price || save.isPending}
+          disabled={
+            currency.trim().length !== 3 ||
+            !price.trim() ||
+            money.anyProblem(price, wasPrice) !== undefined ||
+            save.isPending
+          }
         >
           {save.isPending ? "Saving…" : "Set"}
         </Button>
       </Toolbar>
       {save.error ? <ErrorNote error={save.error} /> : null}
     </div>
+  );
+}
+
+/** Whole grams typed into a box, or nothing for an empty or unreadable one. */
+function grams(typed: string): number | null {
+  const got = money.read(typed, "quantity", 0);
+  return typed.trim() && "value" in got ? got.value : null;
+}
+
+/**
+ * What one of a variant costs, saved as the box is left.
+ *
+ * It holds what is typed so it can say why a figure cannot be read: leaving
+ * the box with "8,5o" in it saves nothing and says so, where it used to save
+ * a cost of nothing at all.
+ */
+function CostBox({
+  variant,
+  onSave,
+}: {
+  variant: DetailVariant;
+  onSave: (costCents: number | null) => void;
+}) {
+  const [typed, setTyped] = useState(
+    variant.costCents == null ? "" : (variant.costCents / 100).toFixed(2),
+  );
+  return (
+    <Input
+      className="w-24 text-xs"
+      figure="money"
+      aria-label={`Cost of ${variant.name ?? "this product"}`}
+      value={typed}
+      placeholder="Not set"
+      needs={{ shop: ["update"] }}
+      onChange={(event) => setTyped(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+      onBlur={(event) => {
+        // The box itself, not the state: a scanner or an autofill can leave
+        // a value no change event announced.
+        const left = event.currentTarget.value;
+        setTyped(left);
+        if (money.problem(left) !== undefined) return;
+        const costCents = left.trim() ? money.toCents(left) : null;
+        if (costCents === (variant.costCents ?? null)) return;
+        onSave(costCents);
+      }}
+    />
   );
 }
 
@@ -1666,26 +1719,11 @@ function Variants({
               a cost arrives.
             */}
             <td>
-              <Input
-                className="w-24 text-xs"
-                inputMode="decimal"
-                aria-label={`Cost of ${variant.name ?? "this product"}`}
-                defaultValue={
-                  variant.costCents == null
-                    ? ""
-                    : (variant.costCents / 100).toFixed(2)
+              <CostBox
+                variant={variant}
+                onSave={(costCents) =>
+                  save.mutate({ id: variant.id, body: { costCents } })
                 }
-                placeholder="Not set"
-                needs={{ shop: ["update"] }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.currentTarget.blur();
-                }}
-                onBlur={(event) => {
-                  const typed = event.target.value.trim();
-                  const costCents = typed ? money.toCents(typed) : null;
-                  if (costCents === (variant.costCents ?? null)) return;
-                  save.mutate({ id: variant.id, body: { costCents } });
-                }}
               />
             </td>
             <td style={muted}>

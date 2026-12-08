@@ -48,6 +48,13 @@ const UI_HOST_ONLY = [
   // The question `ConfirmButton` asks, for the host's quotes list, whose row
   // menu closes as an item is pressed. A module asks with `ConfirmButton`.
   "ConfirmDialog",
+  // The strict reader of a typed amount, for the host's credit note dialog
+  // and payment box. A module has the same reader as `money.read`,
+  // `money.problem` and an `Input` with `figure=`.
+  "typedMoney",
+  // The books' currency, for the host's VAT screen, which has to know whether
+  // a return could be filed at all. A module asks `/api/_meta`.
+  "booksCurrency",
 ];
 
 /**

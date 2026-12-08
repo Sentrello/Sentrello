@@ -225,6 +225,27 @@ test("the no-named-tax warning names an invoice's rate, and a 5% till sale as GS
   stop();
 });
 
+/** Tax no rate claims is on the US screen too, and says it is one amount. */
+test("the shared figure the US screen shows too says it is one amount", async () => {
+  answer = {
+    currency: "CAD",
+    gstHst: null,
+    qst: null,
+    pst: [],
+    unbandedCents: 608,
+    unbandedRates: [
+      { definitionId: "tvq", name: "TVQ 9,975 %", collectedCents: 408 },
+    ],
+    unbandedAlsoOn: { screen: "us", cents: 200 },
+    notes: [],
+  };
+  const { node, stop } = await draw();
+  expect(node.querySelector("[data-shared-also]")?.textContent).toBe(
+    "CA$2.00 of this is also shown on the US sales tax screen, because no rate says which country it belongs to. It is one amount, not two: file it once, where it belongs.",
+  );
+  stop();
+});
+
 test("no Canadian rates says how to make one", async () => {
   answer = { gstHst: null, qst: null, pst: [], unbandedCents: 0, notes: [] };
   const { node, stop } = await draw();

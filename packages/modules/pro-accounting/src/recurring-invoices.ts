@@ -9,6 +9,7 @@ import {
   db,
   desc,
   eq,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -137,6 +138,27 @@ async function claimPeriod(
     .returning({ id: schema.recurringPeriods.id });
   // Billed already, being billed right now, or ours to finish.
   return Boolean(takenOver);
+}
+
+/** Whether the period starting on this day has had its invoice raised. */
+async function periodInvoiced(
+  orgId: string,
+  profileId: string,
+  periodStart: Date,
+): Promise<boolean> {
+  const [billed] = await db
+    .select({ id: schema.recurringPeriods.id })
+    .from(schema.recurringPeriods)
+    .where(
+      and(
+        eq(schema.recurringPeriods.organizationId, orgId),
+        eq(schema.recurringPeriods.profileId, profileId),
+        eq(schema.recurringPeriods.periodStart, periodStart),
+        isNotNull(schema.recurringPeriods.invoiceId),
+      ),
+    )
+    .limit(1);
+  return Boolean(billed);
 }
 
 /**
@@ -354,6 +376,29 @@ export async function runRecurringInvoices(
         profileId: profile.id,
         reason: "this period is already billed",
       });
+      /*
+       * And the schedule moves past it. It stayed: a schedule set back to a
+       * day it had billed, or left there by a run that died after the
+       * invoice, was skipped on this line every night for ever and raised
+       * nothing again, with "next run" showing a day in the past. Only where
+       * the period has its invoice, since a claim without one is a run still
+       * at work, and only if nobody has moved the schedule meanwhile.
+       */
+      if (await periodInvoiced(orgId, profile.id, periodStart)) {
+        await db
+          .update(schema.recurringProfiles)
+          .set({
+            nextRunAt: after,
+            active: profile.endsOn ? after <= profile.endsOn : true,
+          })
+          .where(
+            and(
+              eq(schema.recurringProfiles.id, profile.id),
+              eq(schema.recurringProfiles.organizationId, orgId),
+              eq(schema.recurringProfiles.nextRunAt, periodStart),
+            ),
+          );
+      }
       continue;
     }
 
@@ -1068,6 +1113,20 @@ export function registerRecurringInvoices(ctx: ModuleContext) {
         return c.json({ error: "that date could not be read" }, 400);
       }
       if (nextRunAt) {
+        /*
+         * Not back to a day it has billed. That was accepted, and the job
+         * then raised nothing: one period, one invoice, and that period has
+         * its own. Said here, where somebody can pick another day.
+         */
+        if (await periodInvoiced(orgId, c.req.param("id") ?? "", nextRunAt)) {
+          return c.json(
+            {
+              error:
+                "This schedule has already raised its invoice for that day, and it raises one for each period. Pick a later day, or copy that invoice if you need another.",
+            },
+            409,
+          );
+        }
         patch.nextRunAt = nextRunAt;
         patch.anchorDay = nextRunAt.getUTCDate();
       }

@@ -567,7 +567,7 @@ function VendorCredits({
           </Field>
           <Field label="Amount">
             <Input
-              inputMode="decimal"
+              figure="money"
               value={draft.amount}
               onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
             />
@@ -594,7 +594,10 @@ function VendorCredits({
           </Field>
           <Button
             disabled={
-              save.isPending || !draft.amount || !draft.expenseAccountId
+              save.isPending ||
+              !draft.amount ||
+              !draft.expenseAccountId ||
+              money.problem(draft.amount) !== undefined
             }
             needs={{ bookkeeping: ["create"] }}
             onClick={() => save.mutate()}
@@ -992,9 +995,7 @@ export function Bills() {
             </Field>
             <Field label="Amount">
               <Input
-                type="number"
-                step="0.01"
-                min="0"
+                figure="money"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -1102,7 +1103,11 @@ export function Bills() {
                 aria-label="Add the bill"
                 needs={{ bookkeeping: ["create"] }}
                 onClick={() => add.mutate()}
-                disabled={add.isPending || !amount}
+                disabled={
+                  add.isPending ||
+                  !amount ||
+                  money.problem(amount) !== undefined
+                }
               >
                 Add
               </Button>
@@ -2240,9 +2245,7 @@ export function Banking() {
             </Field>
             <Field label="Amount">
               <Input
-                type="number"
-                step="0.01"
-                min="0"
+                figure="money"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -2255,6 +2258,7 @@ export function Banking() {
                 disabled={
                   transfer.isPending ||
                   !amount ||
+                  money.problem(amount) !== undefined ||
                   !fromAccountId ||
                   !toAccountId
                 }
@@ -3177,7 +3181,7 @@ function Reconcile({ onDone }: { onDone: () => void }) {
               </Field>
               <Field label="Closing balance" hint="As the statement prints it.">
                 <Input
-                  inputMode="decimal"
+                  figure="money"
                   value={draft.balance}
                   onChange={(e) =>
                     setDraft({ ...draft, balance: e.target.value })
@@ -3186,7 +3190,10 @@ function Reconcile({ onDone }: { onDone: () => void }) {
               </Field>
               <Button
                 disabled={
-                  begin.isPending || !draft.accountId || !draft.statementDate
+                  begin.isPending ||
+                  !draft.accountId ||
+                  !draft.statementDate ||
+                  money.problem(draft.balance) !== undefined
                 }
                 needs={{ bookkeeping: ["create"] }}
                 onClick={() => begin.mutate()}
@@ -3480,6 +3487,10 @@ function NewAsset({
     paidFromAccountId: "",
   });
 
+  // Read strictly, like the amounts: a rate to two decimals is basis points,
+  // and a life is whole months.
+  const rate = money.read(draft.ratePercent, "percent", 2);
+  const life = money.read(draft.lifeMonths, "quantity", 0);
   const terms = {
     costCents: toCents(draft.cost),
     salvageCents: toCents(draft.salvage),
@@ -3487,10 +3498,18 @@ function NewAsset({
       ? new Date(draft.acquiredOn).toISOString()
       : "",
     method: draft.method,
-    lifeMonths: Number(draft.lifeMonths) || 0,
+    lifeMonths: "value" in life ? life.value : 0,
     // Basis points, the same as every other rate in the module.
-    rateBp: Math.round((Number(draft.ratePercent) || 0) * 100),
+    rateBp: "value" in rate ? rate.value : 0,
   };
+  // The rate box is only on screen for a reducing balance, so only then can
+  // what it holds stop a save.
+  const unreadable =
+    money.anyProblem(draft.cost, draft.salvage) ??
+    money.problem(draft.lifeMonths, "quantity", 0) ??
+    (draft.method === "reducing-balance"
+      ? money.problem(draft.ratePercent, "percent", 2)
+      : undefined);
 
   const schedule = useQuery({
     queryKey: ["asset-schedule", terms],
@@ -3559,7 +3578,7 @@ function NewAsset({
         </Field>
         <Field label="What it cost">
           <Input
-            inputMode="decimal"
+            figure="money"
             value={draft.cost}
             onChange={(e) => setDraft({ ...draft, cost: e.target.value })}
           />
@@ -3569,7 +3588,7 @@ function NewAsset({
           hint="Leave blank if it will be worth nothing."
         >
           <Input
-            inputMode="decimal"
+            figure="money"
             value={draft.salvage}
             onChange={(e) => setDraft({ ...draft, salvage: e.target.value })}
           />
@@ -3595,7 +3614,8 @@ function NewAsset({
         {draft.method === "reducing-balance" ? (
           <Field label="Rate a year" hint="25 means 25%.">
             <Input
-              inputMode="decimal"
+              figure="percent"
+              figureDecimals={2}
               value={draft.ratePercent}
               onChange={(e) =>
                 setDraft({ ...draft, ratePercent: e.target.value })
@@ -3605,7 +3625,8 @@ function NewAsset({
         ) : null}
         <Field label="How many months it lasts">
           <Input
-            inputMode="numeric"
+            figure="quantity"
+            figureDecimals={0}
             value={draft.lifeMonths}
             onChange={(e) => setDraft({ ...draft, lifeMonths: e.target.value })}
           />
@@ -3655,7 +3676,8 @@ function NewAsset({
               !draft.name.trim() ||
               !draft.assetAccountId ||
               !draft.expenseAccountId ||
-              !draft.accumulatedAccountId
+              !draft.accumulatedAccountId ||
+              unreadable !== undefined
             }
             needs={{ bookkeeping: ["create"] }}
             onClick={() => save.mutate()}
@@ -3726,7 +3748,7 @@ function DisposeAsset({
       <Toolbar>
         <Field label="Sold for" hint="Nothing, if it was scrapped.">
           <Input
-            inputMode="decimal"
+            figure="money"
             value={proceeds}
             onChange={(e) => setProceeds(e.target.value)}
           />
@@ -3783,6 +3805,7 @@ function DisposeAsset({
             disabled={
               dispose.isPending ||
               !gainLossAccountId ||
+              money.problem(proceeds) !== undefined ||
               (proceedsCents > 0 && !receivedIntoAccountId)
             }
             needs={{ bookkeeping: ["update"] }}
@@ -4022,7 +4045,13 @@ export function Budgets() {
                 <Button
                   needs={{ bookkeeping: ["update"] }}
                   onClick={() => save.mutate()}
-                  disabled={save.isPending || Object.keys(edits).length === 0}
+                  disabled={
+                    save.isPending ||
+                    Object.keys(edits).length === 0 ||
+                    // A figure that cannot be read would be sent as nothing,
+                    // and the server would take that as the line removed.
+                    money.anyProblem(...Object.values(edits)) !== undefined
+                  }
                 >
                   Save figures
                 </Button>
@@ -4060,9 +4089,7 @@ export function Budgets() {
                     <td>{account.name}</td>
                     <td>
                       <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
+                        figure="money"
                         placeholder="0.00"
                         aria-label={`Budget for ${account.name}`}
                         value={valueFor(account.id)}
@@ -4452,6 +4479,7 @@ function BankPaymentsCard() {
     Boolean(draft.payeeId) &&
     Boolean(draft.connectionId) &&
     Boolean(draft.fromAccountReference) &&
+    money.problem(draft.amount) === undefined &&
     toCents(draft.amount) > 0;
 
   return (
@@ -4693,7 +4721,7 @@ function BankPaymentsCard() {
           </Field>
           <Field label="Amount">
             <Input
-              inputMode="decimal"
+              figure="money"
               value={draft.amount}
               onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
             />
@@ -4731,7 +4759,7 @@ function BankPaymentsCard() {
           </p>
           <Toolbar>
             <Button
-              disabled={send.isPending}
+              disabled={send.isPending || !ready}
               needs={{ payments: ["send"] }}
               onClick={() => send.mutate()}
             >
@@ -4771,7 +4799,7 @@ function BankPaymentsCard() {
                     </Field>
                     <Button
                       variant="secondary"
-                      disabled={schedule.isPending || !draft.startsOn}
+                      disabled={schedule.isPending || !draft.startsOn || !ready}
                       needs={{ payments: ["send"] }}
                       onClick={() => schedule.mutate()}
                     >
@@ -6061,15 +6089,19 @@ export function TaxAndCurrency() {
   });
 
   const addRate = useMutation({
-    mutationFn: () =>
-      api("/api/accounting/currencies", {
+    mutationFn: () => {
+      // Typed as a rate, stored in millionths: 1.0925 → 1_092_500. Read as
+      // that whole number, and refused here too rather than sent as nothing.
+      const typed = money.read(rate, "rate");
+      if ("reason" in typed) throw new Error(typed.reason);
+      return api("/api/accounting/currencies", {
         method: "POST",
         body: JSON.stringify({
           code: code.trim().toUpperCase(),
-          // Typed as a rate, stored in millionths: 1.0925 → 1_092_500.
-          rateMicro: Math.round(Number(rate) * 1_000_000),
+          rateMicro: typed.value,
         }),
-      }),
+      });
+    },
     onSuccess: () => {
       setCode("");
       setRate("");
@@ -6383,9 +6415,7 @@ export function TaxAndCurrency() {
               label={`1 unit is worth (${currencies.data?.baseCurrency ?? ""})`}
             >
               <Input
-                type="number"
-                step="0.000001"
-                min="0"
+                figure="rate"
                 placeholder="1.085000"
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
@@ -6395,7 +6425,12 @@ export function TaxAndCurrency() {
               <Button
                 needs={{ bookkeeping: ["create"] }}
                 onClick={() => addRate.mutate()}
-                disabled={addRate.isPending || !code || !rate}
+                disabled={
+                  addRate.isPending ||
+                  !code ||
+                  !rate ||
+                  money.problem(rate, "rate") !== undefined
+                }
               >
                 Record rate
               </Button>

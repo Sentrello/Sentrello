@@ -2945,10 +2945,12 @@ export default defineModule({
           .select({ amountCents: schema.payments.amountCents })
           .from(schema.payments)
           .where(eq(schema.payments.invoiceId, invoice.id));
+        const credited =
+          (await creditedAgainst(orgId, [invoice.id])).get(invoice.id) ?? 0;
         const { balanceDue } = invoiceState(
           invoice,
           payments.reduce((sum, p) => sum + p.amountCents, 0),
-          (await creditedAgainst(orgId, [invoice.id])).get(invoice.id) ?? 0,
+          credited,
           new Date(),
           await timezoneFor(orgId),
         );
@@ -2960,6 +2962,7 @@ export default defineModule({
               number: invoice.number,
               totalCents: invoice.totalCents,
               owedCents: balanceDue,
+              creditedInFull: credited >= invoice.totalCents,
               currency: invoice.currency,
               dueDate: invoice.dueDate,
               businessName: org?.name,

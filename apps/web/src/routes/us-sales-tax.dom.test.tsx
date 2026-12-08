@@ -288,6 +288,31 @@ test("the warning names what a placed rate collected alone", async () => {
   stop();
 });
 
+/** Tax no rate claims is on the Canadian screen too: one amount, said. */
+test("the shared figure the Canadian screen shows too says it is one amount", async () => {
+  nexus = quiet;
+  filing = {
+    jurisdictions: [],
+    exempt: [],
+    unbandedCents: 800,
+    unbandedRates: [
+      {
+        definitionId: "city",
+        name: "Austin city 2%",
+        jurisdiction: "US-TX",
+        collectedCents: 600,
+      },
+    ],
+    unbandedAlsoOn: { screen: "ca", cents: 200 },
+  };
+  certificates = [];
+  const { node, stop } = await draw();
+  expect(node.querySelector("[data-shared-also]")?.textContent).toContain(
+    "$2.00 of this is also shown on the Canadian tax screen",
+  );
+  stop();
+});
+
 /**
  * Figures are in the books' currency, and say so.
  *
@@ -335,6 +360,17 @@ test("a business with Canadian-dollar books is not shown US dollars", async () =
   const text = node.textContent ?? "";
   // Sales this year, unplaced sales, taxable, collected, exempt, the shared
   // account's warning and the blank rate's: each in Canadian dollars.
+  /*
+   * And its Canadian dollars are not measured against a US-dollar line.
+   * "Under" stood beside CA$48.00 and US$500,000.00, a comparison nobody had
+   * made: the standing is withheld, in words, whatever the answer carries.
+   */
+  expect(text).toContain("Threshold, in US dollars");
+  expect(text).toContain("Convert to compare");
+  expect(text).not.toContain("Under");
+  expect(node.querySelector("[data-not-dollars]")?.textContent).toContain(
+    "Your sales here are in CAD",
+  );
   for (const figure of [
     "48.00",
     "13.00",

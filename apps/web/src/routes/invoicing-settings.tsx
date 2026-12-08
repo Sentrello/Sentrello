@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { api, may } from "../lib/api";
 import { Icon } from "../lib/icons";
+import { type Figure, problem, read, shown } from "../lib/money";
 import {
   Button,
   Card,
@@ -26,6 +27,16 @@ import {
   Warning,
   Writable,
 } from "../lib/ui";
+
+/**
+ * A box as the whole number it is stored as. Zero only while it cannot be
+ * read, and the button beside it is shut for as long: these read a float
+ * with the commas taken out, so a rate of "9,975" was 9975 percent.
+ */
+function figure(typed: string, as: Figure): number {
+  const got = read(typed, as);
+  return "value" in got ? got.value : 0;
+}
 
 /**
  * The two lists a business fills in once and then picks from.
@@ -442,9 +453,7 @@ function TaxRates({
         body: JSON.stringify({
           name: name.trim(),
           // Typed as a percentage, stored as millionths: 9.975 → 99750.
-          ratePpm: Math.round(
-            Number.parseFloat(percent.replace(/,/g, "") || "0") * 10_000,
-          ),
+          ratePpm: figure(percent, "percent"),
           categoryCode,
           ...(jurisdiction.trim() ? { jurisdiction: jurisdiction.trim() } : {}),
         }),
@@ -601,7 +610,7 @@ function TaxRates({
         <Field label="Rate">
           <Input
             value={percent}
-            inputMode="decimal"
+            figure="percent"
             placeholder="20"
             className="w-24"
             onChange={(e) => setPercent(e.target.value)}
@@ -638,7 +647,11 @@ function TaxRates({
           needs={{ invoicing: ["update"] }}
           aria-label="Add it: the tax rate"
           onClick={() => add.mutate()}
-          disabled={add.isPending || !name.trim()}
+          disabled={
+            add.isPending ||
+            !name.trim() ||
+            problem(percent, "percent") !== undefined
+          }
         >
           Add it
         </Button>
@@ -719,9 +732,7 @@ function Catalogue({
           description: description.trim() || null,
           sku: sku.trim() || null,
           kind,
-          unitPriceCents: Math.round(
-            Number.parseFloat(price.replace(/,/g, "") || "0") * 100,
-          ),
+          unitPriceCents: figure(price, "money"),
           unit: unit.trim() || units[0] || "piece",
           taxDefinitionId: taxDefinitionId || null,
         }),
@@ -836,7 +847,7 @@ function Catalogue({
         <Field label="Price">
           <Input
             value={price}
-            inputMode="decimal"
+            figure="money"
             placeholder="120.00"
             className="w-28"
             onChange={(e) => setPrice(e.target.value)}
@@ -891,7 +902,9 @@ function Catalogue({
           needs={{ invoicing: ["update"] }}
           aria-label="Add it: the item"
           onClick={() => add.mutate()}
-          disabled={add.isPending || !name.trim()}
+          disabled={
+            add.isPending || !name.trim() || problem(price) !== undefined
+          }
         >
           Add it
         </Button>
@@ -975,6 +988,9 @@ function BillingRules() {
    * until an amount is entered.
    */
   const [pendingType, setPendingType] = useState<string | null>(null);
+  // Why the late fee as typed was not saved. The box saves as it is left,
+  // so there is no button to shut: it is not sent, and says why.
+  const [lateFeeUnread, setLateFeeUnread] = useState<string>();
   const [name, setName] = useState("");
   const [offset, setOffset] = useState("14");
   const [subject, setSubject] = useState("Invoice {{number}} is overdue");
@@ -1213,21 +1229,49 @@ function BillingRules() {
                   needs={{ invoicing: ["update"] }}
                   defaultValue={
                     settings.lateFeeValue
-                      ? (settings.lateFeeValue / 100).toString()
+                      ? shown(
+                          settings.lateFeeValue,
+                          (pendingType ?? settings.lateFeeType) === "percent"
+                            ? "percent"
+                            : "money",
+                          2,
+                        )
                       : ""
                   }
                   inputMode="decimal"
                   className="w-24"
                   aria-label="Late fee"
-                  onBlur={(e) =>
+                  aria-invalid={lateFeeUnread ? true : undefined}
+                  aria-describedby={
+                    lateFeeUnread ? "late-fee-unread" : undefined
+                  }
+                  onBlur={(e) => {
+                    // A percentage or an amount, both kept in hundredths.
+                    const got = read(
+                      e.target.value || "0",
+                      (pendingType ?? settings.lateFeeType) === "percent"
+                        ? "percent"
+                        : "money",
+                      2,
+                    );
+                    setLateFeeUnread("reason" in got ? got.reason : undefined);
+                    if ("reason" in got) return;
                     saveSettings.mutate({
                       lateFeeType: pendingType ?? settings.lateFeeType,
-                      lateFeeValue: Math.round(
-                        Number.parseFloat(e.target.value || "0") * 100,
-                      ),
-                    })
-                  }
+                      lateFeeValue: got.value,
+                    });
+                  }}
                 />
+                {lateFeeUnread ? (
+                  <span
+                    id="late-fee-unread"
+                    role="alert"
+                    className="mt-1 block text-xs"
+                    style={{ color: "var(--text-danger)" }}
+                  >
+                    {lateFeeUnread}
+                  </span>
+                ) : null}
               </Field>
               <Field label="After how many days">
                 <Input

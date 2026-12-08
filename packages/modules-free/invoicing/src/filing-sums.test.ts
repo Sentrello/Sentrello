@@ -400,6 +400,90 @@ describe("a business that files in two countries", () => {
     expect(placed.otherScreens).toEqual([{ screen: "ca", cents: 1_498 }]);
   });
 
+  /**
+   * The shared account, split by what each document's rate says today.
+   *
+   * An invoice whose only tax is a rate with no jurisdiction posts to the
+   * shared account, and both screens showed that account whole. Once the
+   * rates were placed, the Canadian screen called Austin's tax "the rest"
+   * and gave Canadian causes for it, and the two screens' own figures came
+   * to more than the books held.
+   */
+  test("the shared account's tax is on the screen its rate belongs to, and counted once", async () => {
+    const b = await business("shared", "CAD");
+    const gst = await b.tax({
+      name: "GST 5%",
+      ratePpm: 50_000,
+      jurisdiction: "CA",
+    });
+    const state = await b.tax({
+      name: "TX state 6.25%",
+      ratePpm: 62_500,
+      jurisdiction: "US-TX",
+    });
+    const tvq = await b.tax({ name: "TVQ 9,975 %", ratePpm: 99_750 });
+    const austin = await b.tax({ name: "Austin city 2%", ratePpm: 20_000 });
+    const nobody = await b.tax({ name: "Levy 1%", ratePpm: 10_000 });
+    await b.invoice(10_000, [gst, tvq]);
+    await b.invoice(10_000, [state, austin]);
+    // Each alone on its invoice: these three post to the shared account.
+    const quebec = await b.invoice(5_000, [tvq]);
+    await b.invoice(30_000, [austin]);
+    await b.invoice(20_000, [nobody]);
+    // $10.00 back, tax included: 91 cents of it is the tax.
+    await b.credit(quebec, 1_000);
+    const books = await inTheBooks(b.orgId);
+
+    const screens = async () => {
+      const ca = await caReturnsFor(b.orgId, { from, to });
+      const us = await usFilingReport(b.orgId, from, to);
+      const caOwn =
+        [...(ca.gstHst?.taxes ?? []), ...(ca.qst?.taxes ?? [])].reduce(
+          (n, l) => n + l.collectedCents - l.paidOnPurchasesCents,
+          0,
+        ) +
+        unplaced(ca) +
+        ca.unbandedCents;
+      const usOwn =
+        us.jurisdictions.reduce((n, j) => n + j.taxCents, 0) +
+        unplaced(us) +
+        us.unbandedCents;
+      // Each screen, with what it says of the others, is the accounts.
+      expect(caOwn + elsewhere(ca)).toBe(books);
+      expect(usOwn + elsewhere(us)).toBe(books);
+      expect(ca.taxAccountsCents).toBe(books);
+      expect(us.taxAccountsCents).toBe(books);
+      return { ca, us, caOwn, usOwn };
+    };
+
+    // Before anything is placed no rate says whose it is: on both, in full,
+    // and each screen says the other shows it too.
+    const before = await screens();
+    const shared = 499 - 91 + 600 + 200;
+    expect(before.ca.unbandedCents).toBe(shared);
+    expect(before.us.unbandedCents).toBe(shared);
+    expect(before.ca.unbandedAlsoOn).toEqual({ screen: "us", cents: shared });
+    expect(before.us.unbandedAlsoOn).toEqual({ screen: "ca", cents: shared });
+
+    await b.place(tvq, "CA-QC");
+    await b.place(austin, "US-TX");
+    const { ca, us, caOwn, usOwn } = await screens();
+    // Quebec's lone tax is the Canadian screen's, Austin's the US one's,
+    // and what no rate claims is still on both.
+    expect(ca.unbandedCents).toBe(408 + 200);
+    expect(us.unbandedCents).toBe(600 + 200);
+    expect(ca.unbandedRates.map((r) => r.collectedCents)).toEqual([408]);
+    expect(us.unbandedRates.map((r) => r.collectedCents)).toEqual([600]);
+    expect(ca.unbandedAlsoOn).toEqual({ screen: "us", cents: 200 });
+    expect(us.unbandedAlsoOn).toEqual({ screen: "ca", cents: 200 });
+    // The other country's lone tax is in what is said of the other screen.
+    expect(ca.otherScreens).toEqual([{ screen: "us", cents: 625 + 200 + 600 }]);
+    expect(us.otherScreens).toEqual([{ screen: "ca", cents: 500 + 998 + 408 }]);
+    // And the two screens' own figures, the amount both show counted once,
+    // are the accounts: no cent on two returns.
+    expect(caOwn + usOwn - (ca.unbandedAlsoOn?.cents ?? 0)).toBe(books);
+  });
+
   test("a business in one country is told of no other screen", async () => {
     const b = await business("alone", "USD");
     const city = await b.tax({ name: "Austin city 2%", ratePpm: 20_000 });
@@ -412,5 +496,6 @@ describe("a business that files in two countries", () => {
     const us = await usFilingReport(b.orgId, from, to);
     expect(us.otherScreens).toEqual([]);
     expect(us.unplacedRates[0]?.alsoOn).toBeUndefined();
+    expect(us.unbandedAlsoOn).toBeUndefined();
   });
 });

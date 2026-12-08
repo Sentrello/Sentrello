@@ -10,6 +10,7 @@ import { documentTotals } from "@sentrello/db/money";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { type } from "../lib/typing";
 import { InvoiceForm } from "./invoice-form";
 
 afterAll(() => GlobalRegistrator.unregister());
@@ -839,4 +840,89 @@ test("a quote gets the customer's rates as an invoice does", async () => {
   expect(labelled<HTMLSelectElement>(host, "Line 1 tax 1").value).toBe(
     "tax-tx",
   );
+});
+
+/**
+ * A line reads what was typed, or does not save.
+ *
+ * The form read a float with the commas taken out. "1,50" was a hundred and
+ * fifty dollars, "12abc" was twelve, and a quantity of "1,5" was fifteen.
+ * Every box is read strictly now, and one that cannot be read says so under
+ * itself and shuts the button.
+ */
+test("a price of 1,50 is saved as one fifty, and 12abc is not saved at all", async () => {
+  editing = invoice;
+  const host = mount(<InvoiceForm documentId="inv-1" onDone={() => {}} />);
+  await settle();
+  const save = () => {
+    const found = [...host.querySelectorAll("button")].find(
+      (b) => b.textContent === "Save changes",
+    );
+    if (!found) throw new Error("the edit screen offered no Save");
+    return found;
+  };
+  const price = () => labelled<HTMLInputElement>(host, "Line 1 unit price");
+  const quantity = () => labelled<HTMLInputElement>(host, "Line 1 quantity");
+
+  type(price(), "12abc");
+  await settle();
+  expect(save().disabled).toBe(true);
+  expect(price().getAttribute("aria-invalid")).toBe("true");
+  const said = host.querySelector(
+    `[id="${price().getAttribute("aria-describedby")}"]`,
+  );
+  expect(said?.textContent).toContain("figures only");
+  expect(said?.textContent).toContain("1,234.50");
+
+  type(price(), "1,234.5");
+  type(quantity(), "six");
+  await settle();
+  expect(save().disabled).toBe(true);
+  expect(host.querySelector("[data-unread]")?.textContent).toContain(
+    "A quantity is figures only",
+  );
+
+  type(price(), "1,50");
+  type(quantity(), "1,5");
+  await settle();
+  expect(host.querySelector("[data-unread]")).toBeNull();
+  expect(save().disabled).toBe(false);
+  click(save());
+  await settle();
+  expect(sent?.lines).toMatchObject([
+    { unitPriceCents: 150, quantityMilli: 1500 },
+  ]);
+});
+
+test("a discount of 12,5 % is twelve and a half percent, and 5 dollars is refused", async () => {
+  editing = {
+    ...invoice,
+    invoice: {
+      ...invoice.invoice,
+      discountType: "percent",
+      discountValue: 1000,
+    },
+  };
+  const host = mount(<InvoiceForm documentId="inv-1" onDone={() => {}} />);
+  await settle();
+  const save = [...host.querySelectorAll("button")].find(
+    (b) => b.textContent === "Save changes",
+  ) as HTMLButtonElement;
+  const box = [...host.querySelectorAll("input")].find(
+    (i) => i.value === "10",
+  ) as HTMLInputElement;
+
+  type(box, "5 dollars");
+  await settle();
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector("[data-unread]")?.textContent).toContain(
+    "A percentage is figures only",
+  );
+
+  type(box, "12,5 %");
+  await settle();
+  expect(save.disabled).toBe(false);
+  click(save);
+  await settle();
+  expect(sent?.discountValue).toBe(1250);
 });

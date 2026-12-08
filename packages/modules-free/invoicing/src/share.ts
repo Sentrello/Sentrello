@@ -1,3 +1,4 @@
+import { auth } from "@sentrello/auth";
 import { and, asc, db, eq, inArray, isNull, schema, sql } from "@sentrello/db";
 import {
   type Credit,
@@ -612,6 +613,32 @@ ${creditFooter(args.credit === undefined ? SENTRELLO_CREDIT : args.credit)}
 </body></html>`;
 }
 
+/**
+ * Whether the request carries a session of somebody who works at this
+ * business. No cookie is no question asked, which is nearly every open. A
+ * session that cannot be read is a customer's open, and counted.
+ */
+async function openedByStaff(headers: Headers, orgId: string) {
+  if (!headers.get("cookie")) return false;
+  try {
+    const session = await auth.api.getSession({ headers });
+    if (!session) return false;
+    const [member] = await db
+      .select({ id: schema.member.id })
+      .from(schema.member)
+      .where(
+        and(
+          eq(schema.member.userId, session.user.id),
+          eq(schema.member.organizationId, orgId),
+        ),
+      )
+      .limit(1);
+    return Boolean(member);
+  } catch {
+    return false;
+  }
+}
+
 export function registerShare(ctx: ModuleContext) {
   for (const kind of ["invoice", "quote"] as const) {
     const table = kind === "invoice" ? schema.invoices : schema.quotes;
@@ -666,14 +693,22 @@ export function registerShare(ctx: ModuleContext) {
        * Written before the page is rendered rather than after, so a slow
        * render or a closed tab still records that they opened it.
        */
-      await db
-        .update(table)
-        .set({
-          firstViewedAt: row.firstViewedAt ?? new Date(),
-          lastViewedAt: new Date(),
-          viewCount: sql`${table.viewCount} + 1`,
-        })
-        .where(eq(table.id, row.id));
+      /*
+       * The business's own look is not the customer's. Somebody signed in
+       * here who pressed "Copy a link" and opened it to check made the
+       * invoice read "Opened 1 time", and the question that figure answers
+       * on a chasing call is whether the customer saw it.
+       */
+      if (!(await openedByStaff(c.req.raw.headers, row.organizationId))) {
+        await db
+          .update(table)
+          .set({
+            firstViewedAt: row.firstViewedAt ?? new Date(),
+            lastViewedAt: new Date(),
+            viewCount: sql`${table.viewCount} + 1`,
+          })
+          .where(eq(table.id, row.id));
+      }
 
       const [lines, bands, business] = await Promise.all([
         db
