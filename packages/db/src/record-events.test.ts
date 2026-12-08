@@ -1,7 +1,12 @@
 import { afterAll, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "./client";
-import { changedFields, recordChanged } from "./record-events";
+import {
+  changedFields,
+  clearRecordListeners,
+  onRecordChanged,
+  recordChanged,
+} from "./record-events";
 import { recordEvents } from "./schema";
 import { dropOrganization, makeOrganization } from "./testing";
 
@@ -133,4 +138,43 @@ test("the feed keeps the record and not the portal login", async () => {
   });
   expect(row?.related?.contacts?.[0]).toEqual(row?.before ?? {});
   expect(JSON.stringify(row)).not.toContain("a-real-looking-portal-login");
+});
+
+/**
+ * The whole suite is one process and the listeners are one map in it. A file
+ * that registered the automations module went on being told about, and
+ * marking as handled, the events of every file that ran after it.
+ */
+test("a listener another test file left behind is not told", async () => {
+  await makeOrganization(feedOrg);
+  const heard: string[] = [];
+  const stop = onRecordChanged((event) => heard.push(event.entityId));
+  const write = async () => {
+    const entityId = crypto.randomUUID();
+    await recordChanged({
+      organizationId: feedOrg,
+      entity: "deal",
+      entityId,
+      action: "created",
+      after: { id: entityId },
+    });
+    return entityId;
+  };
+
+  // What the preload does before every test of this file: ours stays.
+  clearRecordListeners({ registeredBy: Bun.main });
+  const mine = await write();
+  expect(heard).toEqual([mine]);
+
+  // And before every test of the file after this one: ours goes.
+  clearRecordListeners({ registeredBy: "/some/other.test.ts" });
+  await write();
+  expect(heard).toEqual([mine]);
+
+  // A load keeps nobody, which is what stops a second load telling twice.
+  onRecordChanged((event) => heard.push(event.entityId));
+  clearRecordListeners();
+  await write();
+  expect(heard).toEqual([mine]);
+  stop();
 });

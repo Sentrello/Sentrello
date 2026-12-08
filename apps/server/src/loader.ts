@@ -1,3 +1,4 @@
+import { clearRecordListeners } from "@sentrello/db/record-events";
 import type { ModuleJob } from "@sentrello/jobs";
 import type {
   SentrelloEnv,
@@ -103,6 +104,12 @@ export function loadModules(
    */
   clearServices();
   clearContactLinks();
+  /*
+   * And whoever asked to be told when a record changes. Left in place, a
+   * second load had every change dispatched twice: once by the automations it
+   * had just loaded, and once by the ones from the load before.
+   */
+  clearRecordListeners();
 
   /** Held back by a dependency, as the passes go round. */
   const blocked = new Map<string, string[]>();
