@@ -3,12 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { announce } from "../lib/announce";
 import { api, hasModule } from "../lib/api";
+import { toCents } from "../lib/money";
 import { RelatedLink, useNavigation, useRecordTitle } from "../lib/navigation";
 import { type TagChip, TagChips } from "../lib/tags";
 import {
   Button,
   border,
   Card,
+  ConfirmButton,
   Empty,
   ErrorNote,
   Field,
@@ -127,6 +129,36 @@ export function InvoiceDetail() {
     onSuccess: refresh,
   });
 
+  /**
+   * A credit note, for an amount somebody has looked at.
+   *
+   * One press raised one for the whole invoice: no question, no figure, and
+   * a numbered document in the books that cannot be taken back. It asks now,
+   * says how much and to whom, and takes a smaller amount, which the route
+   * always could. Blank is everything that is left to credit.
+   */
+  const [creditAmount, setCreditAmount] = useState("");
+  const credit = useMutation({
+    mutationFn: (leftCents: number) => {
+      const cents = creditAmount.trim() ? toCents(creditAmount) : leftCents;
+      if (!(cents > 0) || cents > leftCents) {
+        const said =
+          leftCents > 0
+            ? `A credit note here is for more than nothing and at most ${formatMoney(leftCents)}.`
+            : "This invoice has already been credited in full.";
+        throw Object.assign(new Error(said), { serverMessage: said });
+      }
+      return api(`/api/invoices/${id}/credit`, {
+        method: "POST",
+        body: JSON.stringify({ amountCents: cents }),
+      });
+    },
+    onSuccess: () => {
+      setCreditAmount("");
+      refresh();
+    },
+  });
+
   const share = useMutation({
     mutationFn: () =>
       api<{ url: string }>(`/api/invoices/${id}/share`, { method: "POST" }),
@@ -240,6 +272,8 @@ export function InvoiceDetail() {
   if (!data) return null;
 
   const { invoice, lines, payments, bands, contact } = data;
+  // What can still be credited: the route caps every note at this.
+  const creditLeftCents = invoice.totalCents - data.creditedCents;
   const isDraft = invoice.status === "draft";
   const isVoid = invoice.status === "void";
   const isCredit = invoice.kind === "credit_note";
@@ -547,14 +581,43 @@ export function InvoiceDetail() {
               reach.
             */}
             {!isDraft && !isVoid && !isCredit ? (
-              <Button
+              <ConfirmButton
                 variant="secondary"
+                disabled={act.isPending || credit.isPending}
+                title={`Credit ${invoice.number}?`}
+                confirmLabel="Raise the credit note"
+                message={
+                  <>
+                    This raises a credit note for{" "}
+                    <strong>
+                      {creditAmount.trim()
+                        ? formatMoney(toCents(creditAmount))
+                        : `the full ${formatMoney(creditLeftCents)}`}
+                    </strong>{" "}
+                    against {invoice.number}
+                    {contact ? `, to ${contact.name}` : ""}. It goes into your
+                    books straight away, tax included, and takes the next number
+                    in your series.
+                    <span className="mt-3 block">
+                      <Field
+                        label="Amount to credit"
+                        hint={`Leave it blank to credit all ${formatMoney(creditLeftCents)}.`}
+                      >
+                        <Input
+                          inputMode="decimal"
+                          value={creditAmount}
+                          placeholder={(creditLeftCents / 100).toFixed(2)}
+                          onChange={(e) => setCreditAmount(e.target.value)}
+                        />
+                      </Field>
+                    </span>
+                  </>
+                }
+                onConfirm={() => credit.mutate(creditLeftCents)}
                 needs={{ invoicing: ["create"] }}
-                onClick={() => act.mutate("credit")}
-                disabled={act.isPending}
               >
                 Credit note
-              </Button>
+              </ConfirmButton>
             ) : null}
             {/*
               A structured e-invoice, where the data allows one. Offered only
@@ -674,6 +737,7 @@ export function InvoiceDetail() {
             </button>
           </div>
           {act.error ? <ErrorNote error={act.error} /> : null}
+          {credit.error ? <ErrorNote error={credit.error} /> : null}
           {share.error ? <ErrorNote error={share.error} /> : null}
           {sendOverPeppol.error ? (
             <ErrorNote error={sendOverPeppol.error} />

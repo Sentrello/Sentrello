@@ -74,8 +74,11 @@ moved.
   sequence still accounts for it.
 - **Credit note** undoes an issued invoice, and is the only way once money has
   been paid against it. It is a second document, numbered in the same series as your invoices, that takes the
-  sale back out of income and the tax back out of what you owe. From the screen
-  it credits the whole invoice.
+  sale back out of income and the tax back out of what you owe. Pressing it
+  asks first: it names the invoice, the customer and the amount, and has a box
+  for a smaller amount if you are crediting only part. Leave the box empty to
+  credit everything that is left. Several part credits can stand against one
+  invoice, up to its total and no further.
 - **Duplicate** copies an invoice into a new draft, with a new number and
   today's date. It is the quick way to bill the same work again, or to reissue
   one you voided with the mistake fixed.
