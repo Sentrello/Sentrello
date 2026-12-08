@@ -40,6 +40,8 @@ interface ReturnLine {
 }
 
 interface CaReturnsPayload {
+  /** The books' currency: every figure here is in it. */
+  currency?: string;
   gstHst: {
     line101SalesCents: number;
     line105CollectedCents: number;
@@ -58,6 +60,12 @@ interface CaReturnsPayload {
   unbandedCents: number;
   /** Collected under a rate that names no jurisdiction, so on no return. */
   unplacedRates?: {
+    definitionId: string;
+    name: string;
+    collectedCents: number;
+  }[];
+  /** The part of `unbandedCents` a since-placed rate collected alone. */
+  unbandedRates?: {
     definitionId: string;
     name: string;
     collectedCents: number;
@@ -86,13 +94,19 @@ function currentQuarter(): { from: string; to: string } {
 }
 
 /** A return's lines as the form shows them: label, then the figure. */
-function FormLines({ lines }: { lines: [string, number][] }) {
+function FormLines({
+  lines,
+  currency,
+}: {
+  lines: [string, number][];
+  currency?: string;
+}) {
   return (
     <Table headers={["Line", "Amount"]}>
       {lines.map(([label, cents]) => (
         <Row key={label}>
           <td className="py-2">{label}</td>
-          <td className="whitespace-nowrap">{formatMoney(cents, "CAD")}</td>
+          <td className="whitespace-nowrap">{formatMoney(cents, currency)}</td>
         </Row>
       ))}
     </Table>
@@ -103,7 +117,13 @@ function FormLines({ lines }: { lines: [string, number][] }) {
  * Each rate's ledger figure with the documents' answer beside it. The two
  * agreeing is the check to run before typing anything into a portal.
  */
-function Reconciliation({ taxes }: { taxes: ReturnLine[] }) {
+function Reconciliation({
+  taxes,
+  currency,
+}: {
+  taxes: ReturnLine[];
+  currency?: string;
+}) {
   if (taxes.length === 0) {
     return (
       <div className="mt-3">
@@ -123,10 +143,10 @@ function Reconciliation({ taxes }: { taxes: ReturnLine[] }) {
           <Row key={t.definitionId}>
             <td className="py-2">{t.name}</td>
             <td className="whitespace-nowrap" style={muted}>
-              {formatMoney(t.documentTaxableCents, "CAD")}
+              {formatMoney(t.documentTaxableCents, currency)}
             </td>
             <td className="whitespace-nowrap">
-              {formatMoney(t.collectedCents, "CAD")}
+              {formatMoney(t.collectedCents, currency)}
             </td>
             <td
               className="whitespace-nowrap"
@@ -141,7 +161,7 @@ function Reconciliation({ taxes }: { taxes: ReturnLine[] }) {
                   : "The documents and the ledger disagree — check before filing."
               }
             >
-              {formatMoney(t.documentTaxCents, "CAD")}
+              {formatMoney(t.documentTaxCents, currency)}
             </td>
           </Row>
         ))}
@@ -160,6 +180,12 @@ export function CanadianTax() {
   });
 
   const data = report.data;
+  // The books' currency: a business here with US-dollar books was shown C$.
+  const currency = data?.currency;
+  const named = data?.unbandedRates ?? [];
+  const unnamedCents =
+    (data?.unbandedCents ?? 0) -
+    named.reduce((n, r) => n + r.collectedCents, 0);
   const nothing = data && !data.gstHst && !data.qst && data.pst.length === 0;
 
   return (
@@ -212,6 +238,7 @@ export function CanadianTax() {
             The line numbers are the CRA's own.
           </p>
           <FormLines
+            currency={currency}
             lines={[
               [
                 "101 — Sales and other revenue, excluding tax",
@@ -225,7 +252,7 @@ export function CanadianTax() {
               ["109 — Net tax", data.gstHst.line109NetTaxCents],
             ]}
           />
-          <Reconciliation taxes={data.gstHst.taxes} />
+          <Reconciliation currency={currency} taxes={data.gstHst.taxes} />
         </Card>
       ) : null}
 
@@ -238,6 +265,7 @@ export function CanadianTax() {
             side.
           </p>
           <FormLines
+            currency={currency}
             lines={[
               [
                 "201 — Sales and other revenue, excluding tax",
@@ -251,7 +279,7 @@ export function CanadianTax() {
               ["209 — Net tax", data.qst.line209NetTaxCents],
             ]}
           />
-          <Reconciliation taxes={data.qst.taxes} />
+          <Reconciliation currency={currency} taxes={data.qst.taxes} />
         </Card>
       ) : null}
 
@@ -266,13 +294,14 @@ export function CanadianTax() {
             recoverable.
           </p>
           <FormLines
+            currency={currency}
             lines={[
               ["Total sales and leases, excluding tax", p.salesCents],
               ["Tax collected on sales", p.collectedCents],
               ["Due before the province's own reductions", p.dueCents],
             ]}
           />
-          <Reconciliation taxes={p.taxes} />
+          <Reconciliation currency={currency} taxes={p.taxes} />
         </Card>
       ))}
 
@@ -286,16 +315,39 @@ export function CanadianTax() {
         <Warning>
           {/* Spans, not paragraphs: Warning is itself a <p>. */}
           <span className="block">
-            <strong>{formatMoney(data.unbandedCents, "CAD")}</strong> of sales
-            tax was collected in this period against no named tax. It is in none
-            of the figures above.
+            <strong>{formatMoney(data.unbandedCents, currency)}</strong> of
+            sales tax was collected in this period against no named tax. It is
+            in none of the figures above.
           </span>
-          <span className="mt-2 block">
-            It is usually a shop or till sale whose rate is not what its
-            province charges, so it could not be split into GST and the
-            province's own tax. Check your shop's tax rate for that province,
-            work out the split, and add it by hand before you file.
-          </span>
+          {/*
+            What can be named, is. An invoice whose only tax was a rate with
+            no jurisdiction posted here, and stays here once the rate has one:
+            it is in neither column of that rate's row, and said here instead.
+          */}
+          {named.map((r) => (
+            <span key={r.definitionId} className="mt-2 block">
+              {formatMoney(r.collectedCents, currency)} of it is from invoices
+              whose only tax was {r.name}, raised before that rate had a
+              jurisdiction. It belongs on that rate's return: add it there by
+              hand.
+            </span>
+          ))}
+          {/*
+            A till sale at the Canada-wide 5% posted here until 2.0.8, and a
+            posted entry is not rewritten: said, so it is filed as the GST it
+            is.
+          */}
+          {unnamedCents !== 0 ? (
+            <span className="mt-2 block">
+              {named.length > 0 ? "The rest is" : "It is"} usually one of three
+              things. A till or shop sale at the Canada-wide 5% made before
+              version 2.0.8: that is GST, and belongs on line 105. An invoice
+              whose only tax was a rate with no jurisdiction. Or a shop or till
+              sale whose rate is not what its province charges, so it could not
+              be split into GST and the province's own tax. Work out which, and
+              add it by hand before you file.
+            </span>
+          ) : null}
         </Warning>
       ) : null}
 
@@ -311,7 +363,7 @@ export function CanadianTax() {
             <strong>
               {formatMoney(
                 data.unplacedRates.reduce((n, r) => n + r.collectedCents, 0),
-                "CAD",
+                currency,
               )}
             </strong>{" "}
             of sales tax was collected in this period under a rate with no
@@ -319,7 +371,7 @@ export function CanadianTax() {
           </span>
           {data.unplacedRates.map((r) => (
             <span key={r.definitionId} className="block">
-              {r.name}: {formatMoney(r.collectedCents, "CAD")}
+              {r.name}: {formatMoney(r.collectedCents, currency)}
             </span>
           ))}
           <span className="mt-2 block">

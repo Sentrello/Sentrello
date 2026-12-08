@@ -245,6 +245,114 @@ test("tax under a rate with no jurisdiction is named, even with no line", async 
   stop();
 });
 
+/**
+ * What a placed rate collected alone is named inside the warning, once.
+ *
+ * It was on the rate's line and in this warning both: $4.00 counted twice,
+ * and a return filed $4.00 over. Now on no line, and said here by name.
+ */
+test("the warning names what a placed rate collected alone", async () => {
+  nexus = quiet;
+  filing = {
+    currency: "USD",
+    jurisdictions: [
+      {
+        jurisdiction: "US-TX-AUSTIN",
+        names: ["Austin city 2%"],
+        taxableCents: 6_000,
+        taxCents: 120,
+        ledgerTaxCents: 120,
+      },
+    ],
+    exempt: [],
+    unbandedCents: 400,
+    unbandedRates: [
+      {
+        definitionId: "city",
+        name: "Austin city 2%",
+        jurisdiction: "US-TX-AUSTIN",
+        collectedCents: 400,
+      },
+    ],
+  };
+  certificates = [];
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain(
+    "$4.00 of it is from invoices whose only tax was Austin city 2%",
+  );
+  expect(text).toContain("It belongs on the US-TX-AUSTIN line");
+  // All of it is named, so there is no guessing sentence under it.
+  expect(text).not.toContain("usually a shop or till sale");
+  expect(node.querySelector("p p")).toBeNull();
+  stop();
+});
+
+/**
+ * Figures are in the books' currency, and say so.
+ *
+ * A Canadian business collecting a US state's tax keeps Canadian-dollar
+ * books, and its C$3.00 was printed as US$3.00 on every line of this screen.
+ */
+test("a business with Canadian-dollar books is not shown US dollars", async () => {
+  nexus = {
+    ...quiet,
+    currency: "CAD",
+    unattributedCents: 1_300,
+    states: [
+      {
+        state: "TX",
+        yearCents: 4_800,
+        priorYearCents: 0,
+        yearTransactions: 1,
+        priorYearTransactions: 0,
+        threshold: { salesCents: 50_000_000, transactions: null },
+        collecting: true,
+        status: "under",
+        advice: "",
+      },
+    ],
+  };
+  filing = {
+    currency: "CAD",
+    jurisdictions: [
+      {
+        jurisdiction: "US-TX",
+        names: ["TX state 6.25%"],
+        taxableCents: 5_200,
+        taxCents: 300,
+        ledgerTaxCents: 300,
+      },
+    ],
+    exempt: [{ state: "TX", exemptCents: 1_100, invoices: 1 }],
+    unbandedCents: 700,
+    unplacedRates: [
+      { definitionId: "city", name: "Austin city 2%", collectedCents: 900 },
+    ],
+  };
+  certificates = [];
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  // Sales this year, unplaced sales, taxable, collected, exempt, the shared
+  // account's warning and the blank rate's: each in Canadian dollars.
+  for (const figure of [
+    "48.00",
+    "13.00",
+    "52.00",
+    "3.00",
+    "11.00",
+    "7.00",
+    "9.00",
+  ]) {
+    expect(text).toContain(`CA$${figure}`);
+  }
+  // A state's threshold is in US dollars, whatever the books are in, and it
+  // is the only bare dollar figure left.
+  expect(text).toContain("$500,000.00");
+  expect(text.replaceAll("CA$", "").split("$").length - 1).toBe(1);
+  stop();
+});
+
 test("a certificate is recorded against the chosen company", async () => {
   nexus = quiet;
   filing = { jurisdictions: [], exempt: [], unbandedCents: 0 };

@@ -375,6 +375,65 @@ test("a refused action says why", async () => {
   stop();
 });
 
+/**
+ * A credit note is asked about, with its amount and its customer.
+ *
+ * "Credit note" was one press: the whole invoice credited, a numbered
+ * document in the books, no question. It says what it will do first, and
+ * takes a smaller amount, which the route always accepted.
+ */
+test("a credit note asks first, says how much and to whom, and takes a part", async () => {
+  const { node, stop } = await draw();
+  const credits = () =>
+    calls.filter((c) => c.url === "/api/invoices/inv-1/credit");
+  const ask = async () => {
+    await act(async () => button(node, "Credit note")?.click());
+    await settle();
+    const dialog = document.querySelector("dialog[open]");
+    const box = dialog?.querySelector("input");
+    if (!dialog || !box) throw new Error("no question was asked");
+    return { dialog, box };
+  };
+  const confirm = async () => {
+    await act(async () =>
+      button(document.body, "Raise the credit note")?.click(),
+    );
+    await settle();
+  };
+
+  const first = await ask();
+  // Nothing yet: the press opened a question.
+  expect(credits()).toEqual([]);
+  expect(first.dialog.textContent).toContain("the full $324.00");
+  expect(first.dialog.textContent).toContain("against INV-0042");
+  expect(first.dialog.textContent).toContain(", to Harbour Bakery");
+  await confirm();
+  expect(credits().length).toBe(1);
+  const whole = JSON.parse(credits()[0]?.body ?? "{}").amountCents;
+  expect(whole).toBe(32_400);
+
+  // A part of it, typed.
+  const second = await ask();
+  type(second.box, "12.50");
+  await settle();
+  expect(document.querySelector("dialog[open]")?.textContent).toContain(
+    "$12.50",
+  );
+  await confirm();
+  expect(JSON.parse(credits().at(-1)?.body ?? "{}")).toEqual({
+    amountCents: 1_250,
+  });
+
+  // More than is left is refused here, before it is sent.
+  const third = await ask();
+  type(third.box, "999999");
+  await settle();
+  await confirm();
+  expect(credits().length).toBe(2);
+  expect(node.textContent).toContain("at most");
+  stop();
+});
+
 test("sharing and the portal link both post, and say they copied", async () => {
   const { node, stop } = await draw();
   await act(async () => button(node, "Copy a link")?.click());

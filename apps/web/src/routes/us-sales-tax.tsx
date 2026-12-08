@@ -52,6 +52,8 @@ function NexusCard() {
     queryKey: ["invoicing", "us-nexus"],
     queryFn: () =>
       api<{
+        /** The books' currency, which the sales figures are in. */
+        currency?: string;
         checked: string;
         states: NexusState[];
         unattributedCents: number;
@@ -62,6 +64,8 @@ function NexusCard() {
   if (nexus.error) return <ErrorNote error={nexus.error} />;
 
   const states = nexus.data?.states ?? [];
+  // Sales are in the books' currency; a state's threshold is in dollars.
+  const currency = nexus.data?.currency;
   const standing: Record<string, string> = {
     over: "Over the threshold",
     approaching: "Approaching",
@@ -113,10 +117,10 @@ function NexusCard() {
                 ) : null}
               </td>
               <td className="whitespace-nowrap">
-                {formatMoney(s.yearCents, "USD")}
+                {formatMoney(s.yearCents, currency)}
               </td>
               <td className="whitespace-nowrap" style={muted}>
-                {formatMoney(s.priorYearCents, "USD")}
+                {formatMoney(s.priorYearCents, currency)}
               </td>
               <td style={muted}>{s.yearTransactions}</td>
               <td className="whitespace-nowrap" style={muted}>
@@ -141,9 +145,10 @@ function NexusCard() {
       )}
       {(nexus.data?.unattributedCents ?? 0) !== 0 ? (
         <p className="text-sm" style={muted}>
-          {formatMoney(nexus.data?.unattributedCents ?? 0, "USD")} of US sales
-          could not be placed in a state — customers without a company record,
-          or with a state that could not be read. Every column above is a floor.
+          {formatMoney(nexus.data?.unattributedCents ?? 0, currency)} of US
+          sales could not be placed in a state — customers without a company
+          record, or with a state that could not be read. Every column above is
+          a floor.
         </p>
       ) : null}
       <p className="text-xs" style={muted}>
@@ -173,6 +178,8 @@ function FilingCard() {
     enabled: Boolean(from && to),
     queryFn: () =>
       api<{
+        /** The books' currency: every figure here is in it. */
+        currency?: string;
         jurisdictions: {
           jurisdiction: string;
           names: string[];
@@ -189,8 +196,25 @@ function FilingCard() {
           name: string;
           collectedCents: number;
         }[];
+        /** The part of `unbandedCents` a since-placed rate collected alone. */
+        unbandedRates?: {
+          definitionId: string;
+          name: string;
+          jurisdiction: string;
+          collectedCents: number;
+        }[];
       }>(`/api/invoicing/us-filing?from=${from}&to=${to}`),
   });
+  /*
+   * The books' currency, not dollars. A Canadian business that collects a US
+   * state's tax keeps its books in Canadian dollars, and C$3.00 was printed
+   * as US$3.00.
+   */
+  const currency = report.data?.currency;
+  const named = report.data?.unbandedRates ?? [];
+  const unnamedCents =
+    (report.data?.unbandedCents ?? 0) -
+    named.reduce((n, r) => n + r.collectedCents, 0);
 
   return (
     <Card className="flex flex-col gap-(--gap-toolbar)">
@@ -244,10 +268,10 @@ function FilingCard() {
                 <td className="py-2">{j.jurisdiction}</td>
                 <td style={muted}>{j.names.join(", ")}</td>
                 <td className="whitespace-nowrap">
-                  {formatMoney(j.taxableCents, "USD")}
+                  {formatMoney(j.taxableCents, currency)}
                 </td>
                 <td className="whitespace-nowrap">
-                  {formatMoney(j.taxCents, "USD")}
+                  {formatMoney(j.taxCents, currency)}
                 </td>
                 <td
                   className="whitespace-nowrap"
@@ -262,7 +286,7 @@ function FilingCard() {
                       : "The documents and the ledger disagree — check before filing."
                   }
                 >
-                  {formatMoney(j.ledgerTaxCents, "USD")}
+                  {formatMoney(j.ledgerTaxCents, currency)}
                 </td>
               </Row>
             ))}
@@ -277,7 +301,7 @@ function FilingCard() {
               <Row key={e.state}>
                 <td className="py-2">{e.state}</td>
                 <td className="whitespace-nowrap">
-                  {formatMoney(e.exemptCents, "USD")}
+                  {formatMoney(e.exemptCents, currency)}
                 </td>
                 <td style={muted}>{e.invoices}</td>
               </Row>
@@ -300,17 +324,32 @@ function FilingCard() {
         <Warning>
           {/* Spans, not paragraphs: Warning is itself a <p>. */}
           <span className="block">
-            <strong>{formatMoney(report.data.unbandedCents, "USD")}</strong> of
-            sales tax was collected in this period against no state. It is not
-            in any figure above.
+            <strong>{formatMoney(report.data.unbandedCents, currency)}</strong>{" "}
+            of sales tax was collected in this period against no state. It is
+            not in any figure above.
           </span>
-          <span className="mt-2 block">
-            It is usually a shop or till sale taken before shop sales named
-            their state, a sale outside the United States whose tax could not be
-            named, or an invoice whose only tax was a rate with no jurisdiction.
-            Work out which state it belongs to and add it by hand before you
-            file.
-          </span>
+          {/*
+            What can be named, is. An invoice whose only tax was a rate with
+            no jurisdiction posted here, and stays here once the rate has one:
+            it is on no line above, so that it is not counted twice.
+          */}
+          {named.map((r) => (
+            <span key={r.definitionId} className="mt-2 block">
+              {formatMoney(r.collectedCents, currency)} of it is from invoices
+              whose only tax was {r.name}, raised before that rate had a
+              jurisdiction. It belongs on the {r.jurisdiction} line: add it
+              there by hand.
+            </span>
+          ))}
+          {unnamedCents !== 0 ? (
+            <span className="mt-2 block">
+              {named.length > 0 ? "The rest is" : "It is"} usually a shop or
+              till sale taken before shop sales named their state, a sale
+              outside the United States whose tax could not be named, or an
+              invoice whose only tax was a rate with no jurisdiction. Work out
+              which state it belongs to and add it by hand before you file.
+            </span>
+          ) : null}
         </Warning>
       ) : null}
       {/*
@@ -329,7 +368,7 @@ function FilingCard() {
                   (n, r) => n + r.collectedCents,
                   0,
                 ),
-                "USD",
+                currency,
               )}
             </strong>{" "}
             of sales tax was collected in this period under a rate with no
@@ -337,7 +376,7 @@ function FilingCard() {
           </span>
           {report.data.unplacedRates.map((r) => (
             <span key={r.definitionId} className="block">
-              {r.name}: {formatMoney(r.collectedCents, "USD")}
+              {r.name}: {formatMoney(r.collectedCents, currency)}
             </span>
           ))}
           <span className="mt-2 block">

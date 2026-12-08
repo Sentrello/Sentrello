@@ -218,6 +218,7 @@ test("unplaced tax is the first thing the notes say", () => {
     pst: [],
     unbandedCents: 0,
     unplacedRates: [],
+    unbandedRates: [],
   });
   expect(silent.some((n) => n.includes("no named tax"))).toBe(false);
 
@@ -228,6 +229,7 @@ test("unplaced tax is the first thing the notes say", () => {
     pst: [],
     unbandedCents: 1_200,
     unplacedRates: [],
+    unbandedRates: [],
   });
   // First, not buried: a reader who stops after one line has read this one.
   expect(short[0]).toContain("no named tax");
@@ -252,6 +254,7 @@ test("the reconciliation note says till and shop sales are counted", () => {
     pst: [],
     unbandedCents: 0,
     unplacedRates: [],
+    unbandedRates: [],
   });
   expect(notes.at(-1)).toContain("invoices and credit notes");
   expect(notes.at(-1)).toContain("till and shop sales");
@@ -270,7 +273,57 @@ test("tax under a rate with no jurisdiction leads the notes, by name", () => {
     unplacedRates: [
       { definitionId: "x", name: "TVQ 9,975 %", collectedCents: 998 },
     ],
+    unbandedRates: [],
   });
   expect(notes[0]).toStartWith('$9.98 under "TVQ 9,975 %"');
   expect(notes[0]).toContain("CA-QC for QST");
+});
+
+/**
+ * The no-named-tax note says what the amount is, where that can be known.
+ *
+ * A Quebec invoice whose only tax was a blank "TVQ" posted $19.95 to the
+ * shared account, and the note called it "usually a shop or till sale". And
+ * a till sale at the Canada-wide 5% posted there until 2.0.8: that is GST,
+ * and nothing said so to the person about to file.
+ */
+test("the no-named-tax note names an invoice's rate, and a 5% till sale as GST", () => {
+  const base = {
+    currency: "CAD",
+    gstHst: null,
+    qst: null,
+    pst: [],
+    unplacedRates: [],
+  };
+  const tvq = { definitionId: "x", name: "TVQ 9,975 %", collectedCents: 1_995 };
+
+  const [all] = caReturnNotes({
+    ...base,
+    unbandedCents: 1_995,
+    unbandedRates: [tvq],
+  });
+  expect(all).toStartWith("$19.95 of sales tax");
+  expect(all).toContain(
+    '$19.95 of it is from invoices whose only tax was "TVQ 9,975 %"',
+  );
+  // All of it is named, so nothing is left to guess at.
+  expect(all).not.toContain("usually");
+  expect(all).not.toContain("till");
+
+  const [some] = caReturnNotes({
+    ...base,
+    unbandedCents: 2_495,
+    unbandedRates: [tvq],
+  });
+  expect(some).toContain("The rest is usually one of three things");
+  expect(some).toContain("that is GST, and belongs on line 105");
+
+  const [none] = caReturnNotes({
+    ...base,
+    unbandedCents: 500,
+    unbandedRates: [],
+  });
+  expect(none).toContain("It is usually one of three things");
+  expect(none).toContain("before version 2.0.8");
+  expect(none).toContain("An invoice whose only tax was a rate with no");
 });

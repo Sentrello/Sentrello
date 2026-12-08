@@ -788,6 +788,38 @@ test("a new code is sent in hundredths of a percent; a sale is the same with no 
   screen.stop();
 });
 
+/**
+ * A blank box is answered by the form, in the form's words.
+ *
+ * "Start a sale instead" with Percent empty went to the server and came back
+ * "value must be basis points (1000 is 10%)"; with Amount empty, "value must
+ * be integer cents". Neither is a thing the person typed or could type.
+ */
+test("a discount with no percentage or amount is refused before it is sent", async () => {
+  server = serve({
+    ...discounts,
+    "/api/shop/discounts": { discounts: [] },
+    "POST /api/shop/discounts": {},
+  });
+  const screen = await draw("shop-discounts");
+  const posts = () => server.calls.filter((c) => c.method === "POST").length;
+  await press("Start a sale instead", screen.node);
+  expect(screen.text()).toContain("Enter a percentage.");
+  type(field("Percent", screen.node), "150");
+  await press("Start a sale instead", screen.node);
+  expect(screen.text()).toContain("A percentage can't be more than 100.");
+  choose(field<HTMLSelectElement>("What it does", screen.node), "fixed");
+  type(field("Amount", screen.node), "");
+  await press("Start a sale instead", screen.node);
+  expect(screen.text()).toContain("Enter an amount.");
+  expect(posts()).toBe(0);
+  // Free delivery has no figure to ask for.
+  choose(field<HTMLSelectElement>("What it does", screen.node), "shipping");
+  await press("Start a sale instead", screen.node);
+  expect(posts()).toBe(1);
+  screen.stop();
+});
+
 // --- inventory ---------------------------------------------------------------
 
 const inventory = {

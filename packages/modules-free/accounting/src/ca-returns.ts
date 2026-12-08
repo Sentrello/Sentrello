@@ -75,12 +75,31 @@ export function caReturnNotes(out: CaReturns): string[] {
   if (out.unbandedCents !== 0) {
     // As money, the way the line above it on the screen writes the same
     // figure: "9.98 of sales tax" read as a count of something.
-    const amount = new Intl.NumberFormat("en-CA", {
+    const money = new Intl.NumberFormat("en-CA", {
       style: "currency",
       currency: out.currency,
-    }).format(out.unbandedCents / 100);
+    });
+    /*
+     * What can be named, is: an invoice whose only tax was a rate with no
+     * jurisdiction posted to the shared account, and stays there once the
+     * rate has one. And a till sale at the Canada-wide 5% posted there until
+     * 2.0.8. This said "usually a shop or till sale" of an invoice's $19.95.
+     */
+    const named = out.unbandedRates
+      .map(
+        (r) =>
+          ` ${money.format(r.collectedCents / 100)} of it is from invoices whose only tax was "${r.name}", raised before that rate had a jurisdiction: it belongs on that rate's return, so add it there by hand.`,
+      )
+      .join("");
+    const rest =
+      out.unbandedCents -
+      out.unbandedRates.reduce((n, r) => n + r.collectedCents, 0);
     notes.unshift(
-      `${amount} of sales tax was collected in this period against no named tax, and is in none of the figures above. It is usually a shop or till sale whose rate is not what its province charges, so it could not be split into GST and the province's own tax. Check your shop's tax rate for that province, work out the split, and add it by hand before you file.`,
+      `${money.format(out.unbandedCents / 100)} of sales tax was collected in this period against no named tax, and is in none of the figures above.${named}${
+        rest === 0
+          ? ""
+          : ` ${named ? "The rest is" : "It is"} usually one of three things. A till or shop sale at the Canada-wide 5% made before version 2.0.8: that is GST, and belongs on line 105. An invoice whose only tax was a rate with no jurisdiction. Or a shop or till sale whose rate is not what its province charges, so it could not be split into GST and the province's own tax. Work out which, and add it by hand before you file.`
+      }`,
     );
   }
 
@@ -107,7 +126,7 @@ export function caReturnNotes(out: CaReturns): string[] {
     "Which province's tax a sale should carry is decided by the place-of-supply rules, not by where you sit: goods take the province they are delivered to, and services generally take the customer's address (CRA technical bulletin B-103, checked 15 September 2026). These returns report the tax your documents actually charged; the right rate is chosen on the document.",
     // Till and shop sales are on the documents side since they began counting
     // there; this still said invoices and credit notes alone.
-    "Beside each ledger figure is the same period's total from your documents: the tax bands frozen on your invoices and credit notes, and your till and shop sales. The two agreeing is the check to run before filing; if they disagree, something was posted by hand or outside the documents, and it deserves a look first.",
+    "Beside each ledger figure is the same period's total from your documents: the tax bands frozen on your invoices and credit notes, and your till and shop sales. The two agreeing is the check to run before filing; if they disagree, something was posted by hand or outside the documents, and it deserves a look first. An invoice whose tax is in the no-named-tax figure is in neither column.",
   );
   return notes;
 }

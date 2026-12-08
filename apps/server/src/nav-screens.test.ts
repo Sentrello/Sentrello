@@ -162,6 +162,14 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
  * the UK VAT table could render euros beside notes that say £ — two
  * currencies on one legal declaration.
  *
+ * The Canadian and US screens name the books' currency instead, the one
+ * their reports send. Their figures are read off the ledger and are never
+ * converted, so "USD" on them relabeled a number: C$3.00 of Texas tax in
+ * Canadian-dollar books was printed as US$3.00, which is neither what was
+ * collected nor what is owed. A true label on an unconverted figure, until
+ * one is converted. What stays fixed is that every figure names a currency,
+ * and a state's threshold names the dollar. Found on 8 December 2026.
+ *
  * `omission.` figures are the exception and are meant to be in the books'
  * currency: they are sales that are *not* on the return, quoted from the
  * documents themselves before any conversion, and converting them would
@@ -171,11 +179,11 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
  * worth preventing is the next figure being added without one.
  */
 test.each([
-  ["vat-filing.tsx", "GBP"],
-  ["ca-tax.tsx", "CAD"],
-  ["us-sales-tax.tsx", "USD"],
-  ["oss-return.tsx", "EUR"],
-])("%s prints its figures in %s", async (file, currency) => {
+  ["vat-filing.tsx", '"GBP"'],
+  ["ca-tax.tsx", "currency"],
+  ["us-sales-tax.tsx", "currency"],
+  ["oss-return.tsx", '"EUR"'],
+])("%s prints its figures in %s", async (file, named) => {
   const screen = await Bun.file(
     `${import.meta.dir}/../../web/src/routes/${file}`,
   ).text();
@@ -196,7 +204,11 @@ test.each([
   expect(calls.length).toBeGreaterThan(0);
 
   const unnamed = calls.filter(
-    (call) => !call.includes(`"${currency}"`) && !call.includes("omission."),
+    (call) =>
+      !call.includes(named) &&
+      !call.includes("omission.") &&
+      // A state's economic-nexus threshold is set in US dollars.
+      !/threshold\.salesCents, "USD"\)$/.test(call),
   );
   expect(unnamed.map((c) => c.replace(/\s+/g, " ").slice(0, 70))).toEqual([]);
 });

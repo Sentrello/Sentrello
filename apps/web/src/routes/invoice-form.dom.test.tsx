@@ -799,11 +799,27 @@ test("the missing-rate hint counts its rates, and knows one on file with no prov
     await pickBuyer(typed);
     const own = typed.querySelector('[role="status"]')?.textContent ?? "";
     expect(own).toContain(
-      'Your "TVQ 9,975 %" rate is on file with no province set',
+      'Your "TVQ 9,975 %" rate is on file with no jurisdiction set',
     );
     expect(own).not.toContain("you have no rate");
     expect(own).toContain("with the jurisdiction CA-QC");
-    expect(own).toContain("Set the province on TVQ 9,975 %");
+    expect(own).toContain("Set it here");
+    expect(own).toContain("Set the jurisdiction on TVQ 9,975 %");
+
+    // GST's jurisdiction is CA, which is no province; and two are "them".
+    missing = ["GST 5%", "QST 9.975%"];
+    unfiled = { "GST 5%": "TPS 5 %", "QST 9.975%": "TVQ 9,975 %" };
+    const pair = mount(<InvoiceForm onDone={() => {}} />);
+    await settle();
+    await pickBuyer(pair);
+    const theirs = pair.querySelector('[role="status"]')?.textContent ?? "";
+    expect(theirs).toContain(
+      'Your "TPS 5 %" and "TVQ 9,975 %" rates are on file with no jurisdiction set',
+    );
+    expect(theirs).toContain("Set them here");
+    expect(theirs).toContain("Set the jurisdiction on TPS 5 % and TVQ 9,975 %");
+    expect(theirs).not.toContain("province set");
+    expect(theirs).not.toContain("Set it here");
   } finally {
     missing = [];
     unfiled = {};

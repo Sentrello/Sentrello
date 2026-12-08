@@ -1024,3 +1024,26 @@ test("a timed price's hours can be moved by the names the create takes", async (
   };
   expect([after.startMinute, after.endMinute]).toEqual([780, 930]);
 });
+
+/**
+ * A refused discount is refused in words a person can act on.
+ *
+ * A sale with no figure came back "value must be basis points (1000 is 10%)",
+ * and an amount off "value must be integer cents": how the figure is stored,
+ * shown on the Discounts screen to somebody who had left a box empty.
+ */
+test("a discount with no figure is refused without naming a stored unit", async () => {
+  for (const kind of ["percent", "fixed"]) {
+    const res = await post("/api/shop/discounts", {
+      code: null,
+      kind,
+      value: 0,
+    });
+    expect(res.status).toBe(400);
+    const { error } = (await res.json()) as { error: string };
+    expect(error).toStartWith(
+      kind === "percent" ? "enter a percentage" : "enter an amount",
+    );
+    expect(error).not.toMatch(/basis points|cents|value must/);
+  }
+});

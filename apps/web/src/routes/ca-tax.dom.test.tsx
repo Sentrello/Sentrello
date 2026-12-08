@@ -107,6 +107,8 @@ const line = (over: Record<string, unknown>) => ({
 
 test("each return draws its own lines, and a disagreement is flagged", async () => {
   answer = {
+    // As the route sends it: the books' currency, named on every figure.
+    currency: "CAD",
     gstHst: {
       line101SalesCents: 100_000,
       line105CollectedCents: 5_000,
@@ -179,6 +181,46 @@ test("tax that fits no return is warned about inside the warning", async () => {
   expect(node.textContent).toContain("$21.50");
   expect(node.textContent).toContain("against no named tax");
   // A paragraph inside a paragraph is moved out of it by the browser.
+  expect(node.querySelector("p p")).toBeNull();
+  stop();
+});
+
+/**
+ * The warning says what the amount is, where that can be known.
+ *
+ * A Quebec invoice whose only tax was a blank "TVQ" was "usually a shop or
+ * till sale" here, and a till sale at the Canada-wide 5% from before 2.0.8
+ * was not said to be GST. The figures are in the books' currency.
+ */
+test("the no-named-tax warning names an invoice's rate, and a 5% till sale as GST", async () => {
+  answer = {
+    currency: "USD",
+    gstHst: null,
+    qst: null,
+    pst: [
+      {
+        jurisdiction: "CA-BC",
+        salesCents: 0,
+        collectedCents: 0,
+        dueCents: 0,
+        taxes: [],
+      },
+    ],
+    unbandedCents: 2_495,
+    unbandedRates: [
+      { definitionId: "tvq", name: "TVQ 9,975 %", collectedCents: 1_995 },
+    ],
+    notes: [],
+  };
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("$24.95 of sales tax was collected");
+  expect(text).not.toContain("CA$");
+  expect(text).toContain(
+    "$19.95 of it is from invoices whose only tax was TVQ 9,975 %",
+  );
+  expect(text).toContain("The rest is usually one of three things");
+  expect(text).toContain("that is GST, and belongs on line 105");
   expect(node.querySelector("p p")).toBeNull();
   stop();
 });
