@@ -777,7 +777,7 @@ export function documentTotals(
       band.taxableCents += baseCents;
       band.taxCents += taxCents;
       byBand.set(key, band);
-      if (t.jurisdiction && !t.jurisdiction.includes("-")) national.add(band);
+      if (printsFirst(t)) national.add(band);
     }
   }
 
@@ -816,6 +816,40 @@ export function documentTotals(
  * totalled, and a saved one as it is read back — so a document saved before
  * this order existed prints the way one saved today does.
  */
+/** What each Canadian tax is called on a rate typed by hand, in either language. */
+export const CANADIAN_TAX_NAMES: Record<string, string> = {
+  GST: "GST|TPS",
+  HST: "HST|TVH",
+  QST: "QST|TVQ",
+  PST: "PST|TVP",
+  RST: "RST|TVD",
+};
+
+/** The Canadian tax a rate's own name says it is: "TVQ 9,975 %" is QST. */
+export function canadianTaxNamed(name: string | null | undefined) {
+  return Object.keys(CANADIAN_TAX_NAMES).find((label) =>
+    new RegExp(`\\b(${CANADIAN_TAX_NAMES[label]})\\b`, "i").test(name ?? ""),
+  );
+}
+
+/**
+ * Whether a rate is a whole country's, and so prints above a province's.
+ *
+ * By its jurisdiction, where it has one. A rate typed by hand with the box
+ * left empty was no country's, so "TPS 5 %" picked before "TVQ 9,975 %"
+ * printed under it, by rate: read from the name then, in either language,
+ * the way a blank rate is matched to a province's tax. GST and HST are the
+ * federal return's; nothing else is guessed at.
+ */
+export function printsFirst(rate: {
+  jurisdiction?: string | null;
+  name?: string | null;
+}): boolean {
+  if (rate.jurisdiction) return !rate.jurisdiction.includes("-");
+  const named = canadianTaxNamed(rate.name);
+  return named === "GST" || named === "HST";
+}
+
 export function nationalFirst<T extends { ratePpm: number }>(
   national: (band: T) => boolean,
 ): (a: T, b: T) => number {

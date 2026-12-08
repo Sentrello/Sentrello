@@ -1,4 +1,8 @@
-import { documentTotals, nationalFirst } from "@sentrello/db/money";
+import {
+  documentTotals,
+  nationalFirst,
+  printsFirst,
+} from "@sentrello/db/money";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, type Contact } from "../lib/api";
@@ -456,7 +460,7 @@ export function InvoiceForm({
      */
     const byId = new Map((taxes.data?.taxes ?? []).map((t) => [t.id, t]));
     const asPrinted = nationalFirst<{ id: string; ratePpm: number }>(({ id }) =>
-      /^[^-]+$/.test(byId.get(id)?.jurisdiction ?? ""),
+      printsFirst(byId.get(id) ?? {}),
     );
     const ordered = (ids: string[]) =>
       ids

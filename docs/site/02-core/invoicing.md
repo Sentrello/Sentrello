@@ -318,7 +318,9 @@ On the document, the federal tax prints first and the provincial one under it:
 GST, then QST. That holds for an invoice or quote saved before 2.0.6 as well,
 which used to list them by rate: the order is decided when the document is
 read, and nothing saved on it changes. A quote opened to be read lists them
-the same way. Opening one of those in the editor shows each line's taxes the
+the same way. A rate typed in with no jurisdiction is placed by its name, in
+English or French: one called GST, TPS, HST or TVH prints first, so "TPS 5 %"
+sits above "TVQ 9,975 %". Opening one of those in the editor shows each line's taxes the
 same way, GST in the first box, and saving it keeps the same taxes and the
 same total.
 
