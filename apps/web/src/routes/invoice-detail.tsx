@@ -138,6 +138,7 @@ export function InvoiceDetail() {
    * always could. Blank is everything that is left to credit.
    */
   const [creditAmount, setCreditAmount] = useState("");
+  // ui-drift-ignore: awaited by its confirmation, which shows the refusal
   const credit = useMutation({
     mutationFn: (leftCents: number) => {
       const cents = creditAmount.trim() ? toCents(creditAmount) : leftCents;
@@ -274,6 +275,23 @@ export function InvoiceDetail() {
   const { invoice, lines, payments, bands, contact } = data;
   // What can still be credited: the route caps every note at this.
   const creditLeftCents = invoice.totalCents - data.creditedCents;
+  /*
+   * What is wrong with the amount typed, said in the dialog it was typed in.
+   *
+   * The dialog previewed "$300.00" against an invoice with $219.95 left, and
+   * "-$5.00", with the button live; pressing it closed the dialog and the
+   * refusal turned up on the page behind. The same two limits the route
+   * holds: more than nothing, and no more than is left.
+   */
+  const creditTyped = creditAmount.trim();
+  const creditCents = creditTyped ? toCents(creditTyped) : creditLeftCents;
+  const creditRefusal = !creditTyped
+    ? undefined
+    : !(creditCents > 0)
+      ? "A credit note is for an amount above zero."
+      : creditCents > creditLeftCents
+        ? `That is more than the ${formatMoney(creditLeftCents)} left to credit on ${invoice.number}.`
+        : undefined;
   const isDraft = invoice.status === "draft";
   const isVoid = invoice.status === "void";
   const isCredit = invoice.kind === "credit_note";
@@ -584,16 +602,29 @@ export function InvoiceDetail() {
               <ConfirmButton
                 variant="secondary"
                 disabled={act.isPending || credit.isPending}
+                // Nothing left to credit: no question about "the full $0.00".
+                unavailable={
+                  creditLeftCents > 0
+                    ? undefined
+                    : `${invoice.number} is credited in full, so there is nothing left to credit.`
+                }
+                refusal={creditRefusal}
                 title={`Credit ${invoice.number}?`}
                 confirmLabel="Raise the credit note"
                 message={
                   <>
-                    This raises a credit note for{" "}
-                    <strong>
-                      {creditAmount.trim()
-                        ? formatMoney(toCents(creditAmount))
-                        : `the full ${formatMoney(creditLeftCents)}`}
-                    </strong>{" "}
+                    This raises a credit note{" "}
+                    {/* An amount it will refuse is not previewed as coming. */}
+                    {creditRefusal ? null : (
+                      <>
+                        for{" "}
+                        <strong>
+                          {creditTyped
+                            ? formatMoney(creditCents)
+                            : `the full ${formatMoney(creditLeftCents)}`}
+                        </strong>{" "}
+                      </>
+                    )}
                     against {invoice.number}
                     {contact ? `, to ${contact.name}` : ""}. It goes into your
                     books straight away, tax included, and takes the next number
@@ -613,7 +644,8 @@ export function InvoiceDetail() {
                     </span>
                   </>
                 }
-                onConfirm={() => credit.mutate(creditLeftCents)}
+                // Awaited: a refusal from the server stays in the dialog.
+                onConfirm={() => credit.mutateAsync(creditLeftCents)}
                 needs={{ invoicing: ["create"] }}
               >
                 Credit note
@@ -737,7 +769,6 @@ export function InvoiceDetail() {
             </button>
           </div>
           {act.error ? <ErrorNote error={act.error} /> : null}
-          {credit.error ? <ErrorNote error={credit.error} /> : null}
           {share.error ? <ErrorNote error={share.error} /> : null}
           {sendOverPeppol.error ? (
             <ErrorNote error={sendOverPeppol.error} />

@@ -111,7 +111,11 @@ moved.
   credit everything that is left. Several part credits can stand against one
   invoice, up to its total and no further. The tax comes back off the accounts
   the invoice put it on, whatever you have changed on the tax rate since, and
-  an invoice credited in parts gives back the tax it charged to the cent.
+  an invoice credited in parts gives back the tax it charged to the cent. Type
+  more than is left, or zero or less, and the dialog says so and won't raise
+  it. If the server refuses a credit note, for a closed period for instance,
+  the reason appears in the dialog and your amount stays where you typed it.
+  Once an invoice is credited in full the button is dimmed and says why.
 - **Duplicate** copies an invoice into a new draft, with a new number and
   today's date. It is the quick way to bill the same work again, or to reissue
   one you voided with the mistake fixed.
