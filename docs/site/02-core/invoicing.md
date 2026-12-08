@@ -383,7 +383,9 @@ screen, and press **Connect**. From there:
 1. **What is due?** asks HMRC which periods are open.
 2. **Prepare it** shows the nine boxes for the period HMRC named, worked out
    from the books at that moment. Boxes 6 to 9 are whole pounds, rounded down,
-   because that is HMRC's rule.
+   because that is HMRC's rule. The figures are your books' own and nothing
+   converts them, so the screen shows them in the currency your books are
+   kept in.
 3. Read the declaration, tick it, and **File this return**. The figures are
    worked out again as it is sent, so what HMRC receives is the books as they
    stand, and the screen shows HMRC's receipt number.

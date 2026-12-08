@@ -174,6 +174,23 @@ test("the default return is the standard computation, bit for bit", async () => 
   expect(body.boxes).toEqual({ ...vatReturn(await ledgerRows(orgId, {})) });
   expect(body.boxes.vatDueSales).toBe(20_000);
   expect(body.boxes.totalValueSalesExVAT).toBe(100_000);
+
+  // And it names the currency those figures are in: the books' own.
+  const [org] = await db
+    .select({ baseCurrency: schema.organizations.baseCurrency })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId));
+  expect(body.currency).toBe(org?.baseCurrency);
+  await db
+    .update(schema.organizations)
+    .set({ baseCurrency: "EUR" })
+    .where(eq(schema.organizations.id, orgId));
+  const inEuros = await (await get("/api/accounting/vat-return")).json();
+  expect(inEuros.currency).toBe("EUR");
+  await db
+    .update(schema.organizations)
+    .set({ baseCurrency: org?.baseCurrency })
+    .where(eq(schema.organizations.id, orgId));
 });
 
 test("the flat rate scheme cannot be elected without its sector percentage", async () => {

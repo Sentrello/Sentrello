@@ -47,6 +47,7 @@ const scheme = {
   },
 };
 
+let currency = "GBP";
 const figures = {
   boxes: { vatDueSales: 2469.13, totalValueSalesExVAT: 12345.67 },
   asSubmitted: { vatDueSales: 2469.13, totalValueSalesExVAT: 12345 },
@@ -57,6 +58,7 @@ const realFetch = globalThis.fetch;
 const realOpen = window.open;
 beforeEach(() => {
   calls = [];
+  currency = "GBP";
   window.open = (() => null) as typeof window.open;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -66,7 +68,8 @@ beforeEach(() => {
     let body: unknown = {};
     if (path === "/api/accounting/mtd" && method === "GET") body = status;
     else if (path === "/api/accounting/vat-scheme") body = scheme;
-    else if (path === "/api/accounting/vat-return") body = figures;
+    else if (path === "/api/accounting/vat-return")
+      body = { ...figures, currency };
     else if (path === "/api/accounting/mtd/authorise")
       body = { url: "https://example.test/authorise" };
     else if (path === "/api/accounting/mtd/obligations") body = { obligations };
@@ -166,6 +169,44 @@ test("without HMRC registration it shows the return to copy by hand", async () =
     calls.some((c) => c.url.startsWith("/api/accounting/vat-return?from=")),
   ).toBe(true);
   stop();
+});
+
+/**
+ * The boxes are the books' figures, in the books' currency.
+ *
+ * Nothing converts them, so a business that keeps its books in euros and is
+ * registered for UK VAT was shown its euros with a £ in front, on both the
+ * table it copies from and the one it attests to.
+ */
+test("books kept in euros show the return in euros, on both tables", async () => {
+  currency = "EUR";
+  status = { available: false };
+  const byHand = await draw();
+  expect(byHand.node.textContent).toContain("€12,345.00");
+  expect(byHand.node.textContent).not.toContain("£12,345.00");
+  byHand.stop();
+
+  status = {
+    available: true,
+    connected: true,
+    sandbox: true,
+    vrn: "123456789",
+  };
+  obligations = [
+    {
+      periodKey: "26A1",
+      start: "2026-07-01",
+      end: "2026-09-30",
+      due: "2026-11-07",
+      status: "O",
+    },
+  ];
+  const filing = await draw();
+  await press(filing.node, "What is due?");
+  await press(filing.node, "Prepare it");
+  expect(filing.node.textContent).toContain("€2,469.13");
+  expect(filing.node.textContent).not.toContain("£2,469.13");
+  filing.stop();
 });
 
 test("connecting sends the code and the VAT number, trimmed", async () => {

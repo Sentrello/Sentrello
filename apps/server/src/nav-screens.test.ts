@@ -162,12 +162,13 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
  * the UK VAT table could render euros beside notes that say £ — two
  * currencies on one legal declaration.
  *
- * The Canadian and US screens name the books' currency instead, the one
+ * The Canadian, US and UK screens name the books' currency instead, the one
  * their reports send. Their figures are read off the ledger and are never
  * converted, so "USD" on them relabeled a number: C$3.00 of Texas tax in
  * Canadian-dollar books was printed as US$3.00, which is neither what was
- * collected nor what is owed. A true label on an unconverted figure, until
- * one is converted. What stays fixed is that every figure names a currency,
+ * collected nor what is owed. The UK screen kept "GBP" a day longer and did
+ * the same to a business with euro books and a UK registration. A true label
+ * on an unconverted figure, until one is converted. What stays fixed is that every figure names a currency,
  * and a state's threshold names the dollar. Found on 8 December 2026.
  *
  * `omission.` figures are the exception and are meant to be in the books'
@@ -179,7 +180,7 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
  * worth preventing is the next figure being added without one.
  */
 test.each([
-  ["vat-filing.tsx", '"GBP"'],
+  ["vat-filing.tsx", "currency"],
   ["ca-tax.tsx", "currency"],
   ["us-sales-tax.tsx", "currency"],
   ["oss-return.tsx", '"EUR"'],

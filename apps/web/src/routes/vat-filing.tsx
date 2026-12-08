@@ -228,9 +228,12 @@ function ReturnWithoutFiling() {
     queryKey: ["vat-return", period.from, period.to],
     enabled: Boolean(period.from && period.to),
     queryFn: () =>
-      api<{ asSubmitted: Record<string, number>; notCovered: string[] }>(
-        `/api/accounting/vat-return?from=${period.from}&to=${period.to}`,
-      ),
+      api<{
+        asSubmitted: Record<string, number>;
+        /** The books' currency, which the boxes are in. */
+        currency?: string;
+        notCovered: string[];
+      }>(`/api/accounting/vat-return?from=${period.from}&to=${period.to}`),
   });
   return (
     <Page>
@@ -272,7 +275,7 @@ function ReturnWithoutFiling() {
                   <td className="money">
                     {formatMoney(
                       Math.round((figures.data?.asSubmitted[key] ?? 0) * 100),
-                      "GBP",
+                      figures.data?.currency,
                     )}
                   </td>
                 </Row>
@@ -367,6 +370,8 @@ export function VatFiling() {
          * it was rounded.
          */
         asSubmitted: Record<string, number>;
+        /** The books' currency, which the boxes are in. */
+        currency?: string;
         notCovered: string[];
       }>(`/api/accounting/vat-return?from=${chosen?.start}&to=${chosen?.end}`),
   });
@@ -582,11 +587,11 @@ export function VatFiling() {
                         Math.round(
                           (preview.data?.asSubmitted[String(key)] ?? 0) * 100,
                         ),
-                        // Sterling, whatever currency the books are kept in:
-                        // a UK VAT return is in pounds by definition, and the
-                        // notes under this table have always said £ while the
-                        // table itself followed the instance's own currency.
-                        "GBP",
+                        // The currency the report names, which is the
+                        // books': the boxes are ledger figures and nothing
+                        // converts them, so "GBP" here printed £ on the euros
+                        // of a business that keeps its books in euros.
+                        preview.data?.currency,
                       )}
                     </td>
                   </Row>
