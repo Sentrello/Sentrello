@@ -386,6 +386,10 @@ screen, and press **Connect**. From there:
    because that is HMRC's rule. The figures are your books' own and nothing
    converts them, so the screen shows them in the currency your books are
    kept in.
+   HMRC takes a return in pounds. If your books are kept in another currency,
+   the screen still works the boxes out and says which currency they are in,
+   but **File this return** is switched off and says why: convert each box to
+   pounds and enter it in HMRC's own online service.
 3. Read the declaration, tick it, and **File this return**. The figures are
    worked out again as it is sent, so what HMRC receives is the books as they
    stand, and the screen shows HMRC's receipt number.

@@ -184,6 +184,9 @@ test("books kept in euros show the return in euros, on both tables", async () =>
   const byHand = await draw();
   expect(byHand.node.textContent).toContain("€12,345.00");
   expect(byHand.node.textContent).not.toContain("£12,345.00");
+  // And nothing says "whole pounds" of figures that are not pounds.
+  expect(byHand.node.textContent).not.toContain("are whole pounds");
+  expect(byHand.node.textContent).toContain("These figures are in EUR");
   byHand.stop();
 
   status = {
@@ -206,6 +209,21 @@ test("books kept in euros show the return in euros, on both tables", async () =>
   await press(filing.node, "Prepare it");
   expect(filing.node.textContent).toContain("€2,469.13");
   expect(filing.node.textContent).not.toContain("£2,469.13");
+
+  // Euros cannot go to HMRC as pounds: the button is off, with the reason,
+  // and stays off once the declaration is ticked.
+  expect(filing.node.textContent).not.toContain("are whole pounds");
+  expect(filing.node.textContent).toContain(
+    "HMRC takes it in pounds, and your books are kept in EUR",
+  );
+  const box = filing.node.querySelector<HTMLInputElement>(
+    'input[type="checkbox"]',
+  );
+  act(() => box?.click());
+  const file = button(filing.node, "File this return");
+  expect(file?.disabled).toBe(true);
+  expect(file?.title).toContain("your books are kept in EUR");
+  expect(calls.some((c) => c.url === "/api/accounting/mtd/submit")).toBe(false);
   filing.stop();
 });
 

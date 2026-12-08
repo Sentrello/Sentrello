@@ -149,6 +149,13 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
   expect(screen).toContain("preview.data?.asSubmitted[String(key)]");
   // And it says why four of the nine look rounder than the books do.
   expect(screen).toContain("Boxes 6 to 9 are whole pounds");
+  // Said of pounds only. Books kept in anything else get the other line on
+  // both tables, and a button that is off: see `inPounds` on the screen.
+  expect(screen.split("inPounds(figures.data.currency) ?").length).toBe(2);
+  expect(screen.split("{sterling ? (").length).toBe(2);
+  expect(screen.split("<NotInPounds ").length).toBe(3);
+  expect(screen).toContain("HMRC takes a return in pounds");
+  expect(screen).toContain("submit.isPending || !sterling");
   // The raw pence must not be what the table draws.
   expect(screen).not.toContain("formatMoney(preview.data?.boxes[String(key)]");
 });

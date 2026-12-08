@@ -213,6 +213,31 @@ function lastQuarter(): { from: string; to: string } {
 }
 
 /**
+ * Whether the boxes are in pounds, which is the only thing HMRC takes.
+ *
+ * No currency named is read as pounds: that is a report still loading, and
+ * the server refuses the filing itself whatever this says.
+ */
+const inPounds = (currency: string | undefined) =>
+  currency === undefined || currency === "GBP";
+
+/**
+ * Under the boxes of books kept in something else, in place of the line
+ * about whole pounds: that line is true of what HMRC receives and was being
+ * printed under figures in euros.
+ */
+function NotInPounds({ currency }: { currency: string }) {
+  return (
+    <p className="text-xs" style={muted}>
+      These figures are in {currency}, the currency your books are kept in, and
+      nothing here converts them. HMRC takes a return in pounds, with boxes 6 to
+      9 as whole pounds rounded down. Convert each box to pounds before you
+      enter it in HMRC's online service.
+    </p>
+  );
+}
+
+/**
  * The return itself, for an instance that cannot file it.
  *
  * Filing needs this instance registered with HMRC; working the return out
@@ -281,9 +306,13 @@ function ReturnWithoutFiling() {
                 </Row>
               ))}
             </Table>
-            <p className="text-xs" style={muted}>
-              Boxes 6 to 9 are whole pounds, rounded down, as HMRC takes them.
-            </p>
+            {inPounds(figures.data.currency) ? (
+              <p className="text-xs" style={muted}>
+                Boxes 6 to 9 are whole pounds, rounded down, as HMRC takes them.
+              </p>
+            ) : (
+              <NotInPounds currency={figures.data.currency ?? ""} />
+            )}
             {figures.data.notCovered.map((note) => (
               <p key={note} className="text-xs" style={muted}>
                 {note}
@@ -375,6 +404,13 @@ export function VatFiling() {
         notCovered: string[];
       }>(`/api/accounting/vat-return?from=${chosen?.start}&to=${chosen?.end}`),
   });
+
+  /*
+   * Filing is for books kept in pounds. Anything else would go to HMRC
+   * unconverted, so the button is off and says why; the server refuses too.
+   */
+  const sterling = inPounds(preview.data?.currency);
+  const notSterling = `This return cannot be filed from here: HMRC takes it in pounds, and your books are kept in ${preview.data?.currency}.`;
 
   const submit = useMutation({
     mutationFn: () =>
@@ -598,10 +634,17 @@ export function VatFiling() {
                 ))}
               </Table>
 
-              <p className="text-xs" style={muted}>
-                Boxes 6 to 9 are whole pounds, rounded down — HMRC's rule, not
-                ours. These are the figures that will be sent.
-              </p>
+              {sterling ? (
+                <p className="text-xs" style={muted}>
+                  Boxes 6 to 9 are whole pounds, rounded down — HMRC's rule, not
+                  ours. These are the figures that will be sent.
+                </p>
+              ) : (
+                <>
+                  <NotInPounds currency={preview.data.currency ?? ""} />
+                  <p className="text-sm">{notSterling}</p>
+                </>
+              )}
 
               {preview.data.notCovered.map((note) => (
                 <p key={note} className="text-xs" style={muted}>
@@ -633,7 +676,8 @@ export function VatFiling() {
                 <Button
                   variant="danger"
                   needs={{ bookkeeping: ["update"] }}
-                  disabled={!declared || submit.isPending}
+                  disabled={!declared || submit.isPending || !sterling}
+                  title={sterling ? undefined : notSterling}
                   onClick={() => submit.mutate()}
                 >
                   {submit.isPending ? "Filing…" : "File this return"}
