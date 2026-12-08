@@ -115,7 +115,14 @@ choosing Canadian dollars there after the shop was first opened moves the shop
 and the till with it. Two things settle it for good: picking a currency on the
 shop's own settings, and the first real sale. A shop that has sold keeps the
 currency it sold in, whatever the books change to. A practice sale on a till in
-sandbox doesn't count.
+sandbox doesn't count. The note under the **Currency** box on the shop's
+settings says which it is: following your business's currency, and which
+currency that is, or the shop's own.
+
+Prices in the shop's admin are written in the shop's currency: the product
+list, a variant's price, delivery rates and fixed-amount discounts. Takings
+are a different figure. They are added up in your business's currency, as the
+next paragraph describes.
 
 **Selling in a second currency.** Price a region in its own currency and a
 visitor from that country pays in it. The order keeps that currency, and the
@@ -145,6 +152,11 @@ rates screen says so under the rates: what the province will be charged as
 entered, and the figure that would charge both. A province entered as its
 whole tax, 14.975% or Ontario's 13%, gets no warning, because replacing the
 whole-of-Canada rate is what that figure is for.
+
+A province with no rate of its own is charged the whole-of-Canada rate. With
+Canada at 5% and nothing for Quebec, a Quebec sale is charged 5%, and that 5%
+is reported as GST on the federal return. It is still short of the QST, which
+nothing charged.
 
 What the shop cannot yet do is tell the two taxes apart afterwards. GST and
 the provincial tax answer to different authorities, and a shop rate is one

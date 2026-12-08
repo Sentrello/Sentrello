@@ -36,6 +36,8 @@ const {
 interface Settings {
   name: string | null;
   currency: string;
+  /** False while the shop is following the business's currency. */
+  currencyChosen?: boolean;
   pricesIncludeTax: boolean;
   allowedOrigins: string[];
   hostedStorefront: boolean;
@@ -100,7 +102,18 @@ export function ShopSettings() {
                 onChange={(e) => set({ name: e.target.value })}
               />
             </Field>
-            <Field label="Currency" hint="Three letters, like USD or GBP.">
+            {/* It said "Three letters, like USD or GBP." and nothing about
+                where the figure in the box had come from: a shop nobody has
+                given a currency trades in the business's, and changes with
+                it. */}
+            <Field
+              label="Currency"
+              hint={
+                saved.currencyChosen
+                  ? `This shop's own: ${saved.currency}, whatever your business trades in. Three letters, like USD or GBP.`
+                  : `Follows your business's currency, ${saved.currency}, until you choose one here. Three letters, like USD or GBP.`
+              }
+            >
               <Input
                 value={settings.currency}
                 onChange={(e) =>

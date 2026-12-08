@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, listUi, money, ui } from "./runtime";
+import { useShopMoney } from "./shop-money";
 
 const {
   Button,
@@ -287,6 +288,7 @@ export function Categories() {
 
 export function Discounts() {
   const qc = useQueryClient();
+  const shopMoney = useShopMoney();
   const [code, setCode] = useState("");
   const [kind, setKind] = useState("percent");
   const [value, setValue] = useState("");
@@ -387,7 +389,7 @@ export function Discounts() {
       ? `${(discount.value / 100).toFixed(discount.value % 100 === 0 ? 0 : 2)}%`
       : discount.kind === "shipping"
         ? "Free delivery"
-        : formatMoney(discount.value);
+        : shopMoney(discount.value);
 
   const sales = discounts.filter((d) => !d.code);
   const codes = discounts.filter((d) => d.code);
@@ -429,7 +431,7 @@ export function Discounts() {
                   <td style={muted}>{appliesTo(discount)}</td>
                   <td style={muted}>
                     {discount.minSubtotalCents
-                      ? formatMoney(discount.minSubtotalCents)
+                      ? shopMoney(discount.minSubtotalCents)
                       : "—"}
                   </td>
                   <td style={muted}>{discount.redemptions}</td>
@@ -515,7 +517,7 @@ export function Discounts() {
                 <td style={muted}>{appliesTo(discount)}</td>
                 <td style={muted}>
                   {discount.minSubtotalCents
-                    ? formatMoney(discount.minSubtotalCents)
+                    ? shopMoney(discount.minSubtotalCents)
                     : "—"}
                 </td>
                 <td style={muted}>
