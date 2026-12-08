@@ -317,6 +317,13 @@ export interface CaReturns {
    * 7 December 2026.
    */
   unplacedRates: CaUnplacedRate[];
+  /**
+   * The part of `unbandedCents` that can be named after all: tax from
+   * invoices whose only tax was one of these rates, posted to the shared
+   * account before the rate had a jurisdiction. Still in no figure above,
+   * and said by name so it is added to the right return by hand.
+   */
+  unbandedRates: CaUnplacedRate[];
 }
 
 export interface CaUnplacedRate {
@@ -357,6 +364,32 @@ export function unplacedRatesIn(
       ? []
       : [{ definitionId: def.id, name: def.name, collectedCents }];
   });
+}
+
+/**
+ * The invoices and credit notes whose whole tax sat on the shared account.
+ *
+ * A document whose only tax was a rate with no regime posts there, and stays
+ * there when the rate is later given its jurisdiction: a posted entry is not
+ * rewritten. Its band then names a placed rate while its cents are in
+ * `unbandedCents`, and a documents column that read the band counted them a
+ * second time: the US screen showed $12.95 against $8.95 in the books. Read
+ * from the entry, not from the rate, because what the rate says now is not
+ * what it said on the day. Found on 8 December 2026.
+ */
+export function sharedAccountDocuments(rows: LedgerRow[]): Set<string> {
+  const entries = new Map<string, { shared: boolean; own: boolean }>();
+  for (const row of rows) {
+    const id = /^(?:invoice|credit-note):(.+)$/.exec(row.source ?? "")?.[1];
+    if (!id) continue;
+    const entry = entries.get(id) ?? { shared: false, own: false };
+    if (row.code === "2200") entry.shared = true;
+    else if (row.code.startsWith("2200-")) entry.own = true;
+    entries.set(id, entry);
+  }
+  return new Set(
+    [...entries].filter(([, e]) => e.shared && !e.own).map(([id]) => id),
+  );
 }
 
 /**
@@ -525,6 +558,8 @@ export function caReturns(
     pst,
     unbandedCents: unbandedSalesTaxCents(rows),
     unplacedRates,
+    // Read from the documents, which this does not see: `caReturnsFor` fills it.
+    unbandedRates: [],
   };
 }
 
@@ -564,6 +599,7 @@ export async function caReturnsFor(
       pst: [],
       unbandedCents: 0,
       unplacedRates: [],
+      unbandedRates: [],
     };
   }
 
@@ -598,6 +634,7 @@ export async function caReturnsFor(
    */
   const bands = await db
     .select({
+      documentId: schema.documentTaxes.documentId,
       definitionId: schema.documentTaxes.taxDefinitionId,
       taxableCents: schema.documentTaxes.taxableCents,
       taxCents: schema.documentTaxes.taxCents,
@@ -644,11 +681,27 @@ export async function caReturnsFor(
       ),
     );
 
+  /*
+   * A document whose tax is on the shared account is not on its rate's row.
+   * Its cents are in `unbandedCents`, so the row showed QST collected $39.91
+   * against $59.86 on the documents and blamed hand posting. Named beside
+   * that figure in place of the row.
+   */
+  const onShared = sharedAccountDocuments(rows);
+  const sharedByRate = new Map<string, number>();
   const documents = new Map<string, CaDocumentFigures>();
   for (const band of bands) {
     if (!band.definitionId) continue;
     const sign = band.kind === "credit_note" ? -1 : 1;
     const rate = band.rateMicro ?? RATE_SCALE;
+    if (onShared.has(band.documentId)) {
+      sharedByRate.set(
+        band.definitionId,
+        (sharedByRate.get(band.definitionId) ?? 0) +
+          sign * toBaseCents(band.taxCents, rate),
+      );
+      continue;
+    }
     const doc = documents.get(band.definitionId) ?? {
       taxCents: 0,
       taxableCents: 0,
@@ -658,14 +711,22 @@ export async function caReturnsFor(
     documents.set(band.definitionId, doc);
   }
 
-  return caReturns(
-    rows,
-    definitionRows,
-    documents,
-    org?.baseCurrency ?? "CAD",
-    inUse,
-    noPlace,
-  );
+  return {
+    ...caReturns(
+      rows,
+      definitionRows,
+      documents,
+      org?.baseCurrency ?? "CAD",
+      inUse,
+      noPlace,
+    ),
+    unbandedRates: definitionRows.flatMap((def) => {
+      const collectedCents = sharedByRate.get(def.id) ?? 0;
+      return collectedCents === 0
+        ? []
+        : [{ definitionId: def.id, name: def.name, collectedCents }];
+    }),
+  };
 }
 
 /**

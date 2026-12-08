@@ -216,7 +216,18 @@ above it. Give the rate its jurisdiction on its row in Invoice settings,
 line, past periods included: the money was always on that rate's own account.
 A rate with no jurisdiction that is the only tax on an invoice is counted
 instead in the report's warning about tax collected against no state, and you
-add it to the right state by hand.
+add it to the right state by hand. That stays true after you give the rate its
+jurisdiction: the invoice posted to the shared account, and a posted entry is
+never rewritten. So that tax is on no line, in either column, and the warning
+names it instead: how much came from invoices whose only tax was that rate,
+and the line it belongs on. An invoice raised after the rate has its
+jurisdiction goes onto the line like any other.
+
+Every cent is on the report once. The lines, the rates with no jurisdiction
+and the warning's figure add up to the sales tax in your books for the period.
+
+Figures are in the currency your books are kept in. A state's threshold in
+the table above the report is always in US dollars.
 
 Rates are yours to maintain, which is workable while you collect in one or two
 states. Locality-accurate rates across many states need a data provider.
@@ -310,7 +321,20 @@ figures above it. Give the rate its jurisdiction on Invoice settings and
 what it collected beside your other rates moves onto the right return, past
 periods included: that money was always on the rate's own account. On an
 invoice where it was the only tax, its tax went to the shared account instead,
-and stays in the screen's "no named tax" note.
+and stays in the screen's "no named tax" note. It is in neither column of the
+rate's row, so the two columns still agree, and the note says how much of its
+figure came from those invoices and which rate they carried. Add that amount
+to the rate's return by hand.
+
+The same note holds till and shop sales whose tax could not be named. One kind
+is worth knowing: a sale at the Canada-wide 5% made before version 2.0.8
+posted there, and it is GST. If that is what the amount is, it belongs on line
+105. Entries already in the books are not moved; sales since 2.0.8 land on the
+federal return themselves.
+
+The returns, the rates with no jurisdiction and the note's figure add up to
+the sales tax in your books for the period, each cent once. Figures are in the
+currency your books are kept in.
 
 **Your numbers on the invoice.** Put your GST/HST number in **GST/HST number**
 on the **Your business** settings page. Registered for QST as well? Once your country is

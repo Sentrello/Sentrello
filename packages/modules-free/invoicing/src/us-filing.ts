@@ -15,7 +15,11 @@ import {
   or,
   schema,
 } from "@sentrello/db";
-import { type CaUnplacedRate, unplacedRatesIn } from "@sentrello/db/ca-tax";
+import {
+  type CaUnplacedRate,
+  sharedAccountDocuments,
+  unplacedRatesIn,
+} from "@sentrello/db/ca-tax";
 import { RATE_SCALE, toBaseCents } from "@sentrello/db/currency";
 import {
   entryDayWithin,
@@ -93,6 +97,13 @@ export interface UsFilingReport {
    * the account does not change. Found on 7 December 2026.
    */
   unplacedRates: CaUnplacedRate[];
+  /**
+   * The part of `unbandedCents` that can be named: tax from invoices whose
+   * only tax was one of these rates, posted to the shared account before the
+   * rate had a jurisdiction. On no line, in either column, so that no cent
+   * is counted twice; named so it is added to the right line by hand.
+   */
+  unbandedRates: (CaUnplacedRate & { jurisdiction: string })[];
 }
 
 export async function usFilingReport(
@@ -113,6 +124,7 @@ export async function usFilingReport(
    */
   const bands = await db
     .select({
+      documentId: schema.documentTaxes.documentId,
       jurisdiction: schema.taxDefinitions.jurisdiction,
       definitionId: schema.taxDefinitions.id,
       name: schema.documentTaxes.name,
@@ -151,6 +163,29 @@ export async function usFilingReport(
       ),
     );
 
+  /*
+   * `from` and `to` name days by their UTC dates, as the documents above store
+   * theirs, and the ledger is read on each entry's own day where the business
+   * is (`entryDay`) — a bill dated the 1st is the 1st in New York.
+   */
+  const zone = await timezoneFor(orgId);
+  const rows = await ledgerRows(orgId, { from, to });
+
+  /*
+   * A document whose tax is on the shared account is on no line.
+   *
+   * An invoice whose only tax was a rate with no jurisdiction posted there,
+   * and stays there once the rate is given one. Its band then put $4.00 on
+   * the city's line while the same $4.00 stood in the shared account's
+   * warning: $12.95 on the screen against $8.95 in the books, and a business
+   * filing from it paid the difference. It stays in the warning, where it is
+   * now named by rate.
+   */
+  const onShared = sharedAccountDocuments(rows);
+  const sharedByRate = new Map<
+    string,
+    CaUnplacedRate & { jurisdiction: string }
+  >();
   const byJurisdiction = new Map<
     string,
     JurisdictionFigures & { definitionIds: Set<string> }
@@ -160,6 +195,17 @@ export async function usFilingReport(
     if (!jurisdiction) continue;
     const sign = band.kind === "credit_note" ? -1 : 1;
     const rate = band.rateMicro ?? RATE_SCALE;
+    if (onShared.has(band.documentId)) {
+      const named = sharedByRate.get(band.definitionId) ?? {
+        definitionId: band.definitionId,
+        name: band.name,
+        jurisdiction,
+        collectedCents: 0,
+      };
+      named.collectedCents += sign * toBaseCents(band.taxCents, rate);
+      sharedByRate.set(band.definitionId, named);
+      continue;
+    }
     const entry = byJurisdiction.get(jurisdiction) ?? {
       jurisdiction,
       names: [],
@@ -221,12 +267,6 @@ export async function usFilingReport(
       ratePpm: def.ratePpm ?? def.rateBp * 100,
     });
   }
-  /*
-   * `from` and `to` name days by their UTC dates, as the documents above store
-   * theirs, and the ledger is read on each entry's own day where the business
-   * is (`entryDay`) — a bill dated the 1st is the 1st in New York.
-   */
-  const zone = await timezoneFor(orgId);
   if (wantedCodes.size > 0) {
     const movements = await db
       .select({
@@ -345,7 +385,6 @@ export async function usFilingReport(
    * separately and named. Not folded into a jurisdiction: guessing which one
    * it belongs to would be worse than saying so. Found 2026-09-28.
    */
-  const rows = await ledgerRows(orgId, { from, to });
   const unbandedCents = unbandedSalesTaxCents(rows);
 
   /*
@@ -383,6 +422,9 @@ export async function usFilingReport(
     /** Sales tax on the shared account, which names no jurisdiction. */
     unbandedCents,
     unplacedRates,
+    unbandedRates: [...sharedByRate.values()].filter(
+      (r) => r.collectedCents !== 0,
+    ),
   };
 }
 

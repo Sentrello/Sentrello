@@ -1,0 +1,272 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { auth } from "@sentrello/auth";
+import { signUpAsOwner } from "@sentrello/auth/testing";
+import { db, schema } from "@sentrello/db";
+import { type CaReturns, caReturnsFor } from "@sentrello/db/ca-tax";
+import { ledgerRows } from "@sentrello/db/ledger";
+import type { SentrelloEnv } from "@sentrello/module-sdk";
+import { eq } from "drizzle-orm";
+import { Hono } from "hono";
+import invoicing from "./index";
+import { type UsFilingReport, usFilingReport } from "./us-filing";
+
+/**
+ * Every cent of sales tax in the books is on a filing screen exactly once.
+ *
+ * A screen's figures are three kinds: a line for an authority, a rate with no
+ * jurisdiction, and what stands on the shared account. Their sum is the
+ * period's sales tax in the ledger, whatever happens to a rate in between.
+ * The US screen broke it on a fresh server: an invoice whose only tax was a
+ * blank "Austin city 2%" posted $4.00 to the shared account, the rate was
+ * then given its jurisdiction, and the $4.00 was on the city's line and in
+ * the shared account's warning both. $12.95 on the screen, $8.95 in the books.
+ */
+
+const suffix = crypto.randomUUID().slice(0, 8);
+const email = `filing-sums-${suffix}@example.test`;
+const app = new Hono<SentrelloEnv>();
+const year = new Date().getUTCFullYear();
+const from = new Date(`${year}-01-01T00:00:00Z`);
+const to = new Date(`${year}-12-31T23:59:59Z`);
+
+let headers: Headers;
+const orgIds: string[] = [];
+
+beforeAll(async () => {
+  invoicing.register({
+    app,
+    registerNav: () => {},
+    registerPermission: () => {},
+    registerSummary: () => {},
+    registerWidget: () => {},
+    registerAccountSection: () => {},
+    registerSearch: () => {},
+    registerPersonalData: () => {},
+    registerOnboarding: () => {},
+    registerCrawlable: () => {},
+    provide: () => {},
+    registerJob: () => {},
+  });
+  const signUp = await signUpAsOwner({
+    email,
+    password: "correct-horse-battery-staple",
+    name: "Owner",
+  });
+  const cookie = signUp.headers.get("set-cookie");
+  if (!cookie) throw new Error("sign-up returned no session cookie");
+  headers = new Headers({ cookie, "content-type": "application/json" });
+});
+
+afterAll(async () => {
+  for (const id of orgIds) {
+    await db
+      .delete(schema.organizations)
+      .where(eq(schema.organizations.id, id));
+  }
+  const [u] = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.email, email));
+  if (u) await db.delete(schema.user).where(eq(schema.user.id, u.id));
+});
+
+/** A business of its own, so the sums are the whole of its books. */
+async function business(name: string, currency: string) {
+  const org = await auth.api.createOrganization({
+    body: { name: `${name} ${suffix}`, slug: `${name}-${suffix}` },
+    headers,
+  });
+  if (!org) throw new Error("could not create organization");
+  orgIds.push(org.id);
+  await auth.api.setActiveOrganization({
+    body: { organizationId: org.id },
+    headers,
+  });
+  await db
+    .update(schema.organizations)
+    .set({ baseCurrency: currency })
+    .where(eq(schema.organizations.id, org.id));
+  const [contact] = await db
+    .insert(schema.contacts)
+    .values({ organizationId: org.id, name: "Byrne & Co", email: "x@b.test" })
+    .returning();
+  if (!contact) throw new Error("could not create test contact");
+
+  const post = async (path: string, body: unknown, method = "POST") => {
+    const res = await app.request(`http://localhost${path}`, {
+      method,
+      headers,
+      body: JSON.stringify(body),
+    });
+    expect(res.status).toBeLessThan(300);
+    return res.json() as Promise<Record<string, { id: string }>>;
+  };
+  return {
+    orgId: org.id,
+    tax: async (body: Record<string, unknown>) =>
+      ((await post("/api/invoicing/taxes", body)).tax as { id: string }).id,
+    place: (id: string, jurisdiction: string) =>
+      post(`/api/invoicing/taxes/${id}`, { jurisdiction }, "PATCH"),
+    invoice: async (unitPrice: number, taxDefinitionIds: string[]) =>
+      (
+        (
+          await post("/api/invoices", {
+            contactId: contact.id,
+            currency,
+            lines: [
+              {
+                description: "Goods",
+                quantity: 1,
+                unitPrice,
+                taxDefinitionIds,
+              },
+            ],
+          })
+        ).invoice as { id: string }
+      ).id,
+    credit: (invoiceId: string, amountCents?: number) =>
+      post(
+        `/api/invoices/${invoiceId}/credit`,
+        amountCents === undefined ? {} : { amountCents },
+      ),
+  };
+}
+
+/** The period's sales tax in the books: every tax account, shared and own. */
+async function inTheBooks(orgId: string) {
+  const rows = await ledgerRows(orgId, { from, to });
+  return rows
+    .filter((r) => r.code === "2200" || r.code.startsWith("2200-"))
+    .reduce((sum, r) => sum + r.creditCents - r.debitCents, 0);
+}
+
+const unplaced = (r: { unplacedRates: { collectedCents: number }[] }) =>
+  r.unplacedRates.reduce((n, u) => n + u.collectedCents, 0);
+
+async function usSums(orgId: string): Promise<UsFilingReport> {
+  const report = await usFilingReport(orgId, from, to);
+  const lines = report.jurisdictions.reduce((n, j) => n + j.taxCents, 0);
+  expect(lines + unplaced(report) + report.unbandedCents).toBe(
+    await inTheBooks(orgId),
+  );
+  // And each line says what its own account says.
+  for (const j of report.jurisdictions) {
+    expect(j.taxCents).toBe(j.ledgerTaxCents);
+  }
+  // What the warning names is part of the warning, never more than it.
+  expect(
+    report.unbandedRates.reduce((n, u) => n + u.collectedCents, 0),
+  ).toBeLessThanOrEqual(report.unbandedCents);
+  return report;
+}
+
+test("the us screen's figures sum to the ledger, before and after a rate is placed", async () => {
+  const b = await business("austin", "USD");
+  const state = await b.tax({
+    name: "TX state 6.25%",
+    ratePpm: 62_500,
+    jurisdiction: "US-TX",
+  });
+  const city = await b.tax({ name: "Austin city 2%", ratePpm: 20_000 });
+
+  // Invoice A has both rates, so each posts to its own account. Invoice B has
+  // the blank city rate alone, which posts to the shared one.
+  const a = await b.invoice(10_000, [state, city]);
+  const lone = await b.invoice(20_000, [city]);
+  const loneToo = await b.invoice(5_000, [city]);
+  let report = await usSums(b.orgId);
+  expect(report.unbandedCents).toBe(400 + 100);
+  expect(unplaced(report)).toBe(200);
+
+  // Credit notes, part of one and all of another, before the rate is placed.
+  await b.credit(a, 4_330);
+  await b.credit(loneToo);
+  report = await usSums(b.orgId);
+  expect(report.unbandedCents).toBe(400);
+  expect(unplaced(report)).toBe(120);
+
+  await b.place(city, "US-TX-Austin");
+  report = await usSums(b.orgId);
+  const austin = () =>
+    report.jurisdictions.find((j) => j.jurisdiction === "US-TX-AUSTIN");
+  // The line has what its account has. Invoice B's $4.00 stays where it was
+  // posted, in the shared account's figure, and is named there.
+  expect(austin()?.taxCents).toBe(120);
+  expect(austin()?.taxableCents).toBe(6_000);
+  expect(report.unbandedCents).toBe(400);
+  expect(report.unbandedRates).toEqual([
+    {
+      definitionId: city,
+      name: "Austin city 2%",
+      jurisdiction: "US-TX-AUSTIN",
+      collectedCents: 400,
+    },
+  ]);
+  expect(unplaced(report)).toBe(0);
+
+  // After: a lone city invoice now posts to the city's account, and a credit
+  // note against invoice B comes off the city's account too.
+  await b.invoice(3_000, [city]);
+  report = await usSums(b.orgId);
+  expect(austin()?.taxCents).toBe(180);
+  await b.credit(lone, 10_200);
+  report = await usSums(b.orgId);
+  expect(austin()?.taxCents).toBe(-20);
+  expect(report.unbandedCents).toBe(400);
+});
+
+async function caSums(orgId: string): Promise<CaReturns> {
+  const out = await caReturnsFor(orgId, { from, to });
+  const lines = [
+    ...(out.gstHst?.taxes ?? []),
+    ...(out.qst?.taxes ?? []),
+    ...out.pst.flatMap((p) => p.taxes),
+  ];
+  expect(
+    lines.reduce((n, l) => n + l.collectedCents - l.paidOnPurchasesCents, 0) +
+      unplaced(out) +
+      out.unbandedCents,
+  ).toBe(await inTheBooks(orgId));
+  // A row's two columns are one figure read two ways.
+  for (const l of lines) expect(l.documentTaxCents).toBe(l.collectedCents);
+  expect(
+    out.unbandedRates.reduce((n, u) => n + u.collectedCents, 0),
+  ).toBeLessThanOrEqual(out.unbandedCents);
+  return out;
+}
+
+test("the canadian screen's figures sum to the ledger, and a row agrees with itself", async () => {
+  const b = await business("montreal", "CAD");
+  const gst = await b.tax({ name: "GST", ratePpm: 50_000, jurisdiction: "CA" });
+  const tvq = await b.tax({ name: "TVQ 9,975 %", ratePpm: 99_750 });
+
+  const both = await b.invoice(40_000, [gst, tvq]);
+  const lone = await b.invoice(20_000, [tvq]);
+  const loneToo = await b.invoice(10_000, [tvq]);
+  let out = await caSums(b.orgId);
+  expect(out.unbandedCents).toBe(1_995 + 998);
+  expect(unplaced(out)).toBe(3_990);
+
+  await b.credit(both, 11_498);
+  await b.credit(loneToo);
+  out = await caSums(b.orgId);
+  expect(out.unbandedCents).toBe(1_995);
+
+  await b.place(tvq, "CA-QC");
+  out = await caSums(b.orgId);
+  const row = () => out.qst?.taxes.find((t) => t.definitionId === tvq);
+  // $39.90 less the credit note's share, in both columns. The lone invoice's
+  // $19.95 is in the shared account's figure, and named there.
+  expect(row()?.collectedCents).toBe(3_990 - 998);
+  expect(row()?.documentTaxCents).toBe(3_990 - 998);
+  expect(out.unbandedCents).toBe(1_995);
+  expect(out.unbandedRates).toEqual([
+    { definitionId: tvq, name: "TVQ 9,975 %", collectedCents: 1_995 },
+  ]);
+  expect(unplaced(out)).toBe(0);
+
+  await b.invoice(3_000, [tvq]);
+  await b.credit(lone, 10_998);
+  out = await caSums(b.orgId);
+  expect(out.unbandedCents).toBe(1_995);
+});
