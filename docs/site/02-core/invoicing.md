@@ -153,7 +153,8 @@ moved.
   can't be a thousands separator. Anything that could be read two ways, has
   three decimals or has a letter in it is refused, with the reason and an
   example in the way your country writes numbers. The **Record a payment** box
-  reads amounts the same way. If the server refuses a credit note, for a closed
+  reads amounts the same way, and so does every other box that takes a figure:
+  see [how typed figures are read](./money.md#what-you-type-is-what-is-read). If the server refuses a credit note, for a closed
   period for instance, the reason appears in the dialog and your amount stays
   where you typed it; the dialog rereads the invoice, so "credit all" shows
   what is left now, and the reason goes once you change the amount.

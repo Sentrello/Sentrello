@@ -313,16 +313,29 @@ export function Discounts() {
   const refresh = () =>
     qc.invalidateQueries({ queryKey: ["shop", "discounts"] });
 
+  // Why the two figures cannot be saved as typed, if they cannot. A
+  // percentage is kept to two decimals here because it is stored in basis
+  // points.
+  const figure = kind === "percent" ? "percent" : "money";
+  const unreadable =
+    (kind === "shipping" ? undefined : money.problem(value, figure, 2)) ??
+    money.problem(minSubtotal);
+
   const create = useMutation({
     mutationFn: (asSale?: boolean) => {
+      if (unreadable) {
+        throw Object.assign(new Error(unreadable), {
+          serverMessage: unreadable,
+        });
+      }
       // Basis points for a percentage, cents for an amount: the same rule
-      // as every other rate and amount in the platform.
-      const stored =
-        kind === "percent"
-          ? Math.round(Number(value || 0) * 100)
-          : kind === "fixed"
-            ? money.toCents(value)
-            : 0;
+      // as every other rate and amount in the platform. Read as figures, so
+      // 12.5 is 1250 without passing through a float.
+      const typed =
+        kind === "shipping" || !value.trim()
+          ? { value: 0 }
+          : money.read(value, figure, 2);
+      const stored = "value" in typed ? typed.value : 0;
       /*
        * Said here, in the form's words. A sale started with the box empty
        * went to the server and came back "value must be basis points (1000
@@ -345,7 +358,7 @@ export function Discounts() {
           code: asSale ? null : code,
           kind,
           value: stored,
-          minSubtotalCents: minSubtotal ? money.toCents(minSubtotal) : 0,
+          minSubtotalCents: minSubtotal.trim() ? money.toCents(minSubtotal) : 0,
           collectionId: collectionId || undefined,
           endsAt: endsAt ? new Date(endsAt).toISOString() : undefined,
           maxRedemptions: maxRedemptions ? Number(maxRedemptions) : undefined,
@@ -626,6 +639,8 @@ export function Discounts() {
             {kind !== "shipping" ? (
               <Field label={kind === "percent" ? "Percent" : "Amount"}>
                 <Input
+                  figure={figure}
+                  figureDecimals={2}
                   value={value}
                   placeholder={kind === "percent" ? "10" : "5.00"}
                   onChange={(e) => setValue(e.target.value)}
@@ -634,6 +649,7 @@ export function Discounts() {
             ) : null}
             <Field label="Spend at least" hint="Optional.">
               <Input
+                figure="money"
                 value={minSubtotal}
                 placeholder="25.00"
                 onChange={(e) => setMinSubtotal(e.target.value)}
@@ -674,7 +690,9 @@ export function Discounts() {
             <Button
               needs={{ shop: ["create"] }}
               onClick={() => create.mutate(false)}
-              disabled={!code.trim() || create.isPending}
+              disabled={
+                !code.trim() || create.isPending || unreadable !== undefined
+              }
             >
               Add code
             </Button>
@@ -687,7 +705,7 @@ export function Discounts() {
               needs={{ shop: ["create"] }}
               variant="secondary"
               onClick={() => create.mutate(true)}
-              disabled={create.isPending}
+              disabled={create.isPending || unreadable !== undefined}
             >
               Start a sale instead
             </Button>

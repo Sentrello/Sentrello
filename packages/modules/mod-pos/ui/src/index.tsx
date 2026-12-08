@@ -24,7 +24,7 @@ import {
 import { openingPicks } from "./opening-picks";
 import { printsInTheBrowser } from "./receipt-outcome";
 import { Room, RoomEditor, TERMINAL_KEY, terminalName } from "./room";
-import { api, may, registerScreen, ui } from "./runtime";
+import { api, may, registerScreen, money as typed, ui } from "./runtime";
 import { servingGate } from "./serving-question";
 import { typedNumber } from "./typed-number";
 
@@ -249,6 +249,20 @@ const money = (cents: number) =>
     style: "currency",
     currency: tillCurrency,
   }).format((cents ?? 0) / 100);
+
+/**
+ * A percentage from a box, as the whole number it is stored as: no decimals
+ * for a whole percent, two for basis points.
+ *
+ * Read by the host's strict reader, named `typed` here because `money` in
+ * this file is the formatter above. Zero for what cannot be read is a floor
+ * and not an answer: every button that sends one of these asks
+ * `typed.problem` first and stays disabled while there is one.
+ */
+const percentFrom = (text: string, decimals: 0 | 2): number => {
+  const got = typed.read(text, "percent", decimals);
+  return "value" in got ? got.value : 0;
+};
 
 interface TillSettings {
   settings: {
@@ -785,9 +799,7 @@ function Correct({
         method: "POST",
         body: JSON.stringify({
           ...(line ? { lineId: line.id } : {}),
-          ...(kind === "discount"
-            ? { percent: Math.round(Number(percent || "0")) }
-            : {}),
+          ...(kind === "discount" ? { percent: percentFrom(percent, 0) } : {}),
           reason: reason.trim(),
         }),
       }),
@@ -852,7 +864,8 @@ function Correct({
       {kind === "discount" ? (
         <Field label="Percent off" hint="Of what is being discounted.">
           <Input
-            inputMode="numeric"
+            figure="percent"
+            figureDecimals={0}
             value={percent}
             placeholder="10"
             onChange={(e) => setPercent(e.target.value)}
@@ -883,7 +896,12 @@ function Correct({
                 : { pos: ["sell"] }
           }
           className="py-3"
-          disabled={!reason.trim() || send.isPending}
+          disabled={
+            !reason.trim() ||
+            send.isPending ||
+            (kind === "discount" &&
+              typed.problem(percent, "percent", 0) !== undefined)
+          }
           onClick={() => send.mutate()}
         >
           {send.isPending ? "Doing it…" : "Confirm"}
@@ -1355,9 +1373,7 @@ function Pos() {
     if (how !== "card" && !cardPart) return undefined;
     const reference = cardSlip.reference.trim();
     if (!reference) return undefined;
-    const tipCents = tipText.trim()
-      ? Math.round(Number(tipText) * 100)
-      : undefined;
+    const tipCents = tipText.trim() ? typed.toCents(tipText) : undefined;
     return {
       reference,
       brand: cardSlip.brand.trim() || undefined,
@@ -1434,6 +1450,20 @@ function Pos() {
    * is no amount to enter and no change to hand back.
    */
   const [method, setMethod] = useState<"cash" | "card">("cash");
+  /**
+   * Why the boxes this tender would read cannot be read, or nothing.
+   *
+   * Asked by every button that takes the money, with the method that button
+   * is about to send, because the mutation cannot refuse on its own: anything
+   * it throws that is not the server's refusal is queued as a sale made
+   * offline. "10,5O" in the cash box was sent as null and rung as the exact
+   * amount, and a tip of "4,20" was a tip of nothing.
+   */
+  const unreadTender = (how: "cash" | "card") =>
+    typed.anyProblem(
+      ...(how === "cash" ? [tendered, cardPart] : []),
+      ...(how === "card" || cardPart ? [tipText] : []),
+    );
   /**
    * The name this sale's payment goes out under, minted once and kept.
    *
@@ -1932,13 +1962,9 @@ function Pos() {
           method: how,
           // Meaningless on a card: a terminal takes the exact amount.
           tenderedCents:
-            how === "cash" && tendered
-              ? Math.round(Number(tendered) * 100)
-              : undefined,
+            how === "cash" && tendered ? typed.toCents(tendered) : undefined,
           cardCents:
-            how === "cash" && cardPart
-              ? Math.round(Number(cardPart) * 100)
-              : undefined,
+            how === "cash" && cardPart ? typed.toCents(cardPart) : undefined,
           card: slipToSend(how),
           partId,
           operationId: tenderOp.current[key],
@@ -1990,13 +2016,9 @@ function Pos() {
           method: how,
           partId,
           tenderedCents:
-            how === "cash" && tendered
-              ? Math.round(Number(tendered) * 100)
-              : undefined,
+            how === "cash" && tendered ? typed.toCents(tendered) : undefined,
           cardCents:
-            how === "cash" && cardPart
-              ? Math.round(Number(cardPart) * 100)
-              : undefined,
+            how === "cash" && cardPart ? typed.toCents(cardPart) : undefined,
           // Queued with the sale, so a slip typed in during an outage is not
           // the thing that gets lost when the connection comes back.
           card: slipToSend(how),
@@ -3365,7 +3387,7 @@ function Pos() {
                     hint="Leave blank for the exact amount."
                   >
                     <Input
-                      inputMode="decimal"
+                      figure="money"
                       value={tendered}
                       placeholder="0.00"
                       onChange={(e) => setTendered(e.target.value)}
@@ -3384,7 +3406,7 @@ function Pos() {
                     hint="Leave blank to take it all in cash."
                   >
                     <Input
-                      inputMode="decimal"
+                      figure="money"
                       value={cardPart}
                       placeholder="0.00"
                       onChange={(e) => setCardPart(e.target.value)}
@@ -3610,7 +3632,10 @@ function Pos() {
                           variant={
                             part.id === unpaid[0]?.id ? "primary" : "secondary"
                           }
-                          disabled={tender.isPending}
+                          disabled={
+                            tender.isPending ||
+                            unreadTender(method) !== undefined
+                          }
                           onClick={() =>
                             tender.mutate({ how: method, partId: part.id })
                           }
@@ -3712,6 +3737,7 @@ function Pos() {
                         }
                       >
                         <Input
+                          figure="money"
                           value={tipText}
                           placeholder="0.00"
                           onChange={(e) => setTipText(e.target.value)}
@@ -3759,7 +3785,11 @@ function Pos() {
               <Button
                 needs={{ pos: ["sell"] }}
                 onClick={() => tender.mutate({ how: method })}
-                disabled={lines.length === 0 || tender.isPending}
+                disabled={
+                  lines.length === 0 ||
+                  tender.isPending ||
+                  unreadTender(method) !== undefined
+                }
                 className="mt-3 hidden py-5 text-lg lg:sticky lg:bottom-0 lg:z-10 lg:block"
               >
                 {tender.isPending
@@ -3919,7 +3949,11 @@ function Pos() {
                 setMethod(how);
                 tender.mutate({ how });
               }}
-              disabled={lines.length === 0 || tender.isPending}
+              disabled={
+                lines.length === 0 ||
+                tender.isPending ||
+                unreadTender(how) !== undefined
+              }
               className="px-4 py-4 text-base"
             >
               {tender.isPending
@@ -4027,7 +4061,7 @@ function OtherDrawers({ mine }: { mine: string | null }) {
       api<Counted>(`/api/pos/drawers/${id}/close`, {
         method: "POST",
         body: JSON.stringify({
-          countedCents: Math.round(Number(counts[id] || "0") * 100),
+          countedCents: typed.toCents(counts[id] ?? ""),
         }),
       }),
     onSuccess: (result, id) => {
@@ -4051,7 +4085,7 @@ function OtherDrawers({ mine }: { mine: string | null }) {
             label={`${row.terminalId ?? "A till"} · open since ${new Date(row.openedAt).toLocaleTimeString()}`}
           >
             <Input
-              inputMode="decimal"
+              figure="money"
               value={counts[row.id] ?? ""}
               placeholder="0.00"
               onChange={(e) =>
@@ -4062,7 +4096,10 @@ function OtherDrawers({ mine }: { mine: string | null }) {
           <Button
             variant="secondary"
             needs={{ pos: ["sell"] }}
-            disabled={close.isPending}
+            disabled={
+              close.isPending ||
+              typed.problem(counts[row.id] ?? "") !== undefined
+            }
             onClick={() => close.mutate(row.id)}
           >
             Count and close
@@ -4170,7 +4207,7 @@ function Drawer() {
       api("/api/pos/drawers", {
         method: "POST",
         body: JSON.stringify({
-          openingFloatCents: Math.round(Number(float || "0") * 100),
+          openingFloatCents: typed.toCents(float),
           // Which till this is. Two of them in a shop mint ticket numbers that
           // must not collide, and a variance has to belong to one of them.
           terminalId: terminalName(),
@@ -4188,7 +4225,7 @@ function Drawer() {
         method: "POST",
         body: JSON.stringify({
           kind,
-          amountCents: Math.round(Number(amount || "0") * 100),
+          amountCents: typed.toCents(amount),
           note,
         }),
       }),
@@ -4238,7 +4275,7 @@ function Drawer() {
         method: "POST",
         body: JSON.stringify({
           // Blank means nothing in it, which is a real answer.
-          countedCents: Math.round(Number(counted || "0") * 100),
+          countedCents: typed.toCents(counted),
         }),
       }),
     onSuccess: (done) => {
@@ -4424,7 +4461,7 @@ function Drawer() {
           </Field>
           <Field label="Float" hint="What is going in to make change with.">
             <Input
-              inputMode="decimal"
+              figure="money"
               value={float}
               placeholder="0.00"
               onChange={(e) => setFloat(e.target.value)}
@@ -4434,7 +4471,7 @@ function Drawer() {
             needs={{ pos: ["sell"] }}
             className="mt-3 w-full py-3"
             onClick={() => open.mutate()}
-            disabled={open.isPending}
+            disabled={open.isPending || typed.problem(float) !== undefined}
           >
             Open drawer
           </Button>
@@ -4541,7 +4578,7 @@ function Drawer() {
 
         <Field label="Amount out" hint="A payout or a drop to the safe.">
           <Input
-            inputMode="decimal"
+            figure="money"
             value={amount}
             placeholder="0.00"
             onChange={(e) => setAmount(e.target.value)}
@@ -4567,7 +4604,9 @@ function Drawer() {
             needs={{ pos: ["sell"] }}
             variant="secondary"
             className="flex-1 py-3"
-            disabled={!note || movement.isPending}
+            disabled={
+              !note || movement.isPending || typed.problem(amount) !== undefined
+            }
             onClick={() => movement.mutate("payout")}
           >
             Payout
@@ -4576,7 +4615,9 @@ function Drawer() {
             needs={{ pos: ["sell"] }}
             variant="secondary"
             className="flex-1 py-3"
-            disabled={!note || movement.isPending}
+            disabled={
+              !note || movement.isPending || typed.problem(amount) !== undefined
+            }
             onClick={() => movement.mutate("drop")}
           >
             Drop
@@ -4621,7 +4662,7 @@ function Drawer() {
             }
           >
             <Input
-              inputMode="decimal"
+              figure="money"
               value={counted}
               placeholder="0.00"
               onChange={(e) => setCounted(e.target.value)}
@@ -4634,11 +4675,14 @@ function Drawer() {
           drawer with nothing in it — count of zero, a perfectly ordinary
           answer — could not be closed and the screen gave no reason. "It would
           not let me close it" is what that looks like from the outside.
+
+          Disabled only while the box holds something that cannot be read as
+          an amount, and the box says why underneath itself.
         */}
           <Button
             needs={{ pos: ["sell"] }}
             className="mt-2 w-full py-3"
-            disabled={close.isPending}
+            disabled={close.isPending || typed.problem(counted) !== undefined}
             onClick={() => close.mutate(current.data?.drawer?.id ?? "")}
           >
             {counted === ""
@@ -4749,8 +4793,8 @@ function Choices() {
     mutationFn: (input: {
       variantId: string;
       orderTypeId: string;
-      /** As typed when it is not a number, so the route can say so. */
-      priceCents: number | string | null;
+      /** Null takes the price off, and it sells at its usual one again. */
+      priceCents: number | null;
     }) =>
       api("/api/pos/way-prices", {
         method: "PUT",
@@ -4828,8 +4872,8 @@ function Choices() {
         method: "POST",
         body: JSON.stringify({
           name: choiceName,
-          priceCents: Math.round(Number(choicePrice || "0") * 100),
-          multiplierPct: Number(strength || "100"),
+          priceCents: typed.toCents(choicePrice),
+          multiplierPct: strength.trim() ? percentFrom(strength, 0) : 100,
           preselected,
           position: Number(position || "0"),
         }),
@@ -5133,7 +5177,7 @@ function Choices() {
           <div className="grid grid-cols-2 gap-(--gap-toolbar)">
             <Field label="Extra cost" hint="May be negative.">
               <Input
-                inputMode="decimal"
+                figure="money"
                 value={choicePrice}
                 placeholder="0.00"
                 onChange={(e) => setChoicePrice(e.target.value)}
@@ -5145,7 +5189,8 @@ function Choices() {
           */}
             <Field label="Strength %" hint="200 for extra, 50 for light.">
               <Input
-                inputMode="numeric"
+                figure="percent"
+                figureDecimals={0}
                 value={strength}
                 onChange={(e) => setStrength(e.target.value)}
               />
@@ -5162,7 +5207,13 @@ function Choices() {
           <Button
             needs={{ pos: ["manage"] }}
             className="mt-2 w-full py-3"
-            disabled={!into || !choiceName || addChoice.isPending}
+            disabled={
+              !into ||
+              !choiceName ||
+              addChoice.isPending ||
+              typed.problem(choicePrice) !== undefined ||
+              typed.problem(strength, "percent", 0) !== undefined
+            }
             onClick={() => addChoice.mutate()}
           >
             Add choice
@@ -5266,7 +5317,7 @@ function Choices() {
               }
             >
               <Input
-                inputMode="decimal"
+                figure="money"
                 value={wayPriceText}
                 placeholder="0.00"
                 onChange={(e) => setWayPriceText(e.target.value)}
@@ -5280,6 +5331,7 @@ function Choices() {
               !pricedVariant ||
               !priceWay ||
               wayPriceText.trim() === "" ||
+              typed.problem(wayPriceText) !== undefined ||
               setWayPrice.isPending
             }
             onClick={() =>
@@ -5287,9 +5339,7 @@ function Choices() {
               setWayPrice.mutate({
                 variantId: pricedVariant.id,
                 orderTypeId: priceWay,
-                priceCents: typedNumber(wayPriceText, (n) =>
-                  Math.round(n * 100),
-                ),
+                priceCents: typed.toCents(wayPriceText),
               })
             }
           >
@@ -5613,10 +5663,10 @@ function Shifts() {
         method: "PATCH",
         body: JSON.stringify({
           ...(staffPct.trim()
-            ? { staffDiscountMaxPct: typedNumber(staffPct, Math.round) }
+            ? { staffDiscountMaxPct: percentFrom(staffPct, 0) }
             : {}),
           ...(managerPct.trim()
-            ? { managerDiscountMaxPct: typedNumber(managerPct, Math.round) }
+            ? { managerDiscountMaxPct: percentFrom(managerPct, 0) }
             : {}),
         }),
       }),
@@ -5979,7 +6029,8 @@ function Shifts() {
             }
           >
             <Input
-              inputMode="numeric"
+              figure="percent"
+              figureDecimals={0}
               value={staffPct}
               placeholder={
                 till.data ? String(till.data.settings.staffDiscountMaxPct) : ""
@@ -5989,7 +6040,8 @@ function Shifts() {
           </Field>
           <Field label="Somebody who may refund" hint="Percent of a sale.">
             <Input
-              inputMode="numeric"
+              figure="percent"
+              figureDecimals={0}
               value={managerPct}
               placeholder="100"
               onChange={(e) => setManagerPct(e.target.value)}
@@ -6000,7 +6052,10 @@ function Shifts() {
             needs={{ pos: ["manage"] }}
             className="mt-3 w-full py-3"
             disabled={
-              (!staffPct.trim() && !managerPct.trim()) || save.isPending
+              (!staffPct.trim() && !managerPct.trim()) ||
+              save.isPending ||
+              typed.problem(staffPct, "percent", 0) !== undefined ||
+              typed.problem(managerPct, "percent", 0) !== undefined
             }
             onClick={() => save.mutate()}
           >
@@ -7783,6 +7838,8 @@ function Gratuity() {
   const [shares, setShares] = useState<{ to: string; bp: number }[] | null>(
     null,
   );
+  /** Each share as typed, so a box that cannot be read can say so. */
+  const [shareText, setShareText] = useState<Record<string, string>>({});
 
   const save = useMutation({
     mutationFn: (patch: Record<string, unknown>) =>
@@ -7806,16 +7863,33 @@ function Gratuity() {
   /** "18%, 20%, 25%" out of basis points, and back again. */
   const asList = (bp: number[]) =>
     bp.map((n) => `${n / 100}`.replace(/\.0$/, "")).join(", ");
-  const fromList = (text: string) =>
+  const listed = (text: string) =>
     text
       .split(",")
-      .map((part) => Math.round(Number(part.trim()) * 100))
-      .filter((n) => Number.isInteger(n) && n > 0);
+      .map((part) => part.trim())
+      .filter(Boolean);
+  const fromList = (text: string) =>
+    listed(text)
+      .map((part) => percentFrom(part, 2))
+      .filter((n) => n > 0);
+  /*
+   * The first suggestion that is not a percentage. They were filtered out in
+   * silence, so "18, 2O, 25" saved two suggestions and said nothing.
+   */
+  const unreadPreset = listed(presets ?? "")
+    .map((part) => typed.problem(part, "percent", 2))
+    .find((why) => why !== undefined);
+  const unreadShare = Object.values(shareText)
+    .map((text) => typed.problem(text, "percent", 2))
+    .find((why) => why !== undefined);
 
   const setShare = (to: string, percent: string) => {
-    const bp = Math.round(Number(percent) * 100);
+    // What was typed is kept as typed: the box was printed back from the
+    // stored figure on every key, which swallowed the point in "12.5".
+    setShareText((all) => ({ ...all, [to]: percent }));
+    const bp = percentFrom(percent, 2);
     const next = [...live.filter((s) => s.to !== to)];
-    if (Number.isInteger(bp) && bp > 0) next.push({ to, bp });
+    if (bp > 0) next.push({ to, bp });
     // A stable order, so the list does not reshuffle while somebody types.
     const places = ["server", "bar", "kitchen", "house"];
     next.sort((a, b) => places.indexOf(a.to) - places.indexOf(b.to));
@@ -7852,6 +7926,15 @@ function Gratuity() {
                   onChange={(e) => setPresets(e.target.value)}
                   placeholder="18, 20, 25"
                 />
+                {unreadPreset ? (
+                  <span
+                    role="alert"
+                    className="mt-1 block text-xs"
+                    style={{ color: "var(--text-danger)" }}
+                  >
+                    {unreadPreset}
+                  </span>
+                ) : null}
               </Field>
               <p className="mt-1 text-sm" style={muted}>
                 Shown in this order. Leave it empty to ask without suggesting
@@ -7864,7 +7947,7 @@ function Gratuity() {
                   onClick={() =>
                     save.mutate({ tipPresetsBp: fromList(presets ?? "") })
                   }
-                  disabled={presets === null}
+                  disabled={presets === null || unreadPreset !== undefined}
                 >
                   Save suggestions
                 </Button>
@@ -7909,7 +7992,12 @@ function Gratuity() {
               }
             >
               <Input
-                value={`${(live.find((s) => s.to === to)?.bp ?? 0) / 100}`}
+                figure="percent"
+                figureDecimals={2}
+                value={
+                  shareText[to] ??
+                  `${(live.find((s) => s.to === to)?.bp ?? 0) / 100}`
+                }
                 onChange={(e) => setShare(to, e.target.value)}
               />
             </Field>
@@ -7946,7 +8034,7 @@ function Gratuity() {
             <Button
               needs={{ pos: ["manage"] }}
               onClick={() => save.mutate({ tipShares: live })}
-              disabled={sharesTotal !== 10_000}
+              disabled={sharesTotal !== 10_000 || unreadShare !== undefined}
             >
               Save shares
             </Button>
@@ -7974,6 +8062,8 @@ function Gratuity() {
           <Toolbar>
             <Field label="Charge (%)">
               <Input
+                figure="percent"
+                figureDecimals={2}
                 value={charge ?? `${now.serviceChargeBp / 100}`}
                 onChange={(e) => setCharge(e.target.value)}
                 placeholder="18"
@@ -8001,14 +8091,11 @@ function Gratuity() {
           <Toolbar>
             <Button
               needs={{ pos: ["manage"] }}
+              disabled={typed.problem(charge ?? "", "percent", 2) !== undefined}
               onClick={() =>
                 save.mutate({
                   ...(charge?.trim()
-                    ? {
-                        serviceChargeBp: typedNumber(charge, (n) =>
-                          Math.round(n * 100),
-                        ),
-                      }
+                    ? { serviceChargeBp: percentFrom(charge, 2) }
                     : {}),
                   // An emptied box is sent as "" and stored as no wording.
                   ...(note !== null ? { serviceChargeNote: note.trim() } : {}),

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { everyProduct } from "./every-product";
-import { api, ui } from "./runtime";
+import { api, money, ui } from "./runtime";
 
 const {
   Button,
@@ -434,8 +434,11 @@ function OnOffer({
     if (!chosen) return;
     // Cents, from pounds-and-pence typed into a box. Money is integer cents
     // everywhere in this platform and the conversion belongs at the edge.
-    const cents = Math.round(Number(price) * 100);
-    if (!Number.isInteger(cents) || cents < 0) return;
+    // Read as figures and never as a float: "1,50" was not a number and
+    // "1e2" was a hundred.
+    const got = money.read(price);
+    if ("reason" in got || got.value < 0) return;
+    const cents = got.value;
     onChange([
       ...w.items,
       {
@@ -497,6 +500,7 @@ function OnOffer({
         </Field>
         <Field label="Price while on">
           <Input
+            figure="money"
             value={price}
             needs={{ shop: ["update"] }}
             onChange={(e) => setPrice(e.target.value)}
@@ -508,7 +512,12 @@ function OnOffer({
           onClick={add}
           // Nothing can be added before the shop's currency is known: a price
           // with no currency on it is not a price.
-          disabled={!variantId || price.trim() === "" || !currency}
+          disabled={
+            !variantId ||
+            price.trim() === "" ||
+            money.problem(price) !== undefined ||
+            !currency
+          }
         >
           Add
         </Button>

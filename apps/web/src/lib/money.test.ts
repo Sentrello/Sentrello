@@ -1,6 +1,17 @@
 import { expect, test } from "bun:test";
 import { lineTotals } from "@sentrello/db/money";
-import { type Line, readMoney, toAmountInput, toCents, totals } from "./money";
+import {
+  anyProblem,
+  type Line,
+  problem,
+  read,
+  readMoney,
+  setNumberLocale,
+  shown,
+  toAmountInput,
+  toCents,
+  totals,
+} from "./money";
 
 const line = (over: Partial<Line> = {}): Line => ({
   description: "Work",
@@ -19,7 +30,71 @@ test("an amount typed by a person becomes integer cents", () => {
 });
 
 test("nonsense in the box is zero, never NaN", () => {
-  for (const bad of ["", "abc", "-", "."]) expect(toCents(bad)).toBe(0);
+  for (const bad of ["", "abc", "-", ".", "1e2", "5 dollars", "1.999"]) {
+    expect(toCents(bad)).toBe(0);
+  }
+});
+
+/**
+ * Every form's reader is the strict one.
+ *
+ * `toCents` read a float, so "1,50" on an invoice line, a journal line or an
+ * expense was 1, and "1,234.56" was 1. It reads what was typed now, in the
+ * business's own notation, and `problem` says why when it cannot.
+ */
+test("the shared reader reads a decimal comma and a grouped amount", () => {
+  expect(toCents("1,50")).toBe(150);
+  expect(toCents("1,234.56")).toBe(123_456);
+  expect(problem("1,50")).toBeUndefined();
+  expect(problem("")).toBeUndefined();
+  expect(problem("1e2")).toContain("figures only");
+  expect(anyProblem("12.50", "", "1.999")).toContain("two decimal places");
+  setNumberLocale("de-DE");
+  try {
+    expect(toCents("1.500")).toBe(150_000);
+    expect(toCents("1,5")).toBe(150);
+  } finally {
+    setNumberLocale("en-US");
+  }
+});
+
+test("a percentage, a quantity and a rate are read the same way, to their own decimals", () => {
+  const value = (...args: Parameters<typeof read>) => {
+    const got = read(...args);
+    return "value" in got ? got.value : got.reason;
+  };
+  // Millionths: Quebec's 9.975%, with or without its sign, comma or point.
+  expect(value("9.975", "percent")).toBe(99_750);
+  expect(value("12,5 %", "percent")).toBe(125_000);
+  // Hundredths of a percent where that is what is stored.
+  expect(value("12,5%", "percent", 2)).toBe(1250);
+  expect(String(value("12.345", "percent", 2))).toContain(
+    "A percentage has at most two decimal places.",
+  );
+  expect(value("1,5", "quantity")).toBe(1500);
+  expect(String(value("1.5", "quantity", 0))).toContain("a whole number");
+  expect(String(value("six", "quantity"))).toContain(
+    "A quantity is figures only",
+  );
+  expect(value("1.3625", "rate")).toBe(1_362_500);
+  // What is put back in a box is read out of it as the same figure.
+  for (const where of ["en-US", "de-DE", "fr-CA", "en-GB"]) {
+    setNumberLocale(where);
+    try {
+      for (const [n, figure] of [
+        [1234, "quantity"],
+        [1_234_500, "quantity"],
+        [99_750, "percent"],
+        [123_456, "money"],
+      ] as const) {
+        expect(value(shown(n, figure), figure)).toBe(n);
+      }
+    } finally {
+      setNumberLocale("en-US");
+    }
+  }
+  // A sign that is not this figure's is not read past.
+  expect(String(value("5%", "money"))).toContain("figures only");
 });
 
 test("cents round-trip back into the box", () => {
@@ -94,7 +169,7 @@ test("a typed amount is read exactly, or refused with a reason", () => {
     ["0,500", "could be read two ways"],
     ["1.2.3", "one decimal separator"],
     ["12.", "nothing after the decimal separator"],
-    ["", "no amount"],
+    ["", "nothing here"],
     [",", "nothing after the decimal separator"],
   ] as const) {
     expect(String(cents(typed))).toContain(why);

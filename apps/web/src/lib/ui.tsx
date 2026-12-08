@@ -27,7 +27,13 @@ import {
   SERVED,
 } from "./country-data";
 import { Icon } from "./icons";
-import { readMoney, type TypedMoney } from "./money";
+import {
+  type Figure,
+  problem,
+  readMoney,
+  setNumberLocale,
+  type TypedMoney,
+} from "./money";
 import { unreachableMessage } from "./unreachable";
 
 export const border = { borderColor: "var(--border)" };
@@ -302,6 +308,8 @@ export const businessCountry = (): string => formats.countryCode;
 
 export function setFormats(next: Partial<typeof formats>) {
   formats = { ...formats, ...next };
+  // The readers of typed figures follow the same country the printers do.
+  setNumberLocale(numberLocale());
 }
 
 /** Cents to "$1,234.56". Money never arrives as a float and never becomes one. */
@@ -691,9 +699,20 @@ function withWidth(className: string | undefined): string {
 export function Input({
   ref,
   needs,
+  figure,
+  figureDecimals,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & {
   ref?: React.Ref<HTMLInputElement>;
+  /**
+   * What is typed here, when it is a figure: an amount, a percentage, a
+   * quantity or a rate. The box then says, under itself, why what it holds
+   * cannot be read, in the same words `money.problem` gives the form's
+   * button. "1,50" in such a box was read as 1 and saved; "5 dollars" as 5.
+   */
+  figure?: Figure;
+  /** Fewer decimals than the figure's own, where fewer are stored. */
+  figureDecimals?: number;
   /**
    * The permission this box's own write asks for. Disabled without it.
    *
@@ -707,17 +726,39 @@ export function Input({
 }) {
   const blocked = blockedBy(needs);
   const reason = useBlockedReason(blocked);
+  const unread =
+    figure && typeof props.value === "string"
+      ? problem(props.value, figure, figureDecimals)
+      : undefined;
+  const unreadId = useId();
   return (
     <>
       <input
+        // Text, with the decimal keyboard: a number box hands back "" for
+        // "1,50" in one browser and 1.5 in the next.
+        {...(figure ? { type: "text", inputMode: "decimal" as const } : {})}
         {...props}
         {...reason.describedBy}
+        {...(unread
+          ? { "aria-invalid": true, "aria-describedby": unreadId }
+          : {})}
         ref={ref}
         disabled={props.disabled || blocked !== undefined}
         title={blocked ?? props.title}
         className={`${withWidth(props.className)} rounded border px-2 py-1.5 text-sm ${props.className ?? ""}`}
         style={{ ...raised, ...props.style }}
       />
+      {unread ? (
+        <span
+          id={unreadId}
+          role="alert"
+          data-unread
+          className="mt-1 block text-xs"
+          style={{ color: "var(--text-danger)" }}
+        >
+          {unread}
+        </span>
+      ) : null}
       {reason.note}
     </>
   );

@@ -27,6 +27,25 @@ const {
   muted,
 } = ui;
 const { toCents } = money;
+
+/**
+ * A typed figure as the whole number it is stored as, read as figures and
+ * never as a float. Refuses what it cannot read, so no way into a save sends
+ * a number nobody typed.
+ */
+function figureOf(
+  typed: string,
+  figure: "percent" | "quantity",
+  decimals: number,
+): number {
+  const got = money.read(typed, figure, decimals);
+  if ("reason" in got) throw new Error(got.reason);
+  return got.value;
+}
+
+/** A whole number typed into a box, or null for an empty one. */
+const wholeOf = (typed: string): number | null =>
+  typed.trim() ? figureOf(typed, "quantity", 0) : null;
 const { useListState, Pagination, SortMenu, useColumns, ColumnsMenu } = listUi;
 
 /** The half of a contact this screen shows: who to bill, and what to call them. */
@@ -1025,9 +1044,7 @@ function Detail({
         </Field>
         <Field label="Their price">
           <Input
-            type="number"
-            step="0.01"
-            min="0"
+            figure="money"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
           />
@@ -1051,7 +1068,7 @@ function Detail({
                 quantity: Number(seats) || 1,
               })
             }
-            disabled={change.isPending}
+            disabled={change.isPending || money.problem(price) !== undefined}
           >
             Quote this change
           </Button>
@@ -1546,9 +1563,7 @@ function Plans({ plans, onDone }: { plans: Plan[]; onDone: () => void }) {
             </Field>
             <Field label="Price">
               <Input
-                type="number"
-                step="0.01"
-                min="0"
+                figure="money"
                 placeholder="0.00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
@@ -1571,7 +1586,13 @@ function Plans({ plans, onDone }: { plans: Plan[]; onDone: () => void }) {
               <Button
                 needs={{ subscriptions: ["manage"] }}
                 onClick={() => create.mutate()}
-                disabled={create.isPending || (!promote && (!name || !price))}
+                disabled={
+                  create.isPending ||
+                  (!promote &&
+                    (!name ||
+                      !price.trim() ||
+                      money.problem(price) !== undefined))
+                }
               >
                 Add plan
               </Button>
@@ -2038,9 +2059,7 @@ function Discount({
           kind,
           // A percentage typed as "10" is 1,000 basis points; an amount is cents.
           value:
-            kind === "percent"
-              ? Math.round(Number(value) * 100)
-              : toCents(value),
+            kind === "percent" ? figureOf(value, "percent", 2) : toCents(value),
           periods: periods === "" ? null : Number(periods),
           follows,
         }),
@@ -2146,9 +2165,8 @@ function Discount({
           </Field>
           <Field label={kind === "percent" ? "Percent" : "Amount"}>
             <Input
-              type="number"
-              min="0"
-              step={kind === "percent" ? "0.01" : "0.01"}
+              figure={kind === "percent" ? "percent" : "money"}
+              figureDecimals={2}
               placeholder={kind === "percent" ? "10" : "5.00"}
               value={value}
               onChange={(e) => setValue(e.target.value)}
@@ -2181,7 +2199,15 @@ function Discount({
             <Button
               needs={{ subscriptions: ["manage"] }}
               onClick={() => give.mutate()}
-              disabled={give.isPending || !value}
+              disabled={
+                give.isPending ||
+                !value.trim() ||
+                money.problem(
+                  value,
+                  kind === "percent" ? "percent" : "money",
+                  2,
+                ) !== undefined
+              }
             >
               Apply
             </Button>
@@ -2912,7 +2938,7 @@ function ChargeEditor({
                 ? charge.includedMicros
                 : money.toCents(included) * 10_000,
             minimumCents: money.toCents(minimum),
-            carryPeriods: Number(carry) || 0,
+            carryPeriods: wholeOf(carry) ?? 0,
             tiers:
               measure === "cost"
                 ? []
@@ -2921,25 +2947,20 @@ function ChargeEditor({
                       ? {
                           limits: chosen.map((code) => ({
                             meter: code,
-                            max:
-                              field(tiers.indexOf(tier), code, "max").trim() ===
-                              ""
-                                ? null
-                                : Number(
-                                    field(tiers.indexOf(tier), code, "max"),
-                                  ),
+                            max: wholeOf(
+                              field(tiers.indexOf(tier), code, "max"),
+                            ),
                           })),
                           blockCents: money.toCents(tier.price),
                         }
                       : {
                           blocks: chosen.map((code) => {
                             const at = tiers.indexOf(tier);
-                            const blocks = field(at, code, "blocks").trim();
                             return {
                               meter: code,
                               blockSize:
-                                Number(field(at, code, "blockSize")) || 1,
-                              blocks: blocks === "" ? null : Number(blocks),
+                                wholeOf(field(at, code, "blockSize")) || 1,
+                              blocks: wholeOf(field(at, code, "blocks")),
                               blockCents: money.toCents(
                                 field(at, code, "blockCents"),
                               ),
@@ -2952,6 +2973,40 @@ function ChargeEditor({
       ),
     onSuccess: onSaved,
   });
+
+  /*
+   * Every box the save is about to read, and the first reason one of them
+   * cannot be. A block size of "1,000" used to save as 1, and a limit nobody
+   * could read as no limit at all.
+   */
+  const amounts = [
+    included,
+    minimum,
+    ...(measure === "cost"
+      ? []
+      : tiers.flatMap((tier, at) =>
+          measure === "peak"
+            ? [tier.price]
+            : chosen.map((code) => field(at, code, "blockCents")),
+        )),
+  ];
+  const counts = [
+    carry,
+    ...(measure === "cost"
+      ? []
+      : tiers.flatMap((_, at) =>
+          chosen.flatMap((code) =>
+            measure === "peak"
+              ? [field(at, code, "max")]
+              : [field(at, code, "blockSize"), field(at, code, "blocks")],
+          ),
+        )),
+  ];
+  const unreadable =
+    money.anyProblem(...amounts) ??
+    counts
+      .map((typed) => money.problem(typed, "quantity", 0))
+      .find((why) => why !== undefined);
 
   return (
     // The only place a plan's usage pricing is shown, so it stays on screen
@@ -3067,7 +3122,7 @@ function ChargeEditor({
                   <Field label="A period costs">
                     <Input
                       className="w-28"
-                      inputMode="decimal"
+                      figure="money"
                       aria-label={`Tier ${at + 1} price for the period`}
                       value={tier.price}
                       onChange={(e) =>
@@ -3115,7 +3170,8 @@ function ChargeEditor({
                       <td className="py-2">
                         <Input
                           className="w-24"
-                          inputMode="numeric"
+                          figure="quantity"
+                          figureDecimals={0}
                           placeholder="no limit"
                           aria-label={`Tier ${at + 1}, ${code}, up to`}
                           value={field(at, code, "max")}
@@ -3127,7 +3183,8 @@ function ChargeEditor({
                         <td className="py-2">
                           <Input
                             className="w-20"
-                            inputMode="numeric"
+                            figure="quantity"
+                            figureDecimals={0}
                             aria-label={`Tier ${at + 1}, ${code}, block size`}
                             value={field(at, code, "blockSize")}
                             onChange={(e) =>
@@ -3138,7 +3195,8 @@ function ChargeEditor({
                         <td className="py-2">
                           <Input
                             className="w-24"
-                            inputMode="numeric"
+                            figure="quantity"
+                            figureDecimals={0}
                             placeholder="no limit"
                             aria-label={`Tier ${at + 1}, ${code}, blocks in this tier`}
                             value={field(at, code, "blocks")}
@@ -3150,7 +3208,7 @@ function ChargeEditor({
                         <td className="py-2">
                           <Input
                             className="w-28"
-                            inputMode="decimal"
+                            figure="money"
                             aria-label={`Tier ${at + 1}, ${code}, price per block`}
                             value={field(at, code, "blockCents")}
                             onChange={(e) =>
@@ -3199,7 +3257,7 @@ function ChargeEditor({
           }
         >
           <Input
-            inputMode="decimal"
+            figure="money"
             aria-label={`What ${name || "this charge"} includes each period`}
             value={included}
             disabled={measure !== "cost"}
@@ -3211,7 +3269,7 @@ function ChargeEditor({
           hint="Under this it carries to the next bill instead."
         >
           <Input
-            inputMode="decimal"
+            figure="money"
             aria-label={`The smallest ${name || "this charge"} amount worth invoicing`}
             value={minimum}
             onChange={(e) => setMinimum(e.target.value)}
@@ -3222,7 +3280,8 @@ function ChargeEditor({
           hint="Periods. Then it bills whatever it comes to."
         >
           <Input
-            inputMode="numeric"
+            figure="quantity"
+            figureDecimals={0}
             aria-label={`How long a small ${name || "this charge"} amount may be carried`}
             value={carry}
             onChange={(e) => setCarry(e.target.value)}
@@ -3234,7 +3293,7 @@ function ChargeEditor({
         <Button
           needs={{ subscriptions: ["manage"] }}
           onClick={() => save.mutate()}
-          disabled={!name.trim() || save.isPending}
+          disabled={!name.trim() || save.isPending || unreadable !== undefined}
         >
           {save.isPending ? "Saving…" : "Save this charge"}
         </Button>

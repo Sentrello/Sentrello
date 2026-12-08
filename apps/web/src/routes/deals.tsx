@@ -18,6 +18,7 @@ import {
   useArrivingFilters,
   useListState,
 } from "../lib/list-ui";
+import { problem, toCents } from "../lib/money";
 import { RelatedLink, useNavigation } from "../lib/navigation";
 import { SavedViews } from "../lib/saved-views";
 import {
@@ -453,7 +454,7 @@ export function Deals() {
           name,
           // Typed in pounds or dollars; stored as integer cents, like all money
           // in this system.
-          amountCents: Math.round(Number(amount || 0) * 100),
+          amountCents: toCents(amount),
           stage: "opportunity",
         }),
       }),
@@ -669,7 +670,7 @@ export function Deals() {
             <Field label="Amount" hint="What the job is worth.">
               <Input
                 value={amount}
-                inputMode="decimal"
+                figure="money"
                 onChange={(e) => setAmount(e.target.value)}
               />
             </Field>
@@ -678,7 +679,11 @@ export function Deals() {
             <Button
               needs={{ crm: ["create"] }}
               onClick={() => create.mutate()}
-              disabled={!name.trim() || create.isPending}
+              disabled={
+                !name.trim() ||
+                create.isPending ||
+                problem(amount) !== undefined
+              }
             >
               {create.isPending ? "Saving…" : "Save"}
             </Button>

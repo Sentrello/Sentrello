@@ -301,7 +301,12 @@ test("suggestions and the service charge are sent in basis points", async () => 
     "PATCH /api/pos/settings": {},
   });
   const screen = await draw("pos-gratuity");
+  // A piece that cannot be read was dropped and the rest saved; it shuts
+  // the button now, and says why.
   type(field("Suggested percentages"), "15, 20, x");
+  expect(button("Save suggestions", screen.node)?.disabled).toBe(true);
+  expect(screen.text()).toContain("A percentage is figures only");
+  type(field("Suggested percentages"), "15, 20");
   await press("Save suggestions", screen.node);
   type(field("Charge (%)"), "12.5");
   type(field("Parties of at least"), "");

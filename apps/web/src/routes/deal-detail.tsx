@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import { isDecided, useCrmSettings } from "../lib/crm-settings";
 import { CustomFields, CustomValues } from "../lib/custom-fields";
+import { problem, toCents } from "../lib/money";
 import { RelatedLink, useNavigation, useRecordTitle } from "../lib/navigation";
 import { RecordPicker } from "../lib/record-picker";
 import {
@@ -137,7 +138,7 @@ function EditDeal({
            */
           expectedUpdatedAt: seenUpdatedAt,
           name: form.name,
-          amountCents: Math.round(Number(form.amount || 0) * 100),
+          amountCents: toCents(form.amount),
           category: form.category || null,
           description: form.description || null,
           expectedCloseOn: form.expectedCloseOn || null,
@@ -169,7 +170,7 @@ function EditDeal({
         <Field label="Amount" hint="What the job is worth.">
           <Input
             value={form.amount}
-            inputMode="decimal"
+            figure="money"
             onChange={(e) => set({ amount: e.target.value })}
           />
         </Field>
@@ -265,7 +266,11 @@ function EditDeal({
         <Button
           needs={{ crm: ["update"] }}
           onClick={() => save.mutate()}
-          disabled={!form.name.trim() || save.isPending}
+          disabled={
+            !form.name.trim() ||
+            save.isPending ||
+            problem(form.amount) !== undefined
+          }
         >
           {save.isPending ? "Saving…" : "Save"}
         </Button>

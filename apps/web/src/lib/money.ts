@@ -17,17 +17,99 @@ export interface Line {
   taxRateBp?: number | null;
 }
 
-/** "12.50" → 1250. Anything unparseable is zero, never NaN. */
+/**
+ * "12.50" → 1250. Anything unreadable is zero, never NaN.
+ *
+ * Read by `readMoney` below. It read a float, which keeps whatever comes
+ * before the first character it does not like: "1,50" on an invoice line or
+ * a journal was 1, and "1,234.56" was 1 too. Zero for what cannot be read is
+ * a floor and not an answer, so a form asks `problem` first and does not
+ * save while there is one.
+ */
 export function toCents(value: string): number {
-  const n = Number.parseFloat(value);
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+  const read = readMoney(value, locale);
+  return "cents" in read ? read.cents : 0;
 }
+
+/**
+ * How this business writes numbers. Set from its country by `setFormats`, so
+ * every reader below agrees with every figure the screens print.
+ */
+let locale = "en-US";
+export function setNumberLocale(next: string) {
+  locale = next;
+}
+
+/**
+ * What a box holds, which decides how many decimals it may have.
+ *
+ * A percentage goes to four, because a rate is kept in millionths and
+ * Quebec's is 9.975%; a quantity to three, thousandths; an exchange rate to
+ * six. Each may be given fewer where the place it is stored has fewer.
+ */
+export const FIGURES = {
+  money: { decimals: 2, noun: "An amount" },
+  percent: { decimals: 4, noun: "A percentage" },
+  quantity: { decimals: 3, noun: "A quantity" },
+  rate: { decimals: 6, noun: "A rate" },
+} as const;
+export type Figure = keyof typeof FIGURES;
+export type TypedFigure = { value: number } | { reason: string };
+
+/**
+ * A figure typed into a box, in this business's own notation: the whole
+ * number it is once scaled by its decimals (12.5% at four is 125000), or the
+ * reason it cannot be read. A percentage may end in a percent sign.
+ */
+export function read(
+  typed: string,
+  figure: Figure = "money",
+  decimals: number = FIGURES[figure].decimals,
+): TypedFigure {
+  const text = figure === "percent" ? typed.trim().replace(/\s*%$/, "") : typed;
+  return readScaled(text, locale, decimals, FIGURES[figure].noun);
+}
+
+/**
+ * Why a box cannot be saved as it stands, or nothing. An empty box is no
+ * problem here: whether it may be left empty is the form's own question.
+ */
+export function problem(
+  typed: string,
+  figure: Figure = "money",
+  decimals?: number,
+): string | undefined {
+  if (!typed.trim()) return undefined;
+  const got = read(typed, figure, decimals);
+  return "reason" in got ? got.reason : undefined;
+}
+
+/**
+ * A stored figure back in its box, written so `read` reads the same figure
+ * out again: this business's decimal mark and no grouping. `String(1.234)`
+ * in a box is one thousand two hundred and thirty-four in Berlin.
+ */
+export function shown(
+  value: number,
+  figure: Figure = "money",
+  decimals: number = FIGURES[figure].decimals,
+): string {
+  return new Intl.NumberFormat(locale, {
+    useGrouping: false,
+    minimumFractionDigits: figure === "money" ? decimals : 0,
+    maximumFractionDigits: decimals,
+  }).format(value / 10 ** decimals);
+}
+
+/** The first problem among several money boxes, for a save button. */
+export const anyProblem = (...typed: string[]): string | undefined =>
+  typed.map((t) => problem(t)).find((p) => p !== undefined);
 
 /**
  * An amount somebody typed, read strictly: cents, or the reason it is not one.
  *
- * `toCents` above reads with `parseFloat`, which stops at the first character
- * it does not like and keeps what came before. So "1,50" was one dollar, and a
+ * Every reader here read a float, which stops at the first character it does
+ * not like and keeps what came before. So "1,50" was one dollar, and a
  * credit note was raised for it; "1,234.56" was one dollar too, "1.999" was
  * two, "1e2" a hundred and "5 dollars" five. Each is a figure nobody typed,
  * posted to the books under a document number that cannot be taken back.
@@ -46,14 +128,25 @@ export function toCents(value: string): number {
 export type TypedMoney = { cents: number } | { reason: string };
 
 export function readMoney(typed: string, locale = "en-US"): TypedMoney {
+  const got = readScaled(typed, locale, 2, "An amount");
+  return "value" in got ? { cents: got.value } : got;
+}
+
+/** The reader itself: `places` decimals at most, scaled to a whole number. */
+function readScaled(
+  typed: string,
+  locale: string,
+  places: number,
+  noun: string,
+): TypedFigure {
   const parts = new Intl.NumberFormat(locale).formatToParts(1234567.5);
   const decimal = parts.find((p) => p.type === "decimal")?.value ?? ".";
   const group = parts.find((p) => p.type === "group")?.value ?? ",";
   // How this country writes twelve and a half, for the reason to show.
   const example = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: Math.min(places, 2),
   }).format(1234.5);
-  const refuse = (why: string): TypedMoney => ({
+  const refuse = (why: string): TypedFigure => ({
     reason: `${why} Write it like ${example}.`,
   });
 
@@ -62,9 +155,9 @@ export function readMoney(typed: string, locale = "en-US"): TypedMoney {
   if (negative) text = text.slice(1);
   // A country that groups with a space: 1 234,50. Only between figures.
   if (/\s/.test(group)) text = text.replace(/(?<=\d)\s(?=\d{3})/g, "");
-  if (!text) return refuse("There is no amount here.");
+  if (!text) return refuse("There is nothing here.");
   if (!/^[0-9.,]+$/.test(text)) {
-    return refuse("An amount is figures only: no letters, signs or spaces.");
+    return refuse(`${noun} is figures only: no letters, signs or spaces.`);
   }
 
   // The other of the two marks: a thousands separator, or nothing at all.
@@ -92,14 +185,18 @@ export function readMoney(typed: string, locale = "en-US"): TypedMoney {
   }
   if (point) {
     if (count(point) > 1) {
-      return refuse("An amount has one decimal separator.");
+      return refuse(`${noun} has one decimal separator.`);
     }
     const at = text.lastIndexOf(point);
     whole = text.slice(0, at);
     cents = text.slice(at + 1);
     if (!cents) return refuse("There is nothing after the decimal separator.");
-    if (cents.length > 2) {
-      return refuse("An amount has at most two decimal places.");
+    if (cents.length > places) {
+      return refuse(
+        places === 0
+          ? `${noun} is a whole number here.`
+          : `${noun} has at most ${PLACES[places] ?? places} decimal places.`,
+      );
     }
   }
 
@@ -113,13 +210,22 @@ export function readMoney(typed: string, locale = "en-US"): TypedMoney {
     whole = whole.split(mark).join("");
   }
   if (!/^\d*$/.test(whole) || (!whole && !cents)) {
-    return refuse("An amount is figures only: no letters, signs or spaces.");
+    return refuse(`${noun} is figures only: no letters, signs or spaces.`);
   }
 
-  const value = Number(whole || "0") * 100 + Number(cents.padEnd(2, "0"));
+  const value =
+    Number(whole || "0") * 10 ** places + Number(cents.padEnd(places, "0"));
   if (!Number.isSafeInteger(value)) return refuse("That is too large.");
-  return { cents: negative ? -value : value };
+  return { value: negative ? -value : value };
 }
+
+const PLACES: Record<number, string> = {
+  1: "one",
+  2: "two",
+  3: "three",
+  4: "four",
+  6: "six",
+};
 
 /** 1250 → "12.50", for putting cents back into a number input. */
 export function toAmountInput(cents: number): string {

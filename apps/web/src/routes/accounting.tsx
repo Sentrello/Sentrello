@@ -18,7 +18,7 @@ import {
   useArrivingFilters,
   useListState,
 } from "../lib/list-ui";
-import { toCents } from "../lib/money";
+import { problem, toCents } from "../lib/money";
 import { SavedViews } from "../lib/saved-views";
 import {
   Button,
@@ -161,7 +161,7 @@ function CorrectTransaction({
       <Field label="Amount">
         <Input
           value={draft.amount}
-          inputMode="decimal"
+          figure="money"
           onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
         />
       </Field>
@@ -183,7 +183,10 @@ function CorrectTransaction({
           Cancel
         </Button>
         <Button
-          disabled={saving || !transaction}
+          // "1,50" here was one dollar, reversed and reposted in the books.
+          disabled={
+            saving || !transaction || problem(draft.amount) !== undefined
+          }
           onClick={() =>
             transaction && onSave({ id: transaction.id, ...draft })
           }
@@ -873,9 +876,7 @@ export function Money() {
             </Field>
             <Field label="Amount">
               <Input
-                type="number"
-                step="0.01"
-                min="0"
+                figure="money"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -923,7 +924,11 @@ export function Money() {
               <Button
                 needs={{ bookkeeping: ["create"] }}
                 onClick={() => add.mutate()}
-                disabled={add.isPending || !amount}
+                // Not while the amount cannot be read: it went in as
+                // whatever came before the first character a float disliked.
+                disabled={
+                  add.isPending || !amount || problem(amount) !== undefined
+                }
               >
                 Record
               </Button>
@@ -2006,8 +2011,14 @@ function NewEntry({ onDone }: { onDone: () => void }) {
     },
   });
 
+  // Every side on the page, used or not: an unreadable figure counts as
+  // zero in the sums above, and two of those would balance.
+  const unreadable = lines.some((l) => problem(l.debit) || problem(l.credit));
   const ready =
-    memo.trim().length > 0 && usable.length >= 2 && difference === 0;
+    memo.trim().length > 0 &&
+    usable.length >= 2 &&
+    difference === 0 &&
+    !unreadable;
 
   return (
     <Card className="flex flex-col gap-(--gap-stack)">
@@ -2056,7 +2067,7 @@ function NewEntry({ onDone }: { onDone: () => void }) {
             </td>
             <td className="money">
               <Input
-                inputMode="decimal"
+                figure="money"
                 aria-label={`Debit for line ${i + 1}`}
                 value={line.debit}
                 // A line is one or the other, so typing in this side clears
@@ -2068,7 +2079,7 @@ function NewEntry({ onDone }: { onDone: () => void }) {
             </td>
             <td className="money">
               <Input
-                inputMode="decimal"
+                figure="money"
                 aria-label={`Credit for line ${i + 1}`}
                 value={line.credit}
                 onChange={(e) =>

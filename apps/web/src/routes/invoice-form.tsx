@@ -8,6 +8,13 @@ import { useEffect, useState } from "react";
 import { api, type Contact } from "../lib/api";
 import { taxWord } from "../lib/country-data";
 import { Icon } from "../lib/icons";
+import {
+  type Figure,
+  shown as inBox,
+  problem,
+  read,
+  toCents,
+} from "../lib/money";
 import { RecordPicker } from "../lib/record-picker";
 import {
   Button,
@@ -103,7 +110,9 @@ function boxed(
   value: number | null | undefined,
 ) {
   if (!type || !value) return "";
-  return type === "percent" ? String(value / 100) : (value / 100).toFixed(2);
+  return type === "percent"
+    ? inBox(value, "percent", 2)
+    : (value / 100).toFixed(2);
 }
 
 interface LineDraft {
@@ -153,17 +162,25 @@ const blankLine = (
   taxDefinitionIds,
 });
 
-/** "12.50" → 1250. Money is typed in units and stored in cents. */
-function toCents(typed: string): number {
-  const value = Number.parseFloat(typed.replace(/,/g, ""));
-  return Number.isFinite(value) ? Math.round(value * 100) : 0;
+/**
+ * A box as the whole number it is stored as, or zero while it cannot be
+ * read. Zero only feeds the preview: `unreadable` below keeps the buttons
+ * shut until every box reads, so nothing typed is saved as something else.
+ *
+ * These read a float with the commas taken out, so "1,50" on a line was a
+ * hundred and fifty, "1.500" in Berlin was one and a half, and "12abc" was
+ * twelve.
+ */
+function figure(typed: string, as: Figure, decimals?: number): number {
+  const got = read(typed, as, decimals);
+  return "value" in got ? got.value : 0;
 }
 
 /** "1.5" → 1500. Quantity is thousandths, so half a day survives. */
-function toMilli(typed: string): number {
-  const value = Number.parseFloat(typed.replace(/,/g, ""));
-  return Number.isFinite(value) ? Math.round(value * 1000) : 0;
-}
+const toMilli = (typed: string) => figure(typed, "quantity");
+
+/** "12.5" → 1250. A discount's percentage is kept in hundredths. */
+const toPercentBp = (typed: string) => figure(typed, "percent", 2);
 
 const and = (words: string[]) => words.join(" and ");
 
@@ -505,7 +522,7 @@ export function InvoiceForm({
               key: crypto.randomUUID(),
               billableItemId: null,
               description: l.description,
-              quantity: String(l.quantityMilli / 1000),
+              quantity: inBox(l.quantityMilli, "quantity"),
               unitPrice: (l.unitPriceCents / 100).toFixed(2),
               unit: l.unit ?? "piece",
               taxDefinitionIds: ordered(
@@ -631,7 +648,7 @@ export function InvoiceForm({
       discountType === "percent"
         ? {
             type: "percent",
-            value: Math.round(Number.parseFloat(discountValue || "0") * 100),
+            value: toPercentBp(discountValue),
           }
         : discountType === "amount"
           ? { type: "amount", value: toCents(discountValue) }
@@ -714,7 +731,7 @@ export function InvoiceForm({
               discountType,
               discountValue:
                 discountType === "percent"
-                  ? Math.round(Number.parseFloat(discountValue || "0") * 100)
+                  ? toPercentBp(discountValue)
                   : toCents(discountValue),
             }
           : {}),
@@ -727,7 +744,7 @@ export function InvoiceForm({
                 earlyDiscountType: earlyType,
                 earlyDiscountValue:
                   earlyType === "percent"
-                    ? Math.round(Number.parseFloat(earlyValue || "0") * 100)
+                    ? toPercentBp(earlyValue)
                     : toCents(earlyValue),
                 earlyDiscountDays: Number.parseInt(earlyDays || "0", 10),
               }
@@ -820,9 +837,26 @@ export function InvoiceForm({
    */
   if (existing.error) return <ErrorNote error={existing.error} />;
 
-  const usable = lines.some(
-    (l) => l.description.trim() && toCents(l.unitPrice) >= 0,
-  );
+  // A box that cannot be read shuts the buttons, and says why under itself.
+  // Every line counts, described or not: a price left unreadable on a line
+  // somebody is about to describe is still a price that would be misread.
+  const unreadable =
+    lines.some(
+      (l) => problem(l.quantity, "quantity") || problem(l.unitPrice, "money"),
+    ) ||
+    (discountType
+      ? problem(
+          discountValue,
+          discountType === "percent" ? "percent" : "money",
+          2,
+        )
+      : undefined) ||
+    (!asQuote && earlyType
+      ? problem(earlyValue, earlyType === "percent" ? "percent" : "money", 2)
+      : undefined);
+  const usable =
+    !unreadable &&
+    lines.some((l) => l.description.trim() && toCents(l.unitPrice) >= 0);
 
   return (
     <Page editor>
@@ -1083,12 +1117,16 @@ export function InvoiceForm({
                   </Select>
                 ) : null}
               </span>
-              <Input
-                value={line.quantity}
-                inputMode="decimal"
-                aria-label={`Line ${i + 1} quantity`}
-                onChange={(e) => setLine(i, { quantity: e.target.value })}
-              />
+              {/* A span each, so the reason a box cannot be read sits under
+                  that box and is not a cell of its own in the row. */}
+              <span className="flex flex-col">
+                <Input
+                  value={line.quantity}
+                  figure="quantity"
+                  aria-label={`Line ${i + 1} quantity`}
+                  onChange={(e) => setLine(i, { quantity: e.target.value })}
+                />
+              </span>
               {/* The line keeps whatever unit it arrived with, even if the
                   business has since dropped it from the list — an invoice
                   that silently changes "cubic yard" to "piece" is worse than
@@ -1107,17 +1145,19 @@ export function InvoiceForm({
                   </option>
                 ))}
               </Select>
-              <Input
-                value={line.unitPrice}
-                inputMode="decimal"
-                placeholder="0.00"
-                aria-label={
-                  pricesIncludeTax
-                    ? `Line ${i + 1} unit price including tax`
-                    : `Line ${i + 1} unit price`
-                }
-                onChange={(e) => setLine(i, { unitPrice: e.target.value })}
-              />
+              <span className="flex flex-col">
+                <Input
+                  value={line.unitPrice}
+                  figure="money"
+                  placeholder="0.00"
+                  aria-label={
+                    pricesIncludeTax
+                      ? `Line ${i + 1} unit price including tax`
+                      : `Line ${i + 1} unit price`
+                  }
+                  onChange={(e) => setLine(i, { unitPrice: e.target.value })}
+                />
+              </span>
               {/* One select per tax on the line, plus one to add another —
                   Canada charges GST beside a provincial tax on the same
                   line. Clearing a select takes that tax off the line. */}
@@ -1243,7 +1283,8 @@ export function InvoiceForm({
               <Field label={discountType === "percent" ? "%" : "Amount"}>
                 <Input
                   value={discountValue}
-                  inputMode="decimal"
+                  figure={discountType === "percent" ? "percent" : "money"}
+                  figureDecimals={2}
                   onChange={(e) => setDiscountValue(e.target.value)}
                 />
               </Field>
@@ -1271,7 +1312,8 @@ export function InvoiceForm({
                   <Field label={earlyType === "percent" ? "%" : "Amount"}>
                     <Input
                       value={earlyValue}
-                      inputMode="decimal"
+                      figure={earlyType === "percent" ? "percent" : "money"}
+                      figureDecimals={2}
                       className="w-24"
                       onChange={(e) => setEarlyValue(e.target.value)}
                     />
@@ -1378,7 +1420,9 @@ export function InvoiceForm({
         )}
         {!usable ? (
           <span id="save-blocked" className="text-sm" style={muted}>
-            At least one line with a description.
+            {unreadable
+              ? "One of the figures above cannot be read."
+              : "At least one line with a description."}
           </span>
         ) : null}
       </Toolbar>

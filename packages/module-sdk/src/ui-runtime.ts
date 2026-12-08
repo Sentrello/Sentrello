@@ -60,6 +60,13 @@ export interface SentrelloUi {
        * cannot save is a worse way of telling them so.
        */
       needs?: Record<string, string[]>;
+      /**
+       * What is typed here, when it is a figure. The box says under itself
+       * why it cannot be read; `money.problem` gives the button the same.
+       */
+      figure?: "money" | "percent" | "quantity" | "rate";
+      /** Fewer decimals than the figure's own, where fewer are stored. */
+      figureDecimals?: number;
     }
   >;
   SecretInput: React.ComponentType<React.InputHTMLAttributes<HTMLInputElement>>;
@@ -703,7 +710,44 @@ export interface Runtime {
   listUi: SentrelloListUi;
   /** The charts Core draws, so a module stops drawing its own. */
   charts: SentrelloCharts;
-  money: { toCents: (value: string) => number };
+  /**
+   * Figures as somebody typed them, read strictly and in the business's own
+   * notation: `1,50` is one and a half where a comma can be nothing else,
+   * `1.500` is fifteen hundred in Berlin, and `1e2` or `5 dollars` is
+   * refused. Never `parseFloat` or `Number()` on a typed amount: both keep
+   * or drop what they do not understand, and the books get the remainder.
+   */
+  money: {
+    /** Cents, or zero for what cannot be read: ask `problem` before saving. */
+    toCents: (value: string) => number;
+    /**
+     * The whole number a figure is once scaled by its decimals, or why it
+     * cannot be read. Money is 2, a percentage 4 (so 9.975% is 99750
+     * millionths), a quantity 3, a rate 6, unless `decimals` says fewer.
+     */
+    read: (
+      typed: string,
+      figure?: "money" | "percent" | "quantity" | "rate",
+      decimals?: number,
+    ) => { value: number } | { reason: string };
+    /** Why a box cannot be saved as it stands. Empty is no problem. */
+    problem: (
+      typed: string,
+      figure?: "money" | "percent" | "quantity" | "rate",
+      decimals?: number,
+    ) => string | undefined;
+    /**
+     * A stored figure back in its box, written so `read` reads the same
+     * figure out again. `String(1.234)` is 1234 where a point groups.
+     */
+    shown: (
+      value: number,
+      figure?: "money" | "percent" | "quantity" | "rate",
+      decimals?: number,
+    ) => string;
+    /** The first problem among several money boxes, for a save button. */
+    anyProblem: (...typed: string[]) => string | undefined;
+  };
   /**
    * Whether the person in front of this screen may do something.
    *

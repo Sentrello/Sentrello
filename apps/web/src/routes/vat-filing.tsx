@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api";
 import { hmrcClientContext } from "../lib/hmrc-client";
+import { read, shown } from "../lib/money";
 import {
   Button,
   booksCurrency,
@@ -93,8 +94,12 @@ function SchemeCard({
   const [scheme, setScheme] = useState<VatScheme["scheme"]>(current.scheme);
   const [basis, setBasis] = useState<VatScheme["basis"]>(current.basis);
   const [percent, setPercent] = useState(
-    current.flatRatePpm === null ? "" : String(current.flatRatePpm / 10_000),
+    current.flatRatePpm === null ? "" : shown(current.flatRatePpm, "percent"),
   );
+  // Entered as a percentage, carried in millionths. Null while it is empty
+  // or cannot be read, and then Save is shut: "14,5" was fourteen percent.
+  const typedRate = read(percent, "percent");
+  const flatRatePpm = "value" in typedRate ? typedRate.value : null;
 
   const save = useMutation({
     mutationFn: () =>
@@ -104,10 +109,7 @@ function SchemeCard({
           scheme,
           basis,
           // Entered as a percentage, carried in millionths: 14.5% is 145000.
-          flatRatePpm:
-            scheme === "flat-rate"
-              ? Math.round(Number.parseFloat(percent) * 10_000)
-              : null,
+          flatRatePpm: scheme === "flat-rate" ? flatRatePpm : null,
         }),
       }),
     onSuccess: onSaved,
@@ -152,6 +154,7 @@ function SchemeCard({
           >
             <Input
               value={percent}
+              figure="percent"
               placeholder="14.5"
               onChange={(e) => setPercent(e.currentTarget.value)}
             />
@@ -161,9 +164,7 @@ function SchemeCard({
           needs={{ bookkeeping: ["update"] }}
           onClick={() => save.mutate()}
           disabled={
-            save.isPending ||
-            (scheme === "flat-rate" &&
-              !Number.isFinite(Number.parseFloat(percent)))
+            save.isPending || (scheme === "flat-rate" && flatRatePpm === null)
           }
         >
           Save
