@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import {
   AlsoListed,
   type OtherScreen,
+  SharedAlso,
   TaxOnOtherScreens,
 } from "../lib/tax-screens";
 import {
@@ -74,6 +75,8 @@ interface CaReturnsPayload {
   }[];
   /** Tax under rates another screen files, and the accounts' total. */
   otherScreens?: OtherScreen[];
+  /** The part of `unbandedCents` the other screen shows too. */
+  unbandedAlsoOn?: OtherScreen;
   taxAccountsCents?: number;
   /** The part of `unbandedCents` a since-placed rate collected alone. */
   unbandedRates?: {
@@ -387,6 +390,7 @@ export function CanadianTax() {
               add it by hand before you file.
             </span>
           ) : null}
+          <SharedAlso also={data.unbandedAlsoOn} currency={currency} />
         </Warning>
       ) : null}
 

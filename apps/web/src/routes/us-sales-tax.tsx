@@ -5,6 +5,7 @@ import { RecordPicker } from "../lib/record-picker";
 import {
   AlsoListed,
   type OtherScreen,
+  SharedAlso,
   TaxOnOtherScreens,
 } from "../lib/tax-screens";
 import {
@@ -212,6 +213,8 @@ function FilingCard() {
         }[];
         /** Tax under rates another screen files, and the accounts' total. */
         otherScreens?: OtherScreen[];
+        /** The part of `unbandedCents` the other screen shows too. */
+        unbandedAlsoOn?: OtherScreen;
         taxAccountsCents?: number;
       }>(`/api/invoicing/us-filing?from=${from}&to=${to}`),
   });
@@ -360,6 +363,7 @@ function FilingCard() {
               which state it belongs to and add it by hand before you file.
             </span>
           ) : null}
+          <SharedAlso also={report.data.unbandedAlsoOn} currency={currency} />
         </Warning>
       ) : null}
       {/*

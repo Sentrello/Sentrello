@@ -333,6 +333,12 @@ export interface CaReturns {
    * so the figures here and these add up to `taxAccountsCents`.
    */
   otherScreens: TaxElsewhere[];
+  /**
+   * The part of `unbandedCents` no rate can claim, when the business has
+   * rates on another filing screen: that screen shows the same cents. One
+   * amount, said so it is not filed twice.
+   */
+  unbandedAlsoOn?: TaxElsewhere;
   /** The period's movement on every sales tax account, shared and own. */
   taxAccountsCents: number;
 }
@@ -474,6 +480,117 @@ export function sharedAccountDocuments(rows: LedgerRow[]): Set<string> {
   return new Set(
     [...entries].filter(([, e]) => e.shared && !e.own).map(([id]) => id),
   );
+}
+
+/**
+ * Whose the shared account's tax is, where a document's own rate says.
+ *
+ * A business with books in two countries had one shared figure on both
+ * filing screens, whole. After its rates were placed, the Canadian screen
+ * called Austin's $6.00 "the rest" and listed Canadian causes for it, the
+ * figure it gave for the US rates was $6.00 short, and the two screens' own
+ * figures came to $46.58 against $35.59 in the books. The entry cannot be
+ * moved, and the document still knows its rate: what that rate says today
+ * says which screen the cents are on. A document whose rate says nothing,
+ * or whose rates disagree, is left out, and so is a sale with no document
+ * at all: that tax is nobody's by name, and both screens go on showing it.
+ * Found on a fresh server running 2.0.10.
+ */
+export async function sharedAccountByScreen(
+  orgId: string,
+  rows: LedgerRow[],
+): Promise<Map<TaxScreen, number>> {
+  const onShared = sharedAccountDocuments(rows);
+  const split = new Map<TaxScreen, number>();
+  if (onShared.size === 0) return split;
+  const centsOf = new Map<string, number>();
+  for (const row of rows) {
+    if (row.code !== "2200") continue;
+    const id = /^(?:invoice|credit-note):(.+)$/.exec(row.source ?? "")?.[1];
+    if (!id || !onShared.has(id)) continue;
+    centsOf.set(id, (centsOf.get(id) ?? 0) + row.creditCents - row.debitCents);
+  }
+  const bands = await db
+    .select({
+      documentId: schema.documentTaxes.documentId,
+      jurisdiction: schema.taxDefinitions.jurisdiction,
+      regime: schema.taxDefinitions.regime,
+    })
+    .from(schema.documentTaxes)
+    .innerJoin(
+      schema.taxDefinitions,
+      and(
+        eq(schema.documentTaxes.taxDefinitionId, schema.taxDefinitions.id),
+        eq(schema.taxDefinitions.organizationId, orgId),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.documentTaxes.organizationId, orgId),
+        eq(schema.documentTaxes.documentType, "invoice"),
+        inArray(schema.documentTaxes.documentId, [...onShared]),
+      ),
+    );
+  // One screen per document, or none: `null` once its rates disagree.
+  const screenOf = new Map<string, TaxScreen | null>();
+  for (const band of bands) {
+    const screen: TaxScreen | null = isUsRate(band)
+      ? "us"
+      : isCanadianRate(band)
+        ? "ca"
+        : band.jurisdiction?.trim() || band.regime
+          ? "other"
+          : null;
+    const seen = screenOf.get(band.documentId);
+    screenOf.set(
+      band.documentId,
+      seen === undefined || seen === screen ? screen : null,
+    );
+  }
+  for (const [id, screen] of screenOf) {
+    const cents = centsOf.get(id) ?? 0;
+    if (screen && cents !== 0) {
+      split.set(screen, (split.get(screen) ?? 0) + cents);
+    }
+  }
+  return split;
+}
+
+/**
+ * A screen's shared-account figure and its other screens, with the shared
+ * account's tax that another screen's rate collected moved from the first
+ * to the second. The sum of the two does not change, so a screen still adds
+ * up to the tax accounts.
+ */
+export function withSharedSplit<
+  T extends { unbandedCents: number; otherScreens: TaxElsewhere[] },
+>(
+  out: T,
+  split: Map<TaxScreen, number>,
+  here: "us" | "ca",
+  /** The filing screen that shows the same shared figure, if it has rates. */
+  also: "us" | "ca" | null,
+): T & { unbandedAlsoOn?: TaxElsewhere } {
+  const otherScreens = new Map(
+    out.otherScreens.map((o) => [o.screen, o.cents]),
+  );
+  let unbandedCents = out.unbandedCents;
+  for (const [screen, cents] of split) {
+    if (screen === here) continue;
+    unbandedCents -= cents;
+    otherScreens.set(screen, (otherScreens.get(screen) ?? 0) + cents);
+  }
+  const both = unbandedCents - (split.get(here) ?? 0);
+  return {
+    ...out,
+    unbandedCents,
+    otherScreens: [...otherScreens]
+      .filter(([, n]) => n !== 0)
+      .map(([screen, cents]) => ({ screen, cents })),
+    ...(also && both !== 0
+      ? { unbandedAlsoOn: { screen: also, cents: both } }
+      : {}),
+  };
 }
 
 /**
@@ -702,17 +819,24 @@ export async function caReturnsFor(
    * with a blank rate would be sent to a screen it has never opened.
    */
   const alsoUs = every.some(isUsRate);
-  const closed = (out: CaReturns): CaReturns => ({
-    ...out,
-    unplacedRates: alsoUs
-      ? out.unplacedRates.map((r) => ({ ...r, alsoOn: "us" as const }))
-      : out.unplacedRates,
-    otherScreens: taxOnOtherScreens(
-      rows,
-      every,
-      new Set([...definitionRows, ...noPlace].map((d) => d.id)),
-    ),
-  });
+  const split = await sharedAccountByScreen(orgId, rows);
+  const closed = (out: CaReturns): CaReturns =>
+    withSharedSplit(
+      {
+        ...out,
+        unplacedRates: alsoUs
+          ? out.unplacedRates.map((r) => ({ ...r, alsoOn: "us" as const }))
+          : out.unplacedRates,
+        otherScreens: taxOnOtherScreens(
+          rows,
+          every,
+          new Set([...definitionRows, ...noPlace].map((d) => d.id)),
+        ),
+      },
+      split,
+      "ca",
+      alsoUs ? "us" : null,
+    );
   if (definitionRows.length === 0) {
     // Nothing Canadian yet, and tax taken all the same under a rate that
     // could have been: said, where an empty screen said nothing.

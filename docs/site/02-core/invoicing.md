@@ -303,7 +303,11 @@ add it to the right state by hand. That stays true after you give the rate its
 jurisdiction: the invoice posted to the shared account, and a posted entry is
 never rewritten. So that tax is on no line, in either column, and the warning
 names it instead: how much came from invoices whose only tax was that rate,
-and the line it belongs on. An invoice raised after the rate has its
+and the line it belongs on. If you file in Canada as well, tax on the shared
+account from an invoice whose rate is now Canadian is not in this warning: it
+is in the Canadian screen's note, and in the amount this report gives for
+that screen. What no rate can claim, a till sale with no state for instance,
+stays in the warning on both screens, and each says the other shows it too. An invoice raised after the rate has its
 jurisdiction goes onto the line like any other. A credit note follows its
 invoice, whenever you raise it: credit one of those earlier invoices and the
 warning's figure falls, while the line stays as it was.
@@ -422,7 +426,11 @@ figure came from those invoices, which rate they carried and the line it
 belongs on, line 205 of the QST return for a Quebec rate. Add that amount
 there by hand. A credit note against one of those invoices comes off the
 note's figure too, not off the rate's row, even when you raise it after the
-rate has its jurisdiction. A rate still waiting for its jurisdiction is listed
+rate has its jurisdiction. Tax on the shared account from an invoice whose
+rate is now a US one is not in the note at all: it is on the US sales tax
+screen, and in the amount this screen gives for it. What no rate can claim
+stays in the note on both screens, and each says the other shows it too: one
+amount, filed once. A rate still waiting for its jurisdiction is listed
 with the line it would go on where its name says which tax it is: "TVQ 9,975 %"
 reads "Line 205 of the QST return, if it is QST."
 

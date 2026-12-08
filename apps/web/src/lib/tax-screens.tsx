@@ -67,3 +67,28 @@ export function AlsoListed({ rates }: { rates: { alsoOn?: "us" | "ca" }[] }) {
     </span>
   );
 }
+
+/**
+ * Said under the shared account's figure when the other screen shows it too.
+ *
+ * Tax no rate can claim is on both filing screens, because either could be
+ * where it belongs. It read as two debts: the same $22.00 against no named
+ * tax here and against no state there. What a rate does claim is no longer
+ * part of this: it is on that rate's screen alone.
+ */
+export function SharedAlso({
+  also,
+  currency,
+}: {
+  also: { screen: OtherScreen["screen"]; cents: number } | undefined;
+  currency?: string;
+}) {
+  if (!also || also.screen === "other") return null;
+  return (
+    <span className="mt-2 block" data-shared-also>
+      {formatMoney(also.cents, currency)} of this is also shown on the{" "}
+      {SCREEN_NAME[also.screen]} screen, because no rate says which country it
+      belongs to. It is one amount, not two: file it once, where it belongs.
+    </span>
+  );
+}

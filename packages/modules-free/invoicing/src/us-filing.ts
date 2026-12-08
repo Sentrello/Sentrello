@@ -18,11 +18,13 @@ import {
 import {
   type CaUnplacedRate,
   isCanadianRate,
+  sharedAccountByScreen,
   sharedAccountDocuments,
   type TaxElsewhere,
   taxAccountsCents,
   taxOnOtherScreens,
   unplacedRatesIn,
+  withSharedSplit,
 } from "@sentrello/db/ca-tax";
 import { RATE_SCALE, toBaseCents } from "@sentrello/db/currency";
 import {
@@ -115,6 +117,11 @@ export interface UsFilingReport {
    * above and these add up to `taxAccountsCents`.
    */
   otherScreens: TaxElsewhere[];
+  /**
+   * The part of `unbandedCents` no rate can claim, when the business has
+   * Canadian rates too: the Canadian screen shows the same cents.
+   */
+  unbandedAlsoOn?: TaxElsewhere;
   /** The period's movement on every sales tax account, shared and own. */
   taxAccountsCents: number;
 }
@@ -431,29 +438,39 @@ export async function usFilingReport(
       : r,
   );
 
-  return {
-    from,
-    to,
-    currency: org?.baseCurrency ?? "USD",
-    jurisdictions: [...byJurisdiction.values()]
-      .map(({ definitionIds: _, ...figures }) => figures)
-      .sort((a, b) => a.jurisdiction.localeCompare(b.jurisdiction)),
-    exempt: [...exemptByState.values()].sort((a, b) =>
-      a.state.localeCompare(b.state),
-    ),
-    /** Sales tax on the shared account, which names no jurisdiction. */
-    unbandedCents,
-    unplacedRates,
-    unbandedRates: [...sharedByRate.values()].filter(
-      (r) => r.collectedCents !== 0,
-    ),
-    otherScreens: taxOnOtherScreens(
-      rows,
-      everyRate,
-      new Set([...usDefinitions, ...noPlace].map((d) => d.id)),
-    ),
-    taxAccountsCents: taxAccountsCents(rows),
-  };
+  /*
+   * The shared account's tax under a rate that is Canadian today is the
+   * Canadian screen's: out of the figure here, and into what is said of the
+   * other screen. What no rate claims stays, on both.
+   */
+  return withSharedSplit(
+    {
+      from,
+      to,
+      currency: org?.baseCurrency ?? "USD",
+      jurisdictions: [...byJurisdiction.values()]
+        .map(({ definitionIds: _, ...figures }) => figures)
+        .sort((a, b) => a.jurisdiction.localeCompare(b.jurisdiction)),
+      exempt: [...exemptByState.values()].sort((a, b) =>
+        a.state.localeCompare(b.state),
+      ),
+      /** Sales tax on the shared account, which names no jurisdiction. */
+      unbandedCents,
+      unplacedRates,
+      unbandedRates: [...sharedByRate.values()].filter(
+        (r) => r.collectedCents !== 0,
+      ),
+      otherScreens: taxOnOtherScreens(
+        rows,
+        everyRate,
+        new Set([...usDefinitions, ...noPlace].map((d) => d.id)),
+      ),
+      taxAccountsCents: taxAccountsCents(rows),
+    },
+    await sharedAccountByScreen(orgId, rows),
+    "us",
+    alsoCanadian ? "ca" : null,
+  );
 }
 
 export function registerUsFiling(ctx: ModuleContext) {

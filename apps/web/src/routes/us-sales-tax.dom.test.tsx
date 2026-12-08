@@ -288,6 +288,31 @@ test("the warning names what a placed rate collected alone", async () => {
   stop();
 });
 
+/** Tax no rate claims is on the Canadian screen too: one amount, said. */
+test("the shared figure the Canadian screen shows too says it is one amount", async () => {
+  nexus = quiet;
+  filing = {
+    jurisdictions: [],
+    exempt: [],
+    unbandedCents: 800,
+    unbandedRates: [
+      {
+        definitionId: "city",
+        name: "Austin city 2%",
+        jurisdiction: "US-TX",
+        collectedCents: 600,
+      },
+    ],
+    unbandedAlsoOn: { screen: "ca", cents: 200 },
+  };
+  certificates = [];
+  const { node, stop } = await draw();
+  expect(node.querySelector("[data-shared-also]")?.textContent).toContain(
+    "$2.00 of this is also shown on the Canadian tax screen",
+  );
+  stop();
+});
+
 /**
  * Figures are in the books' currency, and say so.
  *
