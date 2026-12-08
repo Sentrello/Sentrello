@@ -952,13 +952,12 @@ function ProfileMenu({
 
       {open ? (
         /*
-         * No `role="menu"`, for the reason `RowMenu` records at length: a
-         * `menu` may contain only `menuitem`, axe rates the breach critical,
-         * and this one broke it twice over — the panel opens with a `<div>`
-         * carrying the person's name and address, which no `menu` may hold.
-         * Nothing here implements the arrow-key model the role promises
-         * either. So it claims nothing, and the three buttons are announced
-         * by the words on them.
+         * No `role="menu"`: a `menu` may contain only `menuitem`, axe rates
+         * the breach critical, and this one broke it twice over — the panel
+         * opens with a `<div>` carrying the person's name and address, which
+         * no `menu` may hold. Nothing here implements the arrow-key model
+         * the role promises either, as `RowMenu` does. So it claims nothing,
+         * and the three buttons are announced by the words on them.
          */
         <div className="menu-panel">
           <div className="border-b px-3 py-2 border-line">

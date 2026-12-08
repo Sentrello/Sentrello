@@ -294,6 +294,9 @@ const numberLocale = () => moneyLocale(formats.countryCode);
 export const typedMoney = (typed: string): TypedMoney =>
   readMoney(typed, numberLocale());
 
+/** The currency the books are kept in, or empty until the business says. */
+export const booksCurrency = (): string => formats.businessCurrency;
+
 /** The business's country, two letters, or empty until it says. */
 export const businessCountry = (): string => formats.countryCode;
 
@@ -1824,8 +1827,8 @@ export function Tabs({
            * nothing else — visible, and invisible to anybody not looking at
            * it. `aria-current` rather than `role="tab"` with `aria-selected`:
            * that role comes with a keyboard model — arrows, Home, End — that
-           * this does not implement, and the same reasoning that took
-           * `role="menu"` off the row menu applies here. `page` rather than
+           * this does not implement, and the row menu went without
+           * `role="menu"` for the same reason until it had the keys. `page` rather than
            * `true` because each tab is a URL somebody can be sent.
            */
           aria-current={tab.id === current?.id ? "page" : undefined}
@@ -1960,6 +1963,9 @@ export function MenuItem({
         type="button"
         {...rest}
         {...reason.describedBy}
+        // Only inside a menu: a `menuitem` with no menu around it is a
+        // violation of its own, and this is an inline action on six screens.
+        role={inMenu ? "menuitem" : undefined}
         disabled={rest.disabled || blocked !== undefined}
         title={blocked ?? rest.title}
         className={`${inMenu ? "menu-item" : "menu-item-inline"} ${rest.className ?? ""}`}
@@ -2049,13 +2055,65 @@ export function RowMenu({
       ?.focus();
   }, [open]);
 
+  /*
+   * Every control in the panel is an item of the menu, whoever drew it.
+   *
+   * `MenuItem` says so itself. A confirmation's trigger and a plain button a
+   * module wrote do not, and a `menu` holding anything but `menuitem` is the
+   * violation this panel went without a role to avoid. After every render,
+   * because the items change while it is open.
+   */
+  useLayoutEffect(() => {
+    if (!open) return;
+    for (const item of panel.current?.querySelectorAll("button, a[href]") ??
+      []) {
+      item.setAttribute("role", "menuitem");
+    }
+  });
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         close();
         trigger.current?.focus();
+        return;
       }
+      /*
+       * The keys the role promises: arrows that wrap, Home, End, and a
+       * letter for the next item that starts with it. Tab still walks the
+       * items and leaves by the end, as it did.
+       */
+      if (!panel.current?.contains(document.activeElement)) return;
+      const items = [
+        ...panel.current.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), a[href]",
+        ),
+      ];
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const letter =
+        e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
+          ? e.key.toLowerCase()
+          : "";
+      const after = [...items.slice(at + 1), ...items.slice(0, at + 1)];
+      const to =
+        e.key === "ArrowDown"
+          ? items[(at + 1) % items.length]
+          : e.key === "ArrowUp"
+            ? items[(at - 1 + items.length) % items.length]
+            : e.key === "Home"
+              ? items[0]
+              : e.key === "End"
+                ? items.at(-1)
+                : letter.trim()
+                  ? after.find((item) =>
+                      item.textContent?.trim().toLowerCase().startsWith(letter),
+                    )
+                  : undefined;
+      if (!to) return;
+      // Or the page scrolls under the arrow, and a scroll closes the menu.
+      e.preventDefault();
+      to.focus();
     };
     const onDown = (e: PointerEvent) => {
       const target = e.target as Node;
@@ -2084,7 +2142,7 @@ export function RowMenu({
         type="button"
         className="link-muted px-1"
         aria-label={`More for ${label}`}
-        aria-haspopup="true"
+        aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -2092,7 +2150,6 @@ export function RowMenu({
       </button>
       {open && typeof document !== "undefined"
         ? createPortal(
-            // biome-ignore lint/a11y/noStaticElementInteractions: the blur closes the menu when focus leaves it; it is not a control
             <div
               ref={panel}
               className="menu-panel"
@@ -2107,30 +2164,19 @@ export function RowMenu({
                 setOpen(false);
               }}
               /*
-               * A group of buttons, said plainly, rather than `role="menu"`.
+               * A menu, now that it behaves as one.
                *
-               * It claimed that role for months and axe calls the result
-               * critical: `menu` may only contain `menuitem`, and every one
-               * of these is a `<button>`. The screen walk never saw it
-               * because it never opens a menu — 234 screens green with a
-               * critical violation on the most-used control in the product.
-               *
-               * The fix is not to relabel the buttons. `menuitem` promises a
-               * keyboard model this does not implement — arrows, Home, End,
-               * typeahead — and takes the items out of the tab sequence to
-               * pay for it, so claiming it would leave a screen-reader user
-               * worse off than the honest answer. `MenuItem` is also used
-               * outside a menu, on half a dozen screens, where a `menuitem`
-               * with no menu around it is a critical violation of its own.
-               *
-               * So: no role at all. A plain box of buttons, each announced by
-               * the words on it, reached by the focus move below. `group`
-               * with a label was tried and is worse for the trouble — the
-               * trigger already says "More for Contact us", the name adds
-               * nothing a second time, and the linter then argues for a
-               * `<fieldset>`, which is for form controls and would bring its
-               * own styling to a floating panel.
+               * It claimed the role for months with buttons in it, which axe
+               * calls critical: `menu` may only contain `menuitem`. Then it
+               * claimed nothing, because `menuitem` promises arrows, Home
+               * and End, and a role that lies is worse than none. So a
+               * screen reader heard an unnamed run of buttons after "More
+               * for INV-0042", with no word that a menu had opened or how
+               * many things were in it. The keys are above now, every
+               * control in here is a `menuitem`, and the role is true.
                */
+              role="menu"
+              aria-label={`More for ${label}`}
               style={{
                 position: "fixed",
                 // Until the first measurement lands the panel is placed off

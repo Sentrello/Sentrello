@@ -67,6 +67,10 @@ before version 2.0.10 reads **Sent by email**: press **Copy a link** once to
 put its page up. **Stop sharing** takes the page down again, and the number
 on the customer's page goes back to plain text.
 
+On a phone, a quote's or an invoice's lines are two columns: the description
+and the amount, with the quantity and unit price under the description as
+"6 × $349.00". Large amounts fit that way, and nothing scrolls sideways.
+
 You can edit a quote until it becomes an invoice. After that the quote shows
 **Invoiced as** with the invoice's number, which opens the invoice, and Edit
 is no longer offered. A quote reads **Expired** from the day after its valid
@@ -104,6 +108,10 @@ void invoice or a credit note is not offered it. A draft can't be sent: the
 button is dimmed and says to issue it first, because the email asks your
 customer to pay and a draft is not yet in your books.
 
+An invoice with nothing left to pay can still be sent, as a record. The email
+then asks for nothing: it says **Paid in full**, or **Credited in full** when
+credit notes took the whole of it off, and its link reads *View this invoice*.
+
 The email takes your customer to their page with you, where the invoice is
 listed with what is owed, and a **Pay** button once a card processor is
 connected. Sending also puts the invoice's own page up, the same page **Copy a
@@ -114,6 +122,11 @@ save as PDF** opens the page, which prints. **Stop sharing** takes the page
 down, and the number on the customer's page goes back to plain text.
 
 A button your role does not allow is dimmed and says so.
+
+The **More** menu on a row of the invoices or quotes list works from the
+keyboard. Up and down move through it and wrap, Home and End go to the first
+and last item, a letter goes to the next item that starts with it, and Esc
+closes it and puts you back on the row.
 
 ## Correcting an invoice
 
@@ -221,7 +234,9 @@ opened it. "I never received it" is the most common sentence on that call, and
 *opened three times, the last one yesterday* is a different conversation from
 *opened three times, all on the day it was sent* — which is a different
 conversation again from *not opened yet*, where the thing to check is the
-address rather than the customer.
+address rather than the customer. Only your customer's opens are counted:
+opening the page yourself while signed in to Sentrello, to check it or to
+print it, adds nothing.
 
 ## Invoices that repeat
 
@@ -234,6 +249,11 @@ after** ends it; leave that empty to run until you stop it.
 Each new invoice is raised and posted to the books by itself. Tick **Send it as
 well** and it is emailed to the customer too, if the instance can send mail and
 the customer has an email address.
+
+A schedule raises one invoice for each period. You can move its next run to
+any day it has not billed; set it back to a day it has already raised an
+invoice for and the change is refused, with the reason. Copy that invoice if
+you need a second one.
 
 An invoice emailed this way has its own page put up with it, the same page
 **Copy a link** gives you. The email takes your customer to their page with
@@ -323,7 +343,11 @@ jurisdiction and no regime could belong to either country, so both screens
 list it. Each says the other does: it is one amount, and you file it once.
 
 Figures are in the currency your books are kept in. A state's threshold in
-the table above the report is always in US dollars.
+the table above the report is always in US dollars. So when your books are in
+another currency the table doesn't say whether you are over or under: it shows
+your sales in your currency, heads the column **Threshold, in US dollars**,
+and reads **Convert to compare**. Convert your sales into US dollars and
+compare them yourself.
 
 Rates are yours to maintain, which is workable while you collect in one or two
 states. Locality-accurate rates across many states need a data provider.
@@ -485,10 +509,17 @@ screen, and press **Connect**. From there:
    HMRC takes a return in pounds. If your books are kept in another currency,
    the screen still works the boxes out and says which currency they are in,
    but **File this return** is switched off and says why: convert each box to
-   pounds and enter it in HMRC's own online service.
+   pounds and enter it in HMRC's own online service. Those boxes are shown to
+   the cent, 6 to 9 included. Whole pounds is a rule about pounds, so round
+   those four once you have converted them.
 3. Read the declaration, tick it, and **File this return**. The figures are
    worked out again as it is sent, so what HMRC receives is the books as they
    stand, and the screen shows HMRC's receipt number.
+
+You don't have to connect to see your return. Until you do, **Your VAT
+return** sits under the connection: pick the dates and it shows the nine boxes
+to copy into HMRC's online service by hand. Books kept in another currency
+keep that card after connecting, since their return is never filed from here.
 
 Reverse charge, margin schemes and partial exemption are not modelled. If any
 of them applies to you, check the figures against your own records before

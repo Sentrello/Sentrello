@@ -1077,6 +1077,31 @@ h1 {
   }
   .table-inset .app-table td:first-child {
     overflow-wrap: anywhere;
+    /* A hyphen at a syllable before a break anywhere: "consultatio/n". */
+    hyphens: auto;
+  }
+}
+
+/*
+ * Larger amounts still did not fit: with $1,890.00 and $2,094.00 on its
+ * lines the same quote ran 13px past the card, and no gap is small enough
+ * for four columns of figures that long. So under 30rem a document's lines
+ * are two columns. The quantity and the unit price go under the description,
+ * as "6 × $349.00", and their own columns are not drawn. The description
+ * then has the room for whole words.
+ */
+.line-sum {
+  display: none;
+}
+@media (max-width: 30rem) {
+  .document-lines .app-table th:nth-child(2),
+  .document-lines .app-table td:nth-child(2),
+  .document-lines .app-table th:nth-child(3),
+  .document-lines .app-table td:nth-child(3) {
+    display: none;
+  }
+  .document-lines .line-sum {
+    display: block;
   }
 }
 

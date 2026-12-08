@@ -594,6 +594,28 @@ test("a period already billed is not billed again when the schedule says it is d
     .from(schema.invoices)
     .where(eq(schema.invoices.organizationId, orgId));
   expect(after.length).toBe(countAfterFirst);
+
+  /*
+   * And the schedule moves on. It stayed on the billed day, so every later
+   * run skipped it here and it never raised another invoice: July comes due
+   * and is billed.
+   */
+  const [moved] = await db
+    .select()
+    .from(schema.recurringProfiles)
+    .where(eq(schema.recurringProfiles.id, subscription.id));
+  expect(moved?.nextRunAt.toISOString().slice(0, 10)).toBe("2026-07-01");
+  expect(moved?.active).toBe(true);
+  expect(moved?.generatedCount).toBe(1);
+  const july = await runRecurringInvoices(new Date("2026-07-02"), {
+    organizationId: orgId,
+  });
+  expect(july.skipped.some((s) => s.profileId === subscription.id)).toBe(false);
+  const [billedJuly] = await db
+    .select()
+    .from(schema.recurringProfiles)
+    .where(eq(schema.recurringProfiles.id, subscription.id));
+  expect(billedJuly?.generatedCount).toBe(2);
 });
 
 /**

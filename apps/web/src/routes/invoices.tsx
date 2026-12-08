@@ -854,7 +854,10 @@ function InvoiceActions({
                 at <strong>{sendTo.data.contact.email}</strong>
               </>
             ) : null}
-            , with a link to view and pay it.
+            {/* The email asks for nothing when nothing is due. */}
+            {invoice.balanceCents > 0
+              ? ", with a link to view and pay it."
+              : ", with a link to view it. Nothing is due on it, and the email says so."}
           </>
         }
         refusal={

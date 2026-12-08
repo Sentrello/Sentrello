@@ -595,6 +595,23 @@ test("a payment amount that cannot be read exactly is not recorded", async () =>
   stop();
 });
 
+/** A credited invoice can still be sent, and the question does not say "pay". */
+test("sending an invoice with nothing due offers a link to view, not to pay", async () => {
+  served = detail({
+    creditedCents: 32_400,
+    balanceDue: 0,
+    computedStatus: "credited",
+  });
+  const { node, stop } = await draw();
+  await act(async () => button(node, "Send again")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]");
+  expect(dialog?.textContent).toContain("with a link to view it");
+  expect(dialog?.textContent).toContain("Nothing is due on it");
+  expect(dialog?.textContent).not.toContain("view and pay");
+  stop();
+});
+
 /**
  * Nothing left to credit, nothing offered.
  *

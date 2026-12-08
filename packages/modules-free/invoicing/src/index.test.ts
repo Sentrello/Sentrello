@@ -1149,6 +1149,47 @@ test("a part-paid invoice asks for what is left, and a void one is not sent", as
   expect(unsent?.published).toBe(false);
 });
 
+/**
+ * Credited in full and sent again, the email said "Paid in full, nothing more
+ * is due" and then "View and pay this invoice". Nobody paid, and there is
+ * nothing to pay.
+ */
+test("an invoice with nothing due is sent as a record, not as a request", async () => {
+  const credited = await createInvoice([
+    { description: "Credited", quantity: 1, unitPrice: 10000, taxRateBp: 0 },
+  ]);
+  await app.request(
+    `http://localhost/api/invoices/${credited.body.invoice.id}/credit`,
+    { method: "POST", headers, body: JSON.stringify({}) },
+  );
+  const sent = await app.request(
+    `http://localhost/api/invoices/${credited.body.invoice.id}/send`,
+    { method: "POST", headers },
+  );
+  expect(sent.status).toBe(200);
+  let html = mailed.at(-1)?.html ?? "";
+  expect(html).toContain("<strong>Credited in full</strong>, nothing is due.");
+  expect(html).not.toContain("Paid in full");
+  expect(html).toContain(">View this invoice</a>");
+  expect(html).not.toContain("View and pay");
+
+  const paid = await createInvoice([
+    { description: "Paid", quantity: 1, unitPrice: 10000, taxRateBp: 0 },
+  ]);
+  await app.request(
+    `http://localhost/api/invoices/${paid.body.invoice.id}/payments`,
+    { method: "POST", headers, body: JSON.stringify({ amountCents: 10000 }) },
+  );
+  await app.request(
+    `http://localhost/api/invoices/${paid.body.invoice.id}/send`,
+    { method: "POST", headers },
+  );
+  html = mailed.at(-1)?.html ?? "";
+  expect(html).toContain("<strong>Paid in full</strong>");
+  expect(html).toContain(">View this invoice</a>");
+  expect(html).not.toContain("View and pay");
+});
+
 test("an invoice with no customer, or a customer with no address, cannot be sent", async () => {
   const [orphan] = await db
     .insert(schema.invoices)
@@ -2694,6 +2735,36 @@ test("opening it records that they saw it, and when they first did", async () =>
     first?.firstViewedAt?.getTime(),
   );
   expect(second?.lastViewedAt).toBeTruthy();
+});
+
+/**
+ * The business looking at its own link is not the customer opening it.
+ *
+ * A signed-in member of staff who opened the page to check it made the
+ * invoice read "Opened 1 time" before the customer had been sent anything.
+ */
+test("an open by somebody signed in at the business is not counted", async () => {
+  const { id, url } = await sharedInvoice();
+  const seen = async () =>
+    (
+      await db
+        .select({
+          viewCount: schema.invoices.viewCount,
+          firstViewedAt: schema.invoices.firstViewedAt,
+        })
+        .from(schema.invoices)
+        .where(eq(schema.invoices.id, id))
+    )[0];
+
+  const own = await app.request(url, { headers });
+  expect(own.status).toBe(200);
+  expect(await seen()).toEqual({ viewCount: 0, firstViewedAt: null });
+
+  // A cookie that is nobody's session is a customer's browser: counted.
+  await app.request(url, { headers: { cookie: "theme=dark" } });
+  expect((await seen())?.viewCount).toBe(1);
+  await app.request(url);
+  expect((await seen())?.viewCount).toBe(2);
 });
 
 test("unsharing takes it offline without losing the link", async () => {

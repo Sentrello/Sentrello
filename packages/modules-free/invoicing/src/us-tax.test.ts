@@ -472,6 +472,31 @@ test("crossing the threshold turns the warning into 'over'", async () => {
   const position = await usNexusPosition(orgId);
   const ks = position.states.find((s) => s.state === "KS");
   expect(ks?.status).toBe("over");
+
+  /*
+   * And for books not kept in dollars nothing is compared: the same sales in
+   * Canadian dollars are not over, under or near a US-dollar threshold.
+   */
+  const [was] = await db
+    .select({ baseCurrency: schema.organizations.baseCurrency })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId));
+  await db
+    .update(schema.organizations)
+    .set({ baseCurrency: "CAD" })
+    .where(eq(schema.organizations.id, orgId));
+  try {
+    const canadian = await usNexusPosition(orgId);
+    expect(canadian.currency).toBe("CAD");
+    expect(canadian.states.find((s) => s.state === "KS")?.status).toBe(
+      "unknown",
+    );
+  } finally {
+    await db
+      .update(schema.organizations)
+      .set({ baseCurrency: was?.baseCurrency ?? "USD" })
+      .where(eq(schema.organizations.id, orgId));
+  }
 });
 
 /* ------------------------------------------------------------------ */

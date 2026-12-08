@@ -146,7 +146,12 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
   ).text();
 
   expect(screen).toContain("asSubmitted: Record<string, number>");
-  expect(screen).toContain("preview.data?.asSubmitted[String(key)]");
+  // Through `boxCents`, which reads `asSubmitted` whenever the books are in
+  // pounds. Books in anything else are never sent, and show what they hold.
+  expect(screen).toContain("boxCents(preview.data, String(key))");
+  expect(screen).toContain(
+    "inPounds(figures?.currency) || !figures?.boxes\n    ? Math.round((figures?.asSubmitted[key] ?? 0) * 100)",
+  );
   // And it says why four of the nine look rounder than the books do.
   expect(screen).toContain("Boxes 6 to 9 are whole pounds");
   // Said of pounds only. Books kept in anything else get the other line on

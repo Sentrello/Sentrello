@@ -52,6 +52,9 @@ const UI_HOST_ONLY = [
   // and payment box. A module still has `money.toCents`; promising it this
   // one is a change to the surface of its own.
   "typedMoney",
+  // The books' currency, for the host's VAT screen, which has to know whether
+  // a return could be filed at all. A module asks `/api/_meta`.
+  "booksCurrency",
 ];
 
 /**

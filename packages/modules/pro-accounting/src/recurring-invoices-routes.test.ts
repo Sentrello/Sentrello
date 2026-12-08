@@ -524,6 +524,60 @@ test("a resumed schedule starts again from today", async () => {
 });
 
 /**
+ * A schedule cannot be set back to a day it has billed.
+ *
+ * The change was accepted, and the job then raised nothing: a period has one
+ * invoice and that one had its own. So the next run stayed on a day in the
+ * past and the schedule never billed again.
+ */
+test("the next run cannot be set back to a day already billed", async () => {
+  const [invoice] = await db
+    .insert(schema.invoices)
+    .values({
+      organizationId: orgId,
+      contactId,
+      number: `TPL-B-${suffix}`,
+      status: "draft",
+      subtotalCents: 12_000,
+      taxCents: 0,
+      totalCents: 12_000,
+    })
+    .returning();
+  if (!invoice) throw new Error("could not create the template invoice");
+  const made = await app.request("http://localhost/api/invoicing/recurring", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      templateInvoiceId: invoice.id,
+      interval: "monthly",
+      nextRunAt: "2026-03-01",
+    }),
+  });
+  const { profile } = (await made.json()) as { profile: { id: string } };
+  await runRecurringInvoices(new Date("2026-03-02T12:00:00Z"), {
+    organizationId: orgId,
+  });
+  const patch = (body: unknown) =>
+    app.request(`http://localhost/api/invoicing/recurring/${profile.id}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(body),
+    });
+  const back = await patch({ nextRunAt: "2026-03-01" });
+  expect(back.status).toBe(409);
+  expect(((await back.json()) as { error: string }).error).toContain(
+    "already raised its invoice for that day",
+  );
+  const [kept] = await db
+    .select({ nextRunAt: schema.recurringProfiles.nextRunAt })
+    .from(schema.recurringProfiles)
+    .where(eq(schema.recurringProfiles.id, profile.id));
+  expect(kept?.nextRunAt.toISOString().slice(0, 10)).toBe("2026-04-01");
+  // Any other day is its own period, and is taken.
+  expect((await patch({ nextRunAt: "2026-03-15" })).status).toBe(200);
+});
+
+/**
  * The 31st stays the 31st.
  *
  * A profile keeps the day it was set for, because February clamps its next

@@ -72,6 +72,13 @@ function NexusCard() {
   const states = nexus.data?.states ?? [];
   // Sales are in the books' currency; a state's threshold is in dollars.
   const currency = nexus.data?.currency;
+  /*
+   * So nothing is compared unless the books are in dollars. C$48.00 stood
+   * beside "US$500,000.00" with a standing after it, as though one had been
+   * measured against the other; the reason was in a tooltip. The server
+   * works no standing out for such books, and this says so in the open.
+   */
+  const inDollars = !currency || currency === "USD";
   const standing: Record<string, string> = {
     over: "Over the threshold",
     approaching: "Approaching",
@@ -108,7 +115,7 @@ function NexusCard() {
             "This year",
             "Last year",
             "Sales",
-            "Threshold",
+            inDollars ? "Threshold" : "Threshold, in US dollars",
             "Standing",
           ]}
         >
@@ -137,18 +144,29 @@ function NexusCard() {
               </td>
               <td
                 style={
-                  s.status === "over" || s.status === "approaching"
+                  inDollars &&
+                  (s.status === "over" || s.status === "approaching")
                     ? { color: "var(--text-danger)" }
                     : muted
                 }
                 title={s.advice}
               >
-                {standing[s.status] ?? s.status}
+                {inDollars || s.status === "no-sales-tax"
+                  ? (standing[s.status] ?? s.status)
+                  : "Convert to compare"}
               </td>
             </Row>
           ))}
         </Table>
       )}
+      {!inDollars && states.length > 0 ? (
+        <p className="text-sm" data-not-dollars>
+          Your sales here are in {currency}, the currency your books are kept
+          in, and every state's threshold is in US dollars. Nothing here
+          converts one into the other, so no standing is worked out. Convert
+          your sales into US dollars before you compare them.
+        </p>
+      ) : null}
       {(nexus.data?.unattributedCents ?? 0) !== 0 ? (
         <p className="text-sm" style={muted}>
           {formatMoney(nexus.data?.unattributedCents ?? 0, currency)} of US

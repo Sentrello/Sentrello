@@ -360,6 +360,17 @@ test("a business with Canadian-dollar books is not shown US dollars", async () =
   const text = node.textContent ?? "";
   // Sales this year, unplaced sales, taxable, collected, exempt, the shared
   // account's warning and the blank rate's: each in Canadian dollars.
+  /*
+   * And its Canadian dollars are not measured against a US-dollar line.
+   * "Under" stood beside CA$48.00 and US$500,000.00, a comparison nobody had
+   * made: the standing is withheld, in words, whatever the answer carries.
+   */
+  expect(text).toContain("Threshold, in US dollars");
+  expect(text).toContain("Convert to compare");
+  expect(text).not.toContain("Under");
+  expect(node.querySelector("[data-not-dollars]")?.textContent).toContain(
+    "Your sales here are in CAD",
+  );
   for (const figure of [
     "48.00",
     "13.00",

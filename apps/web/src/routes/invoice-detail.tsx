@@ -431,7 +431,7 @@ export function InvoiceDetail() {
           </div>
         </Card>
 
-        <Card className="table-inset p-0">
+        <Card className="table-inset document-lines p-0">
           <Table
             headers={[
               "Description",
@@ -442,7 +442,20 @@ export function InvoiceDetail() {
           >
             {lines.map((line) => (
               <Row key={line.id}>
-                <td className="py-2">{line.description}</td>
+                <td className="py-2">
+                  {line.description}
+                  {/*
+                    The quantity and price again, for a phone: the stylesheet
+                    shows this and hides those two columns under 30rem, so
+                    only one of the two is ever on the screen or read out.
+                  */}
+                  <span className="line-sum text-xs" style={muted}>
+                    {quantity(line.quantityMilli)}
+                    {line.unit && line.unit !== "piece" ? ` ${line.unit}` : ""}
+                    {" × "}
+                    {formatMoney(line.unitPriceCents)}
+                  </span>
+                </td>
                 <td className="money">
                   {quantity(line.quantityMilli)}
                   {line.unit && line.unit !== "piece" ? (
@@ -602,7 +615,10 @@ export function InvoiceDetail() {
                         at <strong>{contact.email}</strong>
                       </>
                     ) : null}
-                    , with a link to view and pay it.
+                    {/* The email asks for nothing when nothing is due. */}
+                    {data.balanceDue > 0
+                      ? ", with a link to view and pay it."
+                      : ", with a link to view it. Nothing is due on it, and the email says so."}
                   </>
                 }
                 // The route refuses these too; said before the press.
