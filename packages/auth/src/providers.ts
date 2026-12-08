@@ -1,4 +1,4 @@
-import { db, eq, schema } from "@sentrello/db";
+import { db, eq, schema, sql } from "@sentrello/db";
 import { baseUrl } from "@sentrello/db/base-url";
 import { secrets } from "@sentrello/module-sdk";
 
@@ -46,6 +46,18 @@ export async function storedProvider(
   provider: string,
 ): Promise<ProviderCredentials | null> {
   try {
+    /*
+     * Asked of the catalogue first. Catching the missing table kept the
+     * application's log clean and left the database's own: a failed statement
+     * is an ERROR line in Postgres whoever catches it, so every fresh install
+     * still opened its database log on `relation "auth_providers" does not
+     * exist`. `to_regclass` answers null for a table that is not there, and
+     * fails for nothing. Unqualified, so it looks where the query would.
+     */
+    const [table] = await db.execute(
+      sql`select to_regclass('auth_providers') is not null as present`,
+    );
+    if (table?.present !== true) return null;
     const [row] = await db
       .select()
       .from(schema.authProviders)
@@ -64,6 +76,7 @@ export async function storedProvider(
      * error: every fresh install logged a stack trace here on its first boot
      * and the person installing it had no way to know it meant nothing.
      */
+    // Still here for the table dropped between the two statements.
     if (isMissingTable(err)) return null;
     /*
      * A database that is not up yet, or a key that cannot open what is

@@ -219,12 +219,22 @@ export function CrmSettings() {
    * it, so a control added to these cards later is covered too.
    */
   const mayChange = may("crm", "update") && may("settings", "update");
+  const mayTag = may("crm", "create") || may("crm", "update");
 
   return (
     <Page width="prose">
       {mayChange ? null : (
         <p className="text-sm" style={muted}>
           Your role can read these settings but not change them.
+          {/*
+           * Tags are the one card here the sentence is not true of. They are
+           * CRM records under the CRM's own verbs, like the contacts they
+           * sit on, so a member of staff who can add a contact can add a tag
+           * — and was told at the top of the screen that they could not.
+           */}
+          {mayTag
+            ? " Tags are the exception: yours to add and recolour."
+            : null}
         </p>
       )}
       <fieldset
@@ -653,6 +663,9 @@ export function CrmSettings() {
             <Input
               value={newTag}
               placeholder="Repeat customer"
+              // And the box itself: live above a dead button, it took a
+              // name nobody could keep.
+              needs={{ crm: ["create"] }}
               onChange={(e) => setNewTag(e.target.value)}
               // The same question the button beside it asks. Enter was a way
               // round it: the button carried `needs` and the shortcut carried

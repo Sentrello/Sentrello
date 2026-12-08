@@ -50,6 +50,12 @@ invent one.
 Both carry the details you would expect: addresses, phone numbers, email. Both
 carry **tags** as well, which is the fastest way to pull a group back out later.
 
+Tags are made on **CRM → Settings**, and they follow the CRM's own permissions
+rather than the settings one: anybody who can add a contact can add a tag,
+anybody who can edit one can recolour it, and deleting a tag needs the right to
+delete in the CRM. So a member of staff who can read the rest of that screen
+and not change it can still add the tag they need. The screen says so.
+
 Every list has a search box, and it reads more than the name. On contacts it
 also reads email, phone, job title and **background**, the free-text field
 where "met at the trade show, knows Priya" ends up. That scrap is often the
