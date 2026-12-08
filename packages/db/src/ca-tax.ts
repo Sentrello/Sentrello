@@ -324,6 +324,17 @@ export interface CaReturns {
    * and said by name so it is added to the right return by hand.
    */
   unbandedRates: CaUnplacedRate[];
+  /**
+   * Sales tax in the period under rates that are another screen's to file.
+   *
+   * A business with a New York rate beside its GST saw $14.98 here, $21.98
+   * on the US screen and $26.98 in its tax accounts: each screen left the
+   * other's rates out, rightly, and neither said so. One amount per screen,
+   * so the figures here and these add up to `taxAccountsCents`.
+   */
+  otherScreens: TaxElsewhere[];
+  /** The period's movement on every sales tax account, shared and own. */
+  taxAccountsCents: number;
 }
 
 export interface CaUnplacedRate {
@@ -331,6 +342,79 @@ export interface CaUnplacedRate {
   name: string;
   /** Collected on sales, net of credit notes and hand adjustments. */
   collectedCents: number;
+  /**
+   * The other filing screen that lists this same amount, when the business
+   * has rates there. A rate with no jurisdiction and no regime could be
+   * either's, so both show it: said, so it is not read as owed twice.
+   */
+  alsoOn?: "us" | "ca";
+}
+
+/** Which filing screen a rate's tax is on, from what the rate says. */
+export type TaxScreen = "us" | "ca" | "other";
+
+export interface TaxElsewhere {
+  screen: TaxScreen;
+  cents: number;
+}
+
+type RatePlace = { jurisdiction: string | null; regime: string | null };
+
+/** A rate the Canadian screen files: marked Canadian, or placed in Canada. */
+export const isCanadianRate = (d: RatePlace): boolean =>
+  d.regime === "ca" ||
+  d.jurisdiction === "CA" ||
+  (d.jurisdiction ?? "").startsWith("CA-");
+
+/** A rate the US screen files, read the way its own queries read it. */
+export const isUsRate = (d: RatePlace): boolean =>
+  d.regime === "us" || (d.jurisdiction ?? "").startsWith("US-");
+
+/** The period's movement on every sales tax account: what the books say. */
+export const taxAccountsCents = (rows: LedgerRow[]): number =>
+  rows
+    .filter((r) => r.code === "2200" || r.code.startsWith("2200-"))
+    .reduce((sum, r) => sum + r.creditCents - r.debitCents, 0);
+
+/**
+ * Tax on rates' own accounts that this screen neither files nor lists.
+ *
+ * Read from the accounts, not by subtracting this screen's figures from the
+ * total: a remainder would close the sum whatever the figures were.
+ */
+export function taxOnOtherScreens(
+  rows: LedgerRow[],
+  every: ({ id: string } & RatePlace)[],
+  /** The rates this screen has, on a line or listed with no jurisdiction. */
+  here: Set<string>,
+): TaxElsewhere[] {
+  const screenOf = new Map<string, TaxScreen | null>();
+  for (const def of every) {
+    screenOf.set(
+      caTaxAccountCode(def.id),
+      here.has(def.id)
+        ? null
+        : isUsRate(def)
+          ? "us"
+          : isCanadianRate(def)
+            ? "ca"
+            : "other",
+    );
+  }
+  const cents = new Map<TaxScreen, number>();
+  for (const row of rows) {
+    if (!row.code.startsWith("2200-")) continue;
+    // An account whose rate has gone is nobody's line, and still tax.
+    const screen = screenOf.has(row.code) ? screenOf.get(row.code) : "other";
+    if (!screen) continue;
+    cents.set(
+      screen,
+      (cents.get(screen) ?? 0) + row.creditCents - row.debitCents,
+    );
+  }
+  return [...cents]
+    .filter(([, n]) => n !== 0)
+    .map(([screen, n]) => ({ screen, cents: n }));
 }
 
 export interface CaDocumentFigures {
@@ -560,6 +644,9 @@ export function caReturns(
     unplacedRates,
     // Read from the documents, which this does not see: `caReturnsFor` fills it.
     unbandedRates: [],
+    // And from every rate the business has, which this is not handed.
+    otherScreens: [],
+    taxAccountsCents: taxAccountsCents(rows),
   };
 }
 
@@ -583,12 +670,7 @@ export async function caReturnsFor(
     })
     .from(schema.taxDefinitions)
     .where(eq(schema.taxDefinitions.organizationId, orgId));
-  const definitionRows = every.filter(
-    (d) =>
-      d.regime === "ca" ||
-      d.jurisdiction === "CA" ||
-      (d.jurisdiction ?? "").startsWith("CA-"),
-  );
+  const definitionRows = every.filter(isCanadianRate);
   // No jurisdiction and no regime: a rate that belongs to no return anywhere.
   const noPlace = every.filter((d) => !d.jurisdiction?.trim() && !d.regime);
   if (definitionRows.length === 0 && noPlace.length === 0) {
@@ -600,6 +682,8 @@ export async function caReturnsFor(
       unbandedCents: 0,
       unplacedRates: [],
       unbandedRates: [],
+      otherScreens: [],
+      taxAccountsCents: 0,
     };
   }
 
@@ -611,16 +695,36 @@ export async function caReturnsFor(
 
   const rows = await ledgerRows(orgId, period);
   const { first, last } = periodDays(period);
+  /*
+   * What closes the sum: the tax under rates that are another screen's, and
+   * which of the rates listed here with no jurisdiction the US screen lists
+   * too. Only said of a business that has US rates, or every Canadian one
+   * with a blank rate would be sent to a screen it has never opened.
+   */
+  const alsoUs = every.some(isUsRate);
+  const closed = (out: CaReturns): CaReturns => ({
+    ...out,
+    unplacedRates: alsoUs
+      ? out.unplacedRates.map((r) => ({ ...r, alsoOn: "us" as const }))
+      : out.unplacedRates,
+    otherScreens: taxOnOtherScreens(
+      rows,
+      every,
+      new Set([...definitionRows, ...noPlace].map((d) => d.id)),
+    ),
+  });
   if (definitionRows.length === 0) {
     // Nothing Canadian yet, and tax taken all the same under a rate that
     // could have been: said, where an empty screen said nothing.
-    return caReturns(
-      rows,
-      [],
-      new Map(),
-      org?.baseCurrency ?? "CAD",
-      undefined,
-      noPlace,
+    return closed(
+      caReturns(
+        rows,
+        [],
+        new Map(),
+        org?.baseCurrency ?? "CAD",
+        undefined,
+        noPlace,
+      ),
     );
   }
   const inUse = await caRatesInUse(orgId, definitionRows);
@@ -712,13 +816,15 @@ export async function caReturnsFor(
   }
 
   return {
-    ...caReturns(
-      rows,
-      definitionRows,
-      documents,
-      org?.baseCurrency ?? "CAD",
-      inUse,
-      noPlace,
+    ...closed(
+      caReturns(
+        rows,
+        definitionRows,
+        documents,
+        org?.baseCurrency ?? "CAD",
+        inUse,
+        noPlace,
+      ),
     ),
     unbandedRates: definitionRows.flatMap((def) => {
       const collectedCents = sharedByRate.get(def.id) ?? 0;

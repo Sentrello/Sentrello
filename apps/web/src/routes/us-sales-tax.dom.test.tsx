@@ -453,3 +453,68 @@ test("revoking a certificate asks first, then posts to its own route", async () 
   });
   stop();
 });
+
+/**
+ * A business that also files in Canada is told what this screen leaves out.
+ *
+ * The lines came to $12.00 and the blank rate to $9.98; the tax accounts held
+ * $26.98, and nothing said the other $5.00 was GST on the Canadian screen,
+ * or that the $9.98 listed on both is one amount.
+ */
+test("the other screen's tax is named by amount, and a shared rate is one amount", async () => {
+  nexus = quiet;
+  filing = {
+    currency: "CAD",
+    jurisdictions: [
+      {
+        jurisdiction: "US-NY",
+        names: ["NY state 4%"],
+        taxableCents: 30_000,
+        taxCents: 1_200,
+        ledgerTaxCents: 1_200,
+      },
+    ],
+    exempt: [],
+    unbandedCents: 0,
+    unplacedRates: [
+      {
+        definitionId: "tvq",
+        name: "TVQ 9,975 %",
+        collectedCents: 998,
+        alsoOn: "ca",
+      },
+    ],
+    otherScreens: [{ screen: "ca", cents: 500 }],
+    taxAccountsCents: 2_698,
+  };
+  certificates = [];
+  const { node, stop } = await draw();
+  const other = node.querySelector("[data-other-screens]")?.textContent ?? "";
+  expect(other).toContain("CA$5.00 of sales tax in this period");
+  expect(other).toContain("It is on the Canadian tax screen");
+  expect(other).toContain("CA$26.98");
+  expect(node.querySelector("[data-also-listed]")?.textContent).toContain(
+    "also listed on the Canadian tax screen. It is one amount, not two",
+  );
+  expect(node.querySelector("p p")).toBeNull();
+  stop();
+});
+
+test("a business with US rates alone is told of no other screen", async () => {
+  nexus = quiet;
+  filing = {
+    jurisdictions: [],
+    exempt: [],
+    unbandedCents: 0,
+    unplacedRates: [
+      { definitionId: "city", name: "Austin city 2%", collectedCents: 160 },
+    ],
+    otherScreens: [],
+    taxAccountsCents: 160,
+  };
+  certificates = [];
+  const { node, stop } = await draw();
+  expect(node.querySelector("[data-other-screens]")).toBeNull();
+  expect(node.querySelector("[data-also-listed]")).toBeNull();
+  stop();
+});

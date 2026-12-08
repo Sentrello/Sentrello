@@ -278,3 +278,91 @@ test("tax under a rate with no jurisdiction is named, even with no return", asyn
   expect(text).toContain("CA-QC for QST");
   stop();
 });
+
+/**
+ * A business that also files in the US is told what this screen leaves out.
+ *
+ * GST $5.00 and a blank TVQ's $9.98 here, $26.98 in the tax accounts: the
+ * other $12.00 was a New York rate's, on the US screen, and nothing said so.
+ * The blank rate is on that screen's list too, and is one amount.
+ */
+test("the other screen's tax is named by amount, and a shared rate is one amount", async () => {
+  answer = {
+    currency: "CAD",
+    gstHst: {
+      line101SalesCents: 40_000,
+      line105CollectedCents: 500,
+      line108ItcsCents: 0,
+      line109NetTaxCents: 500,
+      taxes: [
+        line({ name: "TPS 5 %", collectedCents: 500, documentTaxCents: 500 }),
+      ],
+    },
+    qst: null,
+    pst: [],
+    unbandedCents: 0,
+    unplacedRates: [
+      {
+        definitionId: "tvq",
+        name: "TVQ 9,975 %",
+        collectedCents: 998,
+        alsoOn: "us",
+      },
+    ],
+    otherScreens: [{ screen: "us", cents: 1_200 }],
+    taxAccountsCents: 2_698,
+    notes: [],
+  };
+  const { node, stop } = await draw();
+  const other = node.querySelector("[data-other-screens]")?.textContent ?? "";
+  expect(other).toContain("$12.00 of sales tax in this period");
+  expect(other).toContain("It is on the US sales tax screen");
+  expect(other).toContain("$26.98");
+  expect(node.querySelector("[data-also-listed]")?.textContent).toContain(
+    "also listed on the US sales tax screen. It is one amount, not two",
+  );
+  // And which line the blank rate would go on, from what it is called.
+  expect(node.textContent).toContain(
+    "TVQ 9,975 %: CA$9.98. Line 205 of the QST return, if it is QST.",
+  );
+  expect(node.querySelector("p p")).toBeNull();
+  stop();
+});
+
+/**
+ * What a placed rate collected alone is sent to a line, not to "its return".
+ */
+test("a placed rate's lone tax names the line it belongs on", async () => {
+  answer = {
+    currency: "CAD",
+    gstHst: null,
+    qst: {
+      line201SalesCents: 0,
+      line205CollectedCents: 0,
+      line208ItrsCents: 0,
+      line209NetTaxCents: 0,
+      taxes: [
+        line({
+          definitionId: "tvq",
+          name: "TVQ 9,975 %",
+          jurisdiction: "CA-QC",
+          collectedCents: 0,
+          documentTaxCents: 0,
+        }),
+      ],
+    },
+    pst: [],
+    unbandedCents: 1_995,
+    unbandedRates: [
+      { definitionId: "tvq", name: "TVQ 9,975 %", collectedCents: 1_995 },
+    ],
+    // As the route sends them now: nothing about the amount above.
+    notes: ["QST is a separate tax with its own net."],
+  };
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("It belongs on line 205 of the QST return: add it");
+  expect(text.split("of it is from invoices").length).toBe(2);
+  expect(node.querySelector("[data-other-screens]")).toBeNull();
+  stop();
+});

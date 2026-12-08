@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, schema } from "@sentrello/db";
@@ -313,4 +313,104 @@ test("the canadian screen's figures sum to the ledger, and a row agrees with its
   expect(out.unbandedCents).toBe(1_995 - 998);
   expect(row()?.collectedCents).toBe(3_990 - 998 + 299);
   expect(out.unbandedRates.map((u) => u.collectedCents)).toEqual([997]);
+});
+
+/**
+ * A business with both regimes: each screen adds up to the tax accounts.
+ *
+ * GST and a blank "TVQ" on one invoice, a New York rate on another. The
+ * Canadian screen came to $14.98, the US one to $21.98, and the tax accounts
+ * held $26.98. Each left the other's rate out, which is right, and neither
+ * said so; and the blank rate's $9.98 was on both, with nothing saying it is
+ * one amount. Found on a fresh server running 2.0.9.
+ */
+describe("a business that files in two countries", () => {
+  const elsewhere = (r: { otherScreens: { cents: number }[] }) =>
+    r.otherScreens.reduce((n, o) => n + o.cents, 0);
+
+  test("each screen's figures, with the other screen's tax, sum to the accounts", async () => {
+    const b = await business("both", "CAD");
+    const gst = await b.tax({
+      name: "TPS 5 %",
+      ratePpm: 50_000,
+      jurisdiction: "CA",
+    });
+    const tvq = await b.tax({ name: "TVQ 9,975 %", ratePpm: 99_750 });
+    const ny = await b.tax({
+      name: "NY state 4%",
+      ratePpm: 40_000,
+      jurisdiction: "US-NY",
+    });
+    await b.invoice(10_000, [gst, tvq]);
+    const american = await b.invoice(30_000, [ny]);
+    const books = await inTheBooks(b.orgId);
+    expect(books).toBe(500 + 998 + 1_200);
+
+    const ca = await caReturnsFor(b.orgId, { from, to });
+    const caLines = (ca.gstHst?.taxes ?? []).reduce(
+      (n, l) => n + l.collectedCents - l.paidOnPurchasesCents,
+      0,
+    );
+    expect(caLines).toBe(500);
+    expect(ca.otherScreens).toEqual([{ screen: "us", cents: 1_200 }]);
+    expect(ca.taxAccountsCents).toBe(books);
+    expect(caLines + unplaced(ca) + ca.unbandedCents + elsewhere(ca)).toBe(
+      books,
+    );
+    // The blank rate is on both lists, and each says so.
+    expect(ca.unplacedRates).toEqual([
+      {
+        definitionId: tvq,
+        name: "TVQ 9,975 %",
+        collectedCents: 998,
+        alsoOn: "us",
+      },
+    ]);
+
+    const us = await usFilingReport(b.orgId, from, to);
+    const usLines = us.jurisdictions.reduce((n, j) => n + j.taxCents, 0);
+    expect(usLines).toBe(1_200);
+    expect(us.otherScreens).toEqual([{ screen: "ca", cents: 500 }]);
+    expect(us.taxAccountsCents).toBe(books);
+    expect(usLines + unplaced(us) + us.unbandedCents + elsewhere(us)).toBe(
+      books,
+    );
+    expect(us.unplacedRates).toEqual([
+      {
+        definitionId: tvq,
+        name: "TVQ 9,975 %",
+        collectedCents: 998,
+        alsoOn: "ca",
+      },
+    ]);
+
+    // A credit note against the American sale comes off the other screen's
+    // figure on the Canadian one, and both still close.
+    await b.credit(american, 10_400);
+    const after = await caReturnsFor(b.orgId, { from, to });
+    expect(after.otherScreens).toEqual([{ screen: "us", cents: 800 }]);
+    expect(500 + unplaced(after) + after.unbandedCents + elsewhere(after)).toBe(
+      await inTheBooks(b.orgId),
+    );
+
+    // Placed, the rate is one screen's alone: a line here, the other's there.
+    await b.place(tvq, "CA-QC");
+    const placed = await usFilingReport(b.orgId, from, to);
+    expect(placed.unplacedRates).toEqual([]);
+    expect(placed.otherScreens).toEqual([{ screen: "ca", cents: 1_498 }]);
+  });
+
+  test("a business in one country is told of no other screen", async () => {
+    const b = await business("alone", "USD");
+    const city = await b.tax({ name: "Austin city 2%", ratePpm: 20_000 });
+    const state = await b.tax({
+      name: "TX state 6.25%",
+      ratePpm: 62_500,
+      jurisdiction: "US-TX",
+    });
+    await b.invoice(10_000, [state, city]);
+    const us = await usFilingReport(b.orgId, from, to);
+    expect(us.otherScreens).toEqual([]);
+    expect(us.unplacedRates[0]?.alsoOn).toBeUndefined();
+  });
 });
