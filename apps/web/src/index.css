@@ -1061,6 +1061,25 @@ h1 {
   padding-right: var(--pad-panel);
 }
 
+/*
+ * And on a phone, the four columns of a document have to fit.
+ *
+ * A quote's lines measured 290px in a 272px card at 390px wide: the Amount
+ * column ran 18px past the edge, cut through its last digits, with a sideways
+ * scroll nobody looks for on a document. The gap between columns halves,
+ * which is 30px back, and a description breaks inside a word rather than
+ * holding the table open. Headings are left whole.
+ */
+@media (max-width: 30rem) {
+  .table-inset .app-table th,
+  .table-inset .app-table td {
+    padding-right: 0.625rem;
+  }
+  .table-inset .app-table td:first-child {
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Non-negotiable for an accounting product: money lines up in columns. */
 .money,
 td.money,
