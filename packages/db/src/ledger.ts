@@ -1250,9 +1250,11 @@ export async function postInvoiceIssued(
  *
  * Dr Income for the net, Dr each tax band's liability account for its share,
  * Cr Accounts Receivable for the whole — read from the credit note's own
- * frozen bands through the same split as the sale, so a document that unwinds
- * a GST+PST stack or a lone US jurisdiction debits exactly the accounts the
- * sale credited. The version this replaced debited income for the gross
+ * frozen bands, each debited to the account the sale's own entry credited
+ * for it, so a document that unwinds a GST+PST stack or a lone US
+ * jurisdiction debits exactly the accounts the sale credited. Which account
+ * that was is read from the sale's posting and not from the rate as it stands
+ * today — see `originalTaxAccounts`. The version this replaced debited income for the gross
  * amount with no tax split at all, so a business that refunded a taxed sale
  * kept that sale's tax in every filing figure — the VAT return, the state
  * filing — and quietly over-paid its authority.
@@ -1264,6 +1266,8 @@ export async function postCreditNoteIssued(
     number: string;
     taxCents: number;
     totalCents: number;
+    /** The invoice being credited, whose entry says where its tax went. */
+    referenceInvoiceId?: string | null;
     /** What the credited document's currency was worth when it was raised. */
     rateMicro?: number | null;
     /**
@@ -1303,7 +1307,21 @@ export async function postCreditNoteIssued(
       ...(net > 0 ? [{ accountId: income, debitCents: net }] : []),
       ...(tax > 0
         ? (
-            await taxShares(orgId, note.id, tax, rate, taxPayable, options?.tx)
+            await taxShares(
+              orgId,
+              note.id,
+              tax,
+              rate,
+              taxPayable,
+              options?.tx,
+              note.referenceInvoiceId
+                ? await originalTaxAccounts(
+                    orgId,
+                    note.referenceInvoiceId,
+                    options?.tx,
+                  )
+                : undefined,
+            )
           ).map((share) => ({
             accountId: share.accountId,
             debitCents: share.cents,
@@ -1320,6 +1338,59 @@ export async function postCreditNoteIssued(
     note.id,
     options?.tx,
   );
+}
+
+const ownAccountIn = (accounts: Map<string, string>) =>
+  [...accounts.keys()].some((code) => code.startsWith("2200-"));
+
+/**
+ * The tax accounts an invoice's own entry left a credit on, by account code.
+ *
+ * A credit note asks this rather than asking the rate. An invoice whose only
+ * tax had no jurisdiction posted to the shared account; give that rate its
+ * jurisdiction afterwards and the rate now says "own account", so a credit
+ * note raised then debited an account the sale never touched — the
+ * authority's line went below zero and the shared figure stayed overstated
+ * by the same cents. Net of reversals, because a correction reverses an entry
+ * and posts its new figure under the same source.
+ *
+ * Empty when the invoice has no tax in the books at all, which leaves the
+ * note to split by its own bands as it always did.
+ */
+async function originalTaxAccounts(
+  orgId: string,
+  invoiceId: string,
+  conn: LedgerTx | typeof db = db,
+): Promise<Map<string, string>> {
+  const source = `invoice:${invoiceId}`;
+  const rows = await conn
+    .select({
+      accountId: schema.accounts.id,
+      code: schema.accounts.code,
+    })
+    .from(schema.journalLines)
+    .innerJoin(
+      schema.journalEntries,
+      eq(schema.journalLines.entryId, schema.journalEntries.id),
+    )
+    .innerJoin(
+      schema.accounts,
+      eq(schema.journalLines.accountId, schema.accounts.id),
+    )
+    .where(
+      and(
+        eq(schema.journalEntries.organizationId, orgId),
+        sql`(${schema.journalEntries.source} = ${source} or ${schema.journalEntries.source} in (
+          select 'reversal:' || e.id from journal_entries e
+          where e.organization_id = ${orgId} and e.source = ${source}))`,
+        sql`(${schema.accounts.code} = ${CORE_ACCOUNTS.taxPayable.code} or ${schema.accounts.code} like '2200-%')`,
+      ),
+    )
+    .groupBy(schema.accounts.id, schema.accounts.code)
+    .having(
+      sql`sum(${schema.journalLines.creditCents} - ${schema.journalLines.debitCents}) > 0`,
+    );
+  return new Map(rows.map((row) => [row.code, row.accountId]));
 }
 
 /**
@@ -1366,7 +1437,14 @@ async function taxShares(
    * the shared account instead of the authorities' own.
    */
   conn: LedgerTx | typeof db = db,
+  /**
+   * For a credit note: where the credited invoice's tax stands, by account
+   * code. Given and not empty, it decides each band's account, and the
+   * rate's present regime decides nothing.
+   */
+  original?: Map<string, string>,
 ): Promise<{ accountId: string; cents: number }[]> {
+  const follows = original !== undefined && original.size > 0;
   const bands = await conn
     .select({
       taxDefinitionId: schema.documentTaxes.taxDefinitionId,
@@ -1391,7 +1469,7 @@ async function taxShares(
     bands.map((b) => b.taxDefinitionId).filter((id) => id !== null),
   );
   const splitsAlone = bands.some((b) => b.regime === "us" || b.regime === "ca");
-  if (named.size < 2 && !splitsAlone) {
+  if (follows ? !ownAccountIn(original) : named.size < 2 && !splitsAlone) {
     return [{ accountId: taxPayable, cents: taxBase }];
   }
 
@@ -1403,17 +1481,22 @@ async function taxShares(
   const shares: { accountId: string; cents: number }[] = [];
   for (const band of bands) {
     if (band.taxCents === 0) continue;
-    const accountId = band.taxDefinitionId
-      ? await ensureAccount(
-          orgId,
-          {
-            code: `2200-${band.taxDefinitionId.slice(0, 8)}`,
-            name: `Tax Payable — ${band.name}`,
-            type: "liability",
-          },
-          conn,
-        )
-      : taxPayable;
+    const code = band.taxDefinitionId
+      ? `2200-${band.taxDefinitionId.slice(0, 8)}`
+      : null;
+    const accountId = follows
+      ? ((code && original.get(code)) ?? taxPayable)
+      : band.taxDefinitionId
+        ? await ensureAccount(
+            orgId,
+            {
+              code: `2200-${band.taxDefinitionId.slice(0, 8)}`,
+              name: `Tax Payable — ${band.name}`,
+              type: "liability",
+            },
+            conn,
+          )
+        : taxPayable;
     shares.push({
       accountId,
       cents: toBaseCents(band.taxCents, rateMicro),

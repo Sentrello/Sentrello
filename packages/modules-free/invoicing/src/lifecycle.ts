@@ -432,7 +432,62 @@ export function registerLifecycle(ctx: ModuleContext) {
        * credits exactly the amount asked for, and the entry it posts still
        * balances to the cent. An exempt or zero-rated sale has no tax in its
        * bands, so its credit invents none.
+       *
+       * In proportion to everything credited so far, less what earlier notes
+       * already took. Each note rounded alone, and an invoice handed back in
+       * three parts gave back $2.01 of the $2.00 it charged: every part
+       * rounded up. Stepping along the running total, the parts sum to the
+       * band exactly when the invoice is fully credited, and are never more
+       * than a cent from proportion on the way.
        */
+      const bandKey = (band: {
+        taxDefinitionId: string | null;
+        name: string;
+        categoryCode: string;
+        ratePpm: number | null;
+        rateBp: number;
+      }) =>
+        [
+          band.taxDefinitionId,
+          band.name,
+          band.categoryCode,
+          band.ratePpm ?? band.rateBp * 100,
+        ].join("|");
+      const taken = new Map<
+        string,
+        { taxableCents: number; taxCents: number }
+      >();
+      for (const row of await db
+        .select({ band: schema.documentTaxes })
+        .from(schema.documentTaxes)
+        .innerJoin(
+          schema.invoices,
+          eq(schema.documentTaxes.documentId, schema.invoices.id),
+        )
+        .where(
+          and(
+            eq(schema.documentTaxes.organizationId, orgId),
+            eq(schema.documentTaxes.documentType, "invoice"),
+            eq(schema.invoices.organizationId, orgId),
+            eq(schema.invoices.kind, "credit_note"),
+            eq(schema.invoices.referenceInvoiceId, source.id),
+            isNull(schema.invoices.deletedAt),
+            ne(schema.invoices.status, "void"),
+          ),
+        )) {
+        const sum = taken.get(bandKey(row.band)) ?? {
+          taxableCents: 0,
+          taxCents: 0,
+        };
+        sum.taxableCents += row.band.taxableCents;
+        sum.taxCents += row.band.taxCents;
+        taken.set(bandKey(row.band), sum);
+      }
+      const step = (whole: number, before: number) =>
+        Math.max(
+          0,
+          Math.round((whole * (already + amount)) / source.totalCents) - before,
+        );
       const sourceBands = await db
         .select()
         .from(schema.documentTaxes)
@@ -450,10 +505,14 @@ export function registerLifecycle(ctx: ModuleContext) {
           rateBp: band.rateBp,
           ratePpm: band.ratePpm ?? band.rateBp * 100,
           categoryCode: band.categoryCode,
-          taxableCents: Math.round(
-            (band.taxableCents * amount) / source.totalCents,
+          taxableCents: step(
+            band.taxableCents,
+            taken.get(bandKey(band))?.taxableCents ?? 0,
           ),
-          taxCents: Math.round((band.taxCents * amount) / source.totalCents),
+          taxCents: step(
+            band.taxCents,
+            taken.get(bandKey(band))?.taxCents ?? 0,
+          ),
         }))
         .filter((band) => band.taxableCents !== 0 || band.taxCents !== 0);
       let taxCents = bands.reduce((sum, band) => sum + band.taxCents, 0);

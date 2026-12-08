@@ -91,7 +91,9 @@ moved.
   asks first: it names the invoice, the customer and the amount, and has a box
   for a smaller amount if you are crediting only part. Leave the box empty to
   credit everything that is left. Several part credits can stand against one
-  invoice, up to its total and no further.
+  invoice, up to its total and no further. The tax comes back off the accounts
+  the invoice put it on, whatever you have changed on the tax rate since, and
+  an invoice credited in parts gives back the tax it charged to the cent.
 - **Duplicate** copies an invoice into a new draft, with a new number and
   today's date. It is the quick way to bill the same work again, or to reissue
   one you voided with the mistake fixed.
@@ -237,7 +239,9 @@ jurisdiction: the invoice posted to the shared account, and a posted entry is
 never rewritten. So that tax is on no line, in either column, and the warning
 names it instead: how much came from invoices whose only tax was that rate,
 and the line it belongs on. An invoice raised after the rate has its
-jurisdiction goes onto the line like any other.
+jurisdiction goes onto the line like any other. A credit note follows its
+invoice, whenever you raise it: credit one of those earlier invoices and the
+warning's figure falls, while the line stays as it was.
 
 Every cent is on the report once. The lines, the rates with no jurisdiction
 and the warning's figure add up to the sales tax in your books for the period.
@@ -341,7 +345,9 @@ invoice where it was the only tax, its tax went to the shared account instead,
 and stays in the screen's "no named tax" note. It is in neither column of the
 rate's row, so the two columns still agree, and the note says how much of its
 figure came from those invoices and which rate they carried. Add that amount
-to the rate's return by hand.
+to the rate's return by hand. A credit note against one of those invoices
+comes off the note's figure too, not off the rate's row, even when you raise
+it after the rate has its jurisdiction.
 
 The same note holds till and shop sales whose tax could not be named. One kind
 is worth knowing: a sale at the Canada-wide 5% made before version 2.0.8
