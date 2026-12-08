@@ -56,6 +56,12 @@ interface CaReturnsPayload {
   } | null;
   /** Collected tax that belongs to no named Canadian tax — the Shop's. */
   unbandedCents: number;
+  /** Collected under a rate that names no jurisdiction, so on no return. */
+  unplacedRates?: {
+    definitionId: string;
+    name: string;
+    collectedCents: number;
+  }[];
   pst: {
     jurisdiction: string;
     salesCents: number;
@@ -289,6 +295,40 @@ export function CanadianTax() {
             province charges, so it could not be split into GST and the
             province's own tax. Check your shop's tax rate for that province,
             work out the split, and add it by hand before you file.
+          </span>
+        </Warning>
+      ) : null}
+
+      {/*
+        And tax taken under a rate with no jurisdiction. It is on that rate's
+        own account, not the shared one, and a return is found by jurisdiction:
+        so it was in no figure and no warning. Shown even when there is no
+        return at all, which is exactly when it is everything collected.
+      */}
+      {data?.unplacedRates?.length ? (
+        <Warning>
+          <span className="block">
+            <strong>
+              {formatMoney(
+                data.unplacedRates.reduce((n, r) => n + r.collectedCents, 0),
+                "CAD",
+              )}
+            </strong>{" "}
+            of sales tax was collected in this period under a rate with no
+            jurisdiction. It is in none of the figures above:
+          </span>
+          {data.unplacedRates.map((r) => (
+            <span key={r.definitionId} className="block">
+              {r.name}: {formatMoney(r.collectedCents, "CAD")}
+            </span>
+          ))}
+          <span className="mt-2 block">
+            A return is found by the rate's jurisdiction, and{" "}
+            {data.unplacedRates.length === 1 ? "this rate has" : "these have"}{" "}
+            none. If it is a Canadian tax, open Invoice settings and give the
+            rate its jurisdiction: CA for GST, CA-QC for QST, CA-ON for
+            Ontario's HST, CA-BC for BC's PST. Everything it has collected then
+            moves onto the right return.
           </span>
         </Warning>
       ) : null}

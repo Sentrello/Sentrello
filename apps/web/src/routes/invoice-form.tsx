@@ -1,4 +1,4 @@
-import { documentTotals } from "@sentrello/db/money";
+import { documentTotals, nationalFirst } from "@sentrello/db/money";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, type Contact } from "../lib/api";
@@ -50,6 +50,8 @@ interface TaxDefinition {
   compound: boolean;
   isDefault: boolean;
   active: boolean;
+  /** "CA" for GST, "CA-QC" for QST: read here only to order a line's taxes. */
+  jurisdiction?: string | null;
 }
 
 interface BillableItem {
@@ -159,6 +161,52 @@ function toMilli(typed: string): number {
   return Number.isFinite(value) ? Math.round(value * 1000) : 0;
 }
 
+const and = (words: string[]) => words.join(" and ");
+
+/**
+ * What the hint under the lines says about rates a province charges.
+ *
+ * It had one sentence for every case. With two rates absent it read "charges
+ * GST 5% and QST 9.975%, and you have no rate for it yet", and to a business
+ * looking at its own "TVQ 9,975 %", added with the jurisdiction left blank,
+ * it said there was no rate at all. A rate that is absent and a rate that is
+ * on file with nowhere to belong are two things to put right, so each is
+ * said as what it is. And the line is untaxed until then, the taxes the
+ * business does have included: said outright, since a line on No tax beside
+ * a GST rate on file looks like a mistake.
+ */
+function missingRatesHint(
+  names: string[],
+  rates: { name: string; jurisdiction: string; unfiled?: string }[],
+): { text: string; button: string } {
+  const absent = rates.filter((r) => !r.unfiled);
+  const unfiled = rates.filter((r) => r.unfiled);
+  const many = names.length > 1;
+  const places = and(rates.map((r) => r.jurisdiction));
+  const where = `the jurisdiction${rates.length > 1 ? "s" : ""} ${places}`;
+  const untaxed = "lines you haven't set a tax on carry no tax at all";
+  const charges = `This customer's province charges ${and(names)}`;
+  if (unfiled.length === 0) {
+    return {
+      text: `${charges}, and you have no ${many ? "rates for them" : "rate for it"} yet. Until you add ${many ? "them" : "it"}, ${untaxed}. Add ${many ? "them" : "it"} here, or in Invoice settings with ${where}, or choose a tax on each line.`,
+      button: `Add ${and(names)}`,
+    };
+  }
+  const own = and(unfiled.map((r) => `"${r.unfiled}"`));
+  const one = unfiled.length === 1;
+  const onFile = `Your ${own} ${one ? "rate is" : "rates are"} on file with no province set, so ${one ? "it" : "they"} can't be matched to this customer`;
+  if (absent.length === 0) {
+    return {
+      text: `${charges}. ${onFile}. Until ${one ? "it has" : "they have"} one, ${untaxed}. Set it here, or in Invoice settings with ${where}, or choose a tax on each line.`,
+      button: `Set the province on ${and(unfiled.map((r) => r.unfiled ?? ""))}`,
+    };
+  }
+  return {
+    text: `${charges}. You have no rate for ${and(absent.map((r) => r.name))} yet. ${onFile}. Until both are put right, ${untaxed}. Do it here, or in Invoice settings with ${where}, or choose a tax on each line.`,
+    button: `Add ${and(absent.map((r) => r.name))} and set the province`,
+  };
+}
+
 export function InvoiceForm({
   documentId,
   asQuote = false,
@@ -242,7 +290,12 @@ export function InvoiceForm({
       api<{
         taxes: { id: string }[];
         missing?: string[];
-        missingRates?: { name: string; jurisdiction: string }[];
+        missingRates?: {
+          name: string;
+          jurisdiction: string;
+          /** The business's own rate for it, on file with no jurisdiction. */
+          unfiled?: string;
+        }[];
       }>(
         `/api/invoicing/us-taxes?contactId=${encodeURIComponent(customer?.id ?? "")}`,
       ),
@@ -383,7 +436,32 @@ export function InvoiceForm({
     .map((t) => t.id);
   /** The version this screen is editing, claimed back when Save is pressed. */
   const [seenUpdatedAt, setSeenUpdatedAt] = useState<string | null>(null);
-  if (documentId && !loaded && existing.data) {
+  // Once the rates have answered too: a saved line's taxes are put in order
+  // by them, and a line loaded before them would keep the order it was
+  // saved in.
+  if (documentId && !loaded && existing.data && !taxes.isPending) {
+    /*
+     * A saved line's taxes, the federal one first.
+     *
+     * A line keeps its taxes in the order they were written, which before
+     * 2.0.6 was by rate. The document itself has printed GST above QST since
+     * 2.0.7, and the editor went on opening an older quote with QST in the
+     * first box. The same rule the totals are banded by. Only the order of
+     * the boxes: the taxes are the same taxes, each on the same base, and a
+     * save sends the same set.
+     */
+    const byId = new Map((taxes.data?.taxes ?? []).map((t) => [t.id, t]));
+    const asPrinted = nationalFirst<{ id: string; ratePpm: number }>(({ id }) =>
+      /^[^-]+$/.test(byId.get(id)?.jurisdiction ?? ""),
+    );
+    const ordered = (ids: string[]) =>
+      ids
+        .map((id) => {
+          const t = byId.get(id);
+          return { id, ratePpm: t ? (t.ratePpm ?? t.rateBp * 100) : 0 };
+        })
+        .sort(asPrinted)
+        .map(({ id }) => id);
     const doc = existing.data.quote ?? existing.data.invoice;
     if (doc) {
       setLoaded(true);
@@ -422,13 +500,15 @@ export function InvoiceForm({
               quantity: String(l.quantityMilli / 1000),
               unitPrice: (l.unitPriceCents / 100).toFixed(2),
               unit: l.unit ?? "piece",
-              taxDefinitionIds: l.taxes?.length
-                ? l.taxes
-                    .map((t) => t.taxDefinitionId)
-                    .filter((t): t is string => t !== null)
-                : l.taxDefinitionId
-                  ? [l.taxDefinitionId]
-                  : [],
+              taxDefinitionIds: ordered(
+                l.taxes?.length
+                  ? l.taxes
+                      .map((t) => t.taxDefinitionId)
+                      .filter((t): t is string => t !== null)
+                  : l.taxDefinitionId
+                    ? [l.taxDefinitionId]
+                    : [],
+              ),
               // Saved with these taxes, so nothing suggests over them.
               taxChosen: true,
             }))
@@ -467,8 +547,9 @@ export function InvoiceForm({
   const missingRates = exemptionCertificateId
     ? []
     : (localRates.data?.missing ?? []);
-  const missingJurisdictions = (localRates.data?.missingRates ?? []).map(
-    (r) => r.jurisdiction,
+  const missingHint = missingRatesHint(
+    missingRates,
+    localRates.data?.missingRates ?? [],
   );
   // A sale exempt under a certificate takes nothing, the default included.
   const fallbackTaxes =
@@ -1094,17 +1175,14 @@ export function InvoiceForm({
             className="mt-(--gap-toolbar) text-sm"
             style={{ color: "var(--text-warning)" }}
           >
-            This customer's province charges {missingRates.join(" and ")}, and
-            you have no rate for it yet. Lines you haven't set a tax on are left
-            untaxed. Add it here, or in Invoice settings with the jurisdiction{" "}
-            {missingJurisdictions.join(" and ")}, or choose a tax on each line.{" "}
+            {missingHint.text}{" "}
             <Button
               variant="secondary"
               needs={{ invoicing: ["update"] }}
               disabled={addMissing.isPending}
               onClick={() => addMissing.mutate()}
             >
-              Add {missingRates.join(" and ")}
+              {missingHint.button}
             </Button>
           </p>
         ) : null}

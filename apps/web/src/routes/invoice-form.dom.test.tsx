@@ -6,6 +6,7 @@ GlobalRegistrator.register({ url: "http://localhost/" });
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
+import { documentTotals } from "@sentrello/db/money";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -122,6 +123,8 @@ let certificates: {
 let asked: string[] = [];
 /** Rates the customer's province charges and the business lacks, by name. */
 let missing: string[] = [];
+/** The business's own rate for a missing one, on file with no jurisdiction. */
+let unfiled: Record<string, string> = {};
 /** What the last save sent, so a test can read the body rather than infer it. */
 let sent: Record<string, unknown> | null = null;
 /**
@@ -177,8 +180,9 @@ function serve(url: string): unknown {
           missing,
           missingRates: missing.map((name) => ({
             name,
-            ratePpm: 99_750,
-            jurisdiction: "CA-QC",
+            ratePpm: name.startsWith("GST") ? 50_000 : 99_750,
+            jurisdiction: name.startsWith("GST") ? "CA" : "CA-QC",
+            ...(unfiled[name] ? { unfiled: unfiled[name] } : {}),
           })),
         };
       const company = contactId
@@ -580,6 +584,84 @@ test("saving a draft untouched keeps its discount and its early-payment offer", 
 });
 
 /**
+ * An older document opens with the federal tax in the first box.
+ *
+ * A line keeps its taxes in the order they were saved, which used to be by
+ * rate: QST, then GST. The document has printed GST first since 2.0.7 and
+ * the editor still opened it the other way round. Only the order of the
+ * boxes changes: the same taxes go back, and they come to the same money.
+ */
+test("a saved line's taxes open federal first, and save as the same taxes", async () => {
+  const canadian = [
+    {
+      id: "tax-qst",
+      name: "QST 9.975%",
+      ratePpm: 99_750,
+      rateBp: 998,
+      categoryCode: "S",
+      compound: false,
+      isDefault: false,
+      active: true,
+      jurisdiction: "CA-QC",
+    },
+    {
+      id: "tax-gst",
+      name: "GST 5%",
+      ratePpm: 50_000,
+      rateBp: 500,
+      categoryCode: "S",
+      compound: false,
+      isDefault: false,
+      active: true,
+      jurisdiction: "CA",
+    },
+  ];
+  taxes.push(...canadian);
+  // As a quote saved before 2.0.6 holds them: the higher rate first.
+  const stored = [
+    { taxDefinitionId: "tax-qst", ratePpm: 99_750 },
+    { taxDefinitionId: "tax-gst", ratePpm: 50_000 },
+  ];
+  editing = {
+    ...invoice,
+    lines: [{ ...invoice.lines[0], taxes: stored }],
+  };
+  try {
+    const host = mount(<InvoiceForm documentId="inv-1" onDone={() => {}} />);
+    await settle();
+    expect(labelled<HTMLSelectElement>(host, "Line 1 tax 1").value).toBe(
+      "tax-gst",
+    );
+    expect(labelled<HTMLSelectElement>(host, "Line 1 tax 2").value).toBe(
+      "tax-qst",
+    );
+
+    const save = [...host.querySelectorAll("button")].find(
+      (b) => b.textContent === "Save changes",
+    );
+    if (!save) throw new Error("the edit screen offered no Save");
+    click(save);
+    await settle();
+    const line = ((sent?.lines ?? []) as { taxDefinitionIds: string[] }[])[0];
+    expect([...(line?.taxDefinitionIds ?? [])].sort()).toEqual([
+      "tax-gst",
+      "tax-qst",
+    ]);
+
+    // And the order is worth nothing: $100.00 comes to $114.98 either way.
+    const totalled = (order: typeof stored) =>
+      documentTotals([{ quantity: 1, unitPrice: 10_000, taxes: order }]);
+    const asStored = totalled(stored);
+    const asOpened = totalled([...stored].reverse());
+    expect(asOpened.total).toBe(11_498);
+    expect(asOpened.total).toBe(asStored.total);
+    expect(asOpened.tax).toBe(asStored.tax);
+  } finally {
+    taxes.splice(-canadian.length);
+  }
+});
+
+/**
  * A new invoice's lines start at the rate the business made its default.
  *
  * "Make it the default" saved, and the form never read it, so every line on
@@ -683,6 +765,48 @@ test("a customer whose province needs a rate the business lacks is not given the
     expect(host.querySelector('[role="status"]')).toBeNull();
   } finally {
     texas.isDefault = false;
+  }
+});
+
+/**
+ * The hint says which of two things is wrong, and in the right number.
+ *
+ * Two rates absent read "you have no rate for it yet… with the jurisdiction
+ * CA and CA-QC". And a business that had typed its own "TVQ 9,975 %" with no
+ * jurisdiction was told it had no rate, while looking at it in the picker.
+ */
+test("the missing-rate hint counts its rates, and knows one on file with no province", async () => {
+  try {
+    missing = ["GST 5%", "QST 9.975%"];
+    const two = mount(<InvoiceForm onDone={() => {}} />);
+    await settle();
+    await pickBuyer(two);
+    const both = two.querySelector('[role="status"]')?.textContent ?? "";
+    expect(both).toContain(
+      "charges GST 5% and QST 9.975%, and you have no rates for them yet",
+    );
+    expect(both).toContain("with the jurisdictions CA and CA-QC");
+    // And what the line is until then, in so many words.
+    expect(both).toContain(
+      "Until you add them, lines you haven't set a tax on carry no tax at all",
+    );
+    expect(both).not.toContain("rate for it");
+
+    missing = ["QST 9.975%"];
+    unfiled = { "QST 9.975%": "TVQ 9,975 %" };
+    const typed = mount(<InvoiceForm onDone={() => {}} />);
+    await settle();
+    await pickBuyer(typed);
+    const own = typed.querySelector('[role="status"]')?.textContent ?? "";
+    expect(own).toContain(
+      'Your "TVQ 9,975 %" rate is on file with no province set',
+    );
+    expect(own).not.toContain("you have no rate");
+    expect(own).toContain("with the jurisdiction CA-QC");
+    expect(own).toContain("Set the province on TVQ 9,975 %");
+  } finally {
+    missing = [];
+    unfiled = {};
   }
 });
 
