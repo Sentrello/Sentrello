@@ -338,3 +338,33 @@ test("a province's return appears only when its rate has been used", () => {
   expect(quiet.qst).toBeNull();
   expect(quiet.gstHst?.taxes).toEqual([]);
 });
+
+test("tax collected under a rate with no jurisdiction is named, on no return", () => {
+  // A Quebec business typed its QST by hand and left the jurisdiction blank.
+  const tvq = {
+    id: "55555555-0000-0000-0000-000000000000",
+    name: "TVQ 9,975 %",
+  };
+  const code = caTaxAccountCode(tvq.id);
+  const rows = [
+    row({ entryId: "s1", creditCents: 10_000 }),
+    taxRow(gst, { entryId: "s1", creditCents: 500 }),
+    row({ entryId: "s1", code, type: "liability", creditCents: 998 }),
+    // A credit note for a tenth of it comes off the same figure.
+    row({ entryId: "c1", debitCents: 1_000 }),
+    row({ entryId: "c1", code, type: "liability", debitCents: 100 }),
+  ];
+  const out = caReturns(rows, [gst], new Map(), "CAD", undefined, [tvq]);
+  expect(out.gstHst?.line105CollectedCents).toBe(500);
+  expect(out.qst).toBeNull();
+  expect(out.unplacedRates).toEqual([
+    { definitionId: tvq.id, name: "TVQ 9,975 %", collectedCents: 898 },
+  ]);
+  // Not the shared account's figure: that one is the shop's.
+  expect(out.unbandedCents).toBe(0);
+
+  // A rate that collected nothing is not listed.
+  expect(
+    caReturns([], [gst], new Map(), "CAD", undefined, [tvq]).unplacedRates,
+  ).toEqual([]);
+});

@@ -259,6 +259,36 @@ test("choosing a country fills in its currency while the books are empty", async
   ]);
 });
 
+/**
+ * The regimes follow the country until somebody chooses, on the screen too.
+ *
+ * Saving Country = Canada switched the server to Canada's regime and left
+ * "US sales tax" ticked underneath until the page was loaded again.
+ */
+test("saving a country redraws the tax regimes the server now answers", async () => {
+  business_();
+  const node = await draw(<Settings />);
+  const ticked = () =>
+    [...node.querySelectorAll("label")]
+      .filter((l) => l.querySelector<HTMLInputElement>("input")?.checked)
+      .map((l) => l.textContent?.trim());
+  expect(ticked()).toContain("US sales tax");
+
+  choose(box<HTMLSelectElement>(node, "Country"), "CA");
+  // What the server says once the country is Canada.
+  routes["/api/tax-regimes"] = {
+    regimes: [
+      { id: "us-sales-tax", label: "US sales tax" },
+      { id: "ca-tax", label: "Canada (GST/HST, QST, PST)" },
+    ],
+    chosen: ["ca-tax"],
+    madeChoice: false,
+  };
+  await press(node, "Save");
+  expect(ticked()).toContain("Canada (GST/HST, QST, PST)");
+  expect(ticked()).not.toContain("US sales tax");
+});
+
 test("once the books have entries the currency is fixed, and a country leaves it alone", async () => {
   business_({ baseCurrencyLocked: true });
   const node = await draw(<Settings />);

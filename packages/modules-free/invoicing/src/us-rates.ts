@@ -17,7 +17,11 @@ import {
   sql,
 } from "@sentrello/db";
 import { marketFor } from "@sentrello/db/countries";
-import { canadianRatesFor, canadianRatesToAdd } from "@sentrello/db/tax-places";
+import {
+  canadianRatesFor,
+  canadianRatesToAdd,
+  unfiledRateFor,
+} from "@sentrello/db/tax-places";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext } from "@sentrello/module-sdk";
 import { subdivisionCode } from "@sentrello/module-sdk/subdivisions";
@@ -354,7 +358,13 @@ async function canadianTaxesForCustomer(
   /** What the customer's province charges and the business has no rate for. */
   missing: string[];
   /** The same, with the jurisdiction each has to carry to be matched. */
-  missingRates: { name: string; ratePpm: number; jurisdiction: string }[];
+  missingRates: {
+    name: string;
+    ratePpm: number;
+    jurisdiction: string;
+    /** The business's own rate for it, on file with no jurisdiction. */
+    unfiled?: string;
+  }[];
 }> {
   const place = await canadianPlaceOf(orgId, contactId);
   if (!place) return { taxes: [], missing: [], missingRates: [] };
@@ -370,11 +380,17 @@ async function canadianTaxesForCustomer(
       }),
     ),
     missing: toAdd.map((r) => r.name),
-    missingRates: toAdd.map(({ name, ratePpm, jurisdiction }) => ({
-      name,
-      ratePpm,
-      jurisdiction,
-    })),
+    missingRates: toAdd.map((rate) => {
+      // On file all along, and filed nowhere: "you have no rate for it" is
+      // untrue of a business looking at its own "TVQ 9,975 %".
+      const unfiled = unfiledRateFor(onFile, rate);
+      return {
+        name: rate.name,
+        ratePpm: rate.ratePpm,
+        jurisdiction: rate.jurisdiction,
+        ...(unfiled ? { unfiled: unfiled.name } : {}),
+      };
+    }),
   };
 }
 
@@ -386,12 +402,12 @@ async function canadianTaxesForCustomer(
  * So the hint's own button does it, and prefers a rate the business already
  * has over a second one by the same name:
  *
+ * - one in use that it typed by hand with no jurisdiction — same figure, the
+ *   tax's name in its own — is given the jurisdiction, which is all it lacked;
  * - one it retired comes back;
- * - one it typed by hand with no jurisdiction — same figure, the tax's name in
- *   its own — is given the jurisdiction, which is all it lacked;
  * - otherwise the rate is added.
  *
- * The middle case only happens here, on a press that names the rate. Matching
+ * The first case only happens here, on a press that names the rate. Matching
  * a rate with no jurisdiction on every invoice would be a guess about what
  * somebody meant by "QST".
  */
@@ -415,18 +431,25 @@ async function addMissingCanadianRates(orgId: string, contactId: string) {
         categoryCode: "S",
         jurisdiction: rate.jurisdiction,
       });
-      const same = (r: (typeof all)[number]) =>
-        r.ratePpm === rate.ratePpm && r.categoryCode !== "Z";
+      /*
+       * The rate in use first. A business with a QST it retired and a
+       * "TVQ 9,975 %" it typed since, jurisdiction blank, had the retired one
+       * brought back: the one on its invoices stayed blank, its tax stayed off
+       * the QST return, and the list now offered the same tax twice. The rate
+       * in use is given its jurisdiction and the retired one stays retired,
+       * so there is one QST to pick and it is the one already picked.
+       */
+      const active = all.filter((r) => r.active);
       const own =
-        all.find(
-          (r) => !r.active && same(r) && r.jurisdiction === rate.jurisdiction,
-        ) ??
+        unfiledRateFor(active, rate) ??
         all.find(
           (r) =>
-            same(r) &&
-            !r.jurisdiction &&
-            new RegExp(`\\b${rate.label}\\b`, "i").test(r.name),
-        );
+            !r.active &&
+            r.ratePpm === rate.ratePpm &&
+            r.categoryCode !== "Z" &&
+            r.jurisdiction === rate.jurisdiction,
+        ) ??
+        unfiledRateFor(all, rate);
       if (own) {
         await tx
           .update(schema.taxDefinitions)

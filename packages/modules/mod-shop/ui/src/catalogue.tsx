@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { everyProduct } from "./every-product";
 import { api, money, ui } from "./runtime";
+import { useShopMoney } from "./shop-money";
 
 const {
   Button,
@@ -21,7 +22,6 @@ const {
   Toolbar,
   Warning,
   Writable,
-  formatMoney,
   muted,
 } = ui;
 
@@ -1426,6 +1426,7 @@ function OtherCurrencies({
   variant: DetailVariant;
   onDone: () => void;
 }) {
+  const shopMoney = useShopMoney();
   const [currency, setCurrency] = useState("");
   const [price, setPrice] = useState("");
   /**
@@ -1464,7 +1465,7 @@ function OtherCurrencies({
       </SectionHeading>
       {(variant.prices ?? []).length === 0 ? (
         <p className="text-sm" style={muted}>
-          None, so it is sold at {formatMoney(variant.priceCents)} everywhere.
+          None, so it is sold at {shopMoney(variant.priceCents)} everywhere.
         </p>
       ) : (
         <ul className="flex flex-col gap-(--gap-tight) text-sm">
@@ -1551,6 +1552,7 @@ function Variants({
   variants: DetailVariant[];
   onDone: () => void;
 }) {
+  const shopMoney = useShopMoney();
   const [presale, setPresale] = useState<string | null>(null);
   const [recipeFor, setRecipeFor] = useState<string | null>(null);
   const [pricing, setPricing] = useState<string | null>(null);
@@ -1654,7 +1656,7 @@ function Variants({
                 }}
               />
             </td>
-            <td>{formatMoney(variant.priceCents)}</td>
+            <td>{shopMoney(variant.priceCents)}</td>
             {/*
               What one costs the business, which is what a sale's cost of
               goods and the stock on the shelf are valued at. Nothing on any

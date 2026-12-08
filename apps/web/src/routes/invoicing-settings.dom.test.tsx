@@ -305,6 +305,35 @@ test("rates read as percentages, and a new one is sent in millionths", async () 
 });
 
 /**
+ * A rate's jurisdiction is on its row, and can be put right there.
+ *
+ * It could be typed once, when the rate was added. A rate added with the box
+ * left blank collected tax no return could place, and nothing on this screen
+ * showed the blank or let anybody fill it.
+ */
+test("a rate with no jurisdiction can be given one on its row", async () => {
+  const { node, stop } = await draw();
+  const box = labelled(node, "Jurisdiction of the QST rate");
+  expect(box.value).toBe("");
+  type(box, " ca-qc ");
+  await act(async () => {
+    box.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  });
+  await settle();
+  expect(sent("/api/invoicing/taxes/tax-qst", "PATCH")).toEqual({
+    jurisdiction: "CA-QC",
+  });
+  // Left as it was, nothing is sent.
+  const before = calls.length;
+  const other = labelled(node, "Jurisdiction of the VAT 20% rate");
+  await act(async () => {
+    other.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  });
+  expect(calls.length).toBe(before);
+  stop();
+});
+
+/**
  * A default rate can be taken off, not only moved.
  *
  * The default rate showed a tick and nothing to press, so the only way to

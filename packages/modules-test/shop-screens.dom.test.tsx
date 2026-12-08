@@ -188,6 +188,8 @@ const scent = {
 };
 
 const catalogue = {
+  // The shop's own currency, which every price on these screens is in.
+  "/api/shop/settings": { settings: { currency: "USD" } },
   "/api/shop/products": { products: [candle], total: 1 },
   "/api/shop/categories": {
     categories: [
@@ -244,6 +246,24 @@ test("the product list shows each price and how many are on the shelf", async ()
   // Seven across both sizes, not the first size's four.
   expect(screen.node.querySelector("tbody")?.textContent).toContain("7");
   expect(text).toContain("1 product");
+  screen.stop();
+});
+
+/**
+ * A price is in the shop's currency, not the business's.
+ *
+ * A shop can trade in a currency its business does not. The list printed a
+ * price with no currency named, which is the business's: "$100.00" for a
+ * US-dollar shop under a Canadian business, beside a till charging US$100.00.
+ */
+test("the product list prices in the shop's currency", async () => {
+  server = serve({
+    ...catalogue,
+    "/api/shop/settings": { settings: { currency: "EUR" } },
+  });
+  const screen = await draw("shop-products");
+  expect(screen.text()).toContain("€12.00");
+  expect(screen.text()).not.toContain("$12.00");
   screen.stop();
 });
 
@@ -667,6 +687,8 @@ test("a shop with no categories says so under each heading", async () => {
 // --- discounts ---------------------------------------------------------------
 
 const discounts = {
+  // The shop's own currency, which every price on these screens is in.
+  "/api/shop/settings": { settings: { currency: "USD" } },
   "/api/shop/discounts": {
     discounts: [
       {
@@ -1226,6 +1248,8 @@ test("a shop nobody has bought from says where customers come from", async () =>
 // --- where it sells ----------------------------------------------------------
 
 const selling = {
+  // The shop's own currency, which every price on these screens is in.
+  "/api/shop/settings": { settings: { currency: "USD" } },
   "/api/shop/shipping": {
     zones: [
       {
@@ -1592,6 +1616,45 @@ test("settings save the whole shop, upper-cased where it has to be", async () =>
     ),
   ).toBe(true);
   screen.stop();
+});
+
+/**
+ * The currency box says where its figure came from.
+ *
+ * It said "Three letters, like USD or GBP." over a currency the shop had
+ * never been given: one that follows the business's and moves when it does.
+ */
+test("the currency box says whether the shop follows the business", async () => {
+  server = serve({
+    "/api/shop/settings": {
+      ...settings["/api/shop/settings"],
+      settings: {
+        ...settings["/api/shop/settings"].settings,
+        currency: "CAD",
+        currencyChosen: false,
+      },
+    },
+  });
+  const following = await draw("shop-settings");
+  expect(following.text()).toContain(
+    "Follows your business's currency, CAD, until you choose one here.",
+  );
+  following.stop();
+
+  server.restore();
+  server = serve({
+    "/api/shop/settings": {
+      ...settings["/api/shop/settings"],
+      settings: {
+        ...settings["/api/shop/settings"].settings,
+        currencyChosen: true,
+      },
+    },
+  });
+  const own = await draw("shop-settings");
+  expect(own.text()).toContain("This shop's own: GBP");
+  expect(own.text()).not.toContain("Follows your business's currency");
+  own.stop();
 });
 
 test("a refused logo says why", async () => {

@@ -210,3 +210,29 @@ test("changing the period asks for that period", async () => {
   );
   stop();
 });
+
+/**
+ * Tax taken under a rate with no jurisdiction is said, with the rate's name.
+ *
+ * It sits on that rate's own account, so it was in neither a return nor the
+ * warning about the shared one: a Quebec business that typed its own QST saw
+ * GST alone and nothing about the rest.
+ */
+test("tax under a rate with no jurisdiction is named, even with no return", async () => {
+  answer = {
+    gstHst: null,
+    qst: null,
+    pst: [],
+    unbandedCents: 0,
+    unplacedRates: [
+      { definitionId: "tvq", name: "TVQ 9,975 %", collectedCents: 998 },
+    ],
+    notes: [],
+  };
+  const { node, stop } = await draw();
+  const text = node.textContent ?? "";
+  expect(text).toContain("$9.98 of sales tax was collected");
+  expect(text).toContain("TVQ 9,975 %: ");
+  expect(text).toContain("CA-QC for QST");
+  stop();
+});

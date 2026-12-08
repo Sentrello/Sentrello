@@ -17,6 +17,7 @@ import {
   registerScreen,
   ui,
 } from "./runtime";
+import { useShopMoney } from "./shop-money";
 import { ShopSettings } from "./shop-settings";
 import { TimedPrices } from "./timed-prices";
 
@@ -145,6 +146,7 @@ interface PaymentAccount {
  */
 function Products() {
   const qc = useQueryClient();
+  const shopMoney = useShopMoney();
   const [adding, setAdding] = useState(false);
   // Opened straight onto the product, when somebody arrived by searching for it.
   const [openId, setOpenId] = useState<string | null>(openedRecord() ?? null);
@@ -513,7 +515,7 @@ function Products() {
                   </td>
                   {columns.shown("price") ? (
                     <td className="money" style={muted}>
-                      {first ? formatMoney(first.priceCents) : "—"}
+                      {first ? shopMoney(first.priceCents) : "—"}
                     </td>
                   ) : null}
                   {columns.shown("stock") ? (
@@ -1941,6 +1943,7 @@ function TaxRates({
 
 function Rates({ zone }: { zone: Zone }) {
   const qc = useQueryClient();
+  const shopMoney = useShopMoney();
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   /**
@@ -2025,8 +2028,7 @@ function Rates({ zone }: { zone: Zone }) {
           className="flex items-center justify-between text-sm"
         >
           <span>
-            {rate.name}{" "}
-            <span style={muted}>{formatMoney(rate.priceCents)}</span>
+            {rate.name} <span style={muted}>{shopMoney(rate.priceCents)}</span>
             {/*
               When it applies, on the row. A shop with four overlapping rates
               needs to see the conditions to understand why a customer was
@@ -2037,9 +2039,9 @@ function Rates({ zone }: { zone: Zone }) {
               <span style={muted}>
                 {" "}
                 · cart{" "}
-                {rate.minOrderCents ? formatMoney(rate.minOrderCents) : "any"}
+                {rate.minOrderCents ? shopMoney(rate.minOrderCents) : "any"}
                 {" to "}
-                {rate.maxOrderCents ? formatMoney(rate.maxOrderCents) : "any"}
+                {rate.maxOrderCents ? shopMoney(rate.maxOrderCents) : "any"}
               </span>
             ) : null}
             {rate.minWeightGrams || rate.maxWeightGrams ? (

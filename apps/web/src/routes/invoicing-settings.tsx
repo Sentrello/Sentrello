@@ -55,6 +55,7 @@ interface TaxDefinition {
   description: string | null;
   isDefault: boolean;
   active: boolean;
+  jurisdiction?: string | null;
 }
 
 interface BillableItem {
@@ -486,7 +487,9 @@ function TaxRates({
       </p>
 
       {taxes.length > 0 ? (
-        <Table headers={["Name", "Rate", "Category", "Default", ""]}>
+        <Table
+          headers={["Name", "Rate", "Category", "Jurisdiction", "Default", ""]}
+        >
           {taxes.map((tax) => (
             <Row key={tax.id}>
               <td className="py-2">
@@ -501,6 +504,15 @@ function TaxRates({
               <td style={muted}>
                 {categories.find((c) => c.code === tax.categoryCode)?.label ??
                   tax.categoryCode}
+              </td>
+              <td>
+                <JurisdictionBox
+                  key={tax.jurisdiction ?? ""}
+                  tax={tax}
+                  onSave={(jurisdiction) =>
+                    change.mutate({ id: tax.id, patch: { jurisdiction } })
+                  }
+                />
               </td>
               <td>
                 {tax.isDefault ? (
@@ -635,6 +647,41 @@ function TaxRates({
       {change.error ? <ErrorNote error={change.error} /> : null}
       {retire.error ? <ErrorNote error={retire.error} /> : null}
     </Card>
+  );
+}
+
+/**
+ * Where a rate is owed, on the row, where it can be put right.
+ *
+ * The jurisdiction could be typed when a rate was added and never seen or
+ * changed again. A "TVQ 9,975 %" added with the box left blank collected tax
+ * that no return could place, and the only way to say "CA-QC" afterwards was
+ * to retire the rate and add another, leaving what it had collected behind.
+ * Saved on leaving the box, and only when it changed.
+ */
+function JurisdictionBox({
+  tax,
+  onSave,
+}: {
+  tax: TaxDefinition;
+  onSave: (jurisdiction: string) => void;
+}) {
+  const stored = tax.jurisdiction ?? "";
+  const [value, setValue] = useState(stored);
+  if (!tax.active) return <span style={muted}>{stored}</span>;
+  return (
+    // Inside the screen's own fieldset, so a read-only role sees it disabled.
+    <Input
+      value={value}
+      className="w-28"
+      placeholder="None"
+      aria-label={`Jurisdiction of the ${tax.name} rate`}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => {
+        const next = value.trim().toUpperCase();
+        if (next !== stored) onSave(next);
+      }}
+    />
   );
 }
 

@@ -45,7 +45,34 @@ test("a Canadian rate splits only when its parts are what was charged", () => {
   ]);
   // 11% is not what BC charges: not split, never invented.
   expect(canadianComponents("BC", 110_000)).toBeNull();
-  expect(canadianComponents("XX", 50_000)).toBeNull();
+  expect(canadianComponents("XX", 110_000)).toBeNull();
+});
+
+test("exactly the federal rate is GST, whichever province the sale was in", async () => {
+  // A shop with a Canada-wide 5% and nothing for Quebec charges Quebec 5%.
+  expect(canadianComponents("QC", 50_000)).toEqual([
+    { label: "GST", ratePpm: 50_000 },
+  ]);
+  expect(canadianComponents("ON", 50_000)?.map((c) => c.label)).toEqual([
+    "GST",
+  ]);
+  expect(canadianComponents(null, 50_000)?.map((c) => c.label)).toEqual([
+    "GST",
+  ]);
+
+  const qc = await saleTaxesFor(orgId, { country: "CA", region: "QC" }, 50_000);
+  expect(qc).toHaveLength(1);
+  const [def] = await db
+    .select()
+    .from(schema.taxDefinitions)
+    .where(eq(schema.taxDefinitions.id, qc?.[0]?.taxDefinitionId ?? ""));
+  // Filed federally: never a Quebec tax, never the shared account.
+  expect(def).toMatchObject({
+    jurisdiction: "CA",
+    regime: "ca",
+    recoverable: true,
+    ratePpm: 50_000,
+  });
 });
 
 test("a sale is named once, and named the same way the second time", async () => {

@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, like, lt, or } from "drizzle-orm";
+import { and, eq, gte, inArray, like, lt } from "drizzle-orm";
 import { db } from "./client";
 import { RATE_SCALE, toBaseCents } from "./currency";
 import {
@@ -302,6 +302,28 @@ export interface CaReturns {
    * a signed return. Found 2026-09-28.
    */
   unbandedCents: number;
+  /**
+   * Sales tax collected under a rate that says nowhere it is owed.
+   *
+   * A rate typed by hand with the jurisdiction left blank posts to its own
+   * account like any other, and a return is found by jurisdiction: so a
+   * "TVQ 9,975 %" with no province took $9.98 on an invoice and the screen
+   * showed GST alone, with no QST return and nothing saying a cent was
+   * absent. Not the shared account, so `unbandedCents` never saw it either.
+   *
+   * Named rate by rate rather than guessed onto a return: a name is not a
+   * jurisdiction. Giving the rate one moves everything it ever collected
+   * onto the right return, because the account does not change. Found on
+   * 7 December 2026.
+   */
+  unplacedRates: CaUnplacedRate[];
+}
+
+export interface CaUnplacedRate {
+  definitionId: string;
+  name: string;
+  /** Collected on sales, net of credit notes and hand adjustments. */
+  collectedCents: number;
 }
 
 export interface CaDocumentFigures {
@@ -324,10 +346,26 @@ export function caReturns(
    * to, or made its default. Left out, every rate counts.
    */
   inUse?: Set<string>,
+  /** The business's rates that name no jurisdiction and no regime. */
+  noPlace: { id: string; name: string }[] = [],
 ): CaReturns {
   const codes = new Map<string, string>();
   for (const def of definitions) codes.set(caTaxAccountCode(def.id), def.id);
   const movements = caTaxMovements(rows, codes);
+
+  const adrift = caTaxMovements(
+    rows,
+    new Map(noPlace.map((def) => [caTaxAccountCode(def.id), def.id])),
+  );
+  const unplacedRates = noPlace.flatMap((def) => {
+    const m = adrift.get(def.id);
+    const collectedCents = m
+      ? m.saleCents + m.aloneCreditCents - m.aloneDebitCents
+      : 0;
+    return collectedCents === 0
+      ? []
+      : [{ definitionId: def.id, name: def.name, collectedCents }];
+  });
 
   /*
    * Total sales and other revenue, excluding tax — which the income accounts
@@ -470,6 +508,7 @@ export function caReturns(
     qst,
     pst,
     unbandedCents: unbandedSalesTaxCents(rows),
+    unplacedRates,
   };
 }
 
@@ -483,31 +522,32 @@ export async function caReturnsFor(
   orgId: string,
   period: LedgerPeriod = {},
 ): Promise<CaReturns> {
-  const definitionRows = await db
+  const every = await db
     .select({
       id: schema.taxDefinitions.id,
       name: schema.taxDefinitions.name,
       jurisdiction: schema.taxDefinitions.jurisdiction,
       recoverable: schema.taxDefinitions.recoverable,
+      regime: schema.taxDefinitions.regime,
     })
     .from(schema.taxDefinitions)
-    .where(
-      and(
-        eq(schema.taxDefinitions.organizationId, orgId),
-        or(
-          eq(schema.taxDefinitions.regime, "ca"),
-          eq(schema.taxDefinitions.jurisdiction, "CA"),
-          like(schema.taxDefinitions.jurisdiction, "CA-%"),
-        ),
-      ),
-    );
-  if (definitionRows.length === 0) {
+    .where(eq(schema.taxDefinitions.organizationId, orgId));
+  const definitionRows = every.filter(
+    (d) =>
+      d.regime === "ca" ||
+      d.jurisdiction === "CA" ||
+      (d.jurisdiction ?? "").startsWith("CA-"),
+  );
+  // No jurisdiction and no regime: a rate that belongs to no return anywhere.
+  const noPlace = every.filter((d) => !d.jurisdiction?.trim() && !d.regime);
+  if (definitionRows.length === 0 && noPlace.length === 0) {
     return {
       currency: "CAD",
       gstHst: null,
       qst: null,
       pst: [],
       unbandedCents: 0,
+      unplacedRates: [],
     };
   }
 
@@ -519,6 +559,18 @@ export async function caReturnsFor(
 
   const rows = await ledgerRows(orgId, period);
   const { first, last } = periodDays(period);
+  if (definitionRows.length === 0) {
+    // Nothing Canadian yet, and tax taken all the same under a rate that
+    // could have been: said, where an empty screen said nothing.
+    return caReturns(
+      rows,
+      [],
+      new Map(),
+      org?.baseCurrency ?? "CAD",
+      undefined,
+      noPlace,
+    );
+  }
   const inUse = await caRatesInUse(orgId, definitionRows);
 
   /*
@@ -596,6 +648,7 @@ export async function caReturnsFor(
     documents,
     org?.baseCurrency ?? "CAD",
     inUse,
+    noPlace,
   );
 }
 

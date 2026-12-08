@@ -240,12 +240,19 @@ company and the rates off your own list. Change any line and it stays as you
 left it.
 
 If the province charges a rate you haven't added, those lines are left with no
-tax and a note under them names the missing rate, QST 9.975% for example. Your
-default rate isn't used in its place, because GST alone on a Quebec sale looks
-finished and is short. The note has a button, **Add QST 9.975%**, that puts the
-rate on your list with the right jurisdiction and fills the lines in. If you
-retired that rate, the button brings it back; if you typed it in yourself with
-no jurisdiction, it gives your rate the jurisdiction rather than adding a twin.
+tax at all, your GST included, and a note under them names the missing rate,
+QST 9.975% for example. Your default rate isn't used in its place, because GST
+alone on a Quebec sale looks finished and is short. The note has a button,
+**Add QST 9.975%**, that puts the rate on your list with the right jurisdiction
+and fills the lines in.
+
+The button reuses a rate you already have before it adds one. If you typed the
+rate in yourself with no jurisdiction, "TVQ 9,975 %" for instance, the note
+says the rate is on file with no province set, and the button gives that rate
+its jurisdiction. That comes first, even when you also have a retired rate for
+the same tax: the rate you are using is the one put right, the retired one
+stays retired, and you end up with one QST to pick rather than two. With no
+such rate, a retired one comes back. Only then is a new rate added.
 You can also choose a tax on each line yourself. With no customer chosen, or a
 customer whose company has no country, a line still starts at your default
 rate.
@@ -255,6 +262,8 @@ and the **Jurisdiction** box is the part that matters: `CA` for GST, and the
 province for its own tax, `CA-QC` for QST or `CA-ON` for Ontario's HST. A
 Canadian rate with the box left empty is a rate no province is matched to, so
 it is never suggested. The note names the jurisdiction it is waiting for.
+Each rate's jurisdiction is on its row in the list, in a box you can type in:
+fill it in there and the change is saved when you leave the box.
 
 **A rate you retired** is not gone. On Invoice settings, tick **Show retired
 ones** and press **Bring back** on its row. Money → Settings → Tax and currency
@@ -265,7 +274,9 @@ well as adding the ones you never had.
 On the document, the federal tax prints first and the provincial one under it:
 GST, then QST. That holds for an invoice or quote saved before 2.0.6 as well,
 which used to list them by rate: the order is decided when the document is
-read, and nothing saved on it changes.
+read, and nothing saved on it changes. Opening one of those in the editor
+shows each line's taxes the same way, GST in the first box, and saving it
+keeps the same taxes and the same total.
 
 **Filing.** Money → Tax → Canadian tax shows, for any period, one card per
 government you collect for: the CRA's return with its own line numbers, the QST
@@ -279,6 +290,13 @@ return turns up once you have used one of its rates, not because the rate
 exists. The federal card is there from your first Canadian rate, used or not.
 With no Canadian rate at all the screen shows no return and says how to add
 one.
+
+Tax collected under a rate with no jurisdiction can't be put on a return,
+because the jurisdiction is how a return is found. The screen lists it under
+the returns, by the rate's name and to the cent, and it is in none of the
+figures above it. Give the rate its jurisdiction on Invoice settings and
+everything it has collected moves onto the right return, past periods
+included: the money was always on that rate's own account.
 
 **Your numbers on the invoice.** Put your GST/HST number in **GST/HST number**
 on the **Your business** settings page. Registered for QST as well? Once your country is

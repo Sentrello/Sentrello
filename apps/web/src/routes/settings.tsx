@@ -216,6 +216,12 @@ export function Settings() {
       setName(null);
       setDetails(null);
       qc.invalidateQueries({ queryKey: ["settings"] });
+      // Until a business chooses its regimes they follow its country, so a
+      // country saved here moves them on the server. The boxes below went on
+      // showing "US sales tax" for a business now in Canada until a reload,
+      // and the sidebar kept the screen to match.
+      qc.invalidateQueries({ queryKey: ["tax-regimes"] });
+      qc.invalidateQueries({ queryKey: ["meta"] });
     },
   });
 

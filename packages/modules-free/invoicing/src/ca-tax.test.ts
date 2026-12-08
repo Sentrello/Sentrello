@@ -731,3 +731,53 @@ test("an unplaced sale with a discount and a fee is still counted as unplaced", 
   const after = await caReturnsFor(orgId);
   expect(after.unbandedCents - before.unbandedCents).toBe(1_500);
 });
+
+/**
+ * A rate typed by hand with the jurisdiction left blank still collects tax.
+ *
+ * A Quebec business added "TVQ 9,975 %" and nothing else, charged it beside
+ * GST on a $100 invoice, and the Canadian screen showed GST $5.00: no QST
+ * return, and no word about the $9.98. A return is found by jurisdiction and
+ * this rate has none, so it was not looked for at all.
+ */
+test("tax collected under a rate with no jurisdiction is on the screen, named", async () => {
+  const before = await caReturnsFor(orgId);
+  const tvq = await makeTax({ name: "TVQ 9,975 %", ratePpm: 99_750 });
+  expect(tvq.jurisdiction).toBeNull();
+  const invoice = await invoiceOf([
+    {
+      description: "Atelier",
+      quantity: 1,
+      unitPrice: 10_000,
+      taxDefinitionIds: [gstId, tvq.id],
+    },
+  ]);
+  expect(invoice.totalCents).toBe(11_498);
+
+  const out = await caReturnsFor(orgId);
+  expect(out.unplacedRates).toEqual([
+    { definitionId: tvq.id, name: "TVQ 9,975 %", collectedCents: 998 },
+  ]);
+  // On no return until it says where it is owed.
+  expect(out.qst?.line205CollectedCents).toBe(
+    before.qst?.line205CollectedCents,
+  );
+  expect(
+    (out.gstHst?.line105CollectedCents ?? 0) -
+      (before.gstHst?.line105CollectedCents ?? 0),
+  ).toBe(500);
+  // Another business sees none of it.
+  expect((await caReturnsFor(otherOrgId)).unplacedRates).toEqual([]);
+
+  // Given its jurisdiction, everything it collected moves onto the return.
+  await db
+    .update(schema.taxDefinitions)
+    .set({ jurisdiction: "CA-QC", regime: "ca" })
+    .where(eq(schema.taxDefinitions.id, tvq.id));
+  const placed = await caReturnsFor(orgId);
+  expect(placed.unplacedRates).toEqual([]);
+  expect(
+    (placed.qst?.line205CollectedCents ?? 0) -
+      (before.qst?.line205CollectedCents ?? 0),
+  ).toBe(998);
+});
