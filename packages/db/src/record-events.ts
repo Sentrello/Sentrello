@@ -108,7 +108,13 @@ let warned = false;
 
 /** Anything listening in this process, told as soon as the row is written. */
 type Listener = (event: typeof recordEvents.$inferSelect) => void;
-const listeners = new Set<Listener>();
+/**
+ * Each with the script that was running when it asked. A server has one script
+ * for its whole life; under `bun test` it is the test file running now, which
+ * is the only thing that says which file a listener belongs to.
+ */
+const listeners = new Map<Listener, string | undefined>();
+const runningScript = () => (typeof Bun === "undefined" ? undefined : Bun.main);
 
 /**
  * Be told the moment something changes, without waiting for the sweep.
@@ -119,8 +125,29 @@ const listeners = new Set<Listener>();
  * minute rather than the automation.
  */
 export function onRecordChanged(listener: Listener): () => void {
-  listeners.add(listener);
+  listeners.set(listener, runningScript());
   return () => listeners.delete(listener);
+}
+
+/**
+ * Nobody is listening any more — or nobody but one script's own listeners.
+ *
+ * A listener belongs to the modules that were loaded when it was added, and
+ * the map it sits in belongs to the process. A second load in one process left
+ * the first load's listeners in place, so every change was dispatched once per
+ * load. And the whole test suite is one process: a file that registered the
+ * automations module went on dispatching, and stamping `handledAt` on, the
+ * events of every file that ran after it. A suite that loads no automations
+ * and asserts nobody has looked at its event yet then passed or failed on
+ * which file happened to run first.
+ *
+ * Called at every load, and before every test with the file that is running
+ * (`./listeners-end-with-the-file`).
+ */
+export function clearRecordListeners(keep?: { registeredBy: string }): void {
+  for (const [listener, script] of listeners) {
+    if (!keep || script !== keep.registeredBy) listeners.delete(listener);
+  }
 }
 
 /**
@@ -174,7 +201,7 @@ export async function recordChanged(change: RecordChange): Promise<void> {
     );
 
     if (!written) return;
-    for (const listener of listeners) {
+    for (const listener of listeners.keys()) {
       try {
         listener(written);
       } catch {

@@ -11,6 +11,11 @@
 # And one data directory per run for uploaded files, removed at the end and
 # on an interrupt — see scripts/test-data-dir.ts.
 #
+# And nobody left listening for record changes from a file that is over. The
+# listeners are one map in one process, so a file that registered the
+# automations module went on handling every later file's events. See
+# packages/db/src/listeners-end-with-the-file.ts.
+#
 # By path, not by package name: Bun resolves a preload entry as a file
 # relative to the working directory and does not read the exports map, so
 # `@sentrello/module-sdk/fresh-rate-limit` fails with "preload not found".
@@ -18,4 +23,5 @@ preload = [
   "./scripts/test-database.ts",
   "./scripts/test-data-dir.ts",
   "./packages/module-sdk/src/fresh-rate-limit.ts",
+  "./packages/db/src/listeners-end-with-the-file.ts",
 ]
