@@ -73,8 +73,14 @@ export function caReturnNotes(out: CaReturns): string[] {
    * 2026-09-28. First in the list on purpose: it changes what somebody signs.
    */
   if (out.unbandedCents !== 0) {
+    // As money, the way the line above it on the screen writes the same
+    // figure: "9.98 of sales tax" read as a count of something.
+    const amount = new Intl.NumberFormat("en-CA", {
+      style: "currency",
+      currency: out.currency,
+    }).format(out.unbandedCents / 100);
     notes.unshift(
-      `${(out.unbandedCents / 100).toFixed(2)} of sales tax was collected in this period against no named tax, and is in none of the figures above. It is usually a shop or till sale whose rate is not what its province charges, so it could not be split into GST and the province's own tax. Check your shop's tax rate for that province, work out the split, and add it by hand before you file.`,
+      `${amount} of sales tax was collected in this period against no named tax, and is in none of the figures above. It is usually a shop or till sale whose rate is not what its province charges, so it could not be split into GST and the province's own tax. Check your shop's tax rate for that province, work out the split, and add it by hand before you file.`,
     );
   }
 

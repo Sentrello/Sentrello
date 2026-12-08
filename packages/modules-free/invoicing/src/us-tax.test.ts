@@ -895,7 +895,12 @@ test("a Canadian business is offered the rates of its customer's province", asyn
           headers,
         },
       )
-    ).json()) as { source: string; taxes: { id: string }[]; missing: string[] };
+    ).json()) as {
+      source: string;
+      taxes: { id: string }[];
+      missing: string[];
+      missingRates?: unknown[];
+    };
   const ask = async (id: string) => (await answer(id)).taxes.map((t) => t.id);
 
   try {
@@ -920,7 +925,70 @@ test("a Canadian business is offered the rates of its customer's province", asyn
       source: "place-of-supply",
       taxes: [],
       missing: ["QST 9.975%"],
+      // And where it has to be filed to count: the name alone sent people to
+      // add it with no jurisdiction, which nothing matches.
+      missingRates: [
+        { name: "QST 9.975%", ratePpm: 99_750, jurisdiction: "CA-QC" },
+      ],
     });
+
+    const press = async () =>
+      (await (
+        await app.request("http://localhost/api/invoicing/us-taxes/missing", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ contactId: quebecer?.id }),
+        })
+      ).json()) as { added: number };
+    const named = async () =>
+      (
+        await db
+          .select()
+          .from(schema.taxDefinitions)
+          .where(
+            and(
+              eq(schema.taxDefinitions.organizationId, orgId),
+              eq(schema.taxDefinitions.ratePpm, 99_750),
+            ),
+          )
+      ).map((r) => ({
+        id: r.id,
+        active: r.active,
+        jurisdiction: r.jurisdiction,
+      }));
+
+    // One press: the retired rate comes back rather than gaining a twin.
+    expect(await press()).toEqual({ added: 1 });
+    expect(await named()).toEqual([
+      { id: idOf("QST 9.975%") ?? "", active: true, jurisdiction: "CA-QC" },
+    ]);
+    expect((await answer(quebecer?.id ?? "")).missing).toEqual([]);
+    // Nothing missing, nothing added.
+    expect(await press()).toEqual({ added: 0 });
+
+    // Typed by hand with no jurisdiction, as the old hint asked: the press
+    // gives that rate the jurisdiction instead of adding a second QST.
+    await db
+      .update(schema.taxDefinitions)
+      .set({ jurisdiction: null, regime: null })
+      .where(eq(schema.taxDefinitions.id, idOf("QST 9.975%") ?? ""));
+    expect((await answer(quebecer?.id ?? "")).missing).toEqual(["QST 9.975%"]);
+    expect(await press()).toEqual({ added: 1 });
+    expect(await named()).toEqual([
+      { id: idOf("QST 9.975%") ?? "", active: true, jurisdiction: "CA-QC" },
+    ]);
+
+    // And with nothing of its own to reuse, the rate is added, filed right.
+    await db
+      .update(schema.taxDefinitions)
+      .set({ ratePpm: 95_000, rateBp: 950 })
+      .where(eq(schema.taxDefinitions.id, idOf("QST 9.975%") ?? ""));
+    expect(await press()).toEqual({ added: 1 });
+    const fresh = await named();
+    expect(fresh).toHaveLength(1);
+    expect(fresh[0]).toMatchObject({ active: true, jurisdiction: "CA-QC" });
+    made.push({ id: fresh[0]?.id ?? "", name: "added" });
+    expect((await answer(quebecer?.id ?? "")).taxes).toHaveLength(2);
   } finally {
     await db
       .update(schema.organizations)

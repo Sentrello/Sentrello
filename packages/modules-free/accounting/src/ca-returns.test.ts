@@ -229,7 +229,8 @@ test("unplaced tax is the first thing the notes say", () => {
   });
   // First, not buried: a reader who stops after one line has read this one.
   expect(short[0]).toContain("no named tax");
-  expect(short[0]).toContain("12.00");
+  // Written as money, as the warning above it on the screen writes it.
+  expect(short[0]).toStartWith("$12.00 of sales tax");
   // And it says what to do about it rather than only that it happened.
   expect(short[0]).toContain("before you file");
 });

@@ -337,6 +337,79 @@ test("a Quebec sale puts GST on the federal side and QST beside it, to the exact
   expect(out.gstHst?.line109NetTaxCents).toBe(20_000);
 });
 
+/**
+ * A document saved before the federal-first order still reads federal first.
+ *
+ * Bands used to be written by rate, so QST sat above GST, and they are read
+ * back in the order they were written. An old invoice went on printing the
+ * provincial tax first beside new ones that do not. Sorted as it is read,
+ * and the rows themselves are left exactly as they were.
+ */
+test("an invoice saved with QST above GST is read with GST first, and not rewritten", async () => {
+  // The Quebec invoice above, rather than a new one: every later test in
+  // this file counts the period's sales.
+  const [quebec] = await db
+    .select({ id: schema.documentTaxes.documentId })
+    .from(schema.documentTaxes)
+    .where(
+      and(
+        eq(schema.documentTaxes.organizationId, orgId),
+        eq(schema.documentTaxes.taxDefinitionId, qstId),
+      ),
+    );
+  const [invoice] = await db
+    .select()
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, quebec?.id ?? ""));
+  if (!invoice) throw new Error("the Quebec invoice is gone");
+  const ofInvoice = and(
+    eq(schema.documentTaxes.documentType, "invoice"),
+    eq(schema.documentTaxes.documentId, invoice.id),
+  );
+  // As 2.0.5 wrote them: the higher rate first.
+  const saved = await db.select().from(schema.documentTaxes).where(ofInvoice);
+  await db.delete(schema.documentTaxes).where(ofInvoice);
+  const old = [...saved].sort((a, b) => (b.ratePpm ?? 0) - (a.ratePpm ?? 0));
+  for (const { id: _id, ...band } of old) {
+    await db.insert(schema.documentTaxes).values(band);
+  }
+  const stored = async () =>
+    (await db.select().from(schema.documentTaxes).where(ofInvoice)).map((b) => [
+      b.id,
+      b.name,
+      b.taxCents,
+    ]);
+  const before = await stored();
+  expect(before.map((b) => b[1])).toEqual(["QST 9.975%", "GST 5%"]);
+
+  const names = async (path: string, as?: Headers) =>
+    (
+      (await (
+        await app.request(`http://localhost${path}`, { headers: as })
+      ).json()) as { bands?: { name: string }[]; document?: unknown }
+    ).bands?.map((b) => b.name);
+  expect(await names(`/api/invoices/${invoice.id}`, headers)).toEqual([
+    "GST 5%",
+    "QST 9.975%",
+  ]);
+  // The page a customer is sent, which reads the rows for itself.
+  const token = crypto.randomUUID().replace(/-/g, "");
+  await db
+    .update(schema.invoices)
+    .set({ shareToken: token, published: true })
+    .where(eq(schema.invoices.id, invoice.id));
+  const page = await (
+    await app.request(`http://localhost/share/invoice/${token}`)
+  ).text();
+  await db
+    .update(schema.invoices)
+    .set({ shareToken: invoice.shareToken, published: invoice.published })
+    .where(eq(schema.invoices.id, invoice.id));
+  expect(page).toContain("QST 9.975%");
+  expect(page.indexOf("GST 5%")).toBeLessThan(page.indexOf("QST 9.975%"));
+  expect(await stored()).toEqual(before);
+});
+
 test("input tax credits reduce GST owed; PST paid on a purchase reduces nothing", async () => {
   const expense = await accountId("5000", "Cost of Goods", "expense");
   const bank = await accountId("1000", "Bank", "asset");

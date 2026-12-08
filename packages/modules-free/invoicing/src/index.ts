@@ -66,6 +66,7 @@ import {
   asWholeNumberOrNothing,
   fits,
 } from "@sentrello/db/request-values";
+import { bandsAsPrinted } from "@sentrello/db/tax-places";
 import { asText } from "@sentrello/db/text-columns";
 import { dayFrom, demandDay, timezoneFor } from "@sentrello/db/timezone";
 import { emailAdapter, mailConfigured, NO_MAIL_SERVER } from "@sentrello/email";
@@ -2046,7 +2047,13 @@ export default defineModule({
             : Promise.resolve([]),
         ]);
 
-        return c.json({ quote, lines, bands, contact: contact[0] ?? null });
+        return c.json({
+          quote,
+          lines,
+          // Federal tax first, as a quote saved today prints it.
+          bands: await bandsAsPrinted(orgId, bands),
+          contact: contact[0] ?? null,
+        });
       },
     );
 
@@ -2762,7 +2769,8 @@ export default defineModule({
           invoice,
           lines,
           payments,
-          bands,
+          // Federal tax first, as an invoice saved today prints it.
+          bands: await bandsAsPrinted(orgId, bands),
           contact: contact[0] ?? null,
           /**
            * The early-payment offer as it stands today.

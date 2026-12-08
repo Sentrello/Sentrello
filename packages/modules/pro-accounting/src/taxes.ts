@@ -3,7 +3,7 @@ import {
   requirePermission,
   requireSession,
 } from "@sentrello/auth/hono";
-import { and, db, eq, schema } from "@sentrello/db";
+import { and, db, eq, inArray, schema } from "@sentrello/db";
 import { asFlag, asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
@@ -271,10 +271,41 @@ export function registerTaxes(ctx: ModuleContext) {
       }
 
       const existing = await db
-        .select({ name: schema.taxDefinitions.name })
+        .select({
+          id: schema.taxDefinitions.id,
+          name: schema.taxDefinitions.name,
+          active: schema.taxDefinitions.active,
+        })
         .from(schema.taxDefinitions)
         .where(eq(schema.taxDefinitions.organizationId, orgId));
       const named = new Set(existing.map((row) => row.name));
+
+      /*
+       * A preset the business retired comes back.
+       *
+       * It was skipped as "already named", so the press answered and changed
+       * nothing: a retired QST stayed retired, and this screen lists only
+       * the rates in use, so there was nothing to say why. The row is the
+       * business's own, edits and all; only `active` is touched.
+       */
+      const presetNames = new Set(TAX_PRESETS[regime].map((p) => p.name));
+      const retired = existing.filter(
+        (row) => !row.active && presetNames.has(row.name),
+      );
+      if (retired.length > 0) {
+        await db
+          .update(schema.taxDefinitions)
+          .set({ active: true })
+          .where(
+            and(
+              eq(schema.taxDefinitions.organizationId, orgId),
+              inArray(
+                schema.taxDefinitions.id,
+                retired.map((row) => row.id),
+              ),
+            ),
+          );
+      }
 
       const missing = TAX_PRESETS[regime].filter(
         (preset) => !named.has(preset.name),
@@ -297,7 +328,11 @@ export function registerTaxes(ctx: ModuleContext) {
           })),
         );
       }
-      return c.json({ added: missing.length, regime });
+      return c.json({
+        added: missing.length,
+        restored: retired.length,
+        regime,
+      });
     },
   );
 

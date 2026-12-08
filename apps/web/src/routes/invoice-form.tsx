@@ -1,5 +1,5 @@
 import { documentTotals } from "@sentrello/db/money";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, type Contact } from "../lib/api";
 import { taxWord } from "../lib/country-data";
@@ -239,9 +239,34 @@ export function InvoiceForm({
     // had no tax on it and the invoice made from it did not either.
     enabled: Boolean(customer?.id),
     queryFn: () =>
-      api<{ taxes: { id: string }[]; missing?: string[] }>(
+      api<{
+        taxes: { id: string }[];
+        missing?: string[];
+        missingRates?: { name: string; jurisdiction: string }[];
+      }>(
         `/api/invoicing/us-taxes?contactId=${encodeURIComponent(customer?.id ?? "")}`,
       ),
+  });
+  const qc = useQueryClient();
+  /**
+   * Adds the rates the hint names, filed under the right jurisdiction.
+   *
+   * The hint sent people to Invoice settings, where the jurisdiction box said
+   * it was for US sales tax and to leave it blank elsewhere. They did, and a
+   * QST with no jurisdiction matches no province. The server knows which
+   * jurisdiction each rate needs, so the hint's own button asks it.
+   */
+  const addMissing = useMutation({
+    mutationFn: () =>
+      api("/api/invoicing/us-taxes/missing", {
+        method: "POST",
+        body: JSON.stringify({ contactId: customer?.id }),
+      }),
+    onSuccess: async () => {
+      // The rate list first, so the line's picker can show what is suggested.
+      await qc.invalidateQueries({ queryKey: ["invoicing-taxes"] });
+      await qc.invalidateQueries({ queryKey: ["us-taxes"] });
+    },
   });
   /**
    * The terms and the units this business offers.
@@ -442,6 +467,9 @@ export function InvoiceForm({
   const missingRates = exemptionCertificateId
     ? []
     : (localRates.data?.missing ?? []);
+  const missingJurisdictions = (localRates.data?.missingRates ?? []).map(
+    (r) => r.jurisdiction,
+  );
   // A sale exempt under a certificate takes nothing, the default included.
   const fallbackTaxes =
     exemptionCertificateId || missingRates.length > 0
@@ -1068,10 +1096,19 @@ export function InvoiceForm({
           >
             This customer's province charges {missingRates.join(" and ")}, and
             you have no rate for it yet. Lines you haven't set a tax on are left
-            untaxed. Add the rate in Invoice settings, or choose a tax on each
-            line.
+            untaxed. Add it here, or in Invoice settings with the jurisdiction{" "}
+            {missingJurisdictions.join(" and ")}, or choose a tax on each line.{" "}
+            <Button
+              variant="secondary"
+              needs={{ invoicing: ["update"] }}
+              disabled={addMissing.isPending}
+              onClick={() => addMissing.mutate()}
+            >
+              Add {missingRates.join(" and ")}
+            </Button>
           </p>
         ) : null}
+        {addMissing.error ? <ErrorNote error={addMissing.error} /> : null}
         <div className="mt-(--gap-toolbar)">
           <Button
             variant="secondary"

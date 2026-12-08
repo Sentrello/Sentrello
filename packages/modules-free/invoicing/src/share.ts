@@ -17,6 +17,7 @@ import {
   deadLinkPage,
   moneyLocale,
 } from "@sentrello/db/portal";
+import { bandsAsPrinted } from "@sentrello/db/tax-places";
 import { timezoneFor } from "@sentrello/db/timezone";
 import type { ModuleContext, RouteContext } from "@sentrello/module-sdk";
 import { calendarDay, callerKey, rateLimit } from "@sentrello/module-sdk";
@@ -807,7 +808,8 @@ export function registerShare(ctx: ModuleContext) {
             kind === "invoice" ? invoiceRow.earlyDiscountTakenCents : 0,
           notes: row.notes,
           paymentTerms: kind === "invoice" ? invoiceRow.paymentTerms : null,
-          bands: bands.map((b) => ({
+          // Federal tax first, whenever the document was saved.
+          bands: (await bandsAsPrinted(row.organizationId, bands)).map((b) => ({
             name: b.name,
             rateBp: b.rateBp,
             taxCents: b.taxCents,
