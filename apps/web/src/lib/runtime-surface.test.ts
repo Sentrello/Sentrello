@@ -48,6 +48,10 @@ const UI_HOST_ONLY = [
   // The question `ConfirmButton` asks, for the host's quotes list, whose row
   // menu closes as an item is pressed. A module asks with `ConfirmButton`.
   "ConfirmDialog",
+  // The strict reader of a typed amount, for the host's credit note dialog
+  // and payment box. A module still has `money.toCents`; promising it this
+  // one is a change to the surface of its own.
+  "typedMoney",
 ];
 
 /**

@@ -27,6 +27,7 @@ import {
   SERVED,
 } from "./country-data";
 import { Icon } from "./icons";
+import { readMoney, type TypedMoney } from "./money";
 import { unreachableMessage } from "./unreachable";
 
 export const border = { borderColor: "var(--border)" };
@@ -285,6 +286,13 @@ const displayCurrency = () =>
 
 /** `de-DE`, `en-CA`, `en-US` — and `en-US` for a country nobody has given. */
 const numberLocale = () => moneyLocale(formats.countryCode);
+
+/**
+ * An amount typed into a box, read the way this business writes numbers:
+ * cents, or the reason it is not an amount. See `readMoney`.
+ */
+export const typedMoney = (typed: string): TypedMoney =>
+  readMoney(typed, numberLocale());
 
 /** The business's country, two letters, or empty until it says. */
 export const businessCountry = (): string => formats.countryCode;
@@ -1061,6 +1069,7 @@ export function ConfirmButton({
   variant,
   unavailable,
   refusal,
+  about,
   onConfirm,
 }: {
   children: ReactNode;
@@ -1070,6 +1079,8 @@ export function ConfirmButton({
   danger?: boolean;
   disabled?: boolean;
   className?: string;
+  /** What the question is asked about: see `ConfirmDialog`. */
+  about?: unknown;
   /**
    * Why this cannot be done at all, when it cannot: the trigger is disabled
    * and says so. A fully credited invoice went on offering a credit note,
@@ -1162,6 +1173,7 @@ export function ConfirmButton({
         confirmLabel={confirmLabel}
         danger={danger}
         refusal={refusal}
+        about={about}
         open={asking}
         onClose={() => setAsking(false)}
         onConfirm={onConfirm}
@@ -1180,6 +1192,7 @@ export function ConfirmDialog({
   confirmLabel = "Yes, do it",
   danger = false,
   refusal,
+  about,
   needs,
   open,
   onClose,
@@ -1189,6 +1202,13 @@ export function ConfirmDialog({
   message: ReactNode;
   confirmLabel?: string;
   danger?: boolean;
+  /**
+   * What the question is asked about, when the dialog holds something that
+   * can be changed: the amount typed into it. The server's refusal was about
+   * the last answer, so a change here takes it down. It stayed otherwise,
+   * saying "more than is left" above an amount that no longer was.
+   */
+  about?: unknown;
   /** The permission the route behind the confirm button asks for. */
   needs?: Needs;
   /**
@@ -1211,19 +1231,39 @@ export function ConfirmDialog({
   const [failed, setFailed] = useState<unknown>(null);
   const refusalId = useId();
   // Asked afresh each time: the last refusal is not this question's.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `about` is the trigger
   useEffect(() => {
     if (open) setFailed(null);
-  }, [open]);
+  }, [open, about]);
+  /*
+   * Focus stays in the dialog after a refusal. The confirm button is disabled
+   * while it waits, a disabled button cannot hold focus, and the browser
+   * handed it to the page behind a modal: the next Tab started from nowhere.
+   * It goes to what can be corrected, or to the refusal when nothing can.
+   */
+  const box = useRef<HTMLDivElement>(null);
+  const said = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!failed) return;
+    (
+      box.current?.querySelector<HTMLElement>("input, select, textarea") ??
+      said.current
+    )?.focus();
+  }, [failed]);
   return (
     <Dialog title={title} open={open} onClose={onClose}>
-      <div className="flex flex-col gap-(--gap-stack)">
+      <div ref={box} className="flex flex-col gap-(--gap-stack)">
         <p className="text-sm">{message}</p>
         {refusal ? (
           <Warning>
             <span id={refusalId}>{refusal}</span>
           </Warning>
         ) : null}
-        {failed ? <ErrorNote error={failed} /> : null}
+        {failed ? (
+          <div ref={said} tabIndex={-1}>
+            <ErrorNote error={failed} />
+          </div>
+        ) : null}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
             Cancel

@@ -134,8 +134,16 @@ moved.
   the invoice put it on, whatever you have changed on the tax rate since, and
   an invoice credited in parts gives back the tax it charged to the cent. Type
   more than is left, or zero or less, and the dialog says so and won't raise
-  it. If the server refuses a credit note, for a closed period for instance,
-  the reason appears in the dialog and your amount stays where you typed it.
+  it. The amount is read exactly as you typed it, or not at all: figures, one
+  decimal separator, at most two decimals. `1,234.56` and `1,50` are both
+  read, the second as one and a half, because a comma followed by two figures
+  can't be a thousands separator. Anything that could be read two ways, has
+  three decimals or has a letter in it is refused, with the reason and an
+  example in the way your country writes numbers. The **Record a payment** box
+  reads amounts the same way. If the server refuses a credit note, for a closed
+  period for instance, the reason appears in the dialog and your amount stays
+  where you typed it; the dialog rereads the invoice, so "credit all" shows
+  what is left now, and the reason goes once you change the amount.
   Once an invoice is credited in full the button is dimmed and says why.
 - **Duplicate** copies an invoice into a new draft, with a new number and
   today's date. It is the quick way to bill the same work again, or to reissue
