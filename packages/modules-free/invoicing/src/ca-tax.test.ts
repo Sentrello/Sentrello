@@ -373,14 +373,14 @@ test("an invoice saved with QST above GST is read with GST first, and not rewrit
   for (const { id: _id, ...band } of old) {
     await db.insert(schema.documentTaxes).values(band);
   }
+  // By id: rows with no order of their own come back in whatever order the
+  // table holds them, which is the point, and not something to assert on.
   const stored = async () =>
-    (await db.select().from(schema.documentTaxes).where(ofInvoice)).map((b) => [
-      b.id,
-      b.name,
-      b.taxCents,
-    ]);
+    (await db.select().from(schema.documentTaxes).where(ofInvoice))
+      .map((b) => [b.id, b.name, b.taxCents].join(" "))
+      .sort();
   const before = await stored();
-  expect(before.map((b) => b[1])).toEqual(["QST 9.975%", "GST 5%"]);
+  expect(before).toHaveLength(2);
 
   const names = async (path: string, as?: Headers) =>
     (

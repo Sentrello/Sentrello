@@ -211,6 +211,13 @@
       "when": 1791789585419,
       "tag": "0029_a_customer_is_found_by_index",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796689389832,
+      "tag": "0030_a_shop_follows_the_business_until_it_chooses",
+      "breakpoints": true
     }
   ]
 }

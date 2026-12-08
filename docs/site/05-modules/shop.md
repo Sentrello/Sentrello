@@ -109,6 +109,14 @@ A paid order posts to the ledger like any other income: the sale, the tax, the
 money received. Your books include the shop without anyone entering anything
 twice.
 
+**What the shop prices in.** Your business's own currency, until you say
+otherwise. A new shop follows whatever **Settings → Your business** says, so
+choosing Canadian dollars there after the shop was first opened moves the shop
+and the till with it. Two things settle it for good: picking a currency on the
+shop's own settings, and the first real sale. A shop that has sold keeps the
+currency it sold in, whatever the books change to. A practice sale on a till in
+sandbox doesn't count.
+
 **Selling in a second currency.** Price a region in its own currency and a
 visitor from that country pays in it. The order keeps that currency, and the
 books keep yours: each order carries the exchange rate that stood when it was
@@ -130,6 +138,13 @@ Manitoba, Quebec or Saskatchewan that is exactly that province's own tax (7%,
 figure for a province is charged as you entered it, in place of the
 whole-of-Canada rate. That includes the HST provinces, where the HST is the
 whole tax.
+
+A near miss is the case to watch. Canada at 5% beside Quebec at 9.5% is not
+that pair, so a $100 sale there is charged 9.5%, $109.50, and no GST. The tax
+rates screen says so under the rates: what the province will be charged as
+entered, and the figure that would charge both. A province entered as its
+whole tax, 14.975% or Ontario's 13%, gets no warning, because replacing the
+whole-of-Canada rate is what that figure is for.
 
 What the shop cannot yet do is tell the two taxes apart afterwards. GST and
 the provincial tax answer to different authorities, and a shop rate is one

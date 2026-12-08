@@ -1691,6 +1691,8 @@ interface TaxClass {
     rateBp: number;
     /** Millionths: 99,750 is 9.975%. Null on rows older than the unit. */
     ratePpm: number | null;
+    /** What this rate will charge, when that is probably not what was meant. */
+    warning?: string;
   }[];
 }
 
@@ -1883,6 +1885,22 @@ function TaxRates({
           ))}
         </Table>
       )}
+
+      {/* A province's rate takes the place of the whole-of-Canada one unless
+          the two are the recognised pair, and nothing here said so: Canada 5%
+          beside Quebec 9.5% looked like two taxes and charged one. */}
+      {taxClass.rates
+        .filter((rate) => rate.warning)
+        .map((rate) => (
+          <p
+            key={rate.id}
+            role="status"
+            className="text-sm"
+            style={{ color: "var(--text-warning)" }}
+          >
+            {rate.warning}
+          </p>
+        ))}
 
       {/* Setting a rate is a put on `shop:["update"]`; the country and region
           pickers have no `needs` of their own, so the fieldset holds them. */}

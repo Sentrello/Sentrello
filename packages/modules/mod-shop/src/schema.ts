@@ -50,6 +50,17 @@ export const shopSettings = shop.table("settings", {
   /** What the shop prices in when no region says otherwise. */
   currency: text("currency").notNull().default("USD"),
   /**
+   * Whether that currency is somebody's answer, or only where the row began.
+   *
+   * The row is made the first time anything asks, and a new instance asks
+   * before the business has said what it trades in — so the shop was created
+   * in dollars, the business then chose Canadian ones, and the till went on
+   * pricing in "US$". Until this is true the shop follows the business; a
+   * currency chosen on the shop's own screen, or one the shop has already
+   * sold in, is kept. See `settingsFor`.
+   */
+  currencyChosen: boolean("currency_chosen").notNull().default(false),
+  /**
    * Whether the prices somebody types already include tax.
    *
    * The UK and the EU quote gross to consumers; the US quotes net and adds
