@@ -4,6 +4,7 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { db, eq, schema } from "@sentrello/db";
+import { baseCurrency } from "@sentrello/db/currency";
 import type { LedgerPeriod } from "@sentrello/db/ledger";
 import { percentFromPpm } from "@sentrello/db/money";
 import { timezoneFor } from "@sentrello/db/timezone";
@@ -278,6 +279,13 @@ export function registerVatScheme(ctx: ModuleContext) {
       return c.json({
         boxes: out.boxes,
         asSubmitted: forHmrc(out.boxes),
+        /*
+         * The books' currency, which every box is in: the figures are read
+         * off the ledger and nothing here converts them. A screen that
+         * assumed sterling printed £ on the euros of a business that keeps
+         * its books in euros.
+         */
+        currency: await baseCurrency(orgId),
         scheme: out.scheme,
         /*
          * The same three figures the limited cost note spells out, structured.

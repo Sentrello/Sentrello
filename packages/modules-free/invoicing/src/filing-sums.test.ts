@@ -204,15 +204,55 @@ test("the us screen's figures sum to the ledger, before and after a rate is plac
   ]);
   expect(unplaced(report)).toBe(0);
 
-  // After: a lone city invoice now posts to the city's account, and a credit
-  // note against invoice B comes off the city's account too.
+  // After: a lone city invoice now posts to the city's account. A credit
+  // note against invoice B comes off the shared account, where invoice B's
+  // tax is, and the city's line is not charged for a sale it never held.
   await b.invoice(3_000, [city]);
   report = await usSums(b.orgId);
   expect(austin()?.taxCents).toBe(180);
   await b.credit(lone, 10_200);
   report = await usSums(b.orgId);
-  expect(austin()?.taxCents).toBe(-20);
-  expect(report.unbandedCents).toBe(400);
+  expect(austin()?.taxCents).toBe(180);
+  expect(report.unbandedCents).toBe(200);
+  expect(report.unbandedRates.map((u) => u.collectedCents)).toEqual([200]);
+  // The rest of it, and the shared account owes nothing for invoice B.
+  await b.credit(lone, 10_200);
+  report = await usSums(b.orgId);
+  expect(report.unbandedCents).toBe(0);
+  expect(report.unbandedRates).toEqual([]);
+  for (const j of report.jurisdictions) {
+    expect(j.taxCents).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test("an invoice credited in parts gives back the tax it charged, to the cent", async () => {
+  const b = await business("parts", "USD");
+  const state = await b.tax({
+    name: "TX state 6.25%",
+    ratePpm: 62_500,
+    jurisdiction: "US-TX",
+  });
+  const city = await b.tax({
+    name: "Austin city 2%",
+    ratePpm: 20_000,
+    jurisdiction: "US-TX-Austin",
+  });
+  // $99.99 at 2% is $2.00 of tax on $101.99, and a third of it rounds up
+  // every time: three notes each rounded alone give back $2.01.
+  const lone = await b.invoice(9_999, [city]);
+  const both = await b.invoice(9_999, [state, city]);
+  for (const [id, total] of [
+    [lone, 10_199],
+    [both, 10_824],
+  ] as const) {
+    const part = Math.ceil(total / 3);
+    await b.credit(id, part);
+    await b.credit(id, part);
+    await b.credit(id, total - 2 * part);
+  }
+  const report = await usSums(b.orgId);
+  expect(await inTheBooks(b.orgId)).toBe(0);
+  expect(report.jurisdictions.map((j) => j.taxCents)).toEqual([0, 0]);
 });
 
 async function caSums(orgId: string): Promise<CaReturns> {
@@ -265,8 +305,12 @@ test("the canadian screen's figures sum to the ledger, and a row agrees with its
   ]);
   expect(unplaced(out)).toBe(0);
 
+  // A credit note against the lone invoice comes off the shared account,
+  // where that invoice's tax was posted, and not off the QST row.
   await b.invoice(3_000, [tvq]);
   await b.credit(lone, 10_998);
   out = await caSums(b.orgId);
-  expect(out.unbandedCents).toBe(1_995);
+  expect(out.unbandedCents).toBe(1_995 - 998);
+  expect(row()?.collectedCents).toBe(3_990 - 998 + 299);
+  expect(out.unbandedRates.map((u) => u.collectedCents)).toEqual([997]);
 });

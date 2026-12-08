@@ -213,6 +213,31 @@ function lastQuarter(): { from: string; to: string } {
 }
 
 /**
+ * Whether the boxes are in pounds, which is the only thing HMRC takes.
+ *
+ * No currency named is read as pounds: that is a report still loading, and
+ * the server refuses the filing itself whatever this says.
+ */
+const inPounds = (currency: string | undefined) =>
+  currency === undefined || currency === "GBP";
+
+/**
+ * Under the boxes of books kept in something else, in place of the line
+ * about whole pounds: that line is true of what HMRC receives and was being
+ * printed under figures in euros.
+ */
+function NotInPounds({ currency }: { currency: string }) {
+  return (
+    <p className="text-xs" style={muted}>
+      These figures are in {currency}, the currency your books are kept in, and
+      nothing here converts them. HMRC takes a return in pounds, with boxes 6 to
+      9 as whole pounds rounded down. Convert each box to pounds before you
+      enter it in HMRC's online service.
+    </p>
+  );
+}
+
+/**
  * The return itself, for an instance that cannot file it.
  *
  * Filing needs this instance registered with HMRC; working the return out
@@ -228,9 +253,12 @@ function ReturnWithoutFiling() {
     queryKey: ["vat-return", period.from, period.to],
     enabled: Boolean(period.from && period.to),
     queryFn: () =>
-      api<{ asSubmitted: Record<string, number>; notCovered: string[] }>(
-        `/api/accounting/vat-return?from=${period.from}&to=${period.to}`,
-      ),
+      api<{
+        asSubmitted: Record<string, number>;
+        /** The books' currency, which the boxes are in. */
+        currency?: string;
+        notCovered: string[];
+      }>(`/api/accounting/vat-return?from=${period.from}&to=${period.to}`),
   });
   return (
     <Page>
@@ -272,15 +300,19 @@ function ReturnWithoutFiling() {
                   <td className="money">
                     {formatMoney(
                       Math.round((figures.data?.asSubmitted[key] ?? 0) * 100),
-                      "GBP",
+                      figures.data?.currency,
                     )}
                   </td>
                 </Row>
               ))}
             </Table>
-            <p className="text-xs" style={muted}>
-              Boxes 6 to 9 are whole pounds, rounded down, as HMRC takes them.
-            </p>
+            {inPounds(figures.data.currency) ? (
+              <p className="text-xs" style={muted}>
+                Boxes 6 to 9 are whole pounds, rounded down, as HMRC takes them.
+              </p>
+            ) : (
+              <NotInPounds currency={figures.data.currency ?? ""} />
+            )}
             {figures.data.notCovered.map((note) => (
               <p key={note} className="text-xs" style={muted}>
                 {note}
@@ -367,9 +399,18 @@ export function VatFiling() {
          * it was rounded.
          */
         asSubmitted: Record<string, number>;
+        /** The books' currency, which the boxes are in. */
+        currency?: string;
         notCovered: string[];
       }>(`/api/accounting/vat-return?from=${chosen?.start}&to=${chosen?.end}`),
   });
+
+  /*
+   * Filing is for books kept in pounds. Anything else would go to HMRC
+   * unconverted, so the button is off and says why; the server refuses too.
+   */
+  const sterling = inPounds(preview.data?.currency);
+  const notSterling = `This return cannot be filed from here: HMRC takes it in pounds, and your books are kept in ${preview.data?.currency}.`;
 
   const submit = useMutation({
     mutationFn: () =>
@@ -582,21 +623,28 @@ export function VatFiling() {
                         Math.round(
                           (preview.data?.asSubmitted[String(key)] ?? 0) * 100,
                         ),
-                        // Sterling, whatever currency the books are kept in:
-                        // a UK VAT return is in pounds by definition, and the
-                        // notes under this table have always said £ while the
-                        // table itself followed the instance's own currency.
-                        "GBP",
+                        // The currency the report names, which is the
+                        // books': the boxes are ledger figures and nothing
+                        // converts them, so "GBP" here printed £ on the euros
+                        // of a business that keeps its books in euros.
+                        preview.data?.currency,
                       )}
                     </td>
                   </Row>
                 ))}
               </Table>
 
-              <p className="text-xs" style={muted}>
-                Boxes 6 to 9 are whole pounds, rounded down — HMRC's rule, not
-                ours. These are the figures that will be sent.
-              </p>
+              {sterling ? (
+                <p className="text-xs" style={muted}>
+                  Boxes 6 to 9 are whole pounds, rounded down — HMRC's rule, not
+                  ours. These are the figures that will be sent.
+                </p>
+              ) : (
+                <>
+                  <NotInPounds currency={preview.data.currency ?? ""} />
+                  <p className="text-sm">{notSterling}</p>
+                </>
+              )}
 
               {preview.data.notCovered.map((note) => (
                 <p key={note} className="text-xs" style={muted}>
@@ -628,7 +676,8 @@ export function VatFiling() {
                 <Button
                   variant="danger"
                   needs={{ bookkeeping: ["update"] }}
-                  disabled={!declared || submit.isPending}
+                  disabled={!declared || submit.isPending || !sterling}
+                  title={sterling ? undefined : notSterling}
                   onClick={() => submit.mutate()}
                 >
                   {submit.isPending ? "Filing…" : "File this return"}

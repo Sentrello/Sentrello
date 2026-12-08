@@ -5,6 +5,7 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { db, eq, schema } from "@sentrello/db";
+import { baseCurrency } from "@sentrello/db/currency";
 import { dayIn } from "@sentrello/db/day";
 import { asFlag, asTextOrNothing } from "@sentrello/db/request-values";
 import { record as recordSecurityEvent } from "@sentrello/db/security-events";
@@ -288,6 +289,24 @@ export function registerMtd(ctx: ModuleContext) {
         return c.json(
           { error: "the declaration has to be agreed to before filing" },
           400,
+        );
+      }
+
+      /*
+       * A return goes to HMRC in pounds, and the boxes are the ledger's own
+       * figures: nothing converts them. Books kept in euros would have filed
+       * 12,345 euros as 12,345 pounds, on a declaration nobody can withdraw.
+       * Refused rather than converted, because the rate a return is converted
+       * at is the business's to choose and to answer for. The return is still
+       * worked out and shown, for copying across by hand.
+       */
+      const currency = await baseCurrency(orgId);
+      if (currency !== "GBP") {
+        return c.json(
+          {
+            error: `HMRC takes a VAT return in pounds, and these books are kept in ${currency}. The figures would be sent unconverted, so this return cannot be filed from here: convert them to pounds and enter them in HMRC's own service.`,
+          },
+          409,
         );
       }
 

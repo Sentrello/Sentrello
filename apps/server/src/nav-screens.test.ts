@@ -149,6 +149,13 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
   expect(screen).toContain("preview.data?.asSubmitted[String(key)]");
   // And it says why four of the nine look rounder than the books do.
   expect(screen).toContain("Boxes 6 to 9 are whole pounds");
+  // Said of pounds only. Books kept in anything else get the other line on
+  // both tables, and a button that is off: see `inPounds` on the screen.
+  expect(screen.split("inPounds(figures.data.currency) ?").length).toBe(2);
+  expect(screen.split("{sterling ? (").length).toBe(2);
+  expect(screen.split("<NotInPounds ").length).toBe(3);
+  expect(screen).toContain("HMRC takes a return in pounds");
+  expect(screen).toContain("submit.isPending || !sterling");
   // The raw pence must not be what the table draws.
   expect(screen).not.toContain("formatMoney(preview.data?.boxes[String(key)]");
 });
@@ -162,12 +169,13 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
  * the UK VAT table could render euros beside notes that say £ — two
  * currencies on one legal declaration.
  *
- * The Canadian and US screens name the books' currency instead, the one
+ * The Canadian, US and UK screens name the books' currency instead, the one
  * their reports send. Their figures are read off the ledger and are never
  * converted, so "USD" on them relabeled a number: C$3.00 of Texas tax in
  * Canadian-dollar books was printed as US$3.00, which is neither what was
- * collected nor what is owed. A true label on an unconverted figure, until
- * one is converted. What stays fixed is that every figure names a currency,
+ * collected nor what is owed. The UK screen kept "GBP" a day longer and did
+ * the same to a business with euro books and a UK registration. A true label
+ * on an unconverted figure, until one is converted. What stays fixed is that every figure names a currency,
  * and a state's threshold names the dollar. Found on 8 December 2026.
  *
  * `omission.` figures are the exception and are meant to be in the books'
@@ -179,7 +187,7 @@ test("the VAT return screen reads the submitted figures, not the raw ones", asyn
  * worth preventing is the next figure being added without one.
  */
 test.each([
-  ["vat-filing.tsx", '"GBP"'],
+  ["vat-filing.tsx", "currency"],
   ["ca-tax.tsx", "currency"],
   ["us-sales-tax.tsx", "currency"],
   ["oss-return.tsx", '"EUR"'],
