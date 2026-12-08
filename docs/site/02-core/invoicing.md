@@ -94,6 +94,26 @@ It creates a balanced journal entry: income, and the amount owed to you. There
 is no separate bookkeeping to do, and the two cannot disagree.
 :::
 
+### Sending an invoice
+
+Open an invoice and press **Send it**, or pick it from the row's menu in the
+list. It asks before it acts: the question names the invoice, its total and
+the email address it is about to go to, and can't be confirmed for a customer
+with no address on file. Sending needs an instance that can send email, and a
+void invoice or a credit note is not offered it. A draft can be sent, and the
+question says so: sending does not issue it or post it to your books.
+
+The email takes your customer to their page with you, where the invoice is
+listed with what is owed, and a **Pay** button once a card processor is
+connected. Sending also puts the invoice's own page up, the same page **Copy a
+link** gives you, so the number on the customer's page opens the invoice
+itself, lines and taxes included. From then on the invoice reads **Not opened
+yet** until they open it, the button reads **Send again**, and **Print or
+save as PDF** opens the page, which prints. **Stop sharing** takes the page
+down, and the number on the customer's page goes back to plain text.
+
+A button your role does not allow is dimmed and says so.
+
 ## Correcting an invoice
 
 Once an invoice is issued it is in the books, and it cannot be edited. That is

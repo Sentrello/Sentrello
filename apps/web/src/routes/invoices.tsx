@@ -18,6 +18,7 @@ import type { TagChip } from "../lib/tags";
 import {
   Button,
   Card,
+  ConfirmDialog,
   Empty,
   ErrorNote,
   formatCount,
@@ -694,6 +695,26 @@ function InvoiceActions({
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  /*
+   * Sending asks first, here as on the invoice's own screen. The menu closes
+   * as an item is pressed, so the question is drawn beside it.
+   */
+  const [asking, setAsking] = useState(false);
+  // Where it would go: the row has the customer's name and not the address.
+  const sendTo = useQuery({
+    queryKey: ["invoice", invoice.id],
+    queryFn: () =>
+      api<{ contact: { name: string; email: string | null } | null }>(
+        `/api/invoices/${invoice.id}`,
+      ),
+    enabled: asking,
+  });
+  // ui-drift-ignore: awaited by its confirmation, which shows the refusal
+  const send = useMutation({
+    mutationFn: () =>
+      api(`/api/invoices/${invoice.id}/send`, { method: "POST" }),
+    onSuccess: onDone,
+  });
 
   const act = useMutation({
     mutationFn: (path: string) =>
@@ -757,6 +778,21 @@ function InvoiceActions({
               </>
             ) : null}
 
+            {/* Wherever the route sends: not a void one, not one in the bin,
+              and not a credit note, which is not a bill. */}
+            {!isVoid && !invoice.deletedAt && invoice.kind !== "credit_note" ? (
+              <MenuItem
+                needs={{ invoicing: ["send"] }}
+                onClick={() => {
+                  setOpen(false);
+                  setAsking(true);
+                }}
+                disabled={send.isPending}
+              >
+                {invoice.published ? "Send again" : "Send it"}
+              </MenuItem>
+            ) : null}
+
             <MenuItem
               needs={{ invoicing: ["send"] }}
               onClick={() => share.mutate()}
@@ -798,6 +834,43 @@ function InvoiceActions({
           </>
         )}
       </RowMenu>
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={`Send ${invoice.number}?`}
+        confirmLabel={invoice.published ? "Send again" : "Send it"}
+        message={
+          <>
+            This emails invoice {invoice.number}, for{" "}
+            <strong>{formatMoney(invoice.totalCents, invoice.currency)}</strong>
+            , to {invoice.contactName ?? "its customer"}
+            {sendTo.data?.contact?.email ? (
+              <>
+                {" "}
+                at <strong>{sendTo.data.contact.email}</strong>
+              </>
+            ) : null}
+            , with a link to view and pay it.
+            {isDraft ? (
+              <span className="mt-2 block" data-draft-note>
+                It is still a draft. Sending it does not issue it or put it in
+                your books.
+              </span>
+            ) : null}
+          </>
+        }
+        refusal={
+          sendTo.isPending
+            ? "Looking up the address it would go to."
+            : sendTo.data && !sendTo.data.contact
+              ? "This invoice has no customer, so there is nobody to send it to."
+              : sendTo.data && !sendTo.data.contact?.email
+                ? `There is no email address on file for ${sendTo.data.contact?.name}. Add one to their contact first.`
+                : undefined
+        }
+        onConfirm={() => send.mutateAsync()}
+        needs={{ invoicing: ["send"] }}
+      />
       {act.error ? <ErrorNote error={act.error} /> : null}
       {share.error ? <ErrorNote error={share.error} /> : null}
     </>

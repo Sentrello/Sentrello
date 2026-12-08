@@ -78,6 +78,8 @@ beforeEach(() => {
       body = { counts: { all: 3, unpaid: 2, overdue: 1 } };
     } else if (path === "/api/tags") {
       body = { tags: [] };
+    } else if (path === "/api/invoices/a" && method === "GET") {
+      body = { contact: { name: "Harbour Bakery", email: "ap@harbour.test" } };
     } else if (path === "/api/invoices/consolidate") {
       body = { invoice: { id: "inv-9", number: "INV-0009" } };
     } else if (
@@ -344,6 +346,44 @@ test("a draft's menu offers issuing it, and issuing posts to its own route", asy
     method: "POST",
   });
   stop();
+});
+
+/**
+ * The row's menu sends too, and asks first with the address it would go to,
+ * which the row does not carry.
+ */
+test("an invoice is sent from its row, after being asked; a void one is not", async () => {
+  rows = [invoice({ id: "a", number: "INV-0001", published: false })];
+  const { node, stop } = await draw();
+  act(() =>
+    node
+      .querySelector<HTMLButtonElement>('[aria-label="More for INV-0001"]')
+      ?.click(),
+  );
+  await act(async () => button(document.body, "Send it")?.click());
+  await settle();
+  const dialog = document.querySelector("dialog[open]") as Element;
+  expect(calls.some((c) => c.method === "POST")).toBe(false);
+  expect(dialog.textContent).toContain("$120.00");
+  expect(dialog.textContent).toContain("to Harbour Bakery at ap@harbour.test");
+  await act(async () => button(dialog, "Send it")?.click());
+  await settle();
+  expect(calls.filter((c) => c.method === "POST")).toEqual([
+    { url: "/api/invoices/a/send", method: "POST" },
+  ]);
+  stop();
+
+  rows = [invoice({ id: "a", number: "INV-0001", status: "void" })];
+  const gone = await draw();
+  act(() =>
+    gone.node
+      .querySelector<HTMLButtonElement>('[aria-label="More for INV-0001"]')
+      ?.click(),
+  );
+  expect(document.body.textContent).toContain("Duplicate");
+  expect(document.body.textContent).not.toContain("Send again");
+  expect(document.body.textContent).not.toContain("Send it");
+  gone.stop();
 });
 
 test("a paid invoice is credited, never voided", async () => {
