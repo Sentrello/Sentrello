@@ -704,3 +704,107 @@ test("a till sale and its refund are on the US filing under their state", async 
   expect(now?.ledgerTaxCents).toBe(now?.taxCents);
   expect(after.unbandedCents).toBe(before.unbandedCents);
 });
+
+/**
+ * A rate added by hand with the jurisdiction left blank still collects tax.
+ *
+ * Charged beside another rate it posts to its own account, and the filing
+ * report finds its lines by jurisdiction and its leftover on the shared
+ * account: so a city's $2.00 beside the state's $6.25 was on no line and in
+ * no warning, and the business filed short. It is listed by the rate's name,
+ * net of what a credit note gave back, and naming the place puts all of it
+ * on that line.
+ */
+test("tax under a rate with no jurisdiction is listed, then moves to its line", async () => {
+  const year = new Date().getUTCFullYear();
+  const from = new Date(`${year}-01-01T00:00:00Z`);
+  const to = new Date(`${year}-12-31T23:59:59Z`);
+  const before = await usFilingReport(orgId, from, to);
+  const line = (r: typeof before, jurisdiction: string) =>
+    r.jurisdictions.find((j) => j.jurisdiction === jurisdiction);
+  expect(line(before, "US-TX")).toBeUndefined();
+
+  const stateId = await makeTax({
+    name: "Texas state 6.25%",
+    ratePpm: 62_500,
+    jurisdiction: "US-TX",
+  });
+  const cityId = await makeTax({ name: "Austin city 2%", ratePpm: 20_000 });
+  const invoice = await invoiceOf([
+    {
+      description: "Shelving",
+      quantity: 1,
+      unitPrice: 10_000,
+      taxDefinitionIds: [stateId, cityId],
+    },
+  ]);
+  expect(invoice.taxCents).toBe(625 + 200);
+  // A fifth of it credited: $20.00 of goods, $1.25 and $0.40 of the taxes.
+  const note = await creditOf(invoice.id, 2_165);
+  expect(note.taxCents).toBe(165);
+
+  const out = await usFilingReport(orgId, from, to);
+  // Beside the blank rates the tests above left, which it does not disturb.
+  const city = (r: typeof before) =>
+    r.unplacedRates.filter((u) => u.definitionId === cityId);
+  const rest = (r: typeof before) =>
+    r.unplacedRates.filter((u) => u.definitionId !== cityId);
+  expect(city(out)).toEqual([
+    { definitionId: cityId, name: "Austin city 2%", collectedCents: 160 },
+  ]);
+  expect(rest(out)).toEqual(before.unplacedRates);
+  // In no other figure: the state's line has the state's tax alone, and the
+  // shared account's warning has not moved.
+  expect(line(out, "US-TX")?.taxCents).toBe(500);
+  expect(line(out, "US-TX")?.ledgerTaxCents).toBe(500);
+  expect(line(out, "US-TX-AUSTIN")).toBeUndefined();
+  expect(out.unbandedCents).toBe(before.unbandedCents);
+
+  // A blank rate that is a document's only tax posts to the shared account,
+  // which already warns: counted there once, and not listed a second time.
+  const flatId = await makeTax({ name: "Flat 1%", ratePpm: 10_000 });
+  await invoiceOf([
+    {
+      description: "Brackets",
+      quantity: 1,
+      unitPrice: 5_000,
+      taxDefinitionIds: [flatId],
+    },
+  ]);
+  const alone = await usFilingReport(orgId, from, to);
+  expect(alone.unbandedCents - before.unbandedCents).toBe(50);
+  expect(alone.unplacedRates).toEqual(out.unplacedRates);
+
+  // Another business sees none of it.
+  const [other] = await db
+    .insert(schema.organizations)
+    .values({
+      id: crypto.randomUUID(),
+      name: `Elsewhere ${suffix}`,
+      slug: `elsewhere-${suffix}`,
+      createdAt: new Date(),
+    })
+    .returning({ id: schema.organizations.id });
+  if (!other) throw new Error("could not create the other business");
+  expect((await usFilingReport(other.id, from, to)).unplacedRates).toEqual([]);
+  await db
+    .delete(schema.organizations)
+    .where(eq(schema.organizations.id, other.id));
+
+  // Given its place, on the rate's row, everything it collected is on a line.
+  const res = await app.request(
+    `http://localhost/api/invoicing/taxes/${cityId}`,
+    {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ jurisdiction: "US-TX-Austin" }),
+    },
+  );
+  expect(res.status).toBe(200);
+  const placed = await usFilingReport(orgId, from, to);
+  expect(placed.unplacedRates).toEqual(before.unplacedRates);
+  expect(line(placed, "US-TX-AUSTIN")?.taxCents).toBe(160);
+  expect(line(placed, "US-TX-AUSTIN")?.taxableCents).toBe(8_000);
+  expect(line(placed, "US-TX-AUSTIN")?.ledgerTaxCents).toBe(160);
+  expect(line(placed, "US-TX")?.taxCents).toBe(500);
+});

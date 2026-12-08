@@ -332,6 +332,34 @@ export interface CaDocumentFigures {
 }
 
 /**
+ * What each rate with no jurisdiction collected on sales in these rows.
+ *
+ * Read off the rate's own account, so a credit note has already come off
+ * it. A rate that collected nothing is left out. Shared with the US filing
+ * report, which finds its lines by jurisdiction too and missed the same
+ * tax: one reading, so the two screens cannot disagree about a rate both
+ * of them list.
+ */
+export function unplacedRatesIn(
+  rows: LedgerRow[],
+  noPlace: { id: string; name: string }[],
+): CaUnplacedRate[] {
+  const adrift = caTaxMovements(
+    rows,
+    new Map(noPlace.map((def) => [caTaxAccountCode(def.id), def.id])),
+  );
+  return noPlace.flatMap((def) => {
+    const m = adrift.get(def.id);
+    const collectedCents = m
+      ? m.saleCents + m.aloneCreditCents - m.aloneDebitCents
+      : 0;
+    return collectedCents === 0
+      ? []
+      : [{ definitionId: def.id, name: def.name, collectedCents }];
+  });
+}
+
+/**
  * The returns, assembled from ledger rows and the definitions they answer
  * to. Pure over its inputs so the arithmetic is testable the way the UK
  * return's is; `caReturnsFor` below reads the database and calls this.
@@ -353,19 +381,7 @@ export function caReturns(
   for (const def of definitions) codes.set(caTaxAccountCode(def.id), def.id);
   const movements = caTaxMovements(rows, codes);
 
-  const adrift = caTaxMovements(
-    rows,
-    new Map(noPlace.map((def) => [caTaxAccountCode(def.id), def.id])),
-  );
-  const unplacedRates = noPlace.flatMap((def) => {
-    const m = adrift.get(def.id);
-    const collectedCents = m
-      ? m.saleCents + m.aloneCreditCents - m.aloneDebitCents
-      : 0;
-    return collectedCents === 0
-      ? []
-      : [{ definitionId: def.id, name: def.name, collectedCents }];
-  });
+  const unplacedRates = unplacedRatesIn(rows, noPlace);
 
   /*
    * Total sales and other revenue, excluding tax — which the income accounts

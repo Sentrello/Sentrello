@@ -206,6 +206,18 @@ beside it so you can watch the two agree. Your exempt sales by state are on it
 too. Those are the numbers a state return asks for, and you type them into the
 state's portal yourself, once you have checked them.
 
+A rate with the **Jurisdiction** box left empty has no line on the report,
+because the jurisdiction is how a line is found. When you charge such a rate
+beside another one, a city rate you typed in beside your state rate for
+example, the report lists what it collected under the figures, by the rate's
+name and to the cent, net of credit notes. That tax is in none of the lines
+above it. Give the rate its jurisdiction on its row in Invoice settings,
+`US-TX-Austin` for instance, and everything it has collected moves onto that
+line, past periods included: the money was always on that rate's own account.
+A rate with no jurisdiction that is the only tax on an invoice is counted
+instead in the report's warning about tax collected against no state, and you
+add it to the right state by hand.
+
 Rates are yours to maintain, which is workable while you collect in one or two
 states. Locality-accurate rates across many states need a data provider.
 Sentrello is built so that one can be connected on your own account from

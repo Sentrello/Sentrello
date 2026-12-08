@@ -183,6 +183,12 @@ function FilingCard() {
         exempt: { state: string; exemptCents: number; invoices: number }[];
         /** Collected tax that names no state — the Shop's, in practice. */
         unbandedCents: number;
+        /** Collected under a rate that names no jurisdiction, so on no line. */
+        unplacedRates?: {
+          definitionId: string;
+          name: string;
+          collectedCents: number;
+        }[];
       }>(`/api/invoicing/us-filing?from=${from}&to=${to}`),
   });
 
@@ -217,9 +223,12 @@ function FilingCard() {
       {report.error ? <ErrorNote error={report.error} /> : null}
       {report.data ? (
         report.data.jurisdictions.length === 0 ? (
-          <p className="text-sm" style={muted}>
-            No US sales tax collected in this period.
-          </p>
+          // Not said over a list of tax that was collected and has no line.
+          report.data.unplacedRates?.length ? null : (
+            <p className="text-sm" style={muted}>
+              No US sales tax collected in this period.
+            </p>
+          )
         ) : (
           <Table
             headers={[
@@ -297,9 +306,49 @@ function FilingCard() {
           </span>
           <span className="mt-2 block">
             It is usually a shop or till sale taken before shop sales named
-            their state, or a sale outside the United States whose tax could not
-            be named. Work out which state it belongs to and add it by hand
-            before you file.
+            their state, a sale outside the United States whose tax could not be
+            named, or an invoice whose only tax was a rate with no jurisdiction.
+            Work out which state it belongs to and add it by hand before you
+            file.
+          </span>
+        </Warning>
+      ) : null}
+      {/*
+        And tax taken under a rate with no jurisdiction, beside another rate.
+        It is on that rate's own account, not the shared one, and a line above
+        is found by jurisdiction: so it was in no figure and no warning. "If it
+        is a US sales tax", because a business that also charges GST or VAT has
+        the same rate listed on that screen, and only one of them is right.
+      */}
+      {report.data?.unplacedRates?.length ? (
+        <Warning>
+          <span className="block">
+            <strong>
+              {formatMoney(
+                report.data.unplacedRates.reduce(
+                  (n, r) => n + r.collectedCents,
+                  0,
+                ),
+                "USD",
+              )}
+            </strong>{" "}
+            of sales tax was collected in this period under a rate with no
+            jurisdiction. It is in none of the figures above:
+          </span>
+          {report.data.unplacedRates.map((r) => (
+            <span key={r.definitionId} className="block">
+              {r.name}: {formatMoney(r.collectedCents, "USD")}
+            </span>
+          ))}
+          <span className="mt-2 block">
+            A line here is found by the rate's jurisdiction, and{" "}
+            {report.data.unplacedRates.length === 1
+              ? "this rate has"
+              : "these have"}{" "}
+            none. If it is a US sales tax, open Invoice settings and give the
+            rate its jurisdiction: US-TX for Texas, US-TX-Austin for the city.
+            Everything it has collected then moves onto the right line, past
+            periods included.
           </span>
         </Warning>
       ) : null}
