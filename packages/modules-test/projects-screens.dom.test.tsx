@@ -1259,6 +1259,27 @@ test("a job with no budget is given one, priced in hours and units", async () =>
       { kind: "units", quantity: 1_250, costTypeId: "ct1" },
     ],
   });
+  /*
+   * The dialog stays open on purpose, and the figure stayed in it: a second
+   * press of the same button added the same budget again. The form is empty
+   * after a save, which is what shuts the button.
+   */
+  await settle();
+  expect(
+    document.body.querySelector<HTMLInputElement>(
+      '[aria-label="Line 1 quantity"]',
+    )?.value,
+  ).toBe("");
+  expect(document.body.querySelector('[aria-label="Line 2 quantity"]')).toBe(
+    null,
+  );
+  const again = [...document.body.querySelectorAll("button")].find(
+    (b) => b.textContent === "Save the budget",
+  );
+  expect(again?.disabled).toBe(true);
+  again?.click();
+  await settle();
+  expect(server.calls.filter((c) => c.method === "POST")).toHaveLength(1);
   screen.stop();
 });
 

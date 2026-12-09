@@ -7,6 +7,7 @@ import {
 import { and, db, eq, isUuid, schema } from "@sentrello/db";
 import { baseUrl } from "@sentrello/db/base-url";
 import { baseCurrency, rateOn } from "@sentrello/db/currency";
+import { putAway } from "@sentrello/db/modules";
 import { asTextOrNothing, fits } from "@sentrello/db/request-values";
 import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
@@ -357,6 +358,9 @@ async function businessFor(c: RouteContext): Promise<string | null> {
     // time taken says nothing about which one matched.
     if (timingSafeEqual(a, b)) found = row.organizationId;
   }
+  // The key outlives the switch, so the switch is asked: links put away under
+  // Modules record no conversion for a machine either.
+  if (found && (await putAway(found, "links"))) return null;
   return found;
 }
 

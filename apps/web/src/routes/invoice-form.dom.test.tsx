@@ -926,3 +926,99 @@ test("a discount of 12,5 % is twelve and a half percent, and 5 dollars is refuse
   await settle();
   expect(sent?.discountValue).toBe(1250);
 });
+
+/**
+ * What a box refuses before the click, and what the button says about it.
+ *
+ * "-5" in a quantity or a discount kept Save open and the server refused
+ * after the press. A blank quantity or price went out as nought. A discount
+ * of 150% or of more than the subtotal was capped without a word. And one
+ * line priced under nought shut Save with "At least one line with a
+ * description", on a form that had exactly that.
+ */
+test("a minus, a blank and too much off are each refused in the box, with the reason", async () => {
+  editing = invoice;
+  const host = mount(<InvoiceForm documentId="inv-1" onDone={() => {}} />);
+  await settle();
+  const save = () =>
+    [...host.querySelectorAll("button")].find(
+      (b) => b.textContent === "Save changes",
+    ) as HTMLButtonElement;
+  const price = () => labelled<HTMLInputElement>(host, "Line 1 unit price");
+  const quantity = () => labelled<HTMLInputElement>(host, "Line 1 quantity");
+  const under = (box: HTMLInputElement) =>
+    host.querySelector(`[id="${box.getAttribute("aria-describedby")}"]`)
+      ?.textContent ?? "";
+  const blocked = () => host.querySelector("#save-blocked")?.textContent ?? "";
+
+  type(price(), "100");
+  type(quantity(), "1");
+  await settle();
+  expect(save().disabled).toBe(false);
+
+  // A quantity under nought.
+  type(quantity(), "-5");
+  await settle();
+  expect(save().disabled).toBe(true);
+  expect(under(quantity())).toBe("A quantity cannot be less than nought here.");
+
+  // A quantity left out, and a price left out.
+  type(quantity(), "");
+  await settle();
+  expect(save().disabled).toBe(true);
+  expect(under(quantity())).toBe("Enter a quantity.");
+  expect(blocked()).toContain("missing its quantity or its price");
+  type(quantity(), "1");
+  type(price(), "");
+  await settle();
+  expect(save().disabled).toBe(true);
+  expect(under(price())).toContain("Enter a price");
+  // Nought typed is nought meant.
+  type(price(), "0");
+  await settle();
+  expect(save().disabled).toBe(false);
+
+  // One line, and it is a deduction: the true reason, not "a description".
+  type(price(), "-5");
+  await settle();
+  expect(save().disabled).toBe(true);
+  expect(blocked()).toContain("deduction");
+  expect(blocked()).not.toContain("At least one line");
+  type(price(), "100");
+  await settle();
+  expect(save().disabled).toBe(false);
+});
+
+test("a discount under nought, over a hundred per cent or over the subtotal is refused in the box", async () => {
+  editing = {
+    ...invoice,
+    invoice: {
+      ...invoice.invoice,
+      discountType: "percent",
+      discountValue: 1000,
+    },
+  };
+  const host = mount(<InvoiceForm documentId="inv-1" onDone={() => {}} />);
+  await settle();
+  const save = [...host.querySelectorAll("button")].find(
+    (b) => b.textContent === "Save changes",
+  ) as HTMLButtonElement;
+  const box = [...host.querySelectorAll("input")].find(
+    (i) => i.value === "10",
+  ) as HTMLInputElement;
+  const said = () => host.querySelector("[data-unread]")?.textContent ?? "";
+
+  type(box, "-5");
+  await settle();
+  expect(save.disabled).toBe(true);
+  expect(said()).toBe("A percentage cannot be less than nought here.");
+
+  type(box, "150");
+  await settle();
+  expect(save.disabled).toBe(true);
+  expect(said()).toBe("A percentage is at most 100 here.");
+
+  type(box, "100");
+  await settle();
+  expect(save.disabled).toBe(false);
+});

@@ -64,9 +64,22 @@ export interface SentrelloUi {
        * What is typed here, when it is a figure. The box says under itself
        * why it cannot be read; `money.problem` gives the button the same.
        */
-      figure?: "money" | "percent" | "quantity" | "rate";
+      figure?:
+        | "money"
+        | "percent"
+        | "quantity"
+        | "rate"
+        | "price"
+        | "units"
+        | "share";
       /** Fewer decimals than the figure's own, where fewer are stored. */
       figureDecimals?: number;
+      /**
+       * Why the form will not take what this box holds, when the box reads
+       * fine and the fault is the form's to know. Shown as an unreadable
+       * figure's reason is.
+       */
+      reason?: string;
     }
   >;
   SecretInput: React.ComponentType<React.InputHTMLAttributes<HTMLInputElement>>;
@@ -727,13 +740,27 @@ export interface Runtime {
      */
     read: (
       typed: string,
-      figure?: "money" | "percent" | "quantity" | "rate",
+      figure?:
+        | "money"
+        | "percent"
+        | "quantity"
+        | "rate"
+        | "price"
+        | "units"
+        | "share",
       decimals?: number,
     ) => { value: number } | { reason: string };
     /** Why a box cannot be saved as it stands. Empty is no problem. */
     problem: (
       typed: string,
-      figure?: "money" | "percent" | "quantity" | "rate",
+      figure?:
+        | "money"
+        | "percent"
+        | "quantity"
+        | "rate"
+        | "price"
+        | "units"
+        | "share",
       decimals?: number,
     ) => string | undefined;
     /**
@@ -742,7 +769,14 @@ export interface Runtime {
      */
     shown: (
       value: number,
-      figure?: "money" | "percent" | "quantity" | "rate",
+      figure?:
+        | "money"
+        | "percent"
+        | "quantity"
+        | "rate"
+        | "price"
+        | "units"
+        | "share",
       decimals?: number,
     ) => string;
     /** The first problem among several money boxes, for a save button. */

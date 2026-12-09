@@ -12,6 +12,7 @@ import {
   toCents,
   totals,
 } from "./money";
+import { setFormats, typedMoney } from "./ui";
 
 const line = (over: Partial<Line> = {}): Line => ({
   description: "Work",
@@ -187,7 +188,7 @@ test("a comma and a point are read the way the business's country writes them", 
   expect(cents("1.500", "de-DE")).toBe(150_000);
   expect(String(cents("1.500", "en-US"))).toContain("two decimal places");
   expect(cents("1,500", "en-US")).toBe(150_000);
-  expect(String(cents("1,500", "de-DE"))).toContain("two decimal places");
+  expect(String(cents("1,500", "de-DE"))).toContain("two ways");
   expect(cents("1.234.567,89", "de-DE")).toBe(123_456_789);
   expect(cents("1.50", "de-DE")).toBe(150);
   expect(String(cents("1,5x", "de-DE"))).toContain("Write it like 1.234,50.");
@@ -195,4 +196,94 @@ test("a comma and a point are read the way the business's country writes them", 
   // neither its decimal nor its grouping.
   expect(cents("1 234,50", "fr-FR")).toBe(123_450);
   expect(String(cents("1.500", "fr-FR"))).toContain("two ways");
+});
+
+/**
+ * Quebec writes 1 234,56 in a country that writes 1,234.56.
+ *
+ * A Canadian business got `en-CA` whatever its province. On Quebec books
+ * "1 234,56" was refused, "1,500" in a price box was fifteen hundred dollars,
+ * and the QST typed as it is written, "9,975", was a rate of 9975% that only
+ * the server refused, as "not a tax rate".
+ */
+test("a Quebec business types its numbers the way Quebec writes them", () => {
+  const cents = (typed: string) => {
+    const got = typedMoney(typed);
+    return "cents" in got ? got.cents : got.reason;
+  };
+  try {
+    setFormats({ countryCode: "CA", region: "QC" });
+    expect(cents("1 234,56")).toBe(123_456);
+    // The space Intl itself prints there, which is not the one on a keyboard.
+    expect(cents("1\u00a0234,56")).toBe(123_456);
+    expect(cents("1\u202f234,56")).toBe(123_456);
+    expect(cents("1,50")).toBe(150);
+    expect(cents("1500")).toBe(150_000);
+    // An English invoice's way still reads: both marks, the later the decimal.
+    expect(cents("1,234.56")).toBe(123_456);
+
+    // A comma and three figures in a box of cents: both readings, said.
+    const reason = String(cents("1,500"));
+    expect(reason).toContain("two ways");
+    expect(reason).toContain("1500");
+    expect(reason).toContain("1,50");
+    expect(reason).toMatch(/1\s500/);
+
+    // In a box that keeps thousandths or a rate, it is the decimal it says.
+    expect(read("1,500", "quantity")).toEqual({ value: 1500 });
+    // The QST: 9.975% is 99,750 millionths, which is what a rate box sends.
+    expect(read("9,975", "share")).toEqual({ value: 99_750 });
+    expect(read("9,975 %", "share")).toEqual({ value: 99_750 });
+    // And a stored figure goes back into its box the way it will be read.
+    expect(shown(99_750, "share")).toBe("9,975");
+
+    // The rest of Canada is as it was.
+    setFormats({ countryCode: "CA", region: "ON" });
+    expect(cents("1,500")).toBe(150_000);
+    expect(String(cents("1 234,56"))).toContain("figures only");
+    setFormats({ countryCode: "CA", region: "" });
+    expect(cents("1,500")).toBe(150_000);
+  } finally {
+    setFormats({ countryCode: "", region: "" });
+  }
+});
+
+/**
+ * A figure with no meaning under nought is refused in its box.
+ *
+ * "-5" in a quantity, a discount, a price, a rate or a journal line read as
+ * minus five, kept Save open, and was refused by the server after the click.
+ */
+test("a price, a count and a share refuse a minus, and a share stops at a hundred", () => {
+  setNumberLocale("en-US");
+  expect(problem("-5", "price")).toBe(
+    "An amount cannot be less than nought here.",
+  );
+  expect(problem("-0.01", "price")).toContain("less than nought");
+  expect(problem("-5", "units")).toBe(
+    "A quantity cannot be less than nought here.",
+  );
+  expect(problem("-5", "share")).toBe(
+    "A percentage cannot be less than nought here.",
+  );
+  expect(problem("150", "share")).toBe("A percentage is at most 100 here.");
+  expect(problem("100.01", "share", 2)).toBe(
+    "A percentage is at most 100 here.",
+  );
+  // Nought and the top are both answers.
+  for (const [typed, figure] of [
+    ["0", "price"],
+    ["0", "units"],
+    ["0", "share"],
+    ["100", "share"],
+    ["12.5%", "share"],
+  ] as const) {
+    expect(problem(typed, figure)).toBeUndefined();
+  }
+  // Where a minus is an answer, it still is: a deduction line, units taken
+  // back.
+  expect(read("-25.50", "money")).toEqual({ value: -2550 });
+  expect(read("-0.5", "quantity")).toEqual({ value: -500 });
+  // An unreadable box says that first, not something about its sign.
+  expect(problem("-5 dollars", "price")).toContain("figures only");
 });

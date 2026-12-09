@@ -32,6 +32,80 @@ import {
   provideService,
 } from "@sentrello/module-sdk";
 import type { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
+import { matchedRoutes } from "hono/route";
+
+const ROUTE_METHODS = new Set([
+  "get",
+  "post",
+  "put",
+  "patch",
+  "delete",
+  "options",
+  "all",
+]);
+
+/**
+ * The host's app as an optional module sees it: every route it mounts is
+ * marked as that module's.
+ *
+ * A module a business has switched off was hidden from the menu and answered
+ * every request all the same, because nothing between the URL and the handler
+ * knew which module a route belonged to. Hono cannot say afterwards who
+ * registered what, so it is said on the way in: each route gets one handler
+ * in front of its own that names the module, and `requireSession` refuses when
+ * the business it finds has that module off.
+ *
+ * In front of the route rather than one middleware over a prefix, because a
+ * prefix is not a module: the till lives under paths the shop also uses, and
+ * a short link answers at the root. The mark names the route it was made on,
+ * so a request that falls through one module's route into the platform's own
+ * (a published page at `/:base/*` passes on every path that is not its) does
+ * not carry it along.
+ *
+ * `use` is left alone. Middleware over a prefix runs for routes that are not
+ * this module's, and marking those would shut a neighbour.
+ */
+function gated(
+  app: Hono<SentrelloEnv>,
+  moduleId: string,
+  /** The modules built on this one, read per request: they load after it. */
+  neededBy: string[],
+): Hono<SentrelloEnv> {
+  const mark = createMiddleware<SentrelloEnv>(async (c, next) => {
+    const here = matchedRoutes(c)[c.req.routeIndex];
+    c.set("gatedModule", {
+      ids: [moduleId, ...neededBy],
+      route: `${here?.method} ${here?.path}`,
+    });
+    await next();
+  });
+  const proxy: Hono<SentrelloEnv> = new Proxy(app, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target);
+      if (typeof value !== "function") return value;
+      const call = value as (...args: unknown[]) => unknown;
+      // `on(method, path, ...handlers)`; the rest are `(path?, ...handlers)`.
+      const at =
+        prop === "on"
+          ? 2
+          : typeof prop === "string" && ROUTE_METHODS.has(prop)
+            ? -1
+            : null;
+      return (...args: unknown[]) => {
+        let sent = args;
+        if (at !== null) {
+          const index = at === -1 ? (typeof args[0] === "string" ? 1 : 0) : at;
+          sent = [...args.slice(0, index), mark, ...args.slice(index)];
+        }
+        const result = call.apply(target, sent);
+        // Chained calls keep going through the marked app.
+        return result === target ? proxy : result;
+      };
+    },
+  });
+  return proxy;
+}
 
 export function loadModules(
   app: Hono<SentrelloEnv>,
@@ -111,6 +185,29 @@ export function loadModules(
    */
   clearRecordListeners();
 
+  /**
+   * Which optional modules are built on which, for the gate on their routes.
+   *
+   * A module that is off answers nothing, and a module something else needs
+   * is not off while that something is on. Followed all the way down, so a
+   * plugin of a plugin keeps the bottom one open too.
+   */
+  const neededBy = new Map<string, string[]>();
+  const dependants = (id: string): string[] => {
+    let list = neededBy.get(id);
+    if (!list) {
+      list = [];
+      neededBy.set(id, list);
+    }
+    return list;
+  };
+  const needs = (id: string, seen = new Set<string>()): string[] => {
+    if (seen.has(id)) return [];
+    seen.add(id);
+    const direct = modules.find((o) => o.id === id)?.requires ?? [];
+    return [...direct, ...direct.flatMap((d) => needs(d, seen))];
+  };
+
   /** Held back by a dependency, as the passes go round. */
   const blocked = new Map<string, string[]>();
   /**
@@ -189,7 +286,7 @@ export function loadModules(
       };
       try {
         m.register({
-          app,
+          app: m.optional ? gated(app, m.id, dependants(m.id)) : app,
           registerNav: ({ visibleTo, requires, ...i }) => {
             /*
              * The one id here that cannot be scoped by module: it is the URL
@@ -297,7 +394,10 @@ export function loadModules(
         console.error(`[modules] ${m.id} failed while starting up`, err);
         continue;
       }
-      if (m.optional) optional.add(m.id);
+      if (m.optional) {
+        optional.add(m.id);
+        for (const host of new Set(needs(m.id))) dependants(host).push(m.id);
+      }
       loaded.add(m.id);
       progress = true;
     }

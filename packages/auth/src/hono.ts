@@ -4,6 +4,7 @@ import {
   configuredBaseUrl,
   DEFAULT_BASE_URL,
 } from "@sentrello/db/base-url";
+import { switchedOn } from "@sentrello/db/modules";
 import {
   hipaaRulesFor,
   idleMinutesFor,
@@ -142,6 +143,45 @@ export function writeFromElsewhere(c: Context<AppEnv>): string | null {
   return origin === new URL(baseUrl()).origin ? null : origin;
 }
 
+/**
+ * The refusal for a route of a module this business has switched off.
+ *
+ * The Modules screen hid a module that was off and its routes went on
+ * answering: a fresh instance, with the shop, the till, projects, subscriptions
+ * and booking all off, created products, tables, projects and budgets for
+ * anybody who posted to them. The host marks every route an optional module
+ * mounts (`gatedModule`, set in the loader); this is asked here because here is
+ * where the business is first known, and every signed-in route comes this way.
+ *
+ * 404, which is what a module that is not installed answers, with the reason
+ * in words. A route with no session never arrives here: those are the
+ * doors a customer comes through, and each module closes its own with
+ * `putAway`, which keeps a link somebody was already sent.
+ *
+ * A module counts as on while one that needs it is: the till is built on the
+ * shop's catalogue, and a counter with the web shop switched off still has to
+ * read its products.
+ */
+async function switchedOff(
+  c: Context<AppEnv>,
+  orgId: string | null | undefined,
+) {
+  const mark = c.get("gatedModule");
+  if (!mark) return null;
+  // Only on the route that was marked: see `gatedModule`.
+  const here = matchedRoutes(c)[c.req.routeIndex];
+  if (!here || `${here.method} ${here.path}` !== mark.route) return null;
+  if (orgId && (await switchedOn(orgId, mark.ids))) return null;
+  return c.json(
+    {
+      error:
+        "That module is switched off for this business. Turn it on under Modules to use it.",
+      code: "MODULE_OFF",
+    },
+    404,
+  );
+}
+
 /** Route guard: requires a session, attaches it to context. */
 export function requireSession() {
   return createMiddleware<AppEnv>(async (c, next) => {
@@ -209,6 +249,8 @@ export function requireSession() {
       }
       seat = member;
     }
+    const off = await switchedOff(c, orgId);
+    if (off) return off;
     c.set("session", session as SentrelloSession);
     /**
      * Everything this request does is attributed to whoever made it.
@@ -304,6 +346,9 @@ async function keyCaller(
       403,
     );
   }
+
+  const off = await switchedOff(c, key.organizationId);
+  if (off) return off;
 
   c.set("session", {
     session: {

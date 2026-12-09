@@ -4164,6 +4164,13 @@ function BudgetFor({
   const done = () => {
     // Stay open: somebody who has just saved one is often about to look at
     // what the job now adds up to, and closing hides it.
+    //
+    // But not with the figure still in the form. It stayed, the button stayed
+    // live, and a second press added the same budget again, which the planned
+    // total then counted twice. The saved one is in the list above; the form
+    // goes back to empty, which shuts the button until something is typed.
+    setName("Budget");
+    setLines([{ kind: "labour", quantity: "", userId: "*", costTypeId: "" }]);
     setCorrecting(null);
     existing.refetch();
     onSaved();

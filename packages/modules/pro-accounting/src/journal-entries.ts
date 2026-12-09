@@ -5,7 +5,7 @@ import {
 } from "@sentrello/auth/hono";
 import { and, db, eq, schema, sql } from "@sentrello/db";
 import { ownedAccount, postJournalEntry } from "@sentrello/db/ledger";
-import { asTextOrNothing } from "@sentrello/db/request-values";
+import { asTextOrNothing, noughtOrMore } from "@sentrello/db/request-values";
 import { record } from "@sentrello/db/security-events";
 import { asText } from "@sentrello/db/text-columns";
 import { dateFrom } from "@sentrello/db/timezone";
@@ -271,11 +271,16 @@ async function readLines(
       return { error: `${at} does not name an account of yours` };
     }
 
+    // A minus is refused as a minus. Each side is its own column, so an
+    // amount under nought on one is an amount on the other, and the answer
+    // used to be that the line had no amount, or was not whole cents.
     const debit = money(row.debitCents);
     const credit = money(row.creditCents);
     if (debit === "bad" || credit === "bad") {
       return { error: `${at} has an amount that is not whole cents` };
     }
+    noughtOrMore(debit, `lines[${index}].debitCents`);
+    noughtOrMore(credit, `lines[${index}].creditCents`);
     fits(debit, `lines[${index}].debitCents`);
     fits(credit, `lines[${index}].creditCents`);
     if (debit > 0 && credit > 0) {
@@ -315,7 +320,8 @@ async function readLines(
 /** Integer cents, or nothing, or something that is neither. */
 function money(value: unknown): number | "bad" {
   if (value === undefined || value === null || value === "") return 0;
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+  // A minus is whole cents: the caller refuses it as a minus.
+  if (typeof value !== "number" || !Number.isInteger(value)) {
     return "bad";
   }
   return value;

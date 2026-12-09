@@ -1,4 +1,5 @@
-import { moneyLocale } from "@sentrello/module-sdk/money-locale";
+import { quantityText } from "@sentrello/db/money";
+import { moneyLocale, typingLocale } from "@sentrello/module-sdk/money-locale";
 /**
  * The small set of primitives every screen is built from.
  *
@@ -123,6 +124,12 @@ let formats = {
    * before the field was read.
    */
   countryCode: "",
+  /**
+   * Its state or province, as a code: "QC". Read for one thing, how a number
+   * is typed, because Quebec writes 1 234,56 in a country that writes
+   * 1,234.56.
+   */
+  region: "",
   /**
    * And what the business's books are actually kept in.
    *
@@ -293,12 +300,15 @@ const displayCurrency = () =>
 /** `de-DE`, `en-CA`, `en-US` — and `en-US` for a country nobody has given. */
 const numberLocale = () => moneyLocale(formats.countryCode);
 
+/** The same for what is typed into a box: the province's way, in Quebec. */
+const typedLocale = () => typingLocale(formats.countryCode, formats.region);
+
 /**
  * An amount typed into a box, read the way this business writes numbers:
  * cents, or the reason it is not an amount. See `readMoney`.
  */
 export const typedMoney = (typed: string): TypedMoney =>
-  readMoney(typed, numberLocale());
+  readMoney(typed, typedLocale());
 
 /** The currency the books are kept in, or empty until the business says. */
 export const booksCurrency = (): string => formats.businessCurrency;
@@ -308,8 +318,8 @@ export const businessCountry = (): string => formats.countryCode;
 
 export function setFormats(next: Partial<typeof formats>) {
   formats = { ...formats, ...next };
-  // The readers of typed figures follow the same country the printers do.
-  setNumberLocale(numberLocale());
+  // The readers of typed figures follow the business's own convention.
+  setNumberLocale(typedLocale());
 }
 
 /** Cents to "$1,234.56". Money never arrives as a float and never becomes one. */
@@ -375,6 +385,15 @@ export function briefMoney(
 export function formatCount(n: number): string {
   if (!Number.isFinite(n)) return "—";
   return new Intl.NumberFormat(numberLocale()).format(n);
+}
+
+/**
+ * A document line's quantity, from thousandths: "1.234", "1.5", "2". Up to
+ * three decimals, in the same notation as the money beside it.
+ */
+export function formatQuantity(milli: number): string {
+  if (!Number.isFinite(milli)) return "—";
+  return quantityText(milli, numberLocale());
 }
 
 /**
@@ -701,6 +720,7 @@ export function Input({
   needs,
   figure,
   figureDecimals,
+  reason: formReason,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & {
   ref?: React.Ref<HTMLInputElement>;
@@ -713,6 +733,13 @@ export function Input({
   figure?: Figure;
   /** Fewer decimals than the figure's own, where fewer are stored. */
   figureDecimals?: number;
+  /**
+   * Why the form will not take what this box holds, when the box reads fine
+   * and the fault is the form's to know: a figure left out, a discount larger
+   * than what it comes off. Shown under the box as an unreadable figure's
+   * reason is, and after it: what cannot be read is said first.
+   */
+  reason?: string;
   /**
    * The permission this box's own write asks for. Disabled without it.
    *
@@ -727,9 +754,9 @@ export function Input({
   const blocked = blockedBy(needs);
   const reason = useBlockedReason(blocked);
   const unread =
-    figure && typeof props.value === "string"
+    (figure && typeof props.value === "string"
       ? problem(props.value, figure, figureDecimals)
-      : undefined;
+      : undefined) ?? formReason;
   const unreadId = useId();
   return (
     <>

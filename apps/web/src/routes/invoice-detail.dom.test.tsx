@@ -215,8 +215,10 @@ test("the document reads as the customer sees it, with its figures", async () =>
   expect(text).toContain("Invoice INV-0042");
   expect(text).toContain("Harbour Bakery");
   expect(text).toContain("Roof survey");
-  // 1.5 hours at $200.
-  expect(text).toContain("1.50 hour");
+  // 1.5 hours at $200, printed with the decimals it has and no more. To
+  // two, a quantity of 1.234 read "1.23" beside a total worked out on 1.234.
+  expect(text).toContain("1.5 hour");
+  expect(text).not.toContain("1.50 hour");
   expect(text).toContain("$300.00");
   expect(text).toContain("State tax 8%$24.00");
   expect(text).toContain("Total$324.00");

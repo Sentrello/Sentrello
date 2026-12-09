@@ -7,6 +7,7 @@ import {
 } from "@sentrello/auth/hono";
 import { and, db, eq, schema } from "@sentrello/db";
 import { configuredBaseUrl } from "@sentrello/db/base-url";
+import { putAway } from "@sentrello/db/modules";
 import { asTextOrNothing } from "@sentrello/db/request-values";
 import { asText } from "@sentrello/db/text-columns";
 import type { EmailMessage } from "@sentrello/email";
@@ -269,6 +270,11 @@ export function registerTransactional(ctx: ModuleContext) {
       .where(eq(newsletterSettings.transactionalKeyHash, hashKey(presented)))
       .limit(1);
     if (!owner) return denied();
+    // The key outlives the switch, so the switch is asked: a newsletter put
+    // away under Modules sends nothing for a machine either.
+    if (await putAway(owner.organizationId, "newsletter")) {
+      return c.json({ error: "the newsletter is switched off here" }, 404);
+    }
 
     const body = (await c.req.json().catch(() => null)) as Record<
       string,

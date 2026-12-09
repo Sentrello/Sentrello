@@ -13,6 +13,7 @@ import {
   parseAmountToCents,
   percentFromPpm,
   printsFirst,
+  quantityText,
 } from "./money";
 
 test("basis points convert to millionths without loss", () => {
@@ -1082,4 +1083,16 @@ test("a blank rate named for the federal tax is banded first", () => {
   expect(printsFirst({ name: "GST", jurisdiction: "CA-QC" })).toBe(false);
   expect(canadianTaxNamed("tvq 9,975 %")).toBe("QST");
   expect(canadianTaxNamed("Sales tax")).toBeUndefined();
+});
+
+test("a quantity prints to as many decimals as it has, up to three", () => {
+  // It printed to two: 1.234 at 1,000.00 read "1.23" beside 1,234.00.
+  expect(quantityText(1234)).toBe("1.234");
+  expect(quantityText(1500)).toBe("1.5");
+  expect(quantityText(2000)).toBe("2");
+  expect(quantityText(1)).toBe("0.001");
+  expect(quantityText(-500)).toBe("-0.5");
+  // In the notation of the money beside it.
+  expect(quantityText(1234, "de-DE")).toBe("1,234");
+  expect(quantityText(1_234_500, "en-GB")).toBe("1,234.5");
 });

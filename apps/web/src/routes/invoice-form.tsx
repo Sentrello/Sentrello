@@ -177,10 +177,10 @@ function figure(typed: string, as: Figure, decimals?: number): number {
 }
 
 /** "1.5" → 1500. Quantity is thousandths, so half a day survives. */
-const toMilli = (typed: string) => figure(typed, "quantity");
+const toMilli = (typed: string) => figure(typed, "units");
 
 /** "12.5" → 1250. A discount's percentage is kept in hundredths. */
-const toPercentBp = (typed: string) => figure(typed, "percent", 2);
+const toPercentBp = (typed: string) => figure(typed, "share", 2);
 
 const and = (words: string[]) => words.join(" and ");
 
@@ -842,21 +842,66 @@ export function InvoiceForm({
   // somebody is about to describe is still a price that would be misread.
   const unreadable =
     lines.some(
-      (l) => problem(l.quantity, "quantity") || problem(l.unitPrice, "money"),
+      (l) => problem(l.quantity, "units") || problem(l.unitPrice, "money"),
     ) ||
     (discountType
       ? problem(
           discountValue,
-          discountType === "percent" ? "percent" : "money",
+          discountType === "percent" ? "share" : "price",
           2,
         )
       : undefined) ||
     (!asQuote && earlyType
-      ? problem(earlyValue, earlyType === "percent" ? "percent" : "money", 2)
+      ? problem(earlyValue, earlyType === "percent" ? "share" : "price", 2)
       : undefined);
+  /*
+   * A figure left out of a line that is going on the document.
+   *
+   * A blank quantity and a blank price were each saved as nought: the line
+   * went out at no charge, and nobody had typed a nought. A line with nothing
+   * described is not sent, so it is not asked.
+   */
+  const missing = (l: (typeof lines)[number], box: "quantity" | "unitPrice") =>
+    l.description.trim() && !l[box].trim()
+      ? box === "quantity"
+        ? "Enter a quantity."
+        : "Enter a price. Type 0 if there is no charge."
+      : undefined;
+  const leftOut = lines.some(
+    (l) => missing(l, "quantity") || missing(l, "unitPrice"),
+  );
+  /*
+   * A discount of more than there is to take it off.
+   *
+   * It was capped at the subtotal without a word, so "150" in the box saved
+   * as everything, on a screen that still said 150.
+   */
+  const tooMuchOff =
+    discountType === "amount" &&
+    !unreadable &&
+    toCents(discountValue) > preview.subtotal
+      ? `A discount is at most the subtotal, ${formatMoney(preview.subtotal, shown)}.`
+      : undefined;
+  const described = lines.filter((l) => l.description.trim());
+  // Deductions with nothing to deduct from: every described line is under
+  // nought. It used to be told there was no line with a description.
+  const onlyDeductions =
+    described.length > 0 && described.every((l) => toCents(l.unitPrice) < 0);
   const usable =
     !unreadable &&
-    lines.some((l) => l.description.trim() && toCents(l.unitPrice) >= 0);
+    !leftOut &&
+    !tooMuchOff &&
+    described.length > 0 &&
+    !onlyDeductions;
+  const blocked = unreadable
+    ? "One of the figures above cannot be read."
+    : leftOut
+      ? "A line above is missing its quantity or its price."
+      : tooMuchOff
+        ? "The discount is more than the subtotal."
+        : onlyDeductions
+          ? "A line under nought is a deduction, and there has to be a line it comes off."
+          : "At least one line with a description.";
 
   return (
     <Page editor>
@@ -1122,7 +1167,8 @@ export function InvoiceForm({
               <span className="flex flex-col">
                 <Input
                   value={line.quantity}
-                  figure="quantity"
+                  figure="units"
+                  reason={missing(line, "quantity")}
                   aria-label={`Line ${i + 1} quantity`}
                   onChange={(e) => setLine(i, { quantity: e.target.value })}
                 />
@@ -1149,6 +1195,7 @@ export function InvoiceForm({
                 <Input
                   value={line.unitPrice}
                   figure="money"
+                  reason={missing(line, "unitPrice")}
                   placeholder="0.00"
                   aria-label={
                     pricesIncludeTax
@@ -1283,7 +1330,8 @@ export function InvoiceForm({
               <Field label={discountType === "percent" ? "%" : "Amount"}>
                 <Input
                   value={discountValue}
-                  figure={discountType === "percent" ? "percent" : "money"}
+                  figure={discountType === "percent" ? "share" : "price"}
+                  reason={tooMuchOff}
                   figureDecimals={2}
                   onChange={(e) => setDiscountValue(e.target.value)}
                 />
@@ -1312,7 +1360,7 @@ export function InvoiceForm({
                   <Field label={earlyType === "percent" ? "%" : "Amount"}>
                     <Input
                       value={earlyValue}
-                      figure={earlyType === "percent" ? "percent" : "money"}
+                      figure={earlyType === "percent" ? "share" : "price"}
                       figureDecimals={2}
                       className="w-24"
                       onChange={(e) => setEarlyValue(e.target.value)}
@@ -1420,9 +1468,7 @@ export function InvoiceForm({
         )}
         {!usable ? (
           <span id="save-blocked" className="text-sm" style={muted}>
-            {unreadable
-              ? "One of the figures above cannot be read."
-              : "At least one line with a description."}
+            {blocked}
           </span>
         ) : null}
       </Toolbar>

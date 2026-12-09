@@ -47,12 +47,26 @@ export function setNumberLocale(next: string) {
  * Quebec's is 9.975%; a quantity to three, thousandths; an exchange rate to
  * six. Each may be given fewer where the place it is stored has fewer.
  */
-export const FIGURES = {
+export const FIGURES: Record<
+  "money" | "percent" | "quantity" | "rate" | "price" | "units" | "share",
+  { decimals: number; noun: string; min?: number; max?: number }
+> = {
   money: { decimals: 2, noun: "An amount" },
   percent: { decimals: 4, noun: "A percentage" },
   quantity: { decimals: 3, noun: "A quantity" },
   rate: { decimals: 6, noun: "A rate" },
-} as const;
+  /*
+   * The same three where nothing under nought means anything: a price, a
+   * count of something, a share of a hundred. A box that took "-5" kept Save
+   * open and left the refusal to the server, which gave it after the click
+   * and, on five routes, in words about whole cents. `money`, `quantity` and
+   * `percent` stay for the boxes where a minus is an answer: a deduction
+   * line, units taken back, a statement that closes overdrawn.
+   */
+  price: { decimals: 2, noun: "An amount", min: 0 },
+  units: { decimals: 3, noun: "A quantity", min: 0 },
+  share: { decimals: 4, noun: "A percentage", min: 0, max: 100 },
+};
 export type Figure = keyof typeof FIGURES;
 export type TypedFigure = { value: number } | { reason: string };
 
@@ -66,8 +80,26 @@ export function read(
   figure: Figure = "money",
   decimals: number = FIGURES[figure].decimals,
 ): TypedFigure {
-  const text = figure === "percent" ? typed.trim().replace(/\s*%$/, "") : typed;
-  return readScaled(text, locale, decimals, FIGURES[figure].noun);
+  const { noun, min, max } = FIGURES[figure];
+  const text =
+    figure === "percent" || figure === "share"
+      ? typed.trim().replace(/\s*%$/, "")
+      : typed;
+  const got = readScaled(text, locale, decimals, noun);
+  if ("reason" in got) return got;
+  // Said in the box, before the click, in words about the figure.
+  if (min !== undefined && got.value < min * 10 ** decimals) {
+    return {
+      reason:
+        min === 0
+          ? `${noun} cannot be less than nought here.`
+          : `${noun} is at least ${min} here.`,
+    };
+  }
+  if (max !== undefined && got.value > max * 10 ** decimals) {
+    return { reason: `${noun} is at most ${max} here.` };
+  }
+  return got;
 }
 
 /**
@@ -174,6 +206,27 @@ function readScaled(
     // Both marks: the later one is the decimal, whichever country wrote it.
     point = lastDecimal > lastOther ? decimal : other;
   } else if (lastDecimal >= 0) {
+    /*
+     * A comma and exactly three figures, where the comma is the decimal mark.
+     *
+     * "1,500" in Quebec is one and a half to the letter, and fifteen hundred
+     * to anybody who has read an English invoice, which in Quebec is
+     * everybody. A box that holds thousandths takes it as written. A box that
+     * holds cents cannot, and "at most two decimal places" answers a question
+     * the person typing fifteen hundred did not ask, so this one says both
+     * readings and how to write each.
+     */
+    const after = text.length - lastDecimal - 1;
+    if (decimal === "," && count(decimal) === 1 && after === 3 && places < 3) {
+      const thousands = Number(text.replace(",", ""));
+      const grouped = new Intl.NumberFormat(locale).format(thousands);
+      const half = new Intl.NumberFormat(locale, {
+        minimumFractionDigits: places,
+      }).format(1.5);
+      return {
+        reason: `"${typed.trim()}" could be read two ways. Write ${grouped} or ${thousands} for a figure in the thousands; a decimal has at most ${PLACES[places] ?? places} figures after the comma, like ${half}.`,
+      };
+    }
     point = decimal;
   } else if (lastOther >= 0 && count(other) === 1) {
     const after = text.length - lastOther - 1;

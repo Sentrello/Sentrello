@@ -61,6 +61,7 @@ import {
   asTextOrNothing,
   asWholeNumber,
   fits,
+  noughtOrMore,
 } from "@sentrello/db/request-values";
 
 /** A choice, or nothing when nothing was sent. */
@@ -247,12 +248,14 @@ export function registerSubscriptions(ctx: ModuleContext) {
       const name = asText(body.name, "name").trim();
       if (!name) return c.json({ error: "a name" }, 400);
       const unitPriceCents = body.unitPriceCents;
-      if (!Number.isInteger(unitPriceCents) || (unitPriceCents as number) < 0) {
+      if (!Number.isInteger(unitPriceCents)) {
         return c.json(
           { error: "the price must be a whole number of cents" },
           400,
         );
       }
+      // A minus is refused as a minus, not in words about whole cents.
+      noughtOrMore(unitPriceCents as number, "unitPriceCents");
       // A price no column keeps is a 400 naming it, not the database's 500.
       fits(unitPriceCents as number, "unitPriceCents");
 
@@ -630,11 +633,8 @@ export function registerSubscriptions(ctx: ModuleContext) {
         body.unitPriceCents === undefined
           ? (plan?.unitPriceCents ?? null)
           : asStoredCents(body.unitPriceCents, "unitPriceCents");
-      if (
-        unitPriceCents === null ||
-        !Number.isInteger(unitPriceCents) ||
-        unitPriceCents < 0
-      ) {
+      noughtOrMore(unitPriceCents, "unitPriceCents");
+      if (unitPriceCents === null || !Number.isInteger(unitPriceCents)) {
         return c.json(
           { error: "the price must be a whole number of cents" },
           400,

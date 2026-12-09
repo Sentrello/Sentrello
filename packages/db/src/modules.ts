@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "./client";
 import { moduleState } from "./schema";
 
@@ -127,4 +127,31 @@ export async function putAway(
     )
     .limit(1);
   return row ? !row.enabled : false;
+}
+
+/**
+ * Whether a business has any of these modules switched on.
+ *
+ * `isEnabled` over the rows it needs, for the host's gate: it is asked on
+ * every request to an optional module's routes. Several ids because a module
+ * may sit under another: the till rings up the shop's products, so the shop's
+ * routes answer a business that runs the till with the shop itself off.
+ */
+export async function switchedOn(
+  organizationId: string,
+  moduleIds: string[],
+): Promise<boolean> {
+  if (moduleIds.length === 0) return false;
+  const [row] = await db
+    .select({ enabled: moduleState.enabled })
+    .from(moduleState)
+    .where(
+      and(
+        eq(moduleState.organizationId, organizationId),
+        inArray(moduleState.moduleId, moduleIds),
+        eq(moduleState.enabled, true),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }

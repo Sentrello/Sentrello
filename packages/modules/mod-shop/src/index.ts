@@ -38,6 +38,7 @@ import { registerAudit, registerAuditReader } from "./audit";
 import {
   buyableVariant,
   catalogueFor,
+  priceIn,
   slugify,
   variantLabel,
 } from "./catalogue";
@@ -542,6 +543,30 @@ function registerCatalogue(ctx: ModuleContext) {
             .orderBy(asc(shopProductAttributeValues.position))
         : [];
 
+      /*
+       * What each variant rings up at on the till, when the till asks.
+       *
+       * A tile showed the variant's own price and the ticket charged whatever
+       * `priceIn` said: a cap priced 10.00 with a price of 1.00 set for the
+       * shop's own currency read "$10.00" on the tile and rang at 1.00. So the
+       * figure on the tile is asked of the same resolver the basket asks, with
+       * the same currency and channel, and only for the caller that says it is
+       * a till: every other list wants the price somebody typed.
+       */
+      const rings = new Map<string, number>();
+      if (c.req.query("priced") === "till") {
+        const { currency } = await settingsFor(orgId);
+        for (const entry of catalogue.values()) {
+          for (const v of entry.variants) {
+            const { priceCents } = await priceIn(v, currency, {
+              organizationId: orgId,
+              channel: "till",
+            });
+            rings.set(v.id, priceCents);
+          }
+        }
+      }
+
       return c.json({
         products: rows.map((p) => ({
           ...p,
@@ -549,6 +574,7 @@ function registerCatalogue(ctx: ModuleContext) {
           variants: (catalogue.get(p.id)?.variants ?? []).map(
             (v: { id: string }) => ({
               ...v,
+              ...(rings.has(v.id) ? { tillPriceCents: rings.get(v.id) } : {}),
               // Stock lives in rows per location now. The list still wants one
               // number per variant, so it is the sum of what may be sold —
               // null where nobody has counted, which reads as "not tracked"
@@ -605,9 +631,8 @@ function registerCatalogue(ctx: ModuleContext) {
       if (!name) return c.json({ error: "a name is required" }, 400);
       // Whole cents a column can keep, or a 400 naming the field.
       const priceCents = asStoredCents(body.priceCents, "priceCents");
-      if (priceCents < 0) {
-        return c.json({ error: "priceCents must be integer cents" }, 400);
-      }
+      // A minus is refused as a minus, not in words about whole cents.
+      noughtOrMore(priceCents, "priceCents");
       const kind = asText(body.kind, "kind", "physical");
       if (!KINDS.has(kind)) {
         return c.json(
@@ -1317,9 +1342,8 @@ function registerCatalogue(ctx: ModuleContext) {
       }
       // Whole cents a column can keep, or a 400 naming the field.
       const priceCents = asStoredCents(body.priceCents, "priceCents");
-      if (priceCents < 0) {
-        return c.json({ error: "priceCents must be integer cents" }, 400);
-      }
+      // A minus is refused as a minus, not in words about whole cents.
+      noughtOrMore(priceCents, "priceCents");
       const compareAtCents = noughtOrMore(
         asStoredCentsOrNothing(body.compareAtCents, "compareAtCents"),
         "compareAtCents",

@@ -2087,6 +2087,37 @@ test("a period it cannot read is still a 400 about the period", async () => {
 });
 
 /**
+ * The business's province, so a box reads a number the way Quebec writes one.
+ *
+ * The country alone made every Canadian business `en-CA`: on Quebec books
+ * "1 234,56" was refused and the QST typed as "9,975" was a rate of 9975%.
+ */
+test("/api/_meta names the business's province beside its country", async () => {
+  const server = (await import("./index")).default;
+  const { headers, organizationId, cleanUp } = await signedIn();
+  const place = async () => {
+    const res = await server.fetch(
+      new Request("http://localhost/api/_meta", { headers }),
+    );
+    const body = (await res.json()) as {
+      countryCode?: string;
+      region?: string;
+    };
+    return [body.countryCode, body.region];
+  };
+  try {
+    expect((await place())[1]).toBe("");
+    await db
+      .update(schema.organizations)
+      .set({ countryCode: "CA", region: "QC" })
+      .where(eq(schema.organizations.id, organizationId));
+    expect(await place()).toEqual(["CA", "QC"]);
+  } finally {
+    await cleanUp();
+  }
+});
+
+/**
  * Where the business keeps its days, so a date box opens on its today.
  *
  * Without it every screen defaulted to the UTC day — tomorrow every American

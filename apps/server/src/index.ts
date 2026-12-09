@@ -695,6 +695,7 @@ app.get("/api/_meta", requireSession(), async (c) => {
     ? await db
         .select({
           countryCode: schema.organizations.countryCode,
+          region: schema.organizations.region,
           baseCurrency: schema.organizations.baseCurrency,
           timezone: schema.organizations.timezone,
         })
@@ -873,6 +874,12 @@ app.get("/api/_meta", requireSession(), async (c) => {
      * business `CA$` on its own invoices.
      */
     countryCode: business?.countryCode ?? "",
+    /**
+     * And its province, for the one place a province changes how a number
+     * is written: Quebec types 1 234,56 where the rest of Canada types
+     * 1,234.56. See `typingLocale`.
+     */
+    region: business?.region ?? "",
     /**
      * The tax regimes it operates in, as chosen or as its country implies,
      * so a screen inside a module can leave out another market's paperwork:

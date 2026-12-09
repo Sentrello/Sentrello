@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, schema } from "@sentrello/db";
+import { caTaxAccountCode } from "@sentrello/db/ca-tax";
 import { ledgerRows, postJournalEntry } from "@sentrello/db/ledger";
 import type { SentrelloEnv } from "@sentrello/module-sdk";
 import { eq, inArray } from "drizzle-orm";
@@ -328,6 +329,87 @@ test("a credit note reduces the return under every scheme", async () => {
   const flatCash = await (await get("/api/accounting/vat-return")).json();
   expect(flatCash.boxes.totalValueSalesExVAT).toBe(108_000);
   expect(flatCash.boxes.vatDueSales).toBe(15_660);
+});
+
+/**
+ * Only VAT is VAT.
+ *
+ * The boxes read every sales tax account, so a business with US rates beside
+ * its VAT declared US sales tax to HMRC in box 1. A rate placed in the US or
+ * Canada collects on an account of its own, and that account is another
+ * return's.
+ */
+test("tax collected under a US or Canadian rate is not in the VAT boxes", async () => {
+  await db
+    .update(schema.ledgerSettings)
+    .set({ vatScheme: "standard", vatBasis: "accrual" })
+    .where(eq(schema.ledgerSettings.organizationId, orgId));
+  const boxes = async () =>
+    (await (await get("/api/accounting/vat-return")).json()).boxes as {
+      vatDueSales: number;
+      totalVatDue: number;
+      totalValueSalesExVAT: number;
+    };
+  const before = await boxes();
+
+  const rates = await db
+    .insert(schema.taxDefinitions)
+    .values([
+      {
+        organizationId: orgId,
+        name: "Texas",
+        rateBp: 625,
+        regime: "us",
+        jurisdiction: "US-TX",
+      },
+      {
+        organizationId: orgId,
+        name: "TVQ",
+        rateBp: 998,
+        jurisdiction: "CA-QC",
+      },
+    ])
+    .returning({ id: schema.taxDefinitions.id });
+  const [texas, quebec] = rates;
+  if (!texas || !quebec) throw new Error("could not create the rates");
+  const texasAccount = await account(
+    caTaxAccountCode(texas.id),
+    "Sales tax, Texas",
+    "liability",
+  );
+  const quebecAccount = await account(
+    caTaxAccountCode(quebec.id),
+    "TVQ",
+    "liability",
+  );
+
+  // $100 sold in Texas at 6.25%, and $100 in Quebec at 9.975%.
+  await postJournalEntry(orgId, "Texas sale", "test:texas", [
+    { accountId: id("1100"), debitCents: 10_625 },
+    { accountId: id("4000"), creditCents: 10_000 },
+    { accountId: texasAccount, creditCents: 625 },
+  ]);
+  await postJournalEntry(orgId, "Quebec sale", "test:quebec", [
+    { accountId: id("1100"), debitCents: 10_998 },
+    { accountId: id("4000"), creditCents: 10_000 },
+    { accountId: quebecAccount, creditCents: 998 },
+  ]);
+
+  const after = await boxes();
+  // Neither is VAT: box 1 and box 3 are where they were.
+  expect(after.vatDueSales).toBe(before.vatDueSales);
+  expect(after.totalVatDue).toBe(before.totalVatDue);
+  // Both are sales: box 6 is turnover, and they are turnover.
+  expect(after.totalValueSalesExVAT).toBe(before.totalValueSalesExVAT + 20_000);
+
+  // A rate that says nothing about where it belongs is still counted:
+  // nothing says it is not VAT.
+  await postJournalEntry(orgId, "A sale with VAT", "test:vat-2", [
+    { accountId: id("1100"), debitCents: 12_000 },
+    { accountId: id("4000"), creditCents: 10_000 },
+    { accountId: id("2200"), creditCents: 2_000 },
+  ]);
+  expect((await boxes()).vatDueSales).toBe(before.vatDueSales + 2_000);
 });
 
 test("a flat-rate election missing its percentage refuses to compute, not files zero", async () => {
