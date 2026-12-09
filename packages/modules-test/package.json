@@ -7,7 +7,7 @@
     "@sentrello/auth": "*",
     "@sentrello/db": "*",
     "@sentrello/module-sdk": "*",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

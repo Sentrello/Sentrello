@@ -25,7 +25,7 @@
     "verify": "bash scripts/verify.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@sentrello/db": "*",
     "@sentrello/module-sdk": "*",
     "@types/bun": "latest",
