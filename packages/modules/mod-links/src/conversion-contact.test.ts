@@ -3,6 +3,7 @@ import { auth } from "@sentrello/auth";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
+import { setModuleEnabled } from "@sentrello/db/modules";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import { registerForTest } from "@sentrello/module-sdk";
 import links from "./index";
@@ -125,6 +126,30 @@ async function lead(customerId: string, contactId: unknown) {
 
 test("a conversion can name one of the business's own contacts", async () => {
   expect(await lead(`mine-${suffix}`, ours)).toBe(ours);
+});
+
+test("links put away under Modules record no conversion for a key either", async () => {
+  const report = () =>
+    app.request("http://localhost/api/links/track/lead", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ customerId: `away-${suffix}` }),
+    });
+  await setModuleEnabled(orgId, "links", false);
+  try {
+    expect((await report()).status).toBe(401);
+    const kept = await db
+      .select({ id: customers.id })
+      .from(customers)
+      .where(eq(customers.externalId, `away-${suffix}`));
+    expect(kept).toHaveLength(0);
+  } finally {
+    await setModuleEnabled(orgId, "links", true);
+  }
+  expect((await report()).status).toBe(201);
 });
 
 test("another business's contact does not stick to it", async () => {

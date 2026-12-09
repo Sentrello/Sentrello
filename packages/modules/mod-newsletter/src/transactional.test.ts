@@ -4,6 +4,7 @@ import { newApiKey } from "@sentrello/auth/api-keys";
 import { signUpAsOwner } from "@sentrello/auth/testing";
 import { db, eq, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
+import { setModuleEnabled } from "@sentrello/db/modules";
 import type { EmailMessage } from "@sentrello/email";
 import { registerForTest } from "@sentrello/module-sdk";
 import newsletter from "./index";
@@ -173,6 +174,18 @@ test("a template sends by name, with the caller's data substituted", async () =>
   // this message is not marketing.
   expect(msg?.html).not.toContain("/newsletter/view/");
   expect(msg?.html).not.toContain("/newsletter/click/");
+});
+
+test("a newsletter put away under Modules sends nothing for a key either", async () => {
+  const body = { template: "Order shipped", to: `pat-${suffix}@example.test` };
+  await setModuleEnabled(orgId, "newsletter", false);
+  try {
+    expect((await send(body, key)).status).toBe(404);
+    expect(delivered).toHaveLength(0);
+  } finally {
+    await setModuleEnabled(orgId, "newsletter", true);
+  }
+  expect((await send(body, key)).status).toBe(200);
 });
 
 test("a value is escaped on the way in, not trusted as HTML", async () => {

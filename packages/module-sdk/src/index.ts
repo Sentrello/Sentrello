@@ -27,7 +27,27 @@ export interface SentrelloSession {
 }
 
 /** The Hono environment the host app and every module route share. */
-export type SentrelloEnv = { Variables: { session: SentrelloSession } };
+export type SentrelloEnv = {
+  Variables: {
+    session: SentrelloSession;
+    /**
+     * The optional module whose route this request reached, set by the host
+     * as it mounts one, followed by the modules that need it underneath them.
+     * `requireSession` reads it once it knows the business, and refuses when
+     * that business has every one of them switched off.
+     */
+    gatedModule?: {
+      ids: string[];
+      /**
+       * `METHOD /path` of the route that was marked. A request can fall
+       * through one module's route into somebody else's (a public page at
+       * `/:base/*` passes on what is not its own), and the mark must not
+       * follow it there.
+       */
+      route: string;
+    };
+  };
+};
 
 /** The host's app type. Modules take this rather than importing `hono`. */
 export type SentrelloApp = Hono<SentrelloEnv>;

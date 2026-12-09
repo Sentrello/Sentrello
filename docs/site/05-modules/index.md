@@ -44,6 +44,13 @@ still opens, a booking can still be canceled, and an unsubscribe link still
 works. Moving a booking is the exception, since a new time is a new
 appointment.
 
+Off means off for your own staff and scripts as well. A module that is put
+away, or that nobody has set up yet, answers none of its API: a request to it
+gets a 404 saying the module is switched off, whoever sends it and whatever
+their role. Turn the module on and the same request goes through. One
+exception follows from how the till is built: POS rings up Shop's products, so
+while POS is on, Shop's catalogue keeps answering even with the web shop off.
+
 What you have already sold carries on, too. Put Subscriptions away and every
 subscription still bills on its date, and subscribers can still pause or
 cancel from their own page. To stop the billing, end or pause the
