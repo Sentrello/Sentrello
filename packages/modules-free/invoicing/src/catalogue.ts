@@ -568,12 +568,15 @@ export function registerCatalogue(ctx: ModuleContext) {
       if (!name) return c.json({ error: "a name is required" }, 400);
 
       const unitPriceCents = body.unitPriceCents ?? 0;
-      if (!Number.isInteger(unitPriceCents) || (unitPriceCents as number) < 0) {
+      if (!Number.isInteger(unitPriceCents)) {
         return c.json(
           { error: "unitPriceCents must be a whole number of cents" },
           400,
         );
       }
+      // A minus is refused as a minus. It was answered in words about whole
+      // cents, which a price of -500 is.
+      noughtOrMore(unitPriceCents as number, "unitPriceCents");
       fits(unitPriceCents as number, "unitPriceCents");
 
       const taxDefinitionId = asIdOrNothing(
@@ -632,12 +635,7 @@ export function registerCatalogue(ctx: ModuleContext) {
           body.unitPriceCents,
           "unitPriceCents",
         );
-        if (unitPriceCents < 0) {
-          return c.json(
-            { error: "unitPriceCents must be a whole number of cents" },
-            400,
-          );
-        }
+        noughtOrMore(unitPriceCents, "unitPriceCents");
         patch.unitPriceCents = unitPriceCents;
       }
       const unit = asTextOrNothing(body.unit, "unit")?.trim();

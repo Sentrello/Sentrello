@@ -28,6 +28,7 @@ import {
   asStoredCents,
   asWholeNumber,
   fits,
+  noughtOrMore,
 } from "@sentrello/db/request-values";
 import { isBillingInterval } from "@sentrello/db/subscriptions";
 import { timezoneFor } from "@sentrello/db/timezone";
@@ -349,8 +350,11 @@ export async function resolveTarget(
   }
 
   if (body.unitPriceCents !== undefined) {
-    const price = asStoredCents(body.unitPriceCents, "unitPriceCents");
-    if (!Number.isInteger(price) || price < 0) {
+    const price = noughtOrMore(
+      asStoredCents(body.unitPriceCents, "unitPriceCents"),
+      "unitPriceCents",
+    );
+    if (!Number.isInteger(price)) {
       return { error: "the price must be a whole number of cents" };
     }
     unitPriceCents = price;

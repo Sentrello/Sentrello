@@ -876,7 +876,7 @@ export function Money() {
             </Field>
             <Field label="Amount">
               <Input
-                figure="money"
+                figure="price"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -927,7 +927,9 @@ export function Money() {
                 // Not while the amount cannot be read: it went in as
                 // whatever came before the first character a float disliked.
                 disabled={
-                  add.isPending || !amount || problem(amount) !== undefined
+                  add.isPending ||
+                  !amount ||
+                  problem(amount, "price") !== undefined
                 }
               >
                 Record
@@ -2013,7 +2015,11 @@ function NewEntry({ onDone }: { onDone: () => void }) {
 
   // Every side on the page, used or not: an unreadable figure counts as
   // zero in the sums above, and two of those would balance.
-  const unreadable = lines.some((l) => problem(l.debit) || problem(l.credit));
+  // Each side is its own column, so neither takes a minus: an amount under
+  // nought on the debit side is an amount on the credit side.
+  const unreadable = lines.some(
+    (l) => problem(l.debit, "price") || problem(l.credit, "price"),
+  );
   const ready =
     memo.trim().length > 0 &&
     usable.length >= 2 &&
@@ -2067,7 +2073,7 @@ function NewEntry({ onDone }: { onDone: () => void }) {
             </td>
             <td className="money">
               <Input
-                figure="money"
+                figure="price"
                 aria-label={`Debit for line ${i + 1}`}
                 value={line.debit}
                 // A line is one or the other, so typing in this side clears
@@ -2079,7 +2085,7 @@ function NewEntry({ onDone }: { onDone: () => void }) {
             </td>
             <td className="money">
               <Input
-                figure="money"
+                figure="price"
                 aria-label={`Credit for line ${i + 1}`}
                 value={line.credit}
                 onChange={(e) =>

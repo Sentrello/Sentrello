@@ -306,8 +306,24 @@ test("suggestions and the service charge are sent in basis points", async () => 
   type(field("Suggested percentages"), "15, 20, x");
   expect(button("Save suggestions", screen.node)?.disabled).toBe(true);
   expect(screen.text()).toContain("A percentage is figures only");
+  // A minus was read, then filtered out: "-5, 10" saved [1000] and said
+  // nothing. Nought the same.
+  type(field("Suggested percentages"), "-5, 10");
+  expect(button("Save suggestions", screen.node)?.disabled).toBe(true);
+  expect(screen.text()).toContain(
+    "A percentage cannot be less than nought here.",
+  );
+  type(field("Suggested percentages"), "0, 10");
+  expect(button("Save suggestions", screen.node)?.disabled).toBe(true);
+  expect(screen.text()).toContain("more than nought");
   type(field("Suggested percentages"), "15, 20");
   await press("Save suggestions", screen.node);
+  // A charge under nought or over a hundred: refused here, not by the server.
+  type(field("Charge (%)"), "-5");
+  expect(button("Save charge", screen.node)?.disabled).toBe(true);
+  type(field("Charge (%)"), "150");
+  expect(button("Save charge", screen.node)?.disabled).toBe(true);
+  expect(screen.text()).toContain("A percentage is at most 100 here.");
   type(field("Charge (%)"), "12.5");
   type(field("Parties of at least"), "");
   await press("Save charge", screen.node);
@@ -1237,8 +1253,16 @@ test("a line is voided with a reason, and the whole sale discounted by percent",
   expect(dialog().textContent).toContain(
     "You may go past the counter's limit.",
   );
-  type(field("Percent off", dialog()), "10");
+  // Blank, nought, a minus and more than all of it: the server takes 1 to
+  // 100 and said so only after the press.
   type(field("Why", dialog()), "Regular");
+  expect(button("Confirm", dialog())?.disabled).toBe(true);
+  for (const typed of ["0", "-5", "150"]) {
+    type(field("Percent off", dialog()), typed);
+    expect(button("Confirm", dialog())?.disabled).toBe(true);
+  }
+  expect(dialog().textContent).toContain("A percentage is at most 100 here.");
+  type(field("Percent off", dialog()), "10");
   await press("Confirm", dialog());
   const off = server.calls.find(
     (c) => c.path === "/api/pos/tickets/t1/discount",
@@ -1320,6 +1344,14 @@ test("a card sale sends what the slip says, with the tip a suggestion filled in"
   type(field("Reference"), " A1B2C3 ");
   type(field("Card"), "Visa");
   type(field("Last four"), "4242");
+  // A tip under nought was read as minus five, left out of the request, and
+  // the sale rung with the button open and nothing said.
+  type(field("Tip"), "-5");
+  expect(button("Card $24.00", screen.node)?.disabled).toBe(true);
+  expect(screen.text()).toContain("An amount cannot be less than nought here.");
+  expect(
+    server.calls.find((c) => c.path === "/api/pos/tickets/t1/tender"),
+  ).toBeUndefined();
   await press("18% · $4.32", screen.node);
   expect(field("Tip").value).toBe("4.32");
   await press("Card $24.00", screen.node);

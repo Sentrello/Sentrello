@@ -151,6 +151,17 @@ test("a journal line of 1,50 posts one fifty, and 12abc posts nothing", async ()
     "An amount is figures only",
   );
 
+  // Each side is its own column, so neither takes a minus. "-5" on both
+  // balanced, left the button open, and was refused after the press as a
+  // line with no amount on it.
+  type(debit(), "-5");
+  type(credit(), "-5");
+  await settle();
+  expect(button(host, "Post entry").disabled).toBe(true);
+  expect(host.querySelector("[data-unread]")?.textContent).toBe(
+    "An amount cannot be less than nought here.",
+  );
+
   type(debit(), "1,50");
   type(credit(), "1,50");
   await settle();
@@ -197,6 +208,13 @@ test("an expense of 1,50 is recorded as one fifty, and 5 dollars is not recorded
   // for "1,50" in one browser and 1.5 in the next.
   expect(amount().type).toBe("text");
   expect(amount().inputMode).toBe("decimal");
+
+  type(amount(), "-5");
+  await settle();
+  expect(button(host, "Record").disabled).toBe(true);
+  expect(host.querySelector("[data-unread]")?.textContent).toBe(
+    "An amount cannot be less than nought here.",
+  );
 
   type(amount(), "1,50");
   await settle();

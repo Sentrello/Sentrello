@@ -602,6 +602,7 @@ export default function App() {
    */
   setFormats({
     countryCode: data?.countryCode ?? "",
+    region: data?.region ?? "",
     businessCurrency: data?.baseCurrency ?? "",
     businessTimezone: data?.timezone ?? "",
   });

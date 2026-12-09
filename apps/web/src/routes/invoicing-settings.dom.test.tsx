@@ -281,6 +281,25 @@ test("rates read as percentages, and a new one is sent in millionths", async () 
   expect(text).not.toContain("Old rate");
 
   type(labelled(node, "Name of the tax rate"), " QST ");
+  const add = () => labelled<HTMLButtonElement>(node, "Add it: the tax rate");
+  // A blank rate was saved as 0%. It is asked for now; a nought is typed.
+  await settle();
+  expect(add().disabled).toBe(true);
+  expect(node.textContent).toContain("Enter the rate.");
+  // Under nought and over a hundred were refused only by the server, as
+  // "not a tax rate", after the press.
+  type(placeheld(node, "20"), "-5");
+  await settle();
+  expect(add().disabled).toBe(true);
+  expect(node.querySelector("[data-unread]")?.textContent).toBe(
+    "A percentage cannot be less than nought here.",
+  );
+  type(placeheld(node, "20"), "150");
+  await settle();
+  expect(add().disabled).toBe(true);
+  expect(node.querySelector("[data-unread]")?.textContent).toBe(
+    "A percentage is at most 100 here.",
+  );
   type(placeheld(node, "20"), "9.975");
   type(placeheld(node, "US-TX"), " CA-QC ");
   await press(labelled(node, "Add it: the tax rate"));
@@ -381,6 +400,14 @@ test("a catalogue item is sent with its price in cents", async () => {
   expect(text).toContain("$120.00");
 
   type(labelled(node, "Name of the item"), "Roof survey");
+  type(placeheld(node, "120.00"), "-5");
+  await settle();
+  expect(labelled<HTMLButtonElement>(node, "Add it: the item").disabled).toBe(
+    true,
+  );
+  expect(node.querySelector("[data-unread]")?.textContent).toBe(
+    "An amount cannot be less than nought here.",
+  );
   type(placeheld(node, "120.00"), "1,250.50");
   type(placeheld(node, "SUR-01"), "ROOF");
   type(placeheld(node, "Measured survey and a written report"), "Drone");

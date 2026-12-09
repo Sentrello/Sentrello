@@ -15,6 +15,7 @@ import {
   asTextOrNothing,
   asWholeNumberOrNothing,
   fits,
+  noughtOrMore,
   RequestFieldError,
 } from "@sentrello/db/request-values";
 
@@ -130,17 +131,20 @@ export function readLines(value: unknown): IncomingLine[] {
 function quantityMilliOf(line: IncomingLine, index: number): number {
   if (line.quantityMilli !== undefined) {
     const value = line.quantityMilli;
-    if (!Number.isInteger(value) || (value as number) < 0) {
+    if (!Number.isInteger(value)) {
       throw new MoneyError(
         `line ${index + 1}: quantityMilli must be whole thousandths`,
       );
     }
-    return value as number;
+    // A minus is refused as a minus: -5000 is whole thousandths, and was told
+    // it was not.
+    return noughtOrMore(value as number, `lines[${index}].quantityMilli`);
   }
   const whole = line.quantity ?? 1;
-  if (typeof whole !== "number" || !Number.isFinite(whole) || whole < 0) {
+  if (typeof whole !== "number" || !Number.isFinite(whole)) {
     throw new MoneyError(`line ${index + 1}: quantity must be a number`);
   }
+  noughtOrMore(whole, `lines[${index}].quantity`);
   return Math.round(whole * 1000);
 }
 
@@ -375,6 +379,15 @@ export async function prepareDocument(
     { pricesIncludeTax },
   );
 
+  // A fixed discount of more than there is to take it off. `documentTotals`
+  // caps it, which is right for a document already stored and wrong for one
+  // being written: the figure typed and the figure kept were two figures.
+  if (discount?.type === "amount" && totals.discount < discount.value) {
+    throw new MoneyError(
+      "a discount cannot be more than the subtotal it comes off",
+    );
+  }
+
   // And the document's own figures, which sum the lines and can pass the
   // ceiling when no one line does.
   fits(totals.subtotal, "subtotalCents");
@@ -513,6 +526,14 @@ export function parseDiscount(body: {
         : "a fixed discount is a whole number of cents",
     );
   }
+  noughtOrMore(value as number, "discountValue");
+  // More than all of it was capped at all of it without a word: "150" saved
+  // as a hundred per cent off, on a document that still said 150.
+  if (type === "percent" && (value as number) > 10_000) {
+    throw new MoneyError(
+      "a percentage discount is at most 100 per cent (10000 basis points)",
+    );
+  }
   return { type, value: fits(value as number, "discountValue") };
 }
 
@@ -541,6 +562,11 @@ export function parseEarlyPayment(body: {
       type === "percent"
         ? "an early-payment percentage is whole basis points (200 = 2%)"
         : "an early-payment discount is a whole number of cents",
+    );
+  }
+  if (type === "percent" && (value as number) > 10_000) {
+    throw new MoneyError(
+      "an early-payment percentage is at most 100 per cent (10000 basis points)",
     );
   }
   const days = body.earlyDiscountDays;

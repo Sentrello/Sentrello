@@ -864,10 +864,15 @@ function Correct({
       {kind === "discount" ? (
         <Field label="Percent off" hint="Of what is being discounted.">
           <Input
-            figure="percent"
+            figure="share"
             figureDecimals={0}
             value={percent}
             placeholder="10"
+            reason={
+              percent.trim() && percentFrom(percent, 0) === 0
+                ? "Percent off is 1 to 100."
+                : undefined
+            }
             onChange={(e) => setPercent(e.target.value)}
           />
         </Field>
@@ -900,7 +905,10 @@ function Correct({
             !reason.trim() ||
             send.isPending ||
             (kind === "discount" &&
-              typed.problem(percent, "percent", 0) !== undefined)
+              // Blank and nought too: the server takes 1 to 100, and said
+              // so only after the press.
+              (typed.problem(percent, "share", 0) !== undefined ||
+                percentFrom(percent, 0) < 1))
           }
           onClick={() => send.mutate()}
         >
@@ -1373,6 +1381,7 @@ function Pos() {
     if (how !== "card" && !cardPart) return undefined;
     const reference = cardSlip.reference.trim();
     if (!reference) return undefined;
+    // A tip under nought never gets here: `unreadTender` shuts the button.
     const tipCents = tipText.trim() ? typed.toCents(tipText) : undefined;
     return {
       reference,
@@ -1460,10 +1469,10 @@ function Pos() {
    * amount, and a tip of "4,20" was a tip of nothing.
    */
   const unreadTender = (how: "cash" | "card") =>
-    typed.anyProblem(
-      ...(how === "cash" ? [tendered, cardPart] : []),
-      ...(how === "card" || cardPart ? [tipText] : []),
-    );
+    typed.anyProblem(...(how === "cash" ? [tendered, cardPart] : [])) ??
+    // A tip of "-5" read as minus five, was left out of the request, and the
+    // sale went through with the button open and nothing said.
+    (how === "card" || cardPart ? typed.problem(tipText, "price") : undefined);
   /**
    * The name this sale's payment goes out under, minted once and kept.
    *
@@ -3737,7 +3746,7 @@ function Pos() {
                         }
                       >
                         <Input
-                          figure="money"
+                          figure="price"
                           value={tipText}
                           placeholder="0.00"
                           onChange={(e) => setTipText(e.target.value)}
@@ -7877,10 +7886,18 @@ function Gratuity() {
    * silence, so "18, 2O, 25" saved two suggestions and said nothing.
    */
   const unreadPreset = listed(presets ?? "")
-    .map((part) => typed.problem(part, "percent", 2))
+    .map(
+      (part) =>
+        // "-5, 10" saved one suggestion and said nothing, the same way: a
+        // minus and a nought were both filtered out after they had been read.
+        typed.problem(part, "share", 2) ??
+        (percentFrom(part, 2) === 0
+          ? "A suggested percentage is more than nought."
+          : undefined),
+    )
     .find((why) => why !== undefined);
   const unreadShare = Object.values(shareText)
-    .map((text) => typed.problem(text, "percent", 2))
+    .map((text) => typed.problem(text, "share", 2))
     .find((why) => why !== undefined);
 
   const setShare = (to: string, percent: string) => {
@@ -7992,7 +8009,7 @@ function Gratuity() {
               }
             >
               <Input
-                figure="percent"
+                figure="share"
                 figureDecimals={2}
                 value={
                   shareText[to] ??
@@ -8062,7 +8079,7 @@ function Gratuity() {
           <Toolbar>
             <Field label="Charge (%)">
               <Input
-                figure="percent"
+                figure="share"
                 figureDecimals={2}
                 value={charge ?? `${now.serviceChargeBp / 100}`}
                 onChange={(e) => setCharge(e.target.value)}
@@ -8091,7 +8108,7 @@ function Gratuity() {
           <Toolbar>
             <Button
               needs={{ pos: ["manage"] }}
-              disabled={typed.problem(charge ?? "", "percent", 2) !== undefined}
+              disabled={typed.problem(charge ?? "", "share", 2) !== undefined}
               onClick={() =>
                 save.mutate({
                   ...(charge?.trim()

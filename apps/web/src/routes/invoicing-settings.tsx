@@ -453,7 +453,7 @@ function TaxRates({
         body: JSON.stringify({
           name: name.trim(),
           // Typed as a percentage, stored as millionths: 9.975 → 99750.
-          ratePpm: figure(percent, "percent"),
+          ratePpm: figure(percent, "share"),
           categoryCode,
           ...(jurisdiction.trim() ? { jurisdiction: jurisdiction.trim() } : {}),
         }),
@@ -610,7 +610,7 @@ function TaxRates({
         <Field label="Rate">
           <Input
             value={percent}
-            figure="percent"
+            figure="share"
             placeholder="20"
             className="w-24"
             onChange={(e) => setPercent(e.target.value)}
@@ -650,11 +650,21 @@ function TaxRates({
           disabled={
             add.isPending ||
             !name.trim() ||
-            problem(percent, "percent") !== undefined
+            // A blank box was a rate of 0%, saved. A rate of nought is typed.
+            !percent.trim() ||
+            problem(percent, "share") !== undefined
+          }
+          aria-describedby={
+            name.trim() && !percent.trim() ? "tax-rate-blank" : undefined
           }
         >
           Add it
         </Button>
+        {name.trim() && !percent.trim() ? (
+          <span id="tax-rate-blank" className="text-sm" style={muted}>
+            Enter the rate. Type 0 for a rate of nought.
+          </span>
+        ) : null}
       </Toolbar>
       {add.error ? <ErrorNote error={add.error} /> : null}
       {change.error ? <ErrorNote error={change.error} /> : null}
@@ -732,7 +742,7 @@ function Catalogue({
           description: description.trim() || null,
           sku: sku.trim() || null,
           kind,
-          unitPriceCents: figure(price, "money"),
+          unitPriceCents: figure(price, "price"),
           unit: unit.trim() || units[0] || "piece",
           taxDefinitionId: taxDefinitionId || null,
         }),
@@ -847,7 +857,7 @@ function Catalogue({
         <Field label="Price">
           <Input
             value={price}
-            figure="money"
+            figure="price"
             placeholder="120.00"
             className="w-28"
             onChange={(e) => setPrice(e.target.value)}
@@ -903,7 +913,9 @@ function Catalogue({
           aria-label="Add it: the item"
           onClick={() => add.mutate()}
           disabled={
-            add.isPending || !name.trim() || problem(price) !== undefined
+            add.isPending ||
+            !name.trim() ||
+            problem(price, "price") !== undefined
           }
         >
           Add it

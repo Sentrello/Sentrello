@@ -605,9 +605,8 @@ function registerCatalogue(ctx: ModuleContext) {
       if (!name) return c.json({ error: "a name is required" }, 400);
       // Whole cents a column can keep, or a 400 naming the field.
       const priceCents = asStoredCents(body.priceCents, "priceCents");
-      if (priceCents < 0) {
-        return c.json({ error: "priceCents must be integer cents" }, 400);
-      }
+      // A minus is refused as a minus, not in words about whole cents.
+      noughtOrMore(priceCents, "priceCents");
       const kind = asText(body.kind, "kind", "physical");
       if (!KINDS.has(kind)) {
         return c.json(
@@ -1317,9 +1316,8 @@ function registerCatalogue(ctx: ModuleContext) {
       }
       // Whole cents a column can keep, or a 400 naming the field.
       const priceCents = asStoredCents(body.priceCents, "priceCents");
-      if (priceCents < 0) {
-        return c.json({ error: "priceCents must be integer cents" }, 400);
-      }
+      // A minus is refused as a minus, not in words about whole cents.
+      noughtOrMore(priceCents, "priceCents");
       const compareAtCents = noughtOrMore(
         asStoredCentsOrNothing(body.compareAtCents, "compareAtCents"),
         "compareAtCents",

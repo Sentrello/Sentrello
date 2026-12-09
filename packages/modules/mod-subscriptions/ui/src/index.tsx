@@ -1044,7 +1044,7 @@ function Detail({
         </Field>
         <Field label="Their price">
           <Input
-            figure="money"
+            figure="price"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
           />
@@ -1068,7 +1068,9 @@ function Detail({
                 quantity: Number(seats) || 1,
               })
             }
-            disabled={change.isPending || money.problem(price) !== undefined}
+            disabled={
+              change.isPending || money.problem(price, "price") !== undefined
+            }
           >
             Quote this change
           </Button>
@@ -1563,7 +1565,7 @@ function Plans({ plans, onDone }: { plans: Plan[]; onDone: () => void }) {
             </Field>
             <Field label="Price">
               <Input
-                figure="money"
+                figure="price"
                 placeholder="0.00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
@@ -1591,7 +1593,7 @@ function Plans({ plans, onDone }: { plans: Plan[]; onDone: () => void }) {
                   (!promote &&
                     (!name ||
                       !price.trim() ||
-                      money.problem(price) !== undefined))
+                      money.problem(price, "price") !== undefined))
                 }
               >
                 Add plan

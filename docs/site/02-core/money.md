@@ -40,6 +40,14 @@ at a till alike.
   for money, three for a quantity, up to four for a percentage.
 - A comma or a point is read the way your country writes numbers. `1.500` is
   fifteen hundred on German books and one and a half on American ones.
+- Quebec is read the way Quebec writes: a space for thousands and a comma for
+  the decimal, so `1 234,56` is an amount and `9,975` in a rate box is the QST.
+  Set the province under Settings and the boxes follow it. The rest of Canada
+  keeps `1,234.56`.
+- Where the comma is your decimal, a comma and exactly three figures in an
+  amount is refused, because `1,500` could be fifteen hundred or one and a
+  half. The box says how to write each: `1 500` or `1500`, or `1,50`. In a
+  quantity or a rate, which keep three decimals or more, it is the decimal.
 - The other mark is taken as a decimal only where it can be nothing else.
   `1,50` on American books is one and a half, because no thousands group is
   two figures long. `1,500` is fifteen hundred.
@@ -51,6 +59,19 @@ Anything else is refused: a letter, a currency sign, `1e2`, a third decimal on
 an amount. The reason appears under the box, with an example written the way
 your country writes it, and the button stays shut until the box reads. Nothing
 is rounded, trimmed or guessed on the way in.
+
+A figure that reads can still be one the box has no use for, and that is said
+under the box too, before you press anything:
+
+- **Under nought.** A price, a cost, a quantity, a tax rate, a discount, a tip,
+  a service charge and either side of a journal line refuse a minus. An invoice
+  line's price takes one, because that is how a deduction is written, as long
+  as the invoice has a line for it to come off.
+- **Over the top.** A percentage stops at 100. A fixed discount stops at the
+  subtotal it comes off. Neither is capped for you: a discount typed as 150 is
+  refused, where it used to be saved as everything.
+- **Left blank.** A line on an invoice needs its quantity and its price, and a
+  new tax rate needs its rate. For nothing, type `0`.
 
 ## Bookkeeping is double-entry
 

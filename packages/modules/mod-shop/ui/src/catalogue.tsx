@@ -1385,7 +1385,7 @@ function VariantBuilder({
       <div className="grid gap-(--gap-toolbar) sm:grid-cols-2">
         <Field label="Price for new ones" hint="Existing variants keep theirs.">
           <Input
-            figure="money"
+            figure="price"
             value={price}
             placeholder="24.00"
             onChange={(e) => setPrice(e.target.value)}
@@ -1398,7 +1398,9 @@ function VariantBuilder({
           needs={{ shop: ["update"] }}
           onClick={() => build.mutate()}
           disabled={
-            total === 0 || build.isPending || money.problem(price) !== undefined
+            total === 0 ||
+            build.isPending ||
+            money.problem(price, "price") !== undefined
           }
         >
           {build.isPending ? "Building…" : "Build variants"}
@@ -1506,7 +1508,7 @@ function OtherCurrencies({
         </Field>
         <Field label="Price">
           <Input
-            figure="money"
+            figure="price"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
           />
@@ -1516,7 +1518,7 @@ function OtherCurrencies({
           hint="Shown struck through. Leave empty if it is not on sale."
         >
           <Input
-            figure="money"
+            figure="price"
             value={wasPrice}
             onChange={(e) => setWasPrice(e.target.value)}
           />
@@ -1536,7 +1538,8 @@ function OtherCurrencies({
           disabled={
             currency.trim().length !== 3 ||
             !price.trim() ||
-            money.anyProblem(price, wasPrice) !== undefined ||
+            (money.problem(price, "price") ??
+              money.problem(wasPrice, "price")) !== undefined ||
             save.isPending
           }
         >
@@ -1574,7 +1577,7 @@ function CostBox({
   return (
     <Input
       className="w-24 text-xs"
-      figure="money"
+      figure="price"
       aria-label={`Cost of ${variant.name ?? "this product"}`}
       value={typed}
       placeholder="Not set"
@@ -1588,7 +1591,7 @@ function CostBox({
         // a value no change event announced.
         const left = event.currentTarget.value;
         setTyped(left);
-        if (money.problem(left) !== undefined) return;
+        if (money.problem(left, "price") !== undefined) return;
         const costCents = left.trim() ? money.toCents(left) : null;
         if (costCents === (variant.costCents ?? null)) return;
         onSave(costCents);

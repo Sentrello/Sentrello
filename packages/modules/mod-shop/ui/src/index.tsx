@@ -578,7 +578,7 @@ function NewProduct({ onDone }: { onDone: () => void }) {
         </Field>
         <Field label="Price">
           <Input
-            figure="money"
+            figure="price"
             value={price}
             placeholder="19.99"
             onChange={(e) => setPrice(e.target.value)}
@@ -589,7 +589,7 @@ function NewProduct({ onDone }: { onDone: () => void }) {
           hint="Optional. What one costs you, for your margin and stock value."
         >
           <Input
-            figure="money"
+            figure="price"
             value={cost}
             placeholder="8.50"
             onChange={(e) => setCost(e.target.value)}
@@ -640,7 +640,8 @@ function NewProduct({ onDone }: { onDone: () => void }) {
             create.isPending ||
             !name.trim() ||
             !price.trim() ||
-            money.anyProblem(price, cost) !== undefined
+            (money.problem(price, "price") ?? money.problem(cost, "price")) !==
+              undefined
           }
         >
           {create.isPending ? "Saving…" : "Create as draft"}

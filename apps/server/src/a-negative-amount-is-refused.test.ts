@@ -103,6 +103,26 @@ async function everyRow(): Promise<Record<string, string>> {
   return prints;
 }
 
+/**
+ * Routes that refused a minus in words about something else.
+ *
+ * A price of -500 was told it "must be a whole number of cents", which it is.
+ * A quantity of -5000 "must be whole thousandths", which it is. A journal
+ * line of -500 "has no amount on it". Each reached somebody through a screen,
+ * who then looked for a decimal they had not typed. These are held to the one
+ * reason `noughtOrMore` gives, by the start of the route and the field.
+ */
+const SAYS_THE_MINUS: [on: string, field: string][] = [
+  ["POST /api/invoicing/items", "unitPriceCents"],
+  ["PATCH /api/invoicing/items/", "unitPriceCents"],
+  ["POST /api/shop/products", "priceCents"],
+  ["PUT /api/shop/variants/", "priceCents"],
+  ["POST /api/subscriptions/plans", "unitPriceCents"],
+  ["POST /api/subscriptions", "unitPriceCents"],
+  ["POST /api/invoices", "lines[].quantityMilli"],
+  ["POST /api/journal/entries", "lines[].debitCents"],
+];
+
 type Case = {
   /** `METHOD /path`, with the ids already in it. */
   on: string;
@@ -1090,6 +1110,8 @@ test("no route keeps a figure under nought where one has no meaning", async () =
 
   /** Every case that came back as anything but a refusal. */
   const accepted: string[] = [];
+  /** Refused, and for a reason that is not the one. */
+  const misnamed: string[] = [];
   for (const one of table) {
     for (const bad of [-1, -0.5]) {
       const res = await send(one.on, one.body(bad));
@@ -1103,6 +1125,18 @@ test("no route keeps a figure under nought where one has no meaning", async () =
         accepted.push(
           `${one.on} ${one.field}=${bad} was refused without a reason`,
         );
+        continue;
+      }
+      // And the true reason. A whole figure under nought is whole, and has an
+      // amount on it; what is wrong with it is the minus.
+      if (
+        bad === -1 &&
+        SAYS_THE_MINUS.some(
+          ([on, field]) => one.on.startsWith(on) && one.field === field,
+        ) &&
+        !error.includes("less than nought")
+      ) {
+        misnamed.push(`${one.on} ${one.field}=${bad} was told: ${error}`);
       }
     }
   }
@@ -1124,6 +1158,7 @@ test("no route keeps a figure under nought where one has no meaning", async () =
     }
   }
   expect(accepted).toEqual([]);
+  expect(misnamed).toEqual([]);
   expect(moved).toEqual([]);
   expect(broken).toEqual([]);
 }, 120_000);

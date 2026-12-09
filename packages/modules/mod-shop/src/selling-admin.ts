@@ -440,9 +440,8 @@ export function registerSellingAdmin(ctx: ModuleContext) {
       }
       // Whole cents a column can keep, or a 400 naming the field.
       const priceCents = asStoredCents(body.priceCents, "priceCents");
-      if (priceCents < 0) {
-        return c.json({ error: "priceCents must be integer cents" }, 400);
-      }
+      // A minus is refused as a minus, not in words about whole cents.
+      noughtOrMore(priceCents, "priceCents");
       const taxClassId = await ownedIdOrNothing(
         shopTaxClasses,
         orgId,

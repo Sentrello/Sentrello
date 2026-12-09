@@ -77,6 +77,28 @@ export function moneyLocale(countryCode?: string | null): string {
 }
 
 /** The markets with a convention of their own, for the tests that walk them. */
+/**
+ * How a business types a number, which is its country's way except in Quebec.
+ *
+ * A Canadian business got `en-CA` whatever its province, so on Quebec books
+ * "1 234,56" was refused, "1,500" was fifteen hundred, and the QST typed the
+ * way it is written, "9,975", was a rate of nine thousand per cent. The
+ * province is the only subdivision in our markets whose convention differs
+ * from its country's: a space for thousands and a comma for the decimal.
+ *
+ * For what is typed into a box and put back into one. What a screen or a
+ * document prints stays with `moneyLocale`.
+ */
+export function typingLocale(
+  countryCode?: string | null,
+  region?: string | null,
+): string {
+  const country = (countryCode ?? "").trim().toUpperCase();
+  const province = (region ?? "").trim().toUpperCase().replace(/^CA-/, "");
+  if (country === "CA" && province === "QC") return "fr-CA";
+  return moneyLocale(countryCode);
+}
+
 export const MONEY_MARKETS = Object.keys(LOCALES);
 
 /**

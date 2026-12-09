@@ -5,6 +5,7 @@ import {
   creditedAgainst,
   parseDiscount,
   parseEarlyPayment,
+  prepareDocument,
   writeTaxBands,
 } from "./documents";
 
@@ -133,4 +134,44 @@ test("a discount of a kind nobody offers is refused, not dropped", () => {
     }),
   ).toThrow("earlyDiscountType");
   expect(parseEarlyPayment({}).type).toBeNull();
+});
+
+/**
+ * A discount of more than there is to take it off was capped without a word:
+ * 150% saved as everything, and a fixed 60.00 off a 50.00 invoice as 50.00,
+ * on a document that went on saying what had been typed.
+ */
+test("a discount under nought, over a hundred per cent or over the subtotal is refused", async () => {
+  expect(() =>
+    parseDiscount({ discountType: "percent", discountValue: -500 }),
+  ).toThrow("less than nought");
+  expect(() =>
+    parseDiscount({ discountType: "amount", discountValue: -1 }),
+  ).toThrow("less than nought");
+  expect(() =>
+    parseDiscount({ discountType: "percent", discountValue: 15_000 }),
+  ).toThrow("at most 100 per cent");
+  // All of it is a discount somebody can mean.
+  expect(
+    parseDiscount({ discountType: "percent", discountValue: 10_000 }),
+  ).toEqual({ type: "percent", value: 10_000 });
+  expect(() =>
+    parseEarlyPayment({
+      earlyDiscountType: "percent",
+      earlyDiscountValue: 15_000,
+      earlyDiscountDays: 10,
+    }),
+  ).toThrow("at most 100 per cent");
+
+  const lines = [{ description: "Work", quantity: 1, unitPriceCents: 5000 }];
+  await expect(
+    prepareDocument(alpha, lines, { type: "amount", value: 6000 }),
+  ).rejects.toThrow("more than the subtotal");
+  // Up to the subtotal is taken, and comes to nothing owed.
+  const all = await prepareDocument(alpha, lines, {
+    type: "amount",
+    value: 5000,
+  });
+  expect(all.discountCents).toBe(5000);
+  expect(all.totalCents).toBe(0);
 });
