@@ -292,3 +292,61 @@ test("turning the safeguards off is itself recorded", async () => {
   // to make an audit trail stop. The second is the reason this line exists.
   expect(events.map((e) => e.action)).toContain("hipaa.disabled");
 });
+
+/*
+ * Setup asks where the business operates, then Settings showed its country
+ * as "Not said". The places setup sends with its save fill the country in,
+ * but only when they name one country, and never over one already set.
+ */
+test("the places setup sends fill in the country when they name one", async () => {
+  const country = async () => {
+    const [org] = await db
+      .select({ countryCode: schema.organizations.countryCode })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, orgId));
+    return org?.countryCode ?? null;
+  };
+  const save = (places: unknown) =>
+    req("/api/compliance", {
+      method: "PUT",
+      body: JSON.stringify({ regimes: [], places }),
+    });
+  const unset = () =>
+    db
+      .update(schema.organizations)
+      .set({ countryCode: null })
+      .where(eq(schema.organizations.id, orgId));
+
+  await unset();
+  // The EU is many countries, two countries is two, and an unknown place
+  // names none: each leaves the country for Settings.
+  for (const places of [
+    ["us", "eu"],
+    ["us", "ca"],
+    ["eu"],
+    ["constructor"],
+    [],
+  ]) {
+    expect((await save(places)).status).toBe(200);
+    expect(await country()).toBeNull();
+  }
+
+  // Anything but a list of words is refused, not read as no places.
+  for (const places of ["us", [1], [{}]]) {
+    expect((await save(places)).status).toBe(400);
+  }
+  expect(await country()).toBeNull();
+
+  // The United States and California are one country.
+  expect((await save(["us", "us-ca"])).status).toBe(200);
+  expect(await country()).toBe("US");
+
+  // A country already set is never replaced.
+  expect((await save(["uk"])).status).toBe(200);
+  expect(await country()).toBe("US");
+
+  await unset();
+  expect((await save(["uk"])).status).toBe(200);
+  expect(await country()).toBe("GB");
+  await unset();
+});

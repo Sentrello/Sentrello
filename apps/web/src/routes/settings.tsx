@@ -325,7 +325,11 @@ export function Settings() {
             */}
               <Field
                 label="Country"
-                hint="Sets how money is written on everything you send."
+                hint={
+                  form.countryCode
+                    ? "Sets how money is written on everything you send."
+                    : "Sets how money is written on everything you send. Setup fills this in only when where you operate names one country, so pick yours here."
+                }
               >
                 <CountrySelect
                   value={form.countryCode}
