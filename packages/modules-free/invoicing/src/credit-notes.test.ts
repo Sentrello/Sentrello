@@ -334,7 +334,9 @@ test("an invoice cannot be credited past its total, however many notes it takes"
     { method: "POST", headers, body: JSON.stringify({}) },
   );
   expect(again.status).toBe(400);
-  expect(((await again.json()) as { error: string }).error).toContain("exceed");
+  expect(((await again.json()) as { error: string }).error).toContain(
+    "already been credited in full",
+  );
 
   // And a partial history counts too: 3000 then 2500 is more than 5000.
   const second = await invoiceOf([
@@ -348,6 +350,28 @@ test("an invoice cannot be credited past its total, however many notes it takes"
   expect(over.status).toBe(400);
   // What is left of it can still be credited.
   await creditOf(second.id, 2000);
+});
+
+test("a credit with no amount, after part credits, is for what is left", async () => {
+  // It asked for the whole invoice again, and was refused for exceeding it.
+  // The screen sends the remainder itself; a script had to work it out.
+  const invoice = await invoiceOf([
+    { description: "Signage", quantity: 1, unitPrice: 5000, taxRatePpm: 0 },
+  ]);
+  await creditOf(invoice.id, 3000);
+  await creditOf(invoice.id, 500);
+  const rest = await creditOf(invoice.id);
+  expect(rest.totalCents).toBe(1500);
+
+  // And then there is nothing left, which is said in those words.
+  const again = await app.request(
+    `http://localhost/api/invoices/${invoice.id}/credit`,
+    { method: "POST", headers, body: JSON.stringify({}) },
+  );
+  expect(again.status).toBe(400);
+  expect(((await again.json()) as { error: string }).error).toContain(
+    "already been credited in full",
+  );
 });
 
 test("crediting settles the invoice, and says credited rather than paid", async () => {

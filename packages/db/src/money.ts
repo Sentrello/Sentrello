@@ -118,6 +118,20 @@ export function mulDivRound(a: number, b: number, divisor: number): number {
 }
 
 /**
+ * A quantity as a document prints it: up to three decimals, and no more than
+ * it has. 1234 thousandths is "1.234", 1500 is "1.5", 2000 is "2".
+ *
+ * It was printed to two, in three places that each had their own copy: a line
+ * of 1.234 at 1,000.00 read "1.23" beside a line total of 1,234.00, and the
+ * arithmetic on the customer's own page did not add up.
+ */
+export function quantityText(milli: number, locale = "en-US"): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(
+    milli / 1000,
+  );
+}
+
+/**
  * What a line comes to: thousandths of a unit times a price in cents.
  *
  * Every screen, page and document that shows a line's amount asks this, so the

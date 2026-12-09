@@ -493,6 +493,11 @@ A UK VAT return is nine boxes, filed to HMRC through Making Tax Digital
 software. **Money → Tax → VAT return** works those nine boxes out from the
 ledger and files them.
 
+Only VAT goes in them. If you also sell into the US or Canada, the tax you
+collect under a rate placed in a state or a province is kept on that rate's own
+account and left out of boxes 1 to 5; it belongs to another return. The sale
+itself still counts toward your turnover in box 6.
+
 Start with **Your VAT scheme** and set it to what you agreed with HMRC:
 **Standard** or **Flat Rate Scheme** (with your sector's flat rate), and
 whether VAT counts when the invoice is raised or when the money moves, which is

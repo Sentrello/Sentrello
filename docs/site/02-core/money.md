@@ -73,6 +73,8 @@ under the box too, before you press anything:
 - **Left blank.** A line on an invoice needs its quantity and its price, and a
   new tax rate needs its rate. For nothing, type `0`.
 
+A quantity prints with the decimals it has, up to three: `1.234`, `1.5`, `2`.
+
 ## Bookkeeping is double-entry
 
 Every financial event posts a **balanced journal entry**, or it throws. No path

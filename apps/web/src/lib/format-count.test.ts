@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { formatCount } from "./ui";
+import { formatCount, formatQuantity } from "./ui";
 
 /**
  * Counts read as digits and money did not.
@@ -26,4 +26,11 @@ test("a small one is left alone", () => {
 test("a figure that is not a number is a dash", () => {
   expect(formatCount(Number.NaN)).toBe("—");
   expect(formatCount(Number.POSITIVE_INFINITY)).toBe("—");
+});
+
+test("a line's quantity prints to three decimals and no further than it goes", () => {
+  expect(formatQuantity(1234)).toBe("1.234");
+  expect(formatQuantity(1500)).toBe("1.5");
+  expect(formatQuantity(2000)).toBe("2");
+  expect(formatQuantity(Number.NaN)).toBe("—");
 });

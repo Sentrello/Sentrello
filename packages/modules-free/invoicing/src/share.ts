@@ -11,6 +11,7 @@ import {
   earlyPaymentTerms,
   invoiceState,
   lineAmountCents,
+  quantityText,
 } from "@sentrello/db/money";
 import {
   businessIdentity,
@@ -85,12 +86,6 @@ function buyerLines(
     .map((l) => l?.trim())
     .filter(Boolean) as string[];
   return lines.map((l) => `<br>${esc(l)}`).join("");
-}
-
-/** Quantity is stored in thousandths; "1.5" reads better than "1.500". */
-function quantity(milli: number): string {
-  const value = milli / 1000;
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
 const STYLE = `
@@ -404,7 +399,7 @@ function documentPage(args: {
 
   const lineRow = (l: DocumentLine) => `<tr>
       <td>${esc(l.description)}</td>
-      <td class="num">${quantity(l.quantityMilli)}${l.unit && l.unit !== "piece" ? ` ${esc(l.unit)}` : ""}</td>
+      <td class="num">${quantityText(l.quantityMilli, args.locale)}${l.unit && l.unit !== "piece" ? ` ${esc(l.unit)}` : ""}</td>
       <td class="num">${money(l.unitPriceCents, args.currency, args.locale)}</td>
       <td class="num">${money(lineAmountCents(l.quantityMilli, l.unitPriceCents), args.currency, args.locale)}</td>
     </tr>`;

@@ -1,3 +1,4 @@
+import { quantityText } from "@sentrello/db/money";
 import { moneyLocale, typingLocale } from "@sentrello/module-sdk/money-locale";
 /**
  * The small set of primitives every screen is built from.
@@ -384,6 +385,15 @@ export function briefMoney(
 export function formatCount(n: number): string {
   if (!Number.isFinite(n)) return "—";
   return new Intl.NumberFormat(numberLocale()).format(n);
+}
+
+/**
+ * A document line's quantity, from thousandths: "1.234", "1.5", "2". Up to
+ * three decimals, in the same notation as the money beside it.
+ */
+export function formatQuantity(milli: number): string {
+  if (!Number.isFinite(milli)) return "—";
+  return quantityText(milli, numberLocale());
 }
 
 /**

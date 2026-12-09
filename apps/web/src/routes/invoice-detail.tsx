@@ -15,6 +15,7 @@ import {
   Field,
   formatDate,
   formatMoney,
+  formatQuantity,
   Input,
   Loading,
   muted,
@@ -91,12 +92,6 @@ interface Detail {
   computedStatus: string;
   /** What this customer could apply here, if anything. */
   availableCreditCents: number;
-}
-
-/** "1.5" reads better than "1.500". Quantity is stored in thousandths. */
-function quantity(milli: number): string {
-  const value = milli / 1000;
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
 export function InvoiceDetail() {
@@ -450,14 +445,14 @@ export function InvoiceDetail() {
                     only one of the two is ever on the screen or read out.
                   */}
                   <span className="line-sum text-xs" style={muted}>
-                    {quantity(line.quantityMilli)}
+                    {formatQuantity(line.quantityMilli)}
                     {line.unit && line.unit !== "piece" ? ` ${line.unit}` : ""}
                     {" × "}
                     {formatMoney(line.unitPriceCents)}
                   </span>
                 </td>
                 <td className="money">
-                  {quantity(line.quantityMilli)}
+                  {formatQuantity(line.quantityMilli)}
                   {line.unit && line.unit !== "piece" ? (
                     // The space is read aloud and copied; the margin alone
                     // made "4hour".

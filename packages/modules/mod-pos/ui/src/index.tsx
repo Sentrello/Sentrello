@@ -111,8 +111,18 @@ interface Variant {
   /** "Large", or "Medium / Blue" — null when a product has only the one. */
   name?: string | null;
   priceCents: number;
+  /**
+   * What it rings up at here: the price set for the till's currency, or one
+   * that is on for the hour, where there is either. Worked out by the server
+   * with the resolver the ticket uses, so the tile and the ticket agree.
+   */
+  tillPriceCents?: number;
   available?: boolean;
 }
+
+/** The price a tile shows, which is the price the ticket will charge. */
+const rings = (variant: Variant | undefined): number =>
+  variant?.tillPriceCents ?? variant?.priceCents ?? 0;
 
 interface Product {
   id: string;
@@ -1038,7 +1048,7 @@ function ChooseModifiers({
                   style={variantId === variant.id ? chosen : raised}
                 >
                   {variant.name ?? product.name}
-                  <span style={muted}> {money(variant.priceCents)}</span>
+                  <span style={muted}> {money(rings(variant))}</span>
                 </button>
               ))}
             </div>
@@ -1633,7 +1643,7 @@ function Pos() {
           async (page) =>
             (
               await api<{ products: Product[] }>(
-                `/api/shop/products?status=published&perPage=100&page=${page}`,
+                `/api/shop/products?status=published&priced=till&perPage=100&page=${page}`,
               )
             ).products,
         );
@@ -1888,7 +1898,7 @@ function Pos() {
         productId: input.product.id,
         name: input.product.name,
         quantity: 1,
-        unitPriceCents: variant?.priceCents ?? 0,
+        unitPriceCents: rings(variant),
         modifiers: input.modifiers.map((id) => ({
           modifierId: id,
           name: input.modifierNames?.[id] ?? "",
@@ -2894,8 +2904,7 @@ function Pos() {
                     {product.name}
                   </span>
                   <span style={muted}>
-                    {cannotSell(product) ??
-                      money(product.variants[0]?.priceCents ?? 0)}
+                    {cannotSell(product) ?? money(rings(product.variants[0]))}
                   </span>
                 </button>
               ))}

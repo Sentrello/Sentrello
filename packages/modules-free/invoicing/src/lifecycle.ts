@@ -388,7 +388,22 @@ export function registerLifecycle(ctx: ModuleContext) {
         amountCents?: unknown;
         reason?: unknown;
       };
-      const requested = body.amountCents ?? source.totalCents;
+      /**
+       * With no amount, what is left to credit, not the whole invoice.
+       *
+       * It read the invoice total, so "credit the rest" after a part credit
+       * asked for more than was left and was refused for exceeding the total.
+       * The screen works the remainder out itself; a script had to.
+       */
+      const already =
+        (await creditedAgainst(orgId, [source.id])).get(source.id) ?? 0;
+      if (body.amountCents == null && already >= source.totalCents) {
+        return c.json(
+          { error: "this invoice has already been credited in full" },
+          400,
+        );
+      }
+      const requested = body.amountCents ?? source.totalCents - already;
       if (
         !Number.isInteger(requested) ||
         (requested as number) <= 0 ||
@@ -409,8 +424,6 @@ export function registerLifecycle(ctx: ModuleContext) {
        * could be credited for twice what it was ever worth — money invented
        * out of a button pressed twice.
        */
-      const already =
-        (await creditedAgainst(orgId, [source.id])).get(source.id) ?? 0;
       if (already + amount > source.totalCents) {
         return c.json(
           {

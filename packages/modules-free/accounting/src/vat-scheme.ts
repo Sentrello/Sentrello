@@ -4,6 +4,11 @@ import {
   requireSession,
 } from "@sentrello/auth/hono";
 import { db, eq, schema } from "@sentrello/db";
+import {
+  caTaxAccountCode,
+  isCanadianRate,
+  isUsRate,
+} from "@sentrello/db/ca-tax";
 import { baseCurrency } from "@sentrello/db/currency";
 import type { LedgerPeriod } from "@sentrello/db/ledger";
 import { percentFromPpm } from "@sentrello/db/money";
@@ -91,10 +96,36 @@ export async function vatBoxesFor(
    * The cash basis reads the whole history: the VAT on a March invoice paid
    * in May belongs to May's return, and May's rows alone cannot say so.
    */
-  const rows =
+  const every =
     scheme.basis === "cash"
       ? await cashBasisVatRowsFor(orgId, period)
       : await ledgerRows(orgId, period);
+  /*
+   * Only VAT is VAT.
+   *
+   * The boxes read every sales tax account, so a business that also charges
+   * US sales tax or a Canadian tax declared those in box 1 to HMRC. A rate
+   * placed in the US or Canada collects on an account of its own, and that
+   * account is another return's: its lines are left out here, the way the US
+   * and Canadian screens leave out each other's. The sale itself stays, since
+   * box 6 is turnover and that sale is turnover. A rate that says nothing
+   * about where it belongs stays too: nothing says it is not VAT.
+   */
+  const elsewhere = new Set(
+    (
+      await db
+        .select({
+          id: schema.taxDefinitions.id,
+          regime: schema.taxDefinitions.regime,
+          jurisdiction: schema.taxDefinitions.jurisdiction,
+        })
+        .from(schema.taxDefinitions)
+        .where(eq(schema.taxDefinitions.organizationId, orgId))
+    )
+      .filter((d) => isUsRate(d) || isCanadianRate(d))
+      .map((d) => caTaxAccountCode(d.id)),
+  );
+  const rows = every.filter((row) => !elsewhere.has(row.code));
 
   if (scheme.scheme === "flat-rate") {
     if (scheme.flatRatePpm === null) {

@@ -1557,3 +1557,44 @@ test("with nothing answering, a sale is rung and paid on the terminal, then sent
   expect(screen.text()).not.toContain("was refused");
   screen.stop();
 });
+
+/**
+ * The tile shows what the ticket will charge.
+ *
+ * A cap priced 10.00 with a price of 1.00 set for the shop's own currency read
+ * "$10.00" on its tile and rang at 1.00: the tile printed the variant's own
+ * price and the basket asked the price resolver. The till's menu now asks the
+ * server for the resolver's answer and the tile prints that.
+ */
+test("a tile shows the price the till will ring, not the variant's own", async () => {
+  server = serve(
+    till({
+      "/api/shop/products": {
+        products: [
+          {
+            id: "p9",
+            name: "Cap",
+            variants: [{ id: "v9", priceCents: 1_000, tillPriceCents: 100 }],
+          },
+          // Nothing set for the till: the variant's own price, as before.
+          {
+            id: "p2",
+            name: "Burger",
+            variants: [{ id: "v3", priceCents: 1_400 }],
+          },
+        ],
+      },
+    }),
+  );
+  const screen = await draw("pos");
+  expect(button("Cap$1.00", screen.node)).toBeDefined();
+  expect(screen.text()).not.toContain("Cap$10.00");
+  expect(button("Burger$14.00", screen.node)).toBeDefined();
+  // And the menu was asked for with the till's prices.
+  expect(
+    server.calls.some(
+      (c) => c.path === "/api/shop/products" && /priced=till/.test(c.url ?? ""),
+    ),
+  ).toBe(true);
+  screen.stop();
+});

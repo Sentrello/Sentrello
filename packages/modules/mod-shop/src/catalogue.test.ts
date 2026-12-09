@@ -5,6 +5,7 @@ import { db, eq, inArray, schema } from "@sentrello/db";
 import { runModuleMigrations } from "@sentrello/db/module-migrations";
 import { dropOrganization, makeOrganization } from "@sentrello/db/testing";
 import { registerForTest, resetRateLimits } from "@sentrello/module-sdk";
+import { priceIn } from "./catalogue";
 import { runningSale } from "./checkout";
 import shopModule from "./index";
 import {
@@ -20,6 +21,7 @@ import {
   shopVariantValues,
 } from "./schema";
 import { shopDiscounts } from "./schema-sales";
+import { settingsFor } from "./settings";
 
 /**
  * The catalogue, against a real database.
@@ -283,6 +285,67 @@ test("a second currency is set, not converted, and can be taken away again", asy
   expect((await removed.json()) as { removed: boolean }).toMatchObject({
     removed: true,
   });
+});
+
+/**
+ * The tile on a till shows what the ticket will charge.
+ *
+ * A cap priced 10.00, with 1.00 set for the shop's own currency, read
+ * "$10.00" on its tile and rang at 1.00: the list gave the variant's own price
+ * and the basket asked `priceIn`. Asked as a till, the list gives `priceIn`'s
+ * answer beside it.
+ */
+test("the list, asked as a till, says what each variant rings up at", async () => {
+  const cap = await product(`Cap ${suffix}`, { priceCents: 1000 });
+  const plain = await product(`Capless ${suffix}`, { priceCents: 700 });
+  const { currency } = await settingsFor(orgId);
+  const set = await app.request(
+    `http://localhost/api/shop/variants/${cap.variantId}/prices`,
+    {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ currency, priceCents: 100 }),
+    },
+  );
+  expect(set.status).toBe(200);
+
+  const listed = async (query: string) => {
+    const res = await app.request(
+      `http://localhost/api/shop/products?q=${encodeURIComponent(`Cap`)}&perPage=100${query}`,
+      { headers },
+    );
+    const { products } = (await res.json()) as {
+      products: {
+        id: string;
+        variants: { priceCents: number; tillPriceCents?: number }[];
+      }[];
+    };
+    return (id: string) => products.find((p) => p.id === id)?.variants[0];
+  };
+
+  const till = await listed("&priced=till");
+  // The variant's own price is still there; what it rings at is beside it.
+  expect(till(cap.id)).toMatchObject({ priceCents: 1000, tillPriceCents: 100 });
+  // And it is the resolver's own answer, not a second reading of the table.
+  expect(till(cap.id)?.tillPriceCents).toBe(
+    (
+      await priceIn(
+        { id: cap.variantId, priceCents: 1000, compareAtCents: null },
+        currency,
+        { organizationId: orgId, channel: "till" },
+      )
+    ).priceCents,
+  );
+  // Nothing set for it: its own price.
+  expect(till(plain.id)).toMatchObject({
+    priceCents: 700,
+    tillPriceCents: 700,
+  });
+
+  // Every other caller gets the price somebody typed, and no second figure.
+  const ordinary = await listed("");
+  expect(ordinary(cap.id)?.priceCents).toBe(1000);
+  expect(ordinary(cap.id)?.tillPriceCents).toBeUndefined();
 });
 
 test("deleting a category keeps the products that were in it", async () => {

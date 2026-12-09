@@ -11,6 +11,7 @@ import {
   ErrorNote,
   formatDate,
   formatMoney,
+  formatQuantity,
   Loading,
   muted,
   Row,
@@ -99,12 +100,6 @@ export function statusOf(quote: {
         ? { label: "Expired", tone: "var(--text-warning)" }
         : { label: "Sent", tone: "var(--text-info)" };
   }
-}
-
-/** "1.5" reads better than "1.500". Quantity is stored in thousandths. */
-function quantity(milli: number): string {
-  const value = milli / 1000;
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
 export function QuoteDetail({
@@ -289,14 +284,14 @@ export function QuoteDetail({
                     only one of the two is ever on the screen or read out.
                   */}
                   <span className="line-sum text-xs" style={muted}>
-                    {quantity(line.quantityMilli)}
+                    {formatQuantity(line.quantityMilli)}
                     {line.unit && line.unit !== "piece" ? ` ${line.unit}` : ""}
                     {" × "}
                     {money(line.unitPriceCents)}
                   </span>
                 </td>
                 <td className="money">
-                  {quantity(line.quantityMilli)}
+                  {formatQuantity(line.quantityMilli)}
                   {line.unit && line.unit !== "piece" ? (
                     <>
                       {" "}
