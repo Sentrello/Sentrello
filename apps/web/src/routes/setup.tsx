@@ -4,6 +4,29 @@ import { AuthShell } from "../lib/auth-shell";
 import { ErrorNote, Warning } from "../lib/ui";
 
 /**
+ * A place that names a country, to that country's ISO code — the business's
+ * own country field (Settings → Your business) takes codes like "US", "GB",
+ * "CA". California and the EU are markets, not countries, so they never fill
+ * it, and neither does a multiple selection.
+ */
+const COUNTRY_OF_PLACE: Record<string, { code: string; label: string }> = {
+  us: { code: "US", label: "United States" },
+  uk: { code: "GB", label: "United Kingdom" },
+  ca: { code: "CA", label: "Canada" },
+};
+
+/**
+ * The one business country these places name, or null when they don't name
+ * one (no selection, a market like the EU or California, or more than one).
+ */
+export function countryFromPlaces(
+  places: string[],
+): { code: string; label: string } | null {
+  const only = places.length === 1 ? places[0] : undefined;
+  return only ? (COUNTRY_OF_PLACE[only] ?? null) : null;
+}
+
+/**
  * First run: claim the instance. Shown only while no organization exists, and
  * the endpoint behind it refuses once one does — this must never become a
  * second way in.
@@ -95,6 +118,21 @@ export function Setup({
         method: "PUT",
         body: JSON.stringify({ regimes: picked }),
       });
+      /*
+       * The setup questions asked where the business is; when the answer names
+       * exactly one country, fill the business's own country so Settings does
+       * not say "Not said" right after somebody just told us (issue #133).
+       * The business was created moments ago, so its country is still unset —
+       * there is nothing to overwrite. A partial settings body is how the
+       * settings screen itself saves; a field left out is left alone.
+       */
+      const country = countryFromPlaces(picked);
+      if (country) {
+        await api("/api/settings", {
+          method: "PUT",
+          body: JSON.stringify({ countryCode: country.code }),
+        });
+      }
       onDone();
     } catch (err) {
       setSaveError(err);
@@ -146,6 +184,7 @@ export function Setup({
   }
 
   if (placed) {
+    const country = countryFromPlaces(picked);
     return (
       <AuthShell title="What applies to you" width="md">
         <div>
@@ -182,6 +221,18 @@ export function Setup({
             </span>
           </label>
         ))}
+
+        {country ? (
+          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+            Your business country will be set to {country.label}. You can change
+            it in Settings.
+          </p>
+        ) : (
+          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+            We can't tell your business country from these answers — add it in
+            Settings.
+          </p>
+        )}
 
         <button
           type="button"
