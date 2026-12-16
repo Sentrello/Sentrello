@@ -9,10 +9,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@better-auth/sso": "1.7.29",
+    "@better-auth/sso": "1.7.30",
     "@sentrello/auth": "*",
     "@tanstack/react-query": "^5.108.4",
-    "better-auth": "^1.7.29",
+    "better-auth": "^1.7.30",
     "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
