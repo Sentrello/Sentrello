@@ -27,7 +27,7 @@
     "hono": "^4.13.23"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3"
+    "@types/react": "^19.3.4"
   },
   "license": "AGPL-3.0-or-later"
 }

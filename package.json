@@ -25,13 +25,13 @@
     "verify": "bash scripts/verify.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.11",
     "@sentrello/db": "*",
     "@sentrello/module-sdk": "*",
     "@types/bun": "latest",
     "happy-dom": "^21.0.4",
-    "playwright": "^1.63.0",
-    "typescript": "^7.0.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
     "typescript-api": "npm:typescript@^5.9.3"
   },
   "dependencies": {
