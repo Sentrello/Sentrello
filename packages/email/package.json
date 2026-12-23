@@ -7,7 +7,7 @@
     "./templates": "./src/templates.ts"
   },
   "dependencies": {
-    "nodemailer": "^10.6.3",
+    "nodemailer": "^10.6.8",
     "@sentrello/module-sdk": "*"
   },
   "devDependencies": {

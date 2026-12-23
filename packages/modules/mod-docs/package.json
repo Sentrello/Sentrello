@@ -20,10 +20,10 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.9",
     "@types/markdown-it": "^14.1.0",
     "@types/prismjs": "^1.26.0",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@vitejs/plugin-react": "^6.3.1",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
@@ -33,7 +33,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.0.0",
-    "vite": "^8.4.1"
+    "vite": "^8.4.4"
   },
   "peerDependencies": {
     "@sentrello/module-sdk": "*",
@@ -56,7 +56,7 @@
     }
   },
   "dependencies": {
-    "markdown-it": "^15.0.3",
+    "markdown-it": "^15.1.1",
     "markdown-it-anchor": "^10.1.0",
     "markdown-it-container": "^4.0.0",
     "prismjs": "^1.30.0"
